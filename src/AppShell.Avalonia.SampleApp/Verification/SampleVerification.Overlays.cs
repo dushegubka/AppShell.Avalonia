@@ -1,6 +1,9 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Headless;
+using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.SampleApp.ViewModels;
@@ -11,6 +14,7 @@ internal static partial class SampleVerification
     private const string EditorError = "The rename editor must display the input and return the edited value.";
     private const string OverlayLifetimeError = "The overlay must complete with the expected dismissal reason.";
     private const string RenamedDocument = "Updated document";
+    private const string DiscardedName = "Unsaved name";
 
     private static void VerifyOverlays(MainWindow window)
     {
@@ -26,18 +30,11 @@ internal static partial class SampleVerification
         EditAndSave(window);
         Require(Complete(toast) is OverlayResult<string>.Completed { Value: RenamedDocument }, EditorError);
 
-        RenameEditor? popupEditor = null;
-        var popup = session.Popups.ShowAsync<string, string>(MainWindow.RenameAnchor, DocumentName,
-            context => popupEditor = new RenameEditor(context));
-        WaitUntil(() => popupEditor is not null);
-        Require(!popup.IsCompleted && popupEditor!.Name == DocumentName, EditorError);
-        popupEditor!.Name = RenamedDocument;
-        popupEditor.Save.Execute(null);
-        Require(Complete(popup) is OverlayResult<string>.Completed { Value: RenamedDocument }, EditorError);
-
         var anchor = window.GetVisualDescendants().OfType<Control>()
             .Single(control => AppShellOverlayHost.GetPopupAnchor(control) == MainWindow.RenameAnchor.Value);
-        popupEditor = null;
+        VerifyPopupEditor(window, (Button)anchor);
+
+        RenameEditor? popupEditor = null;
         var lostPopup = session.Popups.ShowAsync<string, string>(MainWindow.RenameAnchor, DocumentName,
             context => popupEditor = new RenameEditor(context));
         WaitUntil(() => popupEditor is not null);
@@ -64,6 +61,68 @@ internal static partial class SampleVerification
         var timed = session.Toasts.Show(DocumentName, TimeSpan.FromMilliseconds(20));
         Require(Complete(timed) == OverlayDismissal.TimedOut, OverlayLifetimeError);
         Console.WriteLine("AppShell SampleApp: typed dialog, toast and popup, anchor loss and keyed toasts passed.");
+    }
+
+    private static void VerifyPopupEditor(MainWindow window, Button anchor)
+    {
+        var title = window.GetVisualDescendants().OfType<TextBlock>().Single(control => control.Name == "DocumentName");
+        var initialName = title.Text;
+        Require(initialName != RenamedDocument, EditorError);
+        Activate(anchor);
+        var editor = FindPopupEditor(window);
+        Require(editor.Text == initialName, EditorError);
+        EnterName(editor, RenamedDocument);
+        Activate(FindEditorButton(editor, "Save"));
+        WaitForPopupCompletion(window, editor);
+        Require(title.Text == RenamedDocument, EditorError);
+
+        Activate(anchor);
+        editor = FindPopupEditor(window);
+        Require(editor.Text == RenamedDocument, EditorError);
+        EnterName(editor, DiscardedName);
+        Activate(FindEditorButton(editor, "Cancel"));
+        WaitForPopupCompletion(window, editor);
+        Require(title.Text == RenamedDocument, EditorError);
+    }
+
+    private static void WaitForPopupCompletion(MainWindow window, TextBox editor)
+    {
+        var operation = window.PopupRenameOperation;
+        WaitUntil(() => operation.IsCompleted && !editor.IsAttachedToVisualTree());
+        operation.GetAwaiter().GetResult();
+    }
+
+    private static TextBox FindPopupEditor(Window window)
+    {
+        TextBox? textBox = null;
+        WaitUntil(() =>
+        {
+            window.UpdateLayout();
+            textBox = window.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(control =>
+                control.IsEffectivelyVisible && control.DataContext is RenameEditor);
+            return textBox is not null;
+        });
+        return textBox!;
+    }
+
+    private static void EnterName(TextBox textBox, string name)
+    {
+        Require(textBox.Focus(), EditorError);
+        textBox.SelectAll();
+        TopLevel.GetTopLevel(textBox)!.KeyTextInput(name);
+        Require(textBox.Text == name, EditorError);
+    }
+
+    private static Button FindEditorButton(TextBox textBox, string caption)
+    {
+        var popup = textBox.GetVisualAncestors().First(control => control is FlyoutPresenter);
+        return popup.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, caption));
+    }
+
+    private static void Activate(Button button)
+    {
+        Require(button.Focus(), EditorError);
+        TopLevel.GetTopLevel(button)!.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
     }
 
     private static void EditAndSave(Window window)

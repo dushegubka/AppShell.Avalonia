@@ -50,7 +50,15 @@ public sealed partial class MainWindow : Window
     private async void RenameInToast(object? sender, RoutedEventArgs args) =>
         ApplyRename(await Session.Toasts.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor));
 
-    private async void RenameInPopup(object? sender, RoutedEventArgs args) =>
+    internal Task PopupRenameOperation { get; private set; } = Task.CompletedTask;
+
+    private async void RenameInPopup(object? sender, RoutedEventArgs args)
+    {
+        PopupRenameOperation = RenameInPopupAsync();
+        await PopupRenameOperation;
+    }
+
+    private async Task RenameInPopupAsync() =>
         ApplyRename(await Session.Popups.ShowAsync<string, string>(RenameAnchor, DocumentName.Text!, CreateRenameEditor));
 
     private static RenameEditor CreateRenameEditor(OverlayContext<string, string> context) => new(context);
