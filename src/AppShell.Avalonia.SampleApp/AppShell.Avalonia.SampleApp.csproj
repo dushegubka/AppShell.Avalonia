@@ -1,15 +1,33 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Condition="'$(AppShellSampleAndroid)' != 'true'">
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(AppShellSampleAndroid)' == 'true'">
+    <TargetFramework>$(TauGuardTargetFramework)-android</TargetFramework>
+    <SupportedOSPlatformVersion>34</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>dev.appshell.sampleapp</ApplicationId>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AppShellSampleAndroid)' == 'true'">
+    <PackageReference Include="Avalonia.Android" />
+    <Compile Remove="Program.cs;Verification/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(AppShellSampleAndroid)' != 'true'">
+    <Compile Remove="Platforms/Android/**/*.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Desktop" Condition="'$(AppShellSampleAndroid)' != 'true'" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
-    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Headless" Condition="'$(AppShellSampleAndroid)' != 'true'" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>

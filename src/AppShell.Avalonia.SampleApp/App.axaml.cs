@@ -4,10 +4,11 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using AppShell.Avalonia.SampleApp.Composition;
+using AppShell.Avalonia.SampleApp.Views;
 
 namespace AppShell.Avalonia.SampleApp;
 
-public partial class App : Application
+public partial class App : global::Avalonia.Application
 {
     public override void Initialize()
     {
@@ -60,6 +61,11 @@ public partial class App : Application
                     desktop.Shutdown();
                 }
             };
+        }
+
+        else if (ApplicationLifetime is IActivityApplicationLifetime activity)
+        {
+            activity.MainViewFactory = static () => new MainView();
         }
 
         base.OnFrameworkInitializationCompleted();
