@@ -1,25 +1,35 @@
-namespace AppShell.Avalonia.SampleApp;
+﻿using Avalonia;
+using Avalonia.Headless;
+using AppShell.Avalonia.SampleApp.Verification;
 
-using global::Avalonia;
-using global::Avalonia.Headless;
+namespace AppShell.Avalonia.SampleApp;
 
 internal static class Program
 {
     private const string VerifyOption = "--verify";
-
+    // Initialization code. Don't use any Avalonia, third-party APIs or any
+    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
+    // yet and stuff might break.
     [STAThread]
-    private static int Main(string[] args)
+    public static int Main(string[] args)
     {
-        var application = AppBuilder.Configure<SampleApplication>();
         if (args is [VerifyOption])
         {
-            application.UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+            AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
             SampleVerification.Run();
             return 0;
         }
 
-        return application
-            .UsePlatformDetect()
-            .StartWithClassicDesktopLifetime(args);
+        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
+
+    // Avalonia configuration, don't remove; also used by visual designer.
+    public static AppBuilder BuildAvaloniaApp()
+        => AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+#if DEBUG
+            .WithDeveloperTools()
+#endif
+            .WithInterFont()
+            .LogToTrace();
 }

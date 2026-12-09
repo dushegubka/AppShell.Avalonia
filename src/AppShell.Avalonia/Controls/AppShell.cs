@@ -1,9 +1,11 @@
-namespace AppShell.Avalonia;
+namespace AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation;
 
 using System.Collections.Specialized;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using global::Avalonia;
+using global::Avalonia.Automation;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Data;
@@ -24,6 +26,8 @@ public sealed class AppShell : TabControl
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(SectionTemplate));
     public static readonly StyledProperty<IDataTemplate?> NavigationItemTemplateProperty =
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(NavigationItemTemplate));
+    public static readonly StyledProperty<bool> HandleSystemBackProperty =
+        AvaloniaProperty.Register<AppShell, bool>(nameof(HandleSystemBack), true);
     public static readonly DirectProperty<AppShell, ShellSection?> SelectedSectionProperty =
         AvaloniaProperty.RegisterDirect<AppShell, ShellSection?>(nameof(SelectedSection), shell => shell.SelectedSection);
     public static readonly DirectProperty<AppShell, object?> ActiveItemProperty =
@@ -54,6 +58,7 @@ public sealed class AppShell : TabControl
     private ShellSection? _selectedSection;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
     private AppShellSession? _attachedSession;
+    private TopLevel? _backHost;
     private object? _committedItem;
     private bool _acceptingSelection;
     private bool _restoringSelection;
@@ -84,6 +89,12 @@ public sealed class AppShell : TabControl
     {
         get => GetValue(NavigationItemTemplateProperty);
         set => SetValue(NavigationItemTemplateProperty, value);
+    }
+
+    public bool HandleSystemBack
+    {
+        get => GetValue(HandleSystemBackProperty);
+        set => SetValue(HandleSystemBackProperty, value);
     }
 
     public ShellSection? SelectedSection => _selectedSection;
@@ -130,10 +141,21 @@ public sealed class AppShell : TabControl
         UpdatePlacement();
         UpdateSelectedSection();
         AttachSession();
+        _backHost = TopLevel.GetTopLevel(this);
+        if (_backHost is { } topLevel)
+        {
+            topLevel.BackRequested += OnSystemBack;
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        if (_backHost is { } topLevel)
+        {
+            topLevel.BackRequested -= OnSystemBack;
+            _backHost = null;
+        }
+
         var previous = _attachedSession;
         _attachedSession = null;
         if (previous is not null)
@@ -317,10 +339,11 @@ public sealed class AppShell : TabControl
     {
         ClearTabBindings(tab);
         tab.SetCurrentValue(TabItem.ContentProperty, section);
-        var bindings = new List<IDisposable>(4)
+        var bindings = new List<IDisposable>(5)
         {
             tab.Bind(TabItem.IconProperty, section.GetObservable(ShellSection.IconProperty)),
             tab.Bind(TabItem.IconTemplateProperty, section.GetObservable(ShellSection.IconTemplateProperty)),
+            tab.Bind(AutomationProperties.NameProperty, section.GetObservable(AutomationProperties.NameProperty)),
             tab.Bind(IsEnabledProperty, section.GetObservable(TabbedPage.IsTabEnabledProperty))
         };
         if (ItemTemplate is { } itemTemplate)
@@ -464,6 +487,16 @@ public sealed class AppShell : TabControl
 
     private void OnNavigationChanged(object? sender, NavigationSnapshot snapshot) => _backCommand.Invalidate();
 
+    private void OnSystemBack(object? sender, RoutedEventArgs e)
+    {
+        if (!e.Handled && HandleSystemBack && IsEffectivelyVisible && IsEffectivelyEnabled &&
+            (_backCommand.IsExecuting || BackCommand.CanExecute(null)))
+        {
+            e.Handled = true;
+            BackCommand.Execute(null);
+        }
+    }
+
     private TabPlacement ResolvePlacement(TabPlacement placement)
     {
         if (!IsAdaptive)
@@ -520,6 +553,7 @@ public sealed class AppShell : TabControl
         }
 
         public event EventHandler? CanExecuteChanged;
+        public bool IsExecuting => _executing;
         public bool CanExecute(object? parameter) => !_executing && _shell.ShellNavigation.CanGoBack;
 
         public async void Execute(object? parameter)

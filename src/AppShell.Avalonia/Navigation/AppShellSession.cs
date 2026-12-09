@@ -1,4 +1,6 @@
-namespace AppShell.Avalonia;
+namespace AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Overlays;
 
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;

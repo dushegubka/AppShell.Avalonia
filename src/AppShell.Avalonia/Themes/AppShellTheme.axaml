@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:shell="using:AppShell.Avalonia">
+                    xmlns:shell="using:AppShell.Avalonia.Controls">
   <ControlTheme x:Key="{x:Type shell:AppShell}" TargetType="shell:AppShell"
                 BasedOn="{StaticResource {x:Type TabControl}}">
     <Setter Property="NavigationItemTemplate">

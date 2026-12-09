@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia;
+namespace AppShell.Avalonia.Overlays;
 
 public enum OverlayDismissal
 {

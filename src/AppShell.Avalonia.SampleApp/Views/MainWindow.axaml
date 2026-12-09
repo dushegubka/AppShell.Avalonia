@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:shell="using:AppShell.Avalonia.Controls"
+        xmlns:overlays="using:AppShell.Avalonia.Overlays"
+        x:Class="AppShell.Avalonia.SampleApp.Views.MainWindow"
+        Title="AppShell.Avalonia.SampleApp" Width="560" Height="640" MinWidth="320" MinHeight="360">
+    <overlays:AppShellOverlayHost x:Name="Layers">
+        <shell:AppShell x:Name="Shell" SelectedIndex="0">
+            <shell:ShellSection Id="documents" Header="Documents">
+                <ContentPage>
+                    <StackPanel Margin="24" Spacing="12">
+                        <TextBlock Text="Documents" FontSize="26" />
+                        <Button Content="Open document" Click="OpenDocument" />
+                        <Button Content="Show toast" Click="ShowToast" />
+                        <Button Content="Confirm action" Click="ConfirmAction" />
+                    </StackPanel>
+                </ContentPage>
+            </shell:ShellSection>
+            <shell:ShellSection Id="settings" Header="Settings">
+                <ContentPage>
+                    <StackPanel Margin="24" Spacing="12">
+                        <TextBlock Text="Settings" FontSize="26" />
+                        <ToggleSwitch Content="Show notifications" />
+                    </StackPanel>
+                </ContentPage>
+            </shell:ShellSection>
+        </shell:AppShell>
+    </overlays:AppShellOverlayHost>
+</Window>

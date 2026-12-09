@@ -1,8 +1,12 @@
-namespace AppShell.Avalonia;
+namespace AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Navigation;
 
 using System.Collections.ObjectModel;
 using global::Avalonia;
+using global::Avalonia.Automation;
+using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Platform;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
@@ -20,6 +24,11 @@ public sealed class AppShellOverlayHost : ContentControl
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(ToastTemplate));
     public static readonly StyledProperty<IDataTemplate?> PopupTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(PopupTemplate));
+    public static readonly StyledProperty<bool> ApplySafeAreaPaddingProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, bool>(nameof(ApplySafeAreaPadding));
+    public static readonly DirectProperty<AppShellOverlayHost, Thickness> SafeAreaPaddingProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, Thickness>(nameof(SafeAreaPadding),
+            host => host.SafeAreaPadding);
     public static readonly AttachedProperty<string?> PopupAnchorProperty =
         AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, string?>("PopupAnchor");
     public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> DialogProperty =
@@ -42,6 +51,8 @@ public sealed class AppShellOverlayHost : ContentControl
     private PopupAnchorId _anchorId;
     private IInputElement? _previousFocus;
     private TopLevel? _backHost;
+    private IInsetsManager? _insets;
+    private Thickness _safeAreaPadding;
     private bool _notifyingToastCollection;
 
     public AppShellOverlayHost()
@@ -73,6 +84,14 @@ public sealed class AppShellOverlayHost : ContentControl
         set => SetValue(PopupTemplateProperty, value);
     }
 
+    /// <summary>Applies platform insets when the application manages safe areas itself.</summary>
+    public bool ApplySafeAreaPadding
+    {
+        get => GetValue(ApplySafeAreaPaddingProperty);
+        set => SetValue(ApplySafeAreaPaddingProperty, value);
+    }
+
+    public Thickness SafeAreaPadding => _safeAreaPadding;
     public OverlayPresentation? Dialog => _dialog;
     public bool HasDialog => _dialog is not null;
     internal bool HasDismissibleOverlay => HasDialog || _popup is not null;
@@ -89,10 +108,25 @@ public sealed class AppShellOverlayHost : ContentControl
         {
             topLevel.BackRequested += OnBackRequested;
         }
+
+        _insets = _backHost?.InsetsManager;
+        if (_insets is { } insets)
+        {
+            insets.SafeAreaChanged += OnSafeAreaChanged;
+        }
+
+        UpdateSafeArea();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        if (_insets is { } insets)
+        {
+            insets.SafeAreaChanged -= OnSafeAreaChanged;
+            _insets = null;
+        }
+
+        UpdateSafeArea();
         if (_backHost is { } topLevel)
         {
             topLevel.BackRequested -= OnBackRequested;
@@ -109,6 +143,10 @@ public sealed class AppShellOverlayHost : ContentControl
         if (change.Property == SessionProperty && this.IsAttachedToVisualTree())
         {
             Connect(Session?.Overlays);
+        }
+        else if (change.Property == ApplySafeAreaPaddingProperty)
+        {
+            UpdateSafeArea();
         }
     }
 
@@ -133,7 +171,11 @@ public sealed class AppShellOverlayHost : ContentControl
         }
     }
 
-    internal void ShowToast(OverlayPresentation presentation) => ChangeToasts(() => _toasts.Add(presentation));
+    internal void ShowToast(OverlayPresentation presentation)
+    {
+        ChangeToasts(() => _toasts.Add(presentation));
+        AnnounceToast(presentation);
+    }
 
     internal void ShowToast(OverlayPresentation presentation, ToastKey key)
     {
@@ -150,11 +192,34 @@ public sealed class AppShellOverlayHost : ContentControl
             {
                 previous.Dismiss(OverlayDismissal.Replaced);
             }
+            AnnounceToast(presentation);
             return;
         }
 
         _keyedToasts.Add(key, presentation);
         ShowToast(presentation);
+    }
+
+    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => UpdateSafeArea();
+
+    private void UpdateSafeArea() =>
+        SetAndRaise(SafeAreaPaddingProperty, ref _safeAreaPadding,
+            ApplySafeAreaPadding ? _insets?.SafeAreaPadding ?? default : default);
+
+    private void AnnounceToast(OverlayPresentation presentation)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (presentation.Content is string message && _toasts.Contains(presentation) &&
+                this.GetVisualDescendants().OfType<Control>()
+                    .FirstOrDefault(control => control.Name == "ToastPresenter") is { } presenter)
+            {
+                var previous = AutomationProperties.GetName(presenter);
+                AutomationProperties.SetName(presenter, message);
+                ControlAutomationPeer.CreatePeerForElement(presenter)?
+                    .RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, previous, message);
+            }
+        }, DispatcherPriority.Loaded);
     }
 
     internal void ShowPopup(PopupAnchorId id, OverlayPresentation presentation)

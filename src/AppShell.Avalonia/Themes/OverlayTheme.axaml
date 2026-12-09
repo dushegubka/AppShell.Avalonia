@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:shell="using:AppShell.Avalonia">
+                    xmlns:shell="using:AppShell.Avalonia.Overlays">
   <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#80000000" />
   <Thickness x:Key="AppShell.Overlay.Padding">16</Thickness>
   <CornerRadius x:Key="AppShell.Overlay.CornerRadius">8</CornerRadius>
@@ -8,6 +8,7 @@
   <x:String x:Key="AppShell.Overlay.DismissLabel">Dismiss</x:String>
   <x:String x:Key="AppShell.Overlay.ConfirmLabel">OK</x:String>
   <x:String x:Key="AppShell.Overlay.CancelLabel">Cancel</x:String>
+  <x:String x:Key="AppShell.Overlay.DialogLabel">Dialog</x:String>
 
   <DataTemplate x:Key="AppShell.Overlay.SurfaceTemplate"
                 DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
@@ -41,13 +42,14 @@
     <Setter Property="ToastTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid>
+        <Grid Margin="{TemplateBinding SafeAreaPadding}">
           <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                             ContentTemplate="{TemplateBinding ContentTemplate}"
                             HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
           <ItemsControl Name="ToastPresenter" ItemsSource="{TemplateBinding Toasts}"
                         ItemTemplate="{TemplateBinding ToastTemplate}"
+                        AutomationProperties.LiveSetting="Polite"
                         Margin="12" HorizontalAlignment="Right" VerticalAlignment="Bottom">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
@@ -58,6 +60,7 @@
             <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}"
                               ContentTemplate="{TemplateBinding DialogTemplate}"
                               KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
+                              AutomationProperties.Name="{DynamicResource AppShell.Overlay.DialogLabel}"
                               Margin="16" MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>

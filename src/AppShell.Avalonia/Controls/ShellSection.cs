@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia;
+namespace AppShell.Avalonia.Controls;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
