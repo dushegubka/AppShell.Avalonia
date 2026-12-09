@@ -69,7 +69,7 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.DataTemplates>
-    <overlays:AppShellOverlayHost x:Name="Layers">
+    <overlays:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True">
         <DockPanel>
             <ToggleButton x:Name="AlternateLayout" DockPanel.Dock="Top" Margin="12"
                           Content="Use alternate layout" Click="SwitchLayout" />

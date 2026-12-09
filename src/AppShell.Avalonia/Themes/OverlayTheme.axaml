@@ -5,9 +5,11 @@
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetHandleBrush" Color="#FF9B9EA7" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FF242424" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetHandleBrush" Color="#FF777B83" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -29,6 +31,15 @@
   <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">16,16,0,0</CornerRadius>
   <x:String x:Key="AppShell.Overlay.BottomSheetLabel">Bottom sheet</x:String>
 
+  <ControlTheme x:Key="AppShell.Overlay.BottomSheetHandleTheme" TargetType="Border">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,0,12" />
+    <Setter Property="Background" Value="{DynamicResource AppShell.Overlay.BottomSheetHandleBrush}" />
+  </ControlTheme>
+
   <DataTemplate x:Key="AppShell.Overlay.BottomSheetSurfaceTemplate"
                 DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
     <Border CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
@@ -42,9 +53,15 @@
           <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
         </MultiBinding>
       </Border.Background>
-      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <ContentControl Content="{Binding Content}" />
-      </ScrollViewer>
+      <Grid RowDefinitions="Auto,*">
+        <Border Name="BottomSheetHandle"
+                IsVisible="{Binding $parent[shell:AppShellOverlayHost].ShowBottomSheetHandle, FallbackValue=False}"
+                Theme="{Binding $parent[shell:AppShellOverlayHost].BottomSheetHandleTheme}"
+                Focusable="False" IsHitTestVisible="False" />
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ContentControl Content="{Binding Content}" />
+        </ScrollViewer>
+      </Grid>
     </Border>
   </DataTemplate>
 
@@ -83,6 +100,7 @@
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="DialogTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
     <Setter Property="BottomSheetTemplate" Value="{StaticResource AppShell.Overlay.BottomSheetSurfaceTemplate}" />
+    <Setter Property="BottomSheetHandleTheme" Value="{DynamicResource AppShell.Overlay.BottomSheetHandleTheme}" />
     <Setter Property="ToastTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
     <Setter Property="Template">
       <ControlTemplate>

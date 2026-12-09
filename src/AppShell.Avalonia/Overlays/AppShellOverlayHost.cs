@@ -12,6 +12,7 @@ using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 
@@ -28,6 +29,10 @@ public sealed class AppShellOverlayHost : ContentControl
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(DialogTemplate));
     public static readonly StyledProperty<IDataTemplate?> BottomSheetTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(BottomSheetTemplate));
+    public static readonly StyledProperty<bool> ShowBottomSheetHandleProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, bool>(nameof(ShowBottomSheetHandle));
+    public static readonly StyledProperty<ControlTheme?> BottomSheetHandleThemeProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, ControlTheme?>(nameof(BottomSheetHandleTheme));
     public static readonly StyledProperty<IDataTemplate?> ToastTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(ToastTemplate));
     public static readonly StyledProperty<IDataTemplate?> PopupTemplateProperty =
@@ -91,6 +96,20 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         get => GetValue(BottomSheetTemplateProperty);
         set => SetValue(BottomSheetTemplateProperty, value);
+    }
+
+    /// <summary>Shows the visual handle in the default bottom sheet template.</summary>
+    public bool ShowBottomSheetHandle
+    {
+        get => GetValue(ShowBottomSheetHandleProperty);
+        set => SetValue(ShowBottomSheetHandleProperty, value);
+    }
+
+    /// <summary>Styles the border used as the default bottom sheet handle.</summary>
+    public ControlTheme? BottomSheetHandleTheme
+    {
+        get => GetValue(BottomSheetHandleThemeProperty);
+        set => SetValue(BottomSheetHandleThemeProperty, value);
     }
 
     public IDataTemplate? ToastTemplate
