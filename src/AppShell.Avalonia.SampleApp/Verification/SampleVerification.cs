@@ -68,6 +68,7 @@ internal static partial class SampleVerification
             VerifyOverlays(window);
             VerifyNavigationSession(window);
             VerifyDocumentEditor(window);
+            VerifyDependencyInjection();
             Console.WriteLine(SuccessMessage);
         }
         finally

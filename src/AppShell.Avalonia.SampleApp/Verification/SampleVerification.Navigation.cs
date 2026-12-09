@@ -6,6 +6,8 @@ using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.SampleApp.Composition;
+using global::AppShell.Avalonia.SampleApp.ViewModels;
 using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static partial class SampleVerification
@@ -15,6 +17,7 @@ internal static partial class SampleVerification
     private const string IsolationError = "Selecting a section in one window must leave the other unchanged.";
     private const string ThemeSwitchError = "The sample must expose a working alternate shell layout.";
     private const string DraftError = "A document draft must stay open when discarding changes is declined.";
+    private const string DiScopeError = "Each scope must inject its own window session and navigation service.";
 
     private static void VerifyNavigationSession(MainWindow window)
     {
@@ -115,6 +118,47 @@ internal static partial class SampleVerification
 
         EnterName(editor, original);
         Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed, DraftError);
+    }
+
+    private static void VerifyDependencyInjection()
+    {
+        var composition = new SampleComposition();
+        try
+        {
+            var first = composition.CreateWindow();
+            var second = composition.CreateWindow();
+            try
+            {
+                first.Window.Show();
+                second.Window.Show();
+                Require(!ReferenceEquals(first.Window.Session, second.Window.Session), DiScopeError);
+                var settings = new ShellSectionId("settings");
+                Require(Complete(second.Window.Session.Navigation.SelectSectionAsync(settings)) ==
+                    NavigationResult.Completed, DiScopeError);
+                Activate(VisibleButton(first.Window, "Open document"));
+                WaitUntil(() => first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
+                Require(second.Window.Session.Navigation.Current.Section == settings &&
+                    !second.Window.Session.Navigation.CanGoBack, DiScopeError);
+            }
+            finally
+            {
+                second.Window.Close();
+                first.Window.Close();
+                CompleteDisposal(second.DisposeAsync());
+                CompleteDisposal(first.DisposeAsync());
+            }
+        }
+        finally
+        {
+            CompleteDisposal(composition.DisposeAsync());
+        }
+    }
+
+    private static void CompleteDisposal(ValueTask disposal)
+    {
+        var operation = disposal.AsTask();
+        WaitUntil(() => operation.IsCompleted);
+        operation.GetAwaiter().GetResult();
     }
 
     private static Button AssertSingleButton(IEnumerable<Button> buttons)

@@ -21,12 +21,17 @@ public sealed partial class MainWindow : Window
     }
 
     internal MainWindow(AppShellSession session)
+        : this(session, new DocumentWorkflow(session.Navigation, session.Dialogs))
+    {
+    }
+
+    internal MainWindow(AppShellSession session, DocumentWorkflow documents)
     {
         InitializeComponent();
         Session = session;
         Shell.Session = session;
         Layers.Session = session;
-        _documents = new DocumentWorkflow(session.Navigation, session.Dialogs);
+        _documents = documents;
     }
 
     internal AppShellSession Session { get; }
