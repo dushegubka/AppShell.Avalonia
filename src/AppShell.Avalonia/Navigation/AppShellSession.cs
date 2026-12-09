@@ -33,6 +33,7 @@ public sealed class AppShellSession : IAsyncDisposable
     }
 
     public IAppShellNavigation Navigation => _navigation;
+    public IAppShellPageResults PageResults => _navigation;
     internal OverlayServices Overlays { get; }
     public IDialogService Dialogs => Overlays;
     public IToastService Toasts => Overlays;
@@ -240,7 +241,7 @@ public sealed class AppShellSession : IAsyncDisposable
             section is not null && (section.ModalStack.Count > 0 || section.NavigationStack.Count > 1)));
     }
 
-    private sealed class TaskNavigation : IAppShellNavigation
+    private sealed class TaskNavigation : IAppShellNavigation, IAppShellPageResults
     {
         private readonly AppShellSession _session;
         private readonly SemaphoreSlim _gate = new(1, 1);
@@ -316,7 +317,103 @@ public sealed class AppShellSession : IAsyncDisposable
             return ReferenceEquals(host.SelectedSection, target) ? NavigationResult.Completed : NavigationResult.Rejected;
         }
 
-        public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default)
+        public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(TInput input,
+            Func<ShellPageContext<TInput, TResult>, ShellPageContent> contentFactory,
+            CancellationToken openingCancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(contentFactory);
+
+            var completion = new TaskCompletionSource<ShellPageResult<TResult>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ShellSection? owner = null;
+            Page? page = null;
+            var closing = false;
+
+            var context = new ShellPageContext<TInput, TResult>(input, CloseAsync);
+            var request = new ShellPageRequest(_ => ValueTask.FromResult(contentFactory(context)));
+            var opened = await PushPageAsync(request, openingCancellationToken, BindPage).ConfigureAwait(false);
+            if (opened != NavigationResult.Completed)
+            {
+                return new ShellPageResult<TResult>.NotOpened(opened);
+            }
+
+            return await completion.Task.ConfigureAwait(false);
+
+            Action BindPage(ShellSection section, Page target)
+            {
+                owner = section;
+                page = target;
+
+                return () =>
+                {
+                    owner = null;
+                    page = null;
+
+                    if (_session._disposed)
+                    {
+                        Dismiss(ShellPageDismissal.HostClosed);
+                    }
+                    else if (!closing || section.NavigationStack.Contains(target))
+                    {
+                        Dismiss(ShellPageDismissal.Dismissed);
+                    }
+                };
+            }
+
+            void Dismiss(ShellPageDismissal reason) =>
+                completion.TrySetResult(new ShellPageResult<TResult>.Closed(reason));
+
+            Task<NavigationResult> CloseAsync(ShellPageResult<TResult> result) =>
+                DispatchAsync(async host =>
+                {
+                    if (owner is not { } section || page is not { } target ||
+                        !ReferenceEquals(host.SelectedSection, section) ||
+                        !ReferenceEquals(section.CurrentPage, target) || section.ModalStack.Count > 0)
+                    {
+                        return NavigationResult.Rejected;
+                    }
+
+                    var attachment = _session._attachment;
+                    target.Navigating += CancelIfUnavailable;
+                    closing = true;
+                    try
+                    {
+                        if (!ReferenceEquals(await section.PopAsync(), target))
+                        {
+                            return NavigationResult.Rejected;
+                        }
+
+                        return completion.TrySetResult(result) ? NavigationResult.Completed : NavigationResult.Rejected;
+                    }
+                    finally
+                    {
+                        target.Navigating -= CancelIfUnavailable;
+                        closing = false;
+                        if (page is null)
+                        {
+                            Dismiss(ShellPageDismissal.Dismissed);
+                        }
+                    }
+
+                    Task CancelIfUnavailable(NavigatingFromEventArgs args)
+                    {
+                        if (!ReferenceEquals(_session._attachment, attachment) ||
+                            !ReferenceEquals(host.SelectedSection, section) ||
+                            !ReferenceEquals(page, target) ||
+                            !ReferenceEquals(section.CurrentPage, target) || section.ModalStack.Count > 0)
+                        {
+                            args.Cancel = true;
+                        }
+
+                        return Task.CompletedTask;
+                    }
+                }, CancellationToken.None);
+        }
+
+        public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
+            PushPageAsync(page, cancellationToken);
+
+        private Task<NavigationResult> PushPageAsync(ShellPageRequest page, CancellationToken cancellationToken,
+            Func<ShellSection, Page, Action>? bindPage = null)
         {
             ArgumentNullException.ThrowIfNull(page);
             return DispatchAsync(async host =>
@@ -324,6 +421,13 @@ public sealed class AppShellSession : IAsyncDisposable
                 if (host.SelectedSection is not { } section)
                 {
                     return NavigationResult.UnknownSection;
+                }
+
+                bool ResultNeedsRoot() => bindPage is not null && section.NavigationStack.Count == 0;
+
+                if (ResultNeedsRoot())
+                {
+                    return NavigationResult.NoHistory;
                 }
 
                 var attachment = _session._attachment!.Token;
@@ -336,10 +440,13 @@ public sealed class AppShellSession : IAsyncDisposable
                 var pendingCreation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 Volatile.Write(ref _session._pendingPageCreation, pendingCreation.Task);
 
+                bool HasCommittedResultPage() =>
+                    bindPage is not null && target is not null && section.NavigationStack.Contains(target);
+
                 Task CancelIfDetached(NavigatingFromEventArgs args)
                 {
                     if (lifetime.IsCancellationRequested || !ReferenceEquals(host.SelectedSection, section) ||
-                        (tracked && !_session._pageLifetimes.IsTracked(target!)))
+                        (tracked && !_session._pageLifetimes.IsTracked(target!)) || ResultNeedsRoot())
                     {
                         args.Cancel = true;
                     }
@@ -361,13 +468,23 @@ public sealed class AppShellSession : IAsyncDisposable
                         return NavigationResult.Rejected;
                     }
 
+                    if (ResultNeedsRoot())
+                    {
+                        return NavigationResult.NoHistory;
+                    }
+
                     ArgumentNullException.ThrowIfNull(content);
                     ArgumentNullException.ThrowIfNull(content.Content);
                     target = content.Content as Page ??
                         new ContentPage { Content = content.Content, Header = content.Title };
                     if (!section.NavigationStack.Contains(target))
                     {
-                        tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime);
+                        var onRemoved = bindPage?.Invoke(section, target);
+                        tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime, onRemoved);
+                    }
+                    else if (bindPage is not null)
+                    {
+                        return NavigationResult.Rejected;
                     }
 
                     pendingCreation.TrySetResult();
@@ -378,7 +495,8 @@ public sealed class AppShellSession : IAsyncDisposable
                     }
 
                     await section.PushAsync(target);
-                    if (attachment.IsCancellationRequested)
+                    // The native stack is updated before its transition finishes. Keep an already-open result page on reattach.
+                    if (attachment.IsCancellationRequested && !HasCommittedResultPage())
                     {
                         return NavigationResult.HostUnavailable;
                     }
@@ -392,7 +510,7 @@ public sealed class AppShellSession : IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (attachment.IsCancellationRequested)
                 {
-                    return NavigationResult.HostUnavailable;
+                    return HasCommittedResultPage() ? NavigationResult.Completed : NavigationResult.HostUnavailable;
                 }
                 finally
                 {

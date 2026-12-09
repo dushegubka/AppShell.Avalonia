@@ -22,9 +22,10 @@ internal sealed class PageLifetimes
 
     public bool IsTracked(Page page) => _owned.ContainsKey(page);
 
-    public bool Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken)
+    public bool Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken,
+        Action? onRemoved = null)
     {
-        if (content.Lifetime is null && content.CanLeaveAsync is null)
+        if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null)
         {
             return false;
         }
@@ -45,7 +46,7 @@ internal sealed class PageLifetimes
             };
         }
 
-        _owned.Add(page, new OwnedPage(section, content.Lifetime, guard));
+        _owned.Add(page, new OwnedPage(section, content.Lifetime, guard, onRemoved));
         if (guard is not null)
         {
             page.Navigating += guard;
@@ -155,9 +156,10 @@ internal sealed class PageLifetimes
             _observedSections.Remove(owned.Section);
         }
 
+        owned.OnRemoved?.Invoke();
         Discard(owned.Lifetime);
     }
 
     private sealed record OwnedPage(ShellSection Section, IAsyncDisposable? Lifetime,
-        Func<NavigatingFromEventArgs, Task>? Guard);
+        Func<NavigatingFromEventArgs, Task>? Guard, Action? OnRemoved);
 }

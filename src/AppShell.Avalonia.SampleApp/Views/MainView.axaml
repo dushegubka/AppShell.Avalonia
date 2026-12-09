@@ -47,6 +47,13 @@
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="vm:PageRenameEditor" x:DataType="vm:PageRenameEditor">
+            <StackPanel Margin="24" Spacing="8">
+                <TextBlock Text="Document name" />
+                <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
+                <Button Content="Confirm rename" Click="ConfirmPageRename" />
+            </StackPanel>
+        </DataTemplate>
     </UserControl.DataTemplates>
     <overlays:AppShellOverlayHost x:Name="Layers">
         <DockPanel>
@@ -62,11 +69,13 @@
                         <Button Content="Confirm action" Click="ConfirmAction" />
                         <TextBlock x:Name="DocumentName" Text="Project notes" />
                         <WrapPanel>
+                            <Button Content="Rename on page" Click="RenameOnPage" />
                             <Button Content="Rename in dialog" Click="RenameInDialog" />
                             <Button Content="Rename in toast" Click="RenameInToast" />
                             <Button Content="Rename in popup" Click="RenameInPopup"
                                     overlays:AppShellOverlayHost.PopupAnchor="rename" />
                         </WrapPanel>
+                        <TextBlock x:Name="PageRenameStatus" IsVisible="False" />
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
