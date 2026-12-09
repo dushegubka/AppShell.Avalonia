@@ -5,9 +5,14 @@
                 BasedOn="{StaticResource {x:Type TabControl}}">
     <Setter Property="NavigationItemTemplate">
       <DataTemplate x:DataType="shell:ShellNavigationItem">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Text="{Binding Section.Header}" VerticalAlignment="Center" />
-          <ContentPresenter Content="{Binding Section.Badge}" VerticalAlignment="Center" />
+        <StackPanel Name="NavigationHeader" Orientation="Horizontal" Spacing="6">
+          <ContentPresenter
+            Content="{Binding #NavigationHeader.((shell:ShellNavigationItem)DataContext).Section.Header}"
+            RecognizesAccessKey="True"
+            VerticalAlignment="Center" />
+          <ContentPresenter
+            Content="{Binding #NavigationHeader.((shell:ShellNavigationItem)DataContext).Section.Badge}"
+            VerticalAlignment="Center" />
         </StackPanel>
       </DataTemplate>
     </Setter>

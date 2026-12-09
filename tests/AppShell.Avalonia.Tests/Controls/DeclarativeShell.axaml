@@ -1,21 +1,21 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Controls">
-    <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/AppShellTheme.axaml" />
-    </ResourceDictionary.MergedDictionaries>
-    <DataTemplate x:Key="DeclarativeShell">
-        <shell:AppShell Theme="{StaticResource {x:Type shell:AppShell}}">
-            <shell:ShellSection Id="home" Header="Home">
-                <ContentPage>
-                    <TextBlock Text="Home content" />
-                </ContentPage>
-            </shell:ShellSection>
-            <shell:ShellSection Id="settings" Header="Settings">
-                <ContentPage>
-                    <TextBlock Text="Settings content" />
-                </ContentPage>
-            </shell:ShellSection>
-        </shell:AppShell>
-    </DataTemplate>
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="avares://AppShell.Avalonia/Themes/AppShellTheme.axaml" />
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate x:Key="DeclarativeShell">
+    <shell:AppShell Theme="{StaticResource {x:Type shell:AppShell}}">
+      <shell:ShellSection Id="home" Header="Home">
+        <ContentPage>
+          <TextBlock Text="Home content" />
+        </ContentPage>
+      </shell:ShellSection>
+      <shell:ShellSection Id="settings" Header="_Settings" Badge="Beta">
+        <ContentPage>
+          <TextBlock Text="Settings content" />
+        </ContentPage>
+      </shell:ShellSection>
+    </shell:AppShell>
+  </DataTemplate>
 </ResourceDictionary>
