@@ -95,8 +95,14 @@ public sealed class AppShellSession : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await Dispatcher.UIThread.InvokeAsync(Close).GetTask().ConfigureAwait(false);
-        await WhenPagesReleasedAsync().ConfigureAwait(false);
+        try
+        {
+            await Dispatcher.UIThread.InvokeAsync(Close).GetTask().ConfigureAwait(false);
+        }
+        finally
+        {
+            await WhenPagesReleasedAsync().ConfigureAwait(false);
+        }
     }
 
     private void OnTopLevelClosed(object? sender, EventArgs args) => Close();
@@ -109,15 +115,32 @@ public sealed class AppShellSession : IAsyncDisposable
         }
 
         _disposed = true;
-        Overlays.Close();
         StopObservingTopLevel();
-        if (_host is { } host)
+        try
         {
-            Detach(host);
+            Overlays.Close();
         }
-
-        CancelAndDispose(_windowLifetime);
-        _pageLifetimes.ReleaseAll();
+        finally
+        {
+            try
+            {
+                if (_host is { } host)
+                {
+                    Detach(host);
+                }
+            }
+            finally
+            {
+                try
+                {
+                    CancelAndDispose(_windowLifetime);
+                }
+                finally
+                {
+                    _pageLifetimes.ReleaseAll();
+                }
+            }
+        }
     }
 
     private void StopObservingTopLevel()
