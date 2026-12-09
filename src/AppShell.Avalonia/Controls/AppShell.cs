@@ -29,6 +29,9 @@ public sealed class AppShell : TabControl
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(NavigationItemTemplate));
     public static readonly StyledProperty<bool> HandleSystemBackProperty =
         AvaloniaProperty.Register<AppShell, bool>(nameof(HandleSystemBack), true);
+    /// <summary>An optional command that can defer or reject navigation away from a page.</summary>
+    public static readonly AttachedProperty<ICommand?> CanLeaveCommandProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, Page, ICommand?>("CanLeaveCommand");
     public static readonly DirectProperty<AppShell, ShellSection?> SelectedSectionProperty =
         AvaloniaProperty.RegisterDirect<AppShell, ShellSection?>(nameof(SelectedSection), shell => shell.SelectedSection);
     public static readonly DirectProperty<AppShell, object?> ActiveItemProperty =
@@ -69,6 +72,11 @@ public sealed class AppShell : TabControl
 
     public event EventHandler<Exception>? NavigationFailed;
 
+    static AppShell()
+    {
+        CanLeaveCommandProperty.Changed.AddClassHandler<Page>(static (page, _) => PageLeaveGuard.Update(page));
+    }
+
     public AppShell()
     {
         _selectionCommand = new SelectionCommand(this);
@@ -76,6 +84,10 @@ public sealed class AppShell : TabControl
         ItemsView.CollectionChanged += OnItemsChanged;
         Selection.LostSelection += OnLostSelection;
     }
+
+    public static ICommand? GetCanLeaveCommand(Page page) => page.GetValue(CanLeaveCommandProperty);
+
+    public static void SetCanLeaveCommand(Page page, ICommand? command) => page.SetValue(CanLeaveCommandProperty, command);
 
     public TabPlacement TabPlacement
     {
@@ -123,6 +135,8 @@ public sealed class AppShell : TabControl
     public IReadOnlyList<ShellNavigationItem> NavigationItems => _navigationItems;
     public ICommand SelectItemCommand => _selectionCommand;
     public ICommand BackCommand => _backCommand;
+
+    internal CancellationToken NavigationAttachmentToken => _attachedSession?.AttachmentToken ?? default;
 
     public bool IsAdaptive
     {

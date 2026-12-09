@@ -47,11 +47,13 @@
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
-        <DataTemplate DataType="vm:PageRenameEditor" x:DataType="vm:PageRenameEditor">
-            <StackPanel Margin="24" Spacing="8">
-                <TextBlock Text="Document name" />
-                <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
-                <Button Content="Confirm rename" Click="ConfirmPageRename" />
+        <DataTemplate DataType="vm:DiscardRenamePrompt" x:DataType="vm:DiscardRenamePrompt">
+            <StackPanel Spacing="12">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                <WrapPanel>
+                    <Button Content="Keep editing" Click="KeepEditingRename" />
+                    <Button Content="Discard changes" Click="DiscardRename" />
+                </WrapPanel>
             </StackPanel>
         </DataTemplate>
     </UserControl.DataTemplates>

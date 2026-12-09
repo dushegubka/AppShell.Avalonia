@@ -13,7 +13,6 @@ public sealed partial class MainView : UserControl
     private const string ConfirmText = "Continue with this action?";
     private const string ConfirmedText = "Action confirmed";
     private const string AlternateThemeKey = "AlternateShellTheme";
-    private const string PageRenameTitle = "Rename document";
     private const string PageRenameConfirmed = "Rename confirmed";
     private const string PageRenameCancelled = "Rename cancelled";
     private const string PageRenameNotOpened = "Rename page unavailable";
@@ -62,8 +61,8 @@ public sealed partial class MainView : UserControl
 
     private async void RenameOnPage(object? sender, RoutedEventArgs args)
     {
-        var result = await Session.PageResults.PushForResultAsync<string, string>(DocumentName.Text!, static context =>
-            new ShellPageContent(new PageRenameEditor(context), PageRenameTitle));
+        var result = await Session.PageResults.PushForResultAsync<string, string>(DocumentName.Text!, context =>
+            new ShellPageContent(new PageRenameView { DataContext = new PageRenameEditor(context, Session.Dialogs) }));
 
         if (result is ShellPageResult<string>.Completed completed)
         {
@@ -78,11 +77,19 @@ public sealed partial class MainView : UserControl
         PageRenameStatus.IsVisible = true;
     }
 
-    private async void ConfirmPageRename(object? sender, RoutedEventArgs args)
+    private void KeepEditingRename(object? sender, RoutedEventArgs args)
     {
-        if (sender is Button { DataContext: PageRenameEditor editor })
+        if (sender is Button { DataContext: DiscardRenamePrompt prompt })
         {
-            await editor.ConfirmAsync();
+            prompt.KeepEditing();
+        }
+    }
+
+    private void DiscardRename(object? sender, RoutedEventArgs args)
+    {
+        if (sender is Button { DataContext: DiscardRenamePrompt prompt })
+        {
+            prompt.Discard();
         }
     }
 

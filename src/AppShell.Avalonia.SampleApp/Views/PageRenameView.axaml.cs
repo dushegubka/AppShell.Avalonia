@@ -1,0 +1,21 @@
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using AppShell.Avalonia.SampleApp.ViewModels;
+
+namespace AppShell.Avalonia.SampleApp.Views;
+
+public sealed partial class PageRenameView : ContentPage
+{
+    public PageRenameView()
+    {
+        InitializeComponent();
+    }
+
+    private async void ConfirmRename(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is PageRenameEditor editor)
+        {
+            await editor.ConfirmAsync();
+        }
+    }
+}

@@ -50,6 +50,7 @@ internal sealed class PageLifetimes
         if (guard is not null)
         {
             page.Navigating += guard;
+            PageLeaveGuard.MoveAfterFactoryGuard(page);
         }
 
         if (_observedSections.Add(section))

@@ -1,0 +1,14 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels"
+             x:Class="AppShell.Avalonia.SampleApp.Views.PageRenameView"
+             x:DataType="vm:PageRenameEditor"
+             Header="Rename document"
+             shell:AppShell.CanLeaveCommand="{Binding CanLeaveCommand}">
+    <StackPanel Margin="24" Spacing="8">
+        <TextBlock Text="Document name" />
+        <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
+        <Button Content="Confirm rename" Click="ConfirmRename" />
+    </StackPanel>
+</ContentPage>

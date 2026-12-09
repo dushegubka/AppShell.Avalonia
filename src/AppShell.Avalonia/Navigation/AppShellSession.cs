@@ -32,6 +32,8 @@ public sealed class AppShellSession : IAsyncDisposable
         Overlays.Changed += Publish;
     }
 
+    internal CancellationToken AttachmentToken => _attachment?.Token ?? default;
+
     public IAppShellNavigation Navigation => _navigation;
     public IAppShellPageResults PageResults => _navigation;
     internal OverlayServices Overlays { get; }
@@ -39,7 +41,9 @@ public sealed class AppShellSession : IAsyncDisposable
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;
 
-    internal bool HasSectionGuard(ShellSection? section) => FindSectionGuard(section) is not null;
+    internal bool HasSectionGuard(ShellSection? section) =>
+        ActivePageOf(section) is { } page &&
+        (AppShell.GetCanLeaveCommand(page) is not null || _pageLifetimes.FindGuard(page) is not null);
 
     internal Task<NavigationResult> SelectItemAsync(object item) => _navigation.SelectItemAsync(item);
 
@@ -289,7 +293,13 @@ public sealed class AppShellSession : IAsyncDisposable
 
             var origin = host.SelectedSection;
             var originPage = ActivePageOf(origin);
-            var attachment = _session._attachment;
+            if (originPage is not null && PageLeaveGuard.IsWaiting(originPage))
+            {
+                return NavigationResult.Rejected;
+            }
+
+            var attachment = _session._attachment!;
+            var attachmentToken = attachment.Token;
             if (_session.FindSectionGuard(origin) is { } guard)
             {
                 var args = new NavigatingFromEventArgs(target.NavigationStack.LastOrDefault(), NavigationType.Replace);
@@ -300,21 +310,44 @@ public sealed class AppShellSession : IAsyncDisposable
                 }
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!ReferenceEquals(_session._host, host) || !ReferenceEquals(_session._attachment, attachment))
+            var status = CheckSelection();
+            if (status != NavigationResult.Completed)
             {
-                return NavigationResult.HostUnavailable;
+                return status;
             }
 
-            if (!ReferenceEquals(host.SelectedSection, origin) || !ReferenceEquals(ActivePageOf(origin), originPage) ||
-                host.IndexOfSectionItem(item) < 0 ||
-                !TabbedPage.GetIsTabEnabled(target))
+            if (originPage is not null && AppShell.GetCanLeaveCommand(originPage) is not null)
             {
-                return NavigationResult.Rejected;
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(attachmentToken, cancellationToken);
+                var allowed = await PageLeaveGuard.CanLeaveAsync(originPage, lifetime.Token);
+                status = CheckSelection();
+                if (status != NavigationResult.Completed)
+                {
+                    return status;
+                }
+
+                if (!allowed)
+                {
+                    return NavigationResult.Rejected;
+                }
             }
 
             host.CommitSelection(item);
             return ReferenceEquals(host.SelectedSection, target) ? NavigationResult.Completed : NavigationResult.Rejected;
+
+            NavigationResult CheckSelection()
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(_session._host, host) || !ReferenceEquals(_session._attachment, attachment))
+                {
+                    return NavigationResult.HostUnavailable;
+                }
+
+                return ReferenceEquals(host.SelectedSection, origin) && ReferenceEquals(ActivePageOf(origin), originPage) &&
+                    host.IndexOfSectionItem(item) >= 0 && TabbedPage.GetIsTabEnabled(target)
+                    ? NavigationResult.Completed
+                    : NavigationResult.Rejected;
+            }
         }
 
         public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(TInput input,
@@ -494,6 +527,7 @@ public sealed class AppShellSession : IAsyncDisposable
                         origin.Navigating += CancelIfDetached;
                     }
 
+                    using var guardCancellation = PageLeaveGuard.ObserveCancellation(origin, lifetime.Token);
                     await section.PushAsync(target);
                     // The native stack is updated before its transition finishes. Keep an already-open result page on reattach.
                     if (attachment.IsCancellationRequested && !HasCommittedResultPage())
@@ -503,6 +537,11 @@ public sealed class AppShellSession : IAsyncDisposable
 
                     if (!section.NavigationStack.Contains(target))
                     {
+                        if (guardCancellation is not null)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                        }
+
                         return NavigationResult.Rejected;
                     }
 
@@ -561,17 +600,25 @@ public sealed class AppShellSession : IAsyncDisposable
                     return NavigationResult.NoHistory;
                 }
 
-                if (section.ModalStack.Count > 0)
-                {
-                    return await section.PopModalAsync() is null ? NavigationResult.Rejected : NavigationResult.Completed;
-                }
-
-                if (!section.CanGoBack)
+                var modal = section.ModalStack.LastOrDefault();
+                if (modal is null && !section.CanGoBack)
                 {
                     return NavigationResult.NoHistory;
                 }
 
-                return await section.PopAsync() is null ? NavigationResult.Rejected : NavigationResult.Completed;
+                using var guardCancellation = PageLeaveGuard.ObserveCancellation(modal ?? section.CurrentPage, cancellationToken);
+                var removed = modal is null ? await section.PopAsync() : await section.PopModalAsync();
+                if (removed is not null)
+                {
+                    return NavigationResult.Completed;
+                }
+
+                if (guardCancellation is not null)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                return NavigationResult.Rejected;
             }, cancellationToken).ConfigureAwait(false);
         }
 
@@ -583,11 +630,23 @@ public sealed class AppShellSession : IAsyncDisposable
                     return NavigationResult.UnknownSection;
                 }
 
-                var attachment = _session._attachment;
+                var attachment = _session._attachment!;
+                var attachmentToken = attachment.Token;
                 while (target.ModalStack.Count > 0)
                 {
+                    using var modalCancellation = PageLeaveGuard.ObserveCancellation(target.ModalStack.LastOrDefault(),
+                        cancellationToken, attachmentToken);
                     if (await target.PopModalAsync() is null)
                     {
+                        if (modalCancellation is not null)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                            if (attachmentToken.IsCancellationRequested)
+                            {
+                                return NavigationResult.HostUnavailable;
+                            }
+                        }
+
                         return NavigationResult.Rejected;
                     }
 
@@ -603,9 +662,23 @@ public sealed class AppShellSession : IAsyncDisposable
                     }
                 }
 
+                using var guardCancellation = PageLeaveGuard.ObserveCancellation(target.CurrentPage, cancellationToken, attachmentToken);
                 await target.PopToRootAsync();
-                return target.ModalStack.Count == 0 && target.NavigationStack.Count <= 1
-                    ? NavigationResult.Completed : NavigationResult.Rejected;
+                if (target.ModalStack.Count == 0 && target.NavigationStack.Count <= 1)
+                {
+                    return NavigationResult.Completed;
+                }
+
+                if (guardCancellation is not null)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (attachmentToken.IsCancellationRequested)
+                    {
+                        return NavigationResult.HostUnavailable;
+                    }
+                }
+
+                return NavigationResult.Rejected;
             }, cancellationToken);
 
         internal void Publish(NavigationSnapshot snapshot)

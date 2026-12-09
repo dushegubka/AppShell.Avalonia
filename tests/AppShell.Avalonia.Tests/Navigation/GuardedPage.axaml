@@ -1,0 +1,10 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:tests="using:AppShell.Avalonia.Tests.Navigation"
+             x:Class="AppShell.Avalonia.Tests.Navigation.GuardedPage"
+             x:DataType="tests:GuardedPage"
+             shell:AppShell.CanLeaveCommand="{Binding #Editor.LeaveCommand}"
+             x:Name="Editor">
+    <TextBox Text="Unsaved draft" />
+</ContentPage>
