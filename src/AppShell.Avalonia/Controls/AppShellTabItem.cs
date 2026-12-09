@@ -1,14 +1,44 @@
 namespace AppShell.Avalonia.Controls;
 
+using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Data;
 using global::Avalonia.Interactivity;
 
 internal sealed class AppShellTabItem : TabItem
 {
+    private IDisposable? _overflowFocus;
+
+    internal bool IsOverflowed => _overflowFocus is not null;
+
+    internal void SetOverflowed(bool value)
+    {
+        if (value == IsOverflowed)
+        {
+            return;
+        }
+
+        if (value)
+        {
+            _overflowFocus = SetValue(FocusableProperty, false, BindingPriority.Animation);
+        }
+        else
+        {
+            _overflowFocus?.Dispose();
+            _overflowFocus = null;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        SetOverflowed(false);
+        base.OnDetachedFromVisualTree(e);
+    }
+
     protected override Type StyleKeyOverride => typeof(TabItem);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new TabItemPeer(this);
@@ -35,6 +65,44 @@ internal sealed class AppShellTabItem : TabItem
         }
     }
 
+    internal string? GetSectionDisplayName()
+    {
+        var name = AutomationProperties.GetName(this);
+        if (Content is not ShellSection section)
+        {
+            return name;
+        }
+
+        return section.Header switch
+        {
+            string text when string.IsNullOrWhiteSpace(name) || name == text => GetDisplayName(text),
+            _ when !string.IsNullOrWhiteSpace(name) => name,
+            AccessText { Text: { } text } => GetDisplayName(text),
+            TextBlock { Text: { } text } => text,
+            Control control => AutomationProperties.GetName(control) ?? section.Id,
+            { } value => value.ToString(),
+            _ => section.Id
+        };
+    }
+
+    private static string GetDisplayName(string title)
+    {
+        // Match AccessText: a single underscore marks the key, two display a literal underscore.
+        var index = title.IndexOf('_');
+        while (index >= 0 && index < title.Length - 1)
+        {
+            if (title[index + 1] != '_')
+            {
+                title = title.Remove(index, 1);
+                break;
+            }
+
+            index = title.IndexOf('_', index + 2);
+        }
+
+        return title.Replace("__", "_", StringComparison.Ordinal);
+    }
+
     private sealed class TabItemPeer : ListItemAutomationPeer, ISelectionItemProvider
     {
         private const string SelectionRequired = "The active shell section cannot be cleared.";
@@ -44,41 +112,8 @@ internal sealed class AppShellTabItem : TabItem
         {
         }
 
-        protected override string? GetNameCore()
-        {
-            if (Owner.Content is not ShellSection section)
-            {
-                return base.GetNameCore();
-            }
-
-            var name = AutomationProperties.GetName(Owner);
-            var title = section.Header switch
-            {
-                string text when string.IsNullOrWhiteSpace(name) || name == text => text,
-                AccessText accessText when string.IsNullOrWhiteSpace(name) => accessText.Text,
-                _ => null
-            };
-
-            return string.IsNullOrWhiteSpace(title) ? base.GetNameCore() : GetDisplayName(title);
-        }
-
-        private static string GetDisplayName(string title)
-        {
-            // Match AccessText: a single underscore marks the key, two display a literal underscore.
-            var index = title.IndexOf('_');
-            while (index >= 0 && index < title.Length - 1)
-            {
-                if (title[index + 1] != '_')
-                {
-                    title = title.Remove(index, 1);
-                    break;
-                }
-
-                index = title.IndexOf('_', index + 2);
-            }
-
-            return title.Replace("__", "_", StringComparison.Ordinal);
-        }
+        protected override string? GetNameCore() =>
+            ((AppShellTabItem)Owner).GetSectionDisplayName() ?? base.GetNameCore();
 
         void ISelectionItemProvider.Select() => RequestSelection();
 

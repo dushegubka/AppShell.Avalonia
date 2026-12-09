@@ -635,7 +635,8 @@ public sealed class AppShell : TabControl
             return;
         }
 
-        if (_attachedSession?.Overlays.TryDismissTop() == true)
+        if ((ItemsPanelRoot as NavigationOverflowPanel)?.TryDismiss() == true ||
+            _attachedSession?.Overlays.TryDismissTop() == true)
         {
             e.Handled = true;
             return;

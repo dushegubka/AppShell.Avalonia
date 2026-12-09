@@ -10,6 +10,7 @@ using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
+using global::Avalonia.Interactivity;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
@@ -19,6 +20,95 @@ using global::AppShell.Avalonia.Navigation;
 
 public sealed class DeclarativeShellTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OverflowMenu_KeepsTheSelectedSectionAndItsStackWhenWidthChanges(bool rejectSelection)
+    {
+        var template = LoadDeclarativeShellTemplate();
+        var application = Application.Current!;
+        var fluent = new FluentTheme();
+        application.Styles.Add(fluent);
+        var shell = Assert.IsType<AppShell>(template.Build(null));
+        var documents = new ShellSection
+        {
+            Id = "documents",
+            Header = "Document history",
+            Content = new ContentPage()
+        };
+        shell.Items.Add(documents);
+        var viewport = new Border { Width = 1000, Child = shell };
+        var window = new Window { Width = 1000, Height = 400, Content = viewport };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            shell.ActiveItem = documents;
+            documents.PageTransition = null;
+            var editor = new TextBox { Text = "Draft" };
+            Assert.Equal(NavigationResult.Completed,
+                await shell.ShellNavigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
+                    new ShellPageContent(editor, CanLeaveAsync: _ => ValueTask.FromResult(!rejectSelection))))));
+
+            viewport.Width = 240;
+            window.UpdateLayout();
+
+            var more = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
+                button.Name == "PART_OverflowButton" && button.IsEffectivelyVisible);
+            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            var activeItem = Assert.Single(menu.Items.OfType<MenuItem>(), item =>
+                ReferenceEquals(item.CommandParameter, documents));
+            Assert.Contains("Document history", AutomationProperties.GetName(more));
+            Assert.IsType<TextBlock>(activeItem.Icon);
+            Assert.Same(documents, shell.ActiveItem);
+            Assert.Same(editor, shell.ShellNavigation.Current.CurrentContent);
+            Assert.Equal(3, shell.Items.Count);
+            var hiddenTab = Assert.IsAssignableFrom<TabItem>(shell.ContainerFromIndex(2));
+            Assert.False(hiddenTab.Focusable);
+            Assert.Same(more, KeyboardNavigation.GetTabOnceActiveElement(shell.ItemsPanelRoot!));
+            Assert.True(editor.Focus());
+            Assert.Same(more, KeyboardNavigation.GetTabOnceActiveElement(shell.ItemsPanelRoot!));
+            Assert.True(ControlAutomationPeer.CreatePeerForElement(hiddenTab).IsOffscreen());
+
+            menu.ShowAt(more);
+            Assert.True(menu.IsOpen);
+            var back = new RoutedEventArgs(TopLevel.BackRequestedEvent);
+            window.RaiseEvent(back);
+            Assert.True(back.Handled);
+            Assert.False(menu.IsOpen);
+            Assert.Same(editor, shell.ShellNavigation.Current.CurrentContent);
+
+            var settings = Assert.Single(menu.Items.OfType<MenuItem>(), item =>
+                Equals(item.Header, "Settings"));
+            Assert.IsAssignableFrom<System.Windows.Input.ICommand>(settings.Command).Execute(settings.CommandParameter);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new ShellSectionId(rejectSelection ? "documents" : "settings"),
+                shell.ShellNavigation.Current.Section);
+
+            shell.ActiveItem = documents;
+            Assert.True(more.Focus());
+            shell.IsAdaptive = false;
+            shell.TabPlacement = TabPlacement.Bottom;
+            viewport.Width = 1000;
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), button =>
+                button.Name == "PART_OverflowButton" && button.IsEffectivelyVisible);
+            var visibleTab = Assert.IsAssignableFrom<TabItem>(shell.ContainerFromIndex(2));
+            Assert.True(visibleTab.Focusable);
+            Assert.Same(visibleTab, window.FocusManager?.GetFocusedElement());
+            Assert.False(ControlAutomationPeer.CreatePeerForElement(visibleTab).IsOffscreen());
+            Assert.Same(documents, shell.ActiveItem);
+            Assert.Same(editor, shell.ShellNavigation.Current.CurrentContent);
+        }
+        finally
+        {
+            window.Close();
+            application.Styles.Remove(fluent);
+        }
+    }
+
     [AvaloniaFact]
     public void NavigationHeader_UsesSpacingOnlyBetweenPresentContents()
     {
