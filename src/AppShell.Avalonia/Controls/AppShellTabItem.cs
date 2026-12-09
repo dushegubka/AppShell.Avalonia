@@ -3,12 +3,35 @@ namespace AppShell.Avalonia.Controls;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
+using global::Avalonia.Interactivity;
 
 internal sealed class AppShellTabItem : TabItem
 {
     protected override Type StyleKeyOverride => typeof(TabItem);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new TabItemPeer(this);
+
+    protected override void OnAccessKey(RoutedEventArgs eventArgs)
+    {
+        if (Parent is not AppShell shell)
+        {
+            base.OnAccessKey(eventArgs);
+            return;
+        }
+
+        Focus();
+        SelectInShell(shell, this);
+        eventArgs.Handled = true;
+    }
+
+    private static void SelectInShell(AppShell shell, Control tab)
+    {
+        var index = shell.IndexFromContainer(tab);
+        if (index >= 0 && index < shell.ItemsView.Count)
+        {
+            shell.SelectItemCommand.Execute(shell.ItemsView[index]);
+        }
+    }
 
     private sealed class TabItemPeer : ListItemAutomationPeer, ISelectionItemProvider
     {
@@ -42,11 +65,7 @@ internal sealed class AppShellTabItem : TabItem
                     throw new InvalidOperationException(SingleSelection);
                 }
 
-                var index = shell.IndexFromContainer(Owner);
-                if (index >= 0 && index < shell.ItemsView.Count)
-                {
-                    shell.SelectItemCommand.Execute(shell.ItemsView[index]);
-                }
+                SelectInShell(shell, Owner);
             }
         }
     }

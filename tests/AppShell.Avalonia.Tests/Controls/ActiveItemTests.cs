@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Tests.Controls;
 
 using System.Collections.ObjectModel;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
@@ -12,11 +13,13 @@ using global::AppShell.Avalonia.Controls;
 
 public sealed class ActiveItemTests
 {
-    [AvaloniaFact]
-    public void KeyboardSelection_SupersedesAnEarlierRequestForAnUnavailableItem()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeyboardSelection_SupersedesAnEarlierRequestForAnUnavailableItem(bool useAccessKey)
     {
         var first = new ShellSection { Id = "first", Header = "First" };
-        var second = new ShellSection { Id = "second", Header = "Second" };
+        var second = new ShellSection { Id = "second", Header = new AccessText { Text = "_Second" } };
         var unavailable = new ShellSection { Id = "later" };
         var items = new ObservableCollection<ShellSection> { first, second };
         var shell = new AppShell { ItemsSource = items, ActiveItem = first };
@@ -29,7 +32,18 @@ public sealed class ActiveItemTests
             window.UpdateLayout();
             shell.ActiveItem = unavailable;
             Assert.True(Assert.IsAssignableFrom<TabItem>(shell.ContainerFromIndex(0)).Focus(NavigationMethod.Tab));
-            window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+            if (useAccessKey)
+            {
+                window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
+                window.KeyPress(Key.S, RawInputModifiers.Alt, PhysicalKey.S, "s");
+                window.KeyRelease(Key.S, RawInputModifiers.Alt, PhysicalKey.S, "s");
+                window.KeyRelease(Key.LeftAlt, RawInputModifiers.None, PhysicalKey.AltLeft, null);
+            }
+            else
+            {
+                window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+            }
+
             Dispatcher.UIThread.RunJobs();
             Assert.Same(second, shell.ActiveItem);
 
