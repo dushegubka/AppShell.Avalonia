@@ -28,7 +28,7 @@ public sealed class ActiveItemTests
         {
             window.UpdateLayout();
             shell.ActiveItem = unavailable;
-            Assert.True(Assert.IsType<TabItem>(shell.ContainerFromIndex(0)).Focus(NavigationMethod.Tab));
+            Assert.True(Assert.IsAssignableFrom<TabItem>(shell.ContainerFromIndex(0)).Focus(NavigationMethod.Tab));
             window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
             Dispatcher.UIThread.RunJobs();
             Assert.Same(second, shell.ActiveItem);

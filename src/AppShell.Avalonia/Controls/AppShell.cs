@@ -143,6 +143,9 @@ public sealed class AppShell : TabControl
 
     protected override AutomationPeer OnCreateAutomationPeer() => new AppShellAutomationPeer(this);
 
+    protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) =>
+        new AppShellTabItem();
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
