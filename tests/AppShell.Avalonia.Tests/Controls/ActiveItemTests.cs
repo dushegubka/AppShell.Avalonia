@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Controls;
 using System.Collections.ObjectModel;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
@@ -10,9 +11,123 @@ using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation;
 
 public sealed class ActiveItemTests
 {
+    [AvaloniaFact]
+    public void CustomNavigationButton_TracksSectionAvailabilityAndSourceMembership()
+    {
+        var documents = new SectionModel("documents");
+        var settings = new SectionModel("settings");
+        var items = new ObservableCollection<SectionModel> { documents, settings };
+        var shell = new AppShell
+        {
+            ItemsSource = items,
+            SectionTemplate = new FuncDataTemplate<SectionModel>((item, _) =>
+                new ShellSection { Id = item!.Id, Content = new ContentPage() })
+        };
+        var button = new Button { Command = shell.SelectItemCommand, CommandParameter = settings };
+        shell.Template = new FuncControlTemplate<AppShell>((_, _) => button);
+        var window = new Window { Width = 480, Height = 400, Content = shell };
+        window.Styles.Add(new FluentTheme());
+        window.Show();
+        try
+        {
+            var oldSection = Assert.Single(shell.NavigationItems, item => ReferenceEquals(item.Item, settings)).Section;
+            Assert.True(button.IsEffectivelyEnabled);
+
+            TabbedPage.SetIsTabEnabled(oldSection, false);
+            Assert.False(button.IsEffectivelyEnabled);
+
+            TabbedPage.SetIsTabEnabled(oldSection, true);
+            Assert.True(button.IsEffectivelyEnabled);
+
+            items.Remove(settings);
+            Assert.False(button.IsEffectivelyEnabled);
+
+            items.Add(settings);
+            var newSection = Assert.Single(shell.NavigationItems, item => ReferenceEquals(item.Item, settings)).Section;
+            Assert.NotSame(oldSection, newSection);
+            Assert.True(button.IsEffectivelyEnabled);
+
+            var notifications = 0;
+            shell.SelectItemCommand.CanExecuteChanged += (_, _) => notifications++;
+            TabbedPage.SetIsTabEnabled(oldSection, false);
+            Assert.True(button.IsEffectivelyEnabled);
+            Assert.Equal(0, notifications);
+
+            TabbedPage.SetIsTabEnabled(newSection, false);
+            Assert.False(button.IsEffectivelyEnabled);
+            Assert.Equal(1, notifications);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ReplacingSectionsDuringDetach_DoesNotResubscribeTheCommand()
+    {
+        var first = new ShellSection { Id = "first" };
+        var replacement = new ShellSection { Id = "replacement" };
+        var shell = new AppShell { ItemsSource = new[] { first }, ActiveItem = first };
+        var window = new Window { Width = 480, Height = 400, Content = shell };
+        window.Styles.Add(new FluentTheme());
+        shell.DetachedFromVisualTree += (_, _) => shell.ItemsSource = new[] { replacement };
+        window.Show();
+        try
+        {
+            window.Content = null;
+            Assert.Same(replacement, Assert.Single(shell.NavigationItems).Section);
+            var notifications = 0;
+            shell.SelectItemCommand.CanExecuteChanged += (_, _) => notifications++;
+
+            TabbedPage.SetIsTabEnabled(replacement, false);
+
+            Assert.Equal(0, notifications);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task RemovingShellDuringAttach_DoesNotLeaveSectionSubscriptions()
+    {
+        await using var session = new AppShellSession();
+        var first = new ShellSection { Id = "first" };
+        var shell = new AppShell { Session = session, ItemsSource = new[] { first }, ActiveItem = first };
+        var window = new Window { Width = 480, Height = 400 };
+        window.Styles.Add(new FluentTheme());
+        session.Navigation.Changed += (_, snapshot) =>
+        {
+            if (snapshot.Section == new ShellSectionId("first"))
+            {
+                window.Content = null;
+            }
+        };
+        window.Show();
+        try
+        {
+            window.Content = shell;
+            Assert.Null(window.Content);
+            Assert.Null(session.Navigation.Current.Section);
+            var notifications = 0;
+            shell.SelectItemCommand.CanExecuteChanged += (_, _) => notifications++;
+
+            TabbedPage.SetIsTabEnabled(first, false);
+
+            Assert.Equal(0, notifications);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -100,5 +215,15 @@ public sealed class ActiveItemTests
 
         Assert.Same(first, shell.ActiveItem);
         Assert.Same(first, shell.SelectedSection);
+    }
+
+    private sealed class SectionModel
+    {
+        public SectionModel(string id)
+        {
+            Id = id;
+        }
+
+        public string Id { get; }
     }
 }

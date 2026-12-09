@@ -55,6 +55,7 @@ public sealed class AppShell : TabControl
     private readonly Dictionary<object, ShellSection> _sections = new(new SectionItemComparer());
     private readonly Dictionary<TabItem, IDisposable[]> _tabBindings = new();
     private readonly AppShellSession _defaultSession = new();
+    private readonly SelectionCommand _selectionCommand;
     private readonly NavigationBackCommand _backCommand;
     private ShellSection? _selectedSection;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
@@ -69,7 +70,7 @@ public sealed class AppShell : TabControl
 
     public AppShell()
     {
-        SelectItemCommand = new SelectionCommand(this);
+        _selectionCommand = new SelectionCommand(this);
         _backCommand = new NavigationBackCommand(this);
         ItemsView.CollectionChanged += OnItemsChanged;
     }
@@ -118,7 +119,7 @@ public sealed class AppShell : TabControl
     }
 
     public IReadOnlyList<ShellNavigationItem> NavigationItems => _navigationItems;
-    public ICommand SelectItemCommand { get; }
+    public ICommand SelectItemCommand => _selectionCommand;
     public ICommand BackCommand => _backCommand;
 
     public bool IsAdaptive
@@ -152,11 +153,19 @@ public sealed class AppShell : TabControl
         UpdatePlacement();
         UpdateSelectedSection();
         AttachSession();
+        if (_attachedSession is null)
+        {
+            return;
+        }
+
+        _selectionCommand.ObserveSections(_navigationItems);
         _backHost = TopLevel.GetTopLevel(this);
         if (_backHost is { } topLevel)
         {
             topLevel.BackRequested += OnSystemBack;
         }
+
+        _selectionCommand.Invalidate();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -167,6 +176,7 @@ public sealed class AppShell : TabControl
             _backHost = null;
         }
 
+        _selectionCommand.ObserveSections([]);
         var previous = _attachedSession;
         _attachedSession = null;
         if (previous is not null)
@@ -440,7 +450,13 @@ public sealed class AppShell : TabControl
             }
         }
 
+        if (_attachedSession is not null)
+        {
+            _selectionCommand.ObserveSections(items);
+        }
+
         SetAndRaise(NavigationItemsProperty, ref _navigationItems, items.AsReadOnly());
+        _selectionCommand.Invalidate();
     }
 
     internal ShellSection? ResolveSection(object? item)
@@ -548,17 +564,33 @@ public sealed class AppShell : TabControl
     private sealed class SelectionCommand : ICommand
     {
         private readonly AppShell _shell;
+        private readonly HashSet<ShellSection> _observedSections = new(ReferenceEqualityComparer.Instance);
 
         public SelectionCommand(AppShell shell)
         {
             _shell = shell;
         }
 
-        public event EventHandler? CanExecuteChanged
+        public event EventHandler? CanExecuteChanged;
+
+        public void ObserveSections(IReadOnlyList<ShellNavigationItem> items)
         {
-            add { }
-            remove { }
+            foreach (var section in _observedSections)
+            {
+                section.PropertyChanged -= OnSectionPropertyChanged;
+            }
+
+            _observedSections.Clear();
+            foreach (var item in items)
+            {
+                if (_observedSections.Add(item.Section))
+                {
+                    item.Section.PropertyChanged += OnSectionPropertyChanged;
+                }
+            }
         }
+
+        public void Invalidate() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
         public bool CanExecute(object? parameter) => parameter is not null && _shell.ItemsView.Contains(parameter) &&
             _shell.ResolveSection(parameter) is { } section && TabbedPage.GetIsTabEnabled(section);
@@ -568,6 +600,14 @@ public sealed class AppShell : TabControl
             if (parameter is not null && CanExecute(parameter))
             {
                 _shell.SelectRequestedItem(parameter);
+            }
+        }
+
+        private void OnSectionPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+        {
+            if (args.Property == TabbedPage.IsTabEnabledProperty)
+            {
+                Invalidate();
             }
         }
     }
