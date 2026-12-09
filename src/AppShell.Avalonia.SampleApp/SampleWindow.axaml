@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="using:AppShell.Avalonia"
+        x:Class="AppShell.Avalonia.SampleApp.SampleWindow"
+        Title="AppShell Sample" Width="560" Height="640"
+        MinWidth="320" MinHeight="360">
+  <shell:AppShell WideLayoutMinWidth="800" SelectedIndex="0">
+    <shell:ShellSection x:Name="Documents" Id="documents" Header="Documents">
+      <ContentPage>
+        <StackPanel Margin="24" Spacing="12">
+          <TextBlock Text="Documents" FontSize="26" FontWeight="SemiBold" />
+          <Button Content="Open document" Click="OpenDocument" />
+        </StackPanel>
+      </ContentPage>
+    </shell:ShellSection>
+    <shell:ShellSection x:Name="Settings" Id="settings" Header="Settings">
+      <ContentPage>
+        <StackPanel Margin="24" Spacing="12">
+          <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" />
+          <CheckBox Content="Enable reminders" />
+          <Button Content="Open appearance settings" Click="OpenAppearance" />
+        </StackPanel>
+      </ContentPage>
+    </shell:ShellSection>
+  </shell:AppShell>
+</Window>
