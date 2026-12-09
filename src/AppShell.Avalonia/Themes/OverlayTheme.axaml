@@ -1,20 +1,31 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:shell="using:AppShell.Avalonia.Overlays">
+                    xmlns:shell="using:AppShell.Avalonia.Overlays"
+                    xmlns:themes="using:AppShell.Avalonia.Themes">
   <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#80000000" />
   <Thickness x:Key="AppShell.Overlay.Padding">16</Thickness>
   <CornerRadius x:Key="AppShell.Overlay.CornerRadius">8</CornerRadius>
+  <Thickness x:Key="AppShell.Overlay.DialogMargin">16</Thickness>
   <x:Double x:Key="AppShell.Overlay.DialogMaxWidth">480</x:Double>
+  <Thickness x:Key="AppShell.Overlay.ToastMargin">12</Thickness>
+  <x:Double x:Key="AppShell.Overlay.ToastSpacing">8</x:Double>
   <x:String x:Key="AppShell.Overlay.DismissLabel">Dismiss</x:String>
   <x:String x:Key="AppShell.Overlay.ConfirmLabel">OK</x:String>
   <x:String x:Key="AppShell.Overlay.CancelLabel">Cancel</x:String>
   <x:String x:Key="AppShell.Overlay.DialogLabel">Dialog</x:String>
 
+  <themes:OverlaySurfaceBrushConverter x:Key="OverlaySurfaceBrushConverter" />
+
   <DataTemplate x:Key="AppShell.Overlay.SurfaceTemplate"
                 DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
-    <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-            CornerRadius="{DynamicResource AppShell.Overlay.CornerRadius}"
+    <Border CornerRadius="{DynamicResource AppShell.Overlay.CornerRadius}"
             Padding="{DynamicResource AppShell.Overlay.Padding}">
+      <Border.Background>
+        <MultiBinding Converter="{StaticResource OverlaySurfaceBrushConverter}">
+          <DynamicResource ResourceKey="AppShell.Overlay.SurfaceBrush" />
+          <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
+        </MultiBinding>
+      </Border.Background>
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <ContentControl Content="{Binding Content}" VerticalAlignment="Center">
           <ContentControl.DataTemplates>
@@ -50,9 +61,12 @@
           <ItemsControl Name="ToastPresenter" ItemsSource="{TemplateBinding Toasts}"
                         ItemTemplate="{TemplateBinding ToastTemplate}"
                         AutomationProperties.LiveSetting="Polite"
-                        Margin="12" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                        Margin="{DynamicResource AppShell.Overlay.ToastMargin}"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom">
             <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="{DynamicResource AppShell.Overlay.ToastSpacing}" />
+              </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
           <Border IsVisible="{TemplateBinding HasDialog}"
@@ -63,13 +77,15 @@
                               AutomationProperties.Name="{DynamicResource AppShell.Overlay.DialogLabel}"
                               AutomationProperties.IsControlElementOverride="True"
                               AutomationProperties.ControlTypeOverride="Pane"
-                              Margin="16" MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
+                              Margin="{DynamicResource AppShell.Overlay.DialogMargin}"
+                              MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
         </Grid>
       </ControlTemplate>
     </Setter>
-    <Style Selector="^[HasDialog=True] /template/ ContentPresenter#PART_ContentPresenter, ^[HasDialog=True] /template/ ItemsControl#ToastPresenter">
+    <Style
+      Selector="^[HasDialog=True] /template/ ContentPresenter#PART_ContentPresenter, ^[HasDialog=True] /template/ ItemsControl#ToastPresenter">
       <Setter Property="IsEnabled" Value="False" />
     </Style>
   </ControlTheme>
