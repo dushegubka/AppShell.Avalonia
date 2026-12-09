@@ -61,6 +61,8 @@
                               ContentTemplate="{TemplateBinding DialogTemplate}"
                               KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
                               AutomationProperties.Name="{DynamicResource AppShell.Overlay.DialogLabel}"
+                              AutomationProperties.IsControlElementOverride="True"
+                              AutomationProperties.ControlTypeOverride="Pane"
                               Margin="16" MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
