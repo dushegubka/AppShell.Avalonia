@@ -4,6 +4,7 @@ using Avalonia.Styling;
 using AppShell.Avalonia.Navigation;
 using AppShell.Avalonia.Overlays;
 using AppShell.Avalonia.SampleApp.ViewModels;
+using Button = Avalonia.Controls.Button;
 
 namespace AppShell.Avalonia.SampleApp.Views;
 
