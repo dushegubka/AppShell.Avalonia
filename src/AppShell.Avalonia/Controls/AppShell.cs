@@ -215,12 +215,15 @@ public sealed class AppShell : TabControl
         var wantsSelection = eventArgs is FocusChangedEventArgs { NavigationMethod: NavigationMethod.Directional } ||
             eventArgs is PointerEventArgs pointer &&
             pointer.Properties.PointerUpdateKind is PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased;
-        if (wantsSelection && index >= 0 && index < ItemsView.Count && index != SelectedIndex &&
-            _attachedSession is { } session && session.HasSectionGuard(_selectedSection) &&
-            ItemsView[index] is { } item)
+        if (wantsSelection && container.IsEffectivelyEnabled && index >= 0 && index < ItemsView.Count &&
+            index != SelectedIndex && ItemsView[index] is { } item)
         {
-            RequestSelection(session, item);
-            return true;
+            _pendingActiveItem = null;
+            if (_attachedSession is { } session && session.HasSectionGuard(_selectedSection))
+            {
+                RequestSelection(session, item);
+                return true;
+            }
         }
 
         return base.UpdateSelectionFromEvent(container, eventArgs);

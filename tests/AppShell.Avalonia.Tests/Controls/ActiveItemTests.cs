@@ -1,11 +1,49 @@
 namespace AppShell.Avalonia.Tests.Controls;
 
-using global::Avalonia.Headless.XUnit;
-using global::AppShell.Avalonia.Controls;
 using System.Collections.ObjectModel;
+using global::Avalonia.Controls;
+using global::Avalonia.Headless;
+using global::Avalonia.Headless.XUnit;
+using global::Avalonia.Input;
+using global::Avalonia.Styling;
+using global::Avalonia.Themes.Fluent;
+using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Controls;
 
 public sealed class ActiveItemTests
 {
+    [AvaloniaFact]
+    public void KeyboardSelection_SupersedesAnEarlierRequestForAnUnavailableItem()
+    {
+        var first = new ShellSection { Id = "first", Header = "First" };
+        var second = new ShellSection { Id = "second", Header = "Second" };
+        var unavailable = new ShellSection { Id = "later" };
+        var items = new ObservableCollection<ShellSection> { first, second };
+        var shell = new AppShell { ItemsSource = items, ActiveItem = first };
+        var window = new Window { Width = 480, Height = 400, Content = shell };
+        window.Styles.Add(new FluentTheme());
+        shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            shell.ActiveItem = unavailable;
+            Assert.True(Assert.IsType<TabItem>(shell.ContainerFromIndex(0)).Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(second, shell.ActiveItem);
+
+            items.Add(unavailable);
+
+            Assert.Same(second, shell.ActiveItem);
+            Assert.Same(second, shell.SelectedSection);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void SelectItemCommand_SupersedesAnEarlierRequestForAnUnavailableItem()
     {
