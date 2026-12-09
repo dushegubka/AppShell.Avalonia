@@ -7,6 +7,7 @@ using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Platform;
+using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
@@ -368,8 +369,11 @@ public sealed class AppShellOverlayHost : ContentControl
             {
                 if (ReferenceEquals(Dialog, dialog))
                 {
-                    var presenter = this.GetVisualDescendants().OfType<Control>()
-                        .FirstOrDefault(control => control.Name == "DialogPresenter");
+                    var visible = this.GetVisualDescendants().OfType<Control>()
+                        .Where(control => control.IsEffectivelyVisible && control.IsEffectivelyEnabled);
+                    var presenter = visible.OfType<ContentPresenter>()
+                        .FirstOrDefault(control => ReferenceEquals(control.Content, dialog)) ??
+                        visible.FirstOrDefault(control => control.Name == "DialogPresenter");
                     var target = presenter?.GetVisualDescendants().OfType<Control>()
                         .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled && control.IsEffectivelyVisible);
                     (target ?? presenter)?.Focus();
