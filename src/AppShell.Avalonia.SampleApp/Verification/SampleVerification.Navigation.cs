@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.SampleApp.Verification;
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
 using global::Avalonia.Threading;
+using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation;
 using global::AppShell.Avalonia.SampleApp.Views;
@@ -12,6 +13,8 @@ internal static partial class SampleVerification
     private const string GuardError = "A rejected section change must preserve the active document.";
     private const string ScopeError = "A page scope must survive theme changes and be released exactly once on Back.";
     private const string IsolationError = "Selecting a section in one window must leave the other unchanged.";
+    private const string ThemeSwitchError = "The sample must expose a working alternate shell layout.";
+    private const string DraftError = "A document draft must stay open when discarding changes is declined.";
 
     private static void VerifyNavigationSession(MainWindow window)
     {
@@ -31,20 +34,23 @@ internal static partial class SampleVerification
         var settings = new ShellSectionId("settings");
         Require(Complete(navigation.SelectSectionAsync(settings)) == NavigationResult.Rejected &&
             ReferenceEquals(navigation.Current.CurrentContent, document), GuardError);
-        shell.Theme = (ControlTheme)window.Resources["VerificationShellTheme"]!;
+        Activate(VisibleButton(window, "Use alternate layout"));
         try
         {
             window.UpdateLayout();
+            Require(shell.Theme is ControlTheme, ThemeSwitchError);
             Require(ReferenceEquals(shell.SelectedSection, documents) && scope.Disposals == 0, ScopeError);
             allowLeave = true;
-            Require(Complete(navigation.SelectSectionAsync(settings)) == NavigationResult.Completed, NavigationError);
-            Require(Complete(navigation.SelectSectionAsync(new ShellSectionId("documents"))) == NavigationResult.Completed &&
-                ReferenceEquals(navigation.Current.CurrentContent, document), NavigationError);
+            Activate(VisibleButton(window, "Settings"));
+            WaitUntil(() => navigation.Current.Section == settings);
+            Activate(VisibleButton(window, "Documents"));
+            WaitUntil(() => ReferenceEquals(navigation.Current.CurrentContent, document));
         }
         finally
         {
-            shell.Theme = null;
+            Activate(VisibleButton(window, "Use alternate layout"));
             window.UpdateLayout();
+            Require(shell.Theme is null, ThemeSwitchError);
         }
 
         var other = new MainWindow();
@@ -65,6 +71,57 @@ internal static partial class SampleVerification
         released.GetAwaiter().GetResult();
         Require(scope.Disposals == 1, ScopeError);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static Button VisibleButton(MainWindow window, string caption)
+    {
+        window.UpdateLayout();
+        var matches = window.GetVisualDescendants().OfType<Button>().Where(button =>
+            button.IsEffectivelyVisible && Equals(button.Content, caption));
+        return AssertSingleButton(matches);
+    }
+
+    private static void VerifyDocumentEditor(MainWindow window)
+    {
+        var shell = window.ShellControl;
+        var session = window.Session;
+        Activate(VisibleButton(window, "Open document"));
+        TextBox? editor = null;
+        WaitUntil(() =>
+        {
+            window.UpdateLayout();
+            editor = window.GetVisualDescendants().OfType<TextBox>()
+                .FirstOrDefault(candidate => candidate.IsEffectivelyVisible && candidate.Name == "DocumentEditor");
+            return editor is not null;
+        });
+        var original = editor!.Text!;
+        EnterName(editor, "Changed draft");
+        Activate(VisibleButton(window, "Use alternate layout"));
+        window.UpdateLayout();
+        editor = window.GetVisualDescendants().OfType<TextBox>()
+            .Single(candidate => candidate.IsEffectivelyVisible && candidate.Name == "DocumentEditor");
+        Require(editor.Text == "Changed draft", DraftError);
+        Activate(VisibleButton(window, "Use alternate layout"));
+        window.UpdateLayout();
+        editor = window.GetVisualDescendants().OfType<TextBox>()
+            .Single(candidate => candidate.IsEffectivelyVisible && candidate.Name == "DocumentEditor");
+        Require(editor.Text == "Changed draft", DraftError);
+
+        var selection = session.Navigation.SelectSectionAsync(new ShellSectionId("settings"));
+        WaitUntil(() => window.OverlayHost.HasDialog);
+        Activate(VisibleButton(window, "Cancel"));
+        Require(Complete(selection) == NavigationResult.Rejected && shell.SelectedIndex == 0 &&
+            editor.Text == "Changed draft", DraftError);
+
+        EnterName(editor, original);
+        Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed, DraftError);
+    }
+
+    private static Button AssertSingleButton(IEnumerable<Button> buttons)
+    {
+        var matches = buttons.Take(2).ToArray();
+        Require(matches.Length == 1, ThemeSwitchError);
+        return matches[0];
     }
 
     private sealed class ObservedScope : IAsyncDisposable

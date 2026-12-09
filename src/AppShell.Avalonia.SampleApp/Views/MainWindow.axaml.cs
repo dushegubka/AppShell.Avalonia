@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Styling;
 using AppShell.Avalonia.Navigation;
 using AppShell.Avalonia.Overlays;
 using AppShell.Avalonia.SampleApp.ViewModels;
@@ -8,11 +9,11 @@ namespace AppShell.Avalonia.SampleApp.Views;
 
 public sealed partial class MainWindow : Window
 {
-    private const string DocumentTitle = "Project notes";
-    private const string DocumentBody = "Resize the window and switch sections. This document stays open.";
     private const string ToastText = "Document saved";
     private const string ConfirmText = "Continue with this action?";
     private const string ConfirmedText = "Action confirmed";
+    private const string AlternateThemeKey = "AlternateShellTheme";
+    private readonly DocumentWorkflow _documents;
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
 
     public MainWindow() : this(new AppShellSession())
@@ -25,14 +26,20 @@ public sealed partial class MainWindow : Window
         Session = session;
         Shell.Session = session;
         Layers.Session = session;
+        _documents = new DocumentWorkflow(session.Navigation, session.Dialogs);
     }
 
     internal AppShellSession Session { get; }
     internal global::AppShell.Avalonia.Controls.AppShell ShellControl => Shell;
     internal global::AppShell.Avalonia.Overlays.AppShellOverlayHost OverlayHost => Layers;
 
+    private void SwitchLayout(object? sender, RoutedEventArgs args)
+    {
+        Shell.Theme = AlternateLayout.IsChecked == true ? (ControlTheme)Resources[AlternateThemeKey]! : null;
+    }
+
     private async void OpenDocument(object? sender, RoutedEventArgs args) =>
-        await Session.Navigation.PushAsync(new ShellPageRequest(DocumentBody, DocumentTitle));
+        await _documents.OpenAsync();
 
     private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
 

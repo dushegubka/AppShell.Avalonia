@@ -67,6 +67,7 @@ internal static partial class SampleVerification
             Require(!Complete(confirm) && ReferenceEquals(window.FocusManager?.GetFocusedElement(), opener), FocusError);
             VerifyOverlays(window);
             VerifyNavigationSession(window);
+            VerifyDocumentEditor(window);
             Console.WriteLine(SuccessMessage);
         }
         finally
