@@ -20,14 +20,19 @@ public sealed class AppShellSession : IAsyncDisposable
     private bool _disposed;
     private ShellSection? _observedSection;
 
-    public AppShellSession()
+    public AppShellSession() : this(TimeProvider.System)
+    {
+    }
+
+    public AppShellSession(TimeProvider timeProvider)
     {
         _navigation = new TaskNavigation(this);
+        Overlays = new OverlayServices(timeProvider);
         Overlays.Changed += Publish;
     }
 
     public IAppShellNavigation Navigation => _navigation;
-    internal OverlayServices Overlays { get; } = new();
+    internal OverlayServices Overlays { get; }
     public IDialogService Dialogs => Overlays;
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;

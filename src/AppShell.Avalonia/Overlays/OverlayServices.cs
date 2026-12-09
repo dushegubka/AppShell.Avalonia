@@ -5,8 +5,16 @@ using global::Avalonia.Threading;
 internal sealed class OverlayServices : IDialogService, IToastService, IPopupService
 {
     private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
+    private readonly TimeProvider _timeProvider;
     private AppShellOverlayHost? _host;
     private bool _closed;
+
+    public OverlayServices(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        _timeProvider = timeProvider;
+    }
+
     public event Action? Changed;
     public bool CanDismissTop => _host?.HasDismissibleOverlay == true;
 
@@ -189,7 +197,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
             if (duration is { } visibleFor && !completion.Task.IsCompleted)
             {
-                using var timer = new CancellationTokenSource(visibleFor);
+                using var timer = new CancellationTokenSource(visibleFor, _timeProvider);
                 using var expiry = timer.Token.Register(() =>
                     Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.TimedOut)));
                 return await completion.Task;
