@@ -60,6 +60,7 @@ public sealed class AppShell : TabControl
     private AppShellSession? _attachedSession;
     private TopLevel? _backHost;
     private object? _committedItem;
+    private object? _pendingActiveItem;
     private bool _acceptingSelection;
     private bool _restoringSelection;
 
@@ -104,10 +105,14 @@ public sealed class AppShell : TabControl
         get => _committedItem;
         set
         {
-            if (value is not null && ItemsView.Contains(value) && !Equals(_committedItem, value))
+            _pendingActiveItem = null;
+            if (value is null || Equals(_committedItem, value))
             {
-                SelectRequestedItem(value);
+                return;
             }
+
+            _pendingActiveItem = value;
+            ApplyPendingActiveItem();
         }
     }
 
@@ -185,6 +190,7 @@ public sealed class AppShell : TabControl
             RefreshNavigationItems();
             RefreshRealizedTabs();
             UpdateSelectedSection();
+            ApplyPendingActiveItem();
         }
         else if (change.Property == NavigationItemTemplateProperty || change.Property == ItemTemplateProperty)
         {
@@ -399,6 +405,18 @@ public sealed class AppShell : TabControl
 
         RefreshNavigationItems();
         UpdateSelectedSection();
+        ApplyPendingActiveItem();
+    }
+
+    private void ApplyPendingActiveItem()
+    {
+        if (_pendingActiveItem is not { } item || !ItemsView.Contains(item) || ResolveSection(item) is null)
+        {
+            return;
+        }
+
+        _pendingActiveItem = null;
+        SelectRequestedItem(item);
     }
 
     private void RefreshNavigationItems()
