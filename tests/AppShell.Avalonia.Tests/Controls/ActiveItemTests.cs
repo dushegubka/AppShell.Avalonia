@@ -2,9 +2,27 @@ namespace AppShell.Avalonia.Tests.Controls;
 
 using global::Avalonia.Headless.XUnit;
 using global::AppShell.Avalonia.Controls;
+using System.Collections.ObjectModel;
 
 public sealed class ActiveItemTests
 {
+    [AvaloniaFact]
+    public void SelectItemCommand_SupersedesAnEarlierRequestForAnUnavailableItem()
+    {
+        var first = new ShellSection { Id = "first" };
+        var second = new ShellSection { Id = "second" };
+        var unavailable = new ShellSection { Id = "later" };
+        var items = new ObservableCollection<ShellSection> { first, second };
+        var shell = new AppShell { ItemsSource = items, ActiveItem = first };
+
+        shell.ActiveItem = unavailable;
+        shell.SelectItemCommand.Execute(second);
+        items.Add(unavailable);
+
+        Assert.Same(second, shell.ActiveItem);
+        Assert.Same(second, shell.SelectedSection);
+    }
+
     [AvaloniaFact]
     public void ActiveItem_SetBeforeItemsSource_ActivatesRequestedSectionWhenAvailable()
     {

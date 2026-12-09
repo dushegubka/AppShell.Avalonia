@@ -276,6 +276,7 @@ public sealed class AppShell : TabControl
 
     internal void CommitSelection(object item)
     {
+        _pendingActiveItem = null;
         _acceptingSelection = true;
         try
         {
