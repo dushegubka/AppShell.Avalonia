@@ -1,10 +1,19 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="using:AppShell.Avalonia"
+        xmlns:sample="using:AppShell.Avalonia.SampleApp"
         x:Class="AppShell.Avalonia.SampleApp.SampleWindow"
         Title="AppShell Sample" Width="560" Height="640"
         MinWidth="320" MinHeight="360">
-  <shell:AppShell WideLayoutMinWidth="800" SelectedIndex="0">
+  <Window.DataTemplates>
+    <DataTemplate DataType="sample:SampleDetails" x:DataType="sample:SampleDetails">
+      <StackPanel Margin="24" Spacing="12">
+        <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Body}" TextWrapping="Wrap" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.DataTemplates>
+  <shell:AppShell x:Name="Shell" WideLayoutMinWidth="800" SelectedIndex="0">
     <shell:ShellSection x:Name="Documents" Id="documents" Header="Documents">
       <ContentPage>
         <StackPanel Margin="24" Spacing="12">

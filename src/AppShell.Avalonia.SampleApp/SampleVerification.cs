@@ -16,11 +16,19 @@ internal static class SampleVerification
     private const string IndependentHistoryError = "Opening a document should leave Settings at its root.";
     private const string TransitionTimeoutError = "The navigation transition timed out.";
     private const string BackError = "Back should return to the section root.";
-    private const string SuccessMessage = "AppShell: rendered tab placement, selection, independent stacks and PopAsync passed.";
+    private const string ResultError = "The navigation service returned an unexpected result.";
+    private const string WindowIsolationError = "Navigation in one window must leave the other window unchanged.";
+    private const string DataTemplateError = "The page should present the supplied view model through the application's data template.";
+    private const string DocumentTitle = "Verified document";
+    private const string DocumentBody = "Text from the supplied model.";
+    private const string ModalError = "Back should close the modal ahead of the page stack.";
+    private const string InstanceError = "Navigation should publish the active model instance, even for equal data.";
+    private const string SuccessMessage = "AppShell: view-model navigation, rendered placement, independent windows and Back passed.";
 
     public static void Run()
     {
-        var window = new SampleWindow();
+        var session = new AppShellSession();
+        var window = new SampleWindow(session);
         window.Show();
         try
         {
@@ -32,12 +40,26 @@ internal static class SampleVerification
             Require(shell.TabPlacement == TabPlacement.Bottom, CompactPlacementError);
             VerifyTabPositions(shell, horizontal: true);
 
-            var document = new ContentPage();
+            var model = new SampleDetails(DocumentTitle, DocumentBody);
             documents.PageTransition = null;
-            Complete(documents.PushAsync(document));
+            Require(Complete(session.Navigation.PushAsync(new ShellPageRequest(model))) == NavigationResult.Completed,
+                ResultError);
+            Require(session.Navigation.Current.Section == new ShellSectionId("documents") &&
+                session.Navigation.CanGoBack && ReferenceEquals(session.Navigation.Current.CurrentContent, model), ResultError);
+            var document = documents.NavigationStack.Last();
+            window.UpdateLayout();
+            Require(window.GetVisualDescendants().OfType<TextBlock>().Any(text =>
+                text.IsEffectivelyVisible && text.Text == DocumentBody), DataTemplateError);
+            var equalModel = new SampleDetails(DocumentTitle, DocumentBody);
+            Require(Complete(session.Navigation.PushAsync(new ShellPageRequest(equalModel))) == NavigationResult.Completed,
+                ResultError);
+            Require(ReferenceEquals(session.Navigation.Current.CurrentContent, equalModel), InstanceError);
+            Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed &&
+                ReferenceEquals(session.Navigation.Current.CurrentContent, model), InstanceError);
             Require(settings.NavigationStack.Count == 1, IndependentHistoryError);
 
-            shell.SelectedIndex = 1;
+            Require(Complete(session.Navigation.SelectSectionAsync(new ShellSectionId("settings"))) ==
+                NavigationResult.Completed, ResultError);
             window.Width = 1000;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -46,15 +68,50 @@ internal static class SampleVerification
             Require(ReferenceEquals(shell.SelectedPage, settings), SelectionError);
 
             shell.SelectedIndex = 0;
+            Require(session.Navigation.Current.Section == new ShellSectionId("documents"), SelectionError);
             Require(ReferenceEquals(documents.NavigationStack.Last(), document), HistoryError);
-            Complete(documents.PopAsync());
+            Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed, ResultError);
             Require(!documents.CanGoBack && ReferenceEquals(documents.NavigationStack.Single(), root), BackError);
+            documents.ModalTransition = null;
+            var modalContent = new SampleDetails(DocumentTitle, DocumentBody);
+            var modal = new ContentPage { Content = modalContent };
+            Complete(WithResultAsync(documents.PushModalAsync(modal)));
+            Require(session.Navigation.CanGoBack &&
+                ReferenceEquals(session.Navigation.Current.CurrentContent, modalContent), ModalError);
+            Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed &&
+                documents.ModalStack.Count == 0 && ReferenceEquals(documents.NavigationStack.Single(), root), ModalError);
+            Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.NoHistory, ResultError);
+            Require(Complete(session.Navigation.SelectSectionAsync(new ShellSectionId("missing"))) ==
+                NavigationResult.UnknownSection, ResultError);
+
+            var otherSession = new AppShellSession();
+            var otherWindow = new SampleWindow(otherSession);
+            otherWindow.Show();
+            try
+            {
+                Require(Complete(otherSession.Navigation.SelectSectionAsync(new ShellSectionId("settings"))) ==
+                    NavigationResult.Completed, ResultError);
+                Require(session.Navigation.Current.Section == new ShellSectionId("documents"), WindowIsolationError);
+            }
+            finally
+            {
+                otherWindow.Close();
+            }
+
             Console.WriteLine(SuccessMessage);
         }
         finally
         {
             window.Close();
         }
+
+        Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.HostUnavailable, ResultError);
+    }
+
+    private static async Task<bool> WithResultAsync(Task operation)
+    {
+        await operation;
+        return true;
     }
 
     private static void VerifyTabPositions(AppShell shell, bool horizontal)
@@ -68,7 +125,7 @@ internal static class SampleVerification
         Require(valid, horizontal ? CompactPlacementError : WidePlacementError);
     }
 
-    private static void Complete(Task transition)
+    private static T Complete<T>(Task<T> transition)
     {
         var timer = Stopwatch.StartNew();
         while (!transition.IsCompleted && timer.Elapsed < TimeSpan.FromSeconds(5))
@@ -79,7 +136,7 @@ internal static class SampleVerification
         }
 
         Require(transition.IsCompleted, TransitionTimeoutError);
-        transition.GetAwaiter().GetResult();
+        return transition.GetAwaiter().GetResult();
     }
 
     private static void Require(bool expected, string message)
