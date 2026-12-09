@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using AppShell.Avalonia.SampleApp.Composition;
 
 namespace AppShell.Avalonia.SampleApp;
@@ -21,8 +22,33 @@ public partial class App : Application
             var scope = composition.CreateWindow();
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             desktop.MainWindow = scope.Window;
+            var closing = false;
+            void DeferApplicationClose(object? sender, WindowClosingEventArgs args)
+            {
+                if (args.Cancel || args.CloseReason != WindowCloseReason.ApplicationShutdown)
+                {
+                    return;
+                }
+
+                args.Cancel = true;
+                if (!closing)
+                {
+                    closing = true;
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        scope.Window.Close();
+                        if (scope.Window.IsVisible)
+                        {
+                            closing = false;
+                        }
+                    });
+                }
+            }
+
+            scope.Window.Closing += DeferApplicationClose;
             scope.Window.Closed += async (_, _) =>
             {
+                closing = true;
                 try
                 {
                     await using var applicationScope = composition;
@@ -30,6 +56,7 @@ public partial class App : Application
                 }
                 finally
                 {
+                    scope.Window.Closing -= DeferApplicationClose;
                     desktop.Shutdown();
                 }
             };

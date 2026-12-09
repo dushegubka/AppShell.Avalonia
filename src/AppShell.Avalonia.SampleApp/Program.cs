@@ -7,6 +7,7 @@ namespace AppShell.Avalonia.SampleApp;
 internal static class Program
 {
     private const string VerifyOption = "--verify";
+    private const string VerifyShutdownOption = "--verify-shutdown";
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
@@ -18,6 +19,11 @@ internal static class Program
             AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
             SampleVerification.Run();
             return 0;
+        }
+
+        if (args is [VerifyShutdownOption])
+        {
+            return DesktopShutdownVerification.Run();
         }
 
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
