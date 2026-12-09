@@ -426,8 +426,29 @@ public sealed class AppShellSession : IAsyncDisposable
                     return NavigationResult.UnknownSection;
                 }
 
+                var attachment = _session._attachment;
+                while (target.ModalStack.Count > 0)
+                {
+                    if (await target.PopModalAsync() is null)
+                    {
+                        return NavigationResult.Rejected;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!ReferenceEquals(_session._attachment, attachment))
+                    {
+                        return NavigationResult.HostUnavailable;
+                    }
+
+                    if (!host.NavigationItems.Any(item => ReferenceEquals(item.Section, target)))
+                    {
+                        return NavigationResult.UnknownSection;
+                    }
+                }
+
                 await target.PopToRootAsync();
-                return target.NavigationStack.Count <= 1 ? NavigationResult.Completed : NavigationResult.Rejected;
+                return target.ModalStack.Count == 0 && target.NavigationStack.Count <= 1
+                    ? NavigationResult.Completed : NavigationResult.Rejected;
             }, cancellationToken);
 
         internal void Publish(NavigationSnapshot snapshot)
