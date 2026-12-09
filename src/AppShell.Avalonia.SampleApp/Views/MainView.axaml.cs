@@ -17,6 +17,7 @@ public sealed partial class MainView : UserControl
     private const string PageRenameCancelled = "Rename cancelled";
     private const string PageRenameNotOpened = "Rename page unavailable";
     private readonly DocumentWorkflow _documents;
+    private readonly DocumentFilterDemo _filters;
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
 
     public MainView() : this(new AppShellSession())
@@ -35,6 +36,8 @@ public sealed partial class MainView : UserControl
         Shell.Session = session;
         Layers.Session = session;
         _documents = documents;
+        _filters = new DocumentFilterDemo(session.BottomSheets);
+        FilteredDocuments.ItemsSource = _filters.VisibleNames;
     }
 
     internal AppShellSession Session { get; }
@@ -48,6 +51,23 @@ public sealed partial class MainView : UserControl
 
     private async void OpenDocument(object? sender, RoutedEventArgs args) =>
         await _documents.OpenAsync();
+
+    private async void EditFilters(object? sender, RoutedEventArgs args)
+    {
+        await _filters.EditAsync();
+        FilteredDocuments.ItemsSource = _filters.VisibleNames;
+    }
+
+    private async void BackFromFilters(object? sender, RoutedEventArgs args) =>
+        await Session.Navigation.GoBackAsync();
+
+    private void ApplyFilters(object? sender, RoutedEventArgs args)
+    {
+        if (sender is Button { DataContext: DocumentFilterEditor editor })
+        {
+            editor.Apply();
+        }
+    }
 
     private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
 

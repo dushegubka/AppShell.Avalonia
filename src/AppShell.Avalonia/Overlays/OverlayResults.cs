@@ -45,6 +45,12 @@ public interface IDialogService
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken = default);
 }
 
+public interface IBottomSheetService
+{
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken = default);
+}
+
 public interface IToastService
 {
     Task<OverlayDismissal> Show(string message, TimeSpan? duration = null, CancellationToken cancellationToken = default);

@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Overlays;
 
 using global::Avalonia.Threading;
 
-internal sealed class OverlayServices : IDialogService, IToastService, IPopupService
+internal sealed class OverlayServices : IDialogService, IToastService, IPopupService, IBottomSheetService
 {
     private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
     private readonly TimeProvider _timeProvider;
@@ -85,6 +85,11 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     Task<OverlayResult<TResult>> IDialogService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         ShowAsync(input, contentFactory, static (host, presentation) => host.ShowDialog(presentation),
+            null, cancellationToken);
+
+    Task<OverlayResult<TResult>> IBottomSheetService.ShowAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
+        ShowAsync(input, contentFactory, static (host, presentation) => host.ShowBottomSheet(presentation),
             null, cancellationToken);
 
     Task<OverlayResult<TResult>> IToastService.ShowAsync<TInput, TResult>(TInput input,

@@ -2,6 +2,15 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Overlays"
                     xmlns:themes="using:AppShell.Avalonia.Themes">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFFFFFF" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FF242424" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
   <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#80000000" />
   <Thickness x:Key="AppShell.Overlay.Padding">16</Thickness>
   <CornerRadius x:Key="AppShell.Overlay.CornerRadius">8</CornerRadius>
@@ -15,6 +24,29 @@
   <x:String x:Key="AppShell.Overlay.DialogLabel">Dialog</x:String>
 
   <themes:OverlaySurfaceBrushConverter x:Key="OverlaySurfaceBrushConverter" />
+
+  <x:Double x:Key="AppShell.Overlay.BottomSheetLength">280</x:Double>
+  <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">16,16,0,0</CornerRadius>
+  <x:String x:Key="AppShell.Overlay.BottomSheetLabel">Bottom sheet</x:String>
+
+  <DataTemplate x:Key="AppShell.Overlay.BottomSheetSurfaceTemplate"
+                DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
+    <Border CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
+            Padding="{DynamicResource AppShell.Overlay.Padding}"
+            AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetLabel}"
+            AutomationProperties.IsControlElementOverride="True"
+            AutomationProperties.ControlTypeOverride="Pane">
+      <Border.Background>
+        <MultiBinding Converter="{StaticResource OverlaySurfaceBrushConverter}">
+          <DynamicResource ResourceKey="AppShell.Overlay.BottomSheetSurfaceBrush" />
+          <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
+        </MultiBinding>
+      </Border.Background>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ContentControl Content="{Binding Content}" />
+      </ScrollViewer>
+    </Border>
+  </DataTemplate>
 
   <DataTemplate x:Key="AppShell.Overlay.SurfaceTemplate"
                 DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
@@ -50,6 +82,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="DialogTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
+    <Setter Property="BottomSheetTemplate" Value="{StaticResource AppShell.Overlay.BottomSheetSurfaceTemplate}" />
     <Setter Property="ToastTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -81,11 +114,26 @@
                               MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
+          <DrawerPage Name="PART_BottomSheetDrawer"
+                      KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
+                      DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay" DrawerBehavior="Flyout"
+                      Background="Transparent" DrawerBackground="Transparent"
+                      DrawerLength="{DynamicResource AppShell.Overlay.BottomSheetLength}"
+                      BackdropBrush="{DynamicResource AppShell.Overlay.ScrimBrush}"
+                      IsVisible="False" IsHitTestVisible="False"
+                      DrawerTemplate="{TemplateBinding BottomSheetTemplate}">
+            <DrawerPage.Styles>
+              <Style Selector="DrawerPage#PART_BottomSheetDrawer /template/ Border#PART_TopBar,
+                               DrawerPage#PART_BottomSheetDrawer:placement-bottom /template/ Border#PART_BottomBar">
+                <Setter Property="IsVisible" Value="False" />
+              </Style>
+            </DrawerPage.Styles>
+          </DrawerPage>
         </Grid>
       </ControlTemplate>
     </Setter>
     <Style
-      Selector="^[HasDialog=True] /template/ ContentPresenter#PART_ContentPresenter, ^[HasDialog=True] /template/ ItemsControl#ToastPresenter">
+      Selector="^[HasModal=True] /template/ ContentPresenter#PART_ContentPresenter, ^[HasModal=True] /template/ ItemsControl#ToastPresenter">
       <Setter Property="IsEnabled" Value="False" />
     </Style>
   </ControlTheme>

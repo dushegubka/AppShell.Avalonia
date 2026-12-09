@@ -56,6 +56,18 @@
                 </WrapPanel>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="vm:DocumentFilterEditor" x:DataType="vm:DocumentFilterEditor">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Filters" FontSize="26" />
+                <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Document name"
+                         AutomationProperties.Name="Document name filter" />
+                <CheckBox Content="Active only" IsChecked="{Binding ActiveOnly, Mode=TwoWay}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Back" Click="BackFromFilters" />
+                    <Button Content="Apply" Classes="accent" Click="ApplyFilters" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.DataTemplates>
     <overlays:AppShellOverlayHost x:Name="Layers">
         <DockPanel>
@@ -66,7 +78,11 @@
                 <ContentPage>
                     <StackPanel Margin="24" Spacing="12">
                         <TextBlock Text="Documents" FontSize="26" />
-                        <Button Content="Open document" Click="OpenDocument" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Open document" Click="OpenDocument" />
+                            <Button Content="Filters" Click="EditFilters" />
+                        </StackPanel>
+                        <ItemsControl x:Name="FilteredDocuments" />
                         <Button Content="Show toast" Click="ShowToast" />
                         <Button Content="Confirm action" Click="ConfirmAction" />
                         <TextBlock x:Name="DocumentName" Text="Project notes" />

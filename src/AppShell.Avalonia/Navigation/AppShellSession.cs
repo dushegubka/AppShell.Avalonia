@@ -38,6 +38,7 @@ public sealed class AppShellSession : IAsyncDisposable
     public IAppShellPageResults PageResults => _navigation;
     internal OverlayServices Overlays { get; }
     public IDialogService Dialogs => Overlays;
+    public IBottomSheetService BottomSheets => Overlays;
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;
 

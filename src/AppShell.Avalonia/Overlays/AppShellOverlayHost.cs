@@ -8,6 +8,7 @@ using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Platform;
 using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
@@ -17,10 +18,16 @@ using global::Avalonia.VisualTree;
 /// <summary>Hosts independent overlay presentations for one shell session.</summary>
 public sealed class AppShellOverlayHost : ContentControl
 {
+    private const string BottomSheetDrawerPart = "PART_BottomSheetDrawer";
+    private const string NativeDrawerPanePart = "PART_PaneRoot";
+    private const string MissingBottomSheetDrawer = "Bottom sheets require a DrawerPage named PART_BottomSheetDrawer in the overlay host template.";
+
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, AppShellSession?>(nameof(Session));
     public static readonly StyledProperty<IDataTemplate?> DialogTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(DialogTemplate));
+    public static readonly StyledProperty<IDataTemplate?> BottomSheetTemplateProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(BottomSheetTemplate));
     public static readonly StyledProperty<IDataTemplate?> ToastTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(ToastTemplate));
     public static readonly StyledProperty<IDataTemplate?> PopupTemplateProperty =
@@ -34,6 +41,10 @@ public sealed class AppShellOverlayHost : ContentControl
         AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, string?>("PopupAnchor");
     public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> DialogProperty =
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(nameof(Dialog), host => host.Dialog);
+    public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> BottomSheetProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(nameof(BottomSheet), host => host.BottomSheet);
+    public static readonly DirectProperty<AppShellOverlayHost, bool> HasModalProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(HasModal), host => host.HasModal);
     public static readonly DirectProperty<AppShellOverlayHost, bool> HasDialogProperty =
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(HasDialog), host => host.HasDialog);
     public static readonly DirectProperty<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>> ToastsProperty =
@@ -42,9 +53,12 @@ public sealed class AppShellOverlayHost : ContentControl
 
     private readonly ObservableCollection<OverlayPresentation> _toasts = [];
     private readonly Dictionary<ToastKey, OverlayPresentation> _keyedToasts = [];
-    private readonly List<OverlayPresentation> _dialogs = [];
+    private readonly List<OverlayPresentation> _modals = [];
     private OverlayServices? _services;
-    private OverlayPresentation? _dialog;
+    private OverlayPresentation? _modal;
+    private DrawerPage? _bottomSheetDrawer;
+    private Panel? _closingDrawerPane;
+    private bool _updatingDrawer;
     private OverlayPresentation? _popup;
     private Flyout? _flyout;
     private Control? _anchor;
@@ -73,6 +87,12 @@ public sealed class AppShellOverlayHost : ContentControl
         set => SetValue(DialogTemplateProperty, value);
     }
 
+    public IDataTemplate? BottomSheetTemplate
+    {
+        get => GetValue(BottomSheetTemplateProperty);
+        set => SetValue(BottomSheetTemplateProperty, value);
+    }
+
     public IDataTemplate? ToastTemplate
     {
         get => GetValue(ToastTemplateProperty);
@@ -93,16 +113,35 @@ public sealed class AppShellOverlayHost : ContentControl
     }
 
     public Thickness SafeAreaPadding => _safeAreaPadding;
-    public OverlayPresentation? Dialog => _dialog;
-    public bool HasDialog => _dialog is not null;
+    public OverlayPresentation? Dialog => _modal is { IsBottomSheet: false } ? _modal : null;
+    public OverlayPresentation? BottomSheet => _modal is { IsBottomSheet: true } ? _modal : null;
+    public bool HasDialog => Dialog is not null;
+    public bool HasModal => _modal is not null;
     internal bool HasDismissibleOverlay => TopDismissibleOverlay is not null;
     public ReadOnlyObservableCollection<OverlayPresentation> Toasts { get; }
 
     private OverlayPresentation? TopDismissibleOverlay =>
-        _popup ?? Dialog ?? _toasts.LastOrDefault(static toast => toast.IsBackDismissible);
+        _popup ?? _modal ?? _toasts.LastOrDefault(static toast => toast.IsBackDismissible);
 
     public static string? GetPopupAnchor(Control control) => control.GetValue(PopupAnchorProperty);
     public static void SetPopupAnchor(Control control, string? id) => control.SetValue(PopupAnchorProperty, id);
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        DisconnectDrawer();
+        base.OnApplyTemplate(e);
+        _bottomSheetDrawer = e.NameScope.Find<DrawerPage>(BottomSheetDrawerPart);
+        if (_bottomSheetDrawer is { } drawer)
+        {
+            drawer.PropertyChanged += OnDrawerPropertyChanged;
+            drawer.DetachedFromVisualTree += OnDrawerDetached;
+            UpdateDrawer();
+        }
+        else if (BottomSheet is { } sheet)
+        {
+            sheet.Dismiss(OverlayDismissal.HostClosed);
+        }
+    }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -139,6 +178,7 @@ public sealed class AppShellOverlayHost : ContentControl
         }
 
         Connect(null);
+        ClearDrawerContent();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -165,14 +205,28 @@ public sealed class AppShellOverlayHost : ContentControl
         base.OnKeyDown(e);
     }
 
-    internal void ShowDialog(OverlayPresentation presentation)
+    internal void ShowDialog(OverlayPresentation presentation) => ShowModal(presentation);
+
+    internal void ShowBottomSheet(OverlayPresentation presentation)
+    {
+        ApplyTemplate();
+        if (_bottomSheetDrawer is not { } drawer || !drawer.IsAttachedToVisualTree())
+        {
+            throw new InvalidOperationException(MissingBottomSheetDrawer);
+        }
+
+        presentation.IsBottomSheet = true;
+        ShowModal(presentation);
+    }
+
+    private void ShowModal(OverlayPresentation presentation)
     {
         _popup?.Dismiss(OverlayDismissal.Dismissed);
-        _dialogs.Add(presentation);
-        if (Dialog is null)
+        _modals.Add(presentation);
+        if (_modal is null)
         {
             _previousFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-            SetDialog(presentation);
+            SetModal(presentation);
         }
     }
 
@@ -283,12 +337,12 @@ public sealed class AppShellOverlayHost : ContentControl
         {
             ClosePopup();
         }
-        else if (_dialogs.Remove(presentation))
+        else if (_modals.Remove(presentation))
         {
-            if (ReferenceEquals(Dialog, presentation))
+            if (ReferenceEquals(_modal, presentation))
             {
-                SetDialog(_dialogs.FirstOrDefault());
-                if (!HasDialog && _previousFocus is { } focus)
+                SetModal(_modals.FirstOrDefault());
+                if (!HasModal && _previousFocus is { } focus)
                 {
                     _previousFocus = null;
                     if (focus is Control { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } control &&
@@ -354,9 +408,9 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         _previousFocus = null;
         _popup?.Dismiss(OverlayDismissal.HostClosed);
-        foreach (var dialog in _dialogs.ToArray())
+        foreach (var modal in _modals.ToArray())
         {
-            dialog.Dismiss(OverlayDismissal.HostClosed);
+            modal.Dismiss(OverlayDismissal.HostClosed);
         }
 
         foreach (var toast in _toasts.ToArray())
@@ -378,32 +432,183 @@ public sealed class AppShellOverlayHost : ContentControl
         previous?.Detach(this);
     }
 
-    private void SetDialog(OverlayPresentation? dialog)
+    private void SetModal(OverlayPresentation? modal)
     {
-        var hadDialog = HasDialog;
-        SetAndRaise(DialogProperty, ref _dialog, dialog);
-        if (hadDialog != HasDialog)
+        var previousDialog = Dialog;
+        var previousSheet = BottomSheet;
+        var hadModal = HasModal;
+        _modal = modal;
+
+        if (!ReferenceEquals(previousDialog, Dialog))
         {
-            RaisePropertyChanged(HasDialogProperty, hadDialog, HasDialog);
+            RaisePropertyChanged(DialogProperty, previousDialog, Dialog);
+            var hadDialog = previousDialog is not null;
+            if (hadDialog != HasDialog)
+            {
+                RaisePropertyChanged(HasDialogProperty, hadDialog, HasDialog);
+            }
+        }
+
+        if (!ReferenceEquals(previousSheet, BottomSheet))
+        {
+            RaisePropertyChanged(BottomSheetProperty, previousSheet, BottomSheet);
+            UpdateDrawer();
+        }
+
+        if (hadModal != HasModal)
+        {
+            RaisePropertyChanged(HasModalProperty, hadModal, HasModal);
             _services?.NotifyChanged();
         }
 
-        if (dialog is not null)
+        if (modal is not null)
         {
-            Dispatcher.UIThread.Post(() =>
+            Dispatcher.UIThread.Post(() => FocusModal(modal), DispatcherPriority.Loaded);
+        }
+    }
+
+    private void FocusModal(OverlayPresentation modal)
+    {
+        if (!ReferenceEquals(_modal, modal))
+        {
+            return;
+        }
+
+        if (modal.IsBottomSheet && (_bottomSheetDrawer is not { } drawer || !drawer.IsAttachedToVisualTree()))
+        {
+            modal.Dismiss(OverlayDismissal.HostClosed);
+            return;
+        }
+
+        var visible = this.GetVisualDescendants().OfType<Control>()
+            .Where(control => control.IsEffectivelyVisible && control.IsEffectivelyEnabled);
+        var presenter = visible.OfType<ContentPresenter>()
+            .FirstOrDefault(control => ReferenceEquals(control.Content, modal)) ??
+            visible.FirstOrDefault(control => control.Name == "DialogPresenter");
+        var target = presenter?.GetVisualDescendants().OfType<Control>()
+            .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled && control.IsEffectivelyVisible);
+        if ((target ?? presenter)?.Focus() != true && modal.IsBottomSheet)
+        {
+            _bottomSheetDrawer?.Focus();
+        }
+    }
+
+    private void UpdateDrawer()
+    {
+        if (_updatingDrawer || _bottomSheetDrawer is not { } drawer)
+        {
+            return;
+        }
+
+        StopObservingDrawerPane();
+        var sheet = BottomSheet;
+        _updatingDrawer = true;
+        try
+        {
+            drawer.SetCurrentValue(IsHitTestVisibleProperty, sheet is not null);
+            if (sheet is not null)
             {
-                if (ReferenceEquals(Dialog, dialog))
-                {
-                    var visible = this.GetVisualDescendants().OfType<Control>()
-                        .Where(control => control.IsEffectivelyVisible && control.IsEffectivelyEnabled);
-                    var presenter = visible.OfType<ContentPresenter>()
-                        .FirstOrDefault(control => ReferenceEquals(control.Content, dialog)) ??
-                        visible.FirstOrDefault(control => control.Name == "DialogPresenter");
-                    var target = presenter?.GetVisualDescendants().OfType<Control>()
-                        .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled && control.IsEffectivelyVisible);
-                    (target ?? presenter)?.Focus();
-                }
-            }, DispatcherPriority.Loaded);
+                drawer.SetCurrentValue(DrawerPage.DrawerProperty, sheet);
+                drawer.SetCurrentValue(IsVisibleProperty, true);
+            }
+
+            drawer.SetCurrentValue(DrawerPage.IsOpenProperty, sheet is not null);
+        }
+        finally
+        {
+            _updatingDrawer = false;
+        }
+
+        if (sheet is null)
+        {
+            // The native theme animates the pane height after IsOpen becomes false.
+            // Keep the content until it collapses. Custom themes without this part close immediately.
+            var pane = !HasDialog && drawer.Drawer is not null
+                ? drawer.GetVisualDescendants().OfType<Panel>().FirstOrDefault(control =>
+                    control.Name == NativeDrawerPanePart && control.TemplatedParent is SplitView)
+                : null;
+            if (pane is { Bounds.Height: > 0 })
+            {
+                _closingDrawerPane = pane;
+                pane.PropertyChanged += OnClosingDrawerPaneChanged;
+            }
+            else
+            {
+                ClearDrawerContent();
+            }
+        }
+    }
+
+    private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (_updatingDrawer || args.Property != DrawerPage.IsOpenProperty || args.NewValue is not false ||
+            !ReferenceEquals(sender, _bottomSheetDrawer) || BottomSheet is not { } sheet)
+        {
+            return;
+        }
+
+        _updatingDrawer = true;
+        try
+        {
+            sheet.Dismiss(OverlayDismissal.Dismissed);
+        }
+        finally
+        {
+            _updatingDrawer = false;
+            // Reopen a queued sheet only after the native close notification returns.
+            Dispatcher.UIThread.Post(UpdateDrawer);
+        }
+    }
+
+    private void OnDrawerDetached(object? sender, VisualTreeAttachmentEventArgs args)
+    {
+        // A valid replacement template will connect its new drawer during the same layout pass.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (sender is DrawerPage drawer && ReferenceEquals(drawer, _bottomSheetDrawer) &&
+                this.IsAttachedToVisualTree() && !drawer.IsAttachedToVisualTree())
+            {
+                DisconnectDrawer();
+                BottomSheet?.Dismiss(OverlayDismissal.HostClosed);
+            }
+        });
+    }
+
+    private void OnClosingDrawerPaneChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == BoundsProperty && _closingDrawerPane is { Bounds.Height: <= 0 })
+        {
+            ClearDrawerContent();
+        }
+    }
+
+    private void ClearDrawerContent()
+    {
+        StopObservingDrawerPane();
+        if (_bottomSheetDrawer is { } drawer)
+        {
+            drawer.SetCurrentValue(IsVisibleProperty, false);
+            drawer.SetCurrentValue(DrawerPage.DrawerProperty, null);
+        }
+    }
+
+    private void StopObservingDrawerPane()
+    {
+        if (_closingDrawerPane is { } pane)
+        {
+            pane.PropertyChanged -= OnClosingDrawerPaneChanged;
+            _closingDrawerPane = null;
+        }
+    }
+
+    private void DisconnectDrawer()
+    {
+        StopObservingDrawerPane();
+        if (_bottomSheetDrawer is { } drawer)
+        {
+            drawer.PropertyChanged -= OnDrawerPropertyChanged;
+            drawer.DetachedFromVisualTree -= OnDrawerDetached;
+            _bottomSheetDrawer = null;
         }
     }
 
