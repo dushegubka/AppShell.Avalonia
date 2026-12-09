@@ -12,13 +12,30 @@
         <TextBlock Text="{Binding Body}" TextWrapping="Wrap" />
       </StackPanel>
     </DataTemplate>
+    <DataTemplate DataType="sample:RenameEditor" x:DataType="sample:RenameEditor">
+      <StackPanel Spacing="8" MinWidth="210">
+        <TextBlock Text="Document name" />
+        <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Save" Command="{Binding Save}" />
+          <Button Content="Cancel" Command="{Binding Cancel}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
   </Window.DataTemplates>
+  <shell:AppShellOverlayHost x:Name="Layers">
   <shell:AppShell x:Name="Shell" WideLayoutMinWidth="800" SelectedIndex="0">
     <shell:ShellSection x:Name="Documents" Id="documents" Header="Documents">
       <ContentPage>
         <StackPanel Margin="24" Spacing="12">
           <TextBlock Text="Documents" FontSize="26" FontWeight="SemiBold" />
           <Button Content="Open document" Click="OpenDocument" />
+          <TextBlock x:Name="RenameResult" Text="Project notes" />
+          <WrapPanel>
+            <Button Content="Dialog" Click="RenameInDialog" />
+            <Button Content="Toast" Click="RenameInToast" />
+            <Button Content="Popup" Click="RenameInPopup" shell:AppShellOverlayHost.PopupAnchor="rename" />
+          </WrapPanel>
         </StackPanel>
       </ContentPage>
     </shell:ShellSection>
@@ -32,4 +49,5 @@
       </ContentPage>
     </shell:ShellSection>
   </shell:AppShell>
+  </shell:AppShellOverlayHost>
 </Window>

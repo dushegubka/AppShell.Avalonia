@@ -1,0 +1,154 @@
+namespace AppShell.Avalonia;
+
+using global::Avalonia.Threading;
+
+internal sealed class OverlayServices : IDialogService, IToastService, IPopupService
+{
+    private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
+    private AppShellOverlayHost? _host;
+
+    public void Attach(AppShellOverlayHost host)
+    {
+        if (_host is not null && !ReferenceEquals(_host, host))
+        {
+            throw new InvalidOperationException(AlreadyHosted);
+        }
+
+        _host = host;
+    }
+
+    public void Detach(AppShellOverlayHost host)
+    {
+        if (ReferenceEquals(_host, host))
+        {
+            _host = null;
+            host.ClosePresentations();
+        }
+    }
+
+    public bool TryDismissTop() => _host?.TryDismissTop() == true;
+
+    async Task<bool> IDialogService.ConfirmAsync(string message, CancellationToken cancellationToken)
+    {
+        var result = await ((IDialogService)this).ShowAsync<string, bool>(
+            message, static context => new ConfirmationPrompt(context), cancellationToken).ConfigureAwait(false);
+        return result is OverlayResult<bool>.Completed { Value: true };
+    }
+
+    async Task<OverlayDismissal> IToastService.Show(
+        string message, TimeSpan? duration, CancellationToken cancellationToken)
+    {
+        var result = await ((IToastService)this).ShowAsync<string, bool>(
+            message, static context => context.Input, duration ?? TimeSpan.FromSeconds(4), cancellationToken)
+            .ConfigureAwait(false);
+        return ((OverlayResult<bool>.Closed)result).Reason;
+    }
+
+    Task<OverlayResult<TResult>> IDialogService.ShowAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
+        ShowAsync(input, contentFactory, static (host, presentation) => host.ShowDialog(presentation),
+            null, cancellationToken);
+
+    Task<OverlayResult<TResult>> IToastService.ShowAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration, CancellationToken cancellationToken) =>
+        ShowAsync(input, contentFactory, static (host, presentation) => host.ShowToast(presentation),
+            duration, cancellationToken);
+
+    Task<OverlayResult<TResult>> IPopupService.ShowAsync<TInput, TResult>(PopupAnchorId anchor, TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
+        ShowAsync(input, contentFactory, (host, presentation) => host.ShowPopup(anchor, presentation),
+            null, cancellationToken);
+
+    private async Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(
+        TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,
+        Action<AppShellOverlayHost, OverlayPresentation> show,
+        TimeSpan? duration, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contentFactory);
+        if (duration is { } timeout && (timeout <= TimeSpan.Zero || timeout.TotalMilliseconds > int.MaxValue))
+        {
+            throw new ArgumentOutOfRangeException(nameof(duration));
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled);
+        }
+
+        return await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            var host = _host;
+            if (host is null)
+            {
+                return new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed);
+            }
+
+            var completion = new TaskCompletionSource<OverlayResult<TResult>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            OverlayPresentation? presentation = null;
+            var finished = false;
+
+            void Finish(OverlayResult<TResult> result)
+            {
+                if (!Dispatcher.UIThread.CheckAccess())
+                {
+                    Dispatcher.UIThread.Post(() => Finish(result));
+                    return;
+                }
+
+                if (finished)
+                {
+                    return;
+                }
+
+                finished = true;
+                var previousHost = host;
+                host = null;
+                var current = presentation;
+                presentation = null;
+                try
+                {
+                    if (current is not null)
+                    {
+                        previousHost?.RemovePresentation(current);
+                    }
+
+                    completion.TrySetResult(result);
+                }
+                catch (Exception exception)
+                {
+                    completion.TrySetException(exception);
+                }
+            }
+
+            using var registration = cancellationToken.Register(() =>
+                Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled)));
+            if (completion.Task.IsCompleted)
+            {
+                return await completion.Task;
+            }
+
+            var content = contentFactory(new OverlayContext<TInput, TResult>(input, Finish));
+            if (!ReferenceEquals(host, _host))
+            {
+                Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed));
+            }
+
+            if (!completion.Task.IsCompleted)
+            {
+                presentation = new OverlayPresentation(content,
+                    reason => Finish(new OverlayResult<TResult>.Closed(reason)));
+                show(host!, presentation);
+            }
+
+            if (duration is { } visibleFor && !completion.Task.IsCompleted)
+            {
+                using var timer = new CancellationTokenSource(visibleFor);
+                using var expiry = timer.Token.Register(() =>
+                    Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.TimedOut)));
+                return await completion.Task;
+            }
+
+            return await completion.Task;
+        }).ConfigureAwait(false);
+    }
+}

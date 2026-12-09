@@ -17,6 +17,10 @@ public sealed class AppShellSession
     }
 
     public IAppShellNavigation Navigation => _navigation;
+    internal OverlayServices Overlays { get; } = new();
+    public IDialogService Dialogs => Overlays;
+    public IToastService Toasts => Overlays;
+    public IPopupService Popups => Overlays;
 
     internal void Attach(AppShell host)
     {
@@ -135,9 +139,24 @@ public sealed class AppShellSession
             }, cancellationToken);
         }
 
-        public Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default) =>
-            DispatchAsync(async host =>
+        public async Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default)
+        {
+            if (await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return _session.Overlays.TryDismissTop();
+                }))
             {
+                return NavigationResult.Completed;
+            }
+
+            return await DispatchAsync(async host =>
+            {
+                if (_session.Overlays.TryDismissTop())
+                {
+                    return NavigationResult.Completed;
+                }
+
                 if (host.SelectedPage is not ShellSection section)
                 {
                     return NavigationResult.NoHistory;
@@ -154,7 +173,8 @@ public sealed class AppShellSession
                 }
 
                 return await section.PopAsync() is null ? NavigationResult.Rejected : NavigationResult.Completed;
-            }, cancellationToken);
+            }, cancellationToken).ConfigureAwait(false);
+        }
 
         public Task<NavigationResult> ResetSectionAsync(ShellSectionId section, CancellationToken cancellationToken = default) =>
             DispatchAsync(async host =>

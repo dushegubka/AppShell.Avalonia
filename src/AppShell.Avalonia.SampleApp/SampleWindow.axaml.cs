@@ -5,7 +5,9 @@ using global::Avalonia.Interactivity;
 
 public sealed partial class SampleWindow : Window
 {
+    private const string RenameAnchor = "rename";
     private readonly SampleNavigationViewModel _viewModel;
+    private readonly AppShellSession _session;
 
     public SampleWindow()
         : this(new AppShellSession())
@@ -15,7 +17,9 @@ public sealed partial class SampleWindow : Window
     public SampleWindow(AppShellSession session)
     {
         InitializeComponent();
+        Layers.Session = session;
         Shell.Session = session;
+        _session = session;
         _viewModel = new SampleNavigationViewModel(session.Navigation);
     }
 
@@ -27,5 +31,23 @@ public sealed partial class SampleWindow : Window
     private async void OpenAppearance(object? sender, RoutedEventArgs args)
     {
         await _viewModel.OpenAppearanceAsync();
+    }
+
+    private async void RenameInDialog(object? sender, RoutedEventArgs args) =>
+        ApplyRename(await _session.Dialogs.ShowAsync<string, string>(RenameResult.Text!, static context => new RenameEditor(context)));
+
+    private async void RenameInToast(object? sender, RoutedEventArgs args) =>
+        ApplyRename(await _session.Toasts.ShowAsync<string, string>(RenameResult.Text!, static context => new RenameEditor(context)));
+
+    private async void RenameInPopup(object? sender, RoutedEventArgs args) =>
+        ApplyRename(await _session.Popups.ShowAsync<string, string>(new PopupAnchorId(RenameAnchor),
+            RenameResult.Text!, static context => new RenameEditor(context)));
+
+    private void ApplyRename(OverlayResult<string> result)
+    {
+        if (result is OverlayResult<string>.Completed completed)
+        {
+            RenameResult.Text = completed.Value;
+        }
     }
 }

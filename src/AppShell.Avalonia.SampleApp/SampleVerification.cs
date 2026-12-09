@@ -4,6 +4,7 @@ using System.Diagnostics;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless;
+using global::Avalonia.Interactivity;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 
@@ -23,16 +24,18 @@ internal static class SampleVerification
     private const string DocumentBody = "Text from the supplied model.";
     private const string ModalError = "Back should close the modal ahead of the page stack.";
     private const string InstanceError = "Navigation should publish the active model instance, even for equal data.";
-    private const string SuccessMessage = "AppShell: view-model navigation, rendered placement, independent windows and Back passed.";
+    private const string OverlayError = "The overlay did not present its input or return the expected result.";
+    private const string SuccessMessage = "AppShell: navigation, independent windows, and typed dialog, toast and popup passed.";
 
     public static void Run()
     {
         var session = new AppShellSession();
         var window = new SampleWindow(session);
+        Task<OverlayResult<string>>? pendingOnClose = null;
         window.Show();
         try
         {
-            var shell = (AppShell)window.Content!;
+            var shell = (AppShell)((AppShellOverlayHost)window.Content!).Content!;
             var documents = (ShellSection)shell.Pages!.First();
             var settings = (ShellSection)shell.Pages!.Last();
             var root = documents.NavigationStack.Single();
@@ -98,7 +101,10 @@ internal static class SampleVerification
                 otherWindow.Close();
             }
 
-            Console.WriteLine(SuccessMessage);
+            VerifyOverlays(window, session);
+            pendingOnClose = session.Dialogs.ShowAsync<string, string>(DocumentTitle, static context => new RenameEditor(context));
+            Dispatcher.UIThread.RunJobs();
+            Require(((AppShellOverlayHost)window.Content!).HasDialog, OverlayError);
         }
         finally
         {
@@ -106,6 +112,71 @@ internal static class SampleVerification
         }
 
         Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.HostUnavailable, ResultError);
+        Require(Complete(pendingOnClose!) is OverlayResult<string>.Closed { Reason: OverlayDismissal.HostClosed },
+            OverlayError);
+        Console.WriteLine(SuccessMessage);
+    }
+
+    private static void VerifyOverlays(Window window, AppShellSession session)
+    {
+        var host = (AppShellOverlayHost)window.Content!;
+        RenameEditor? editor = null;
+        object Create(OverlayContext<string, string> context) => editor = new RenameEditor(context);
+
+        var dialog = session.Dialogs.ShowAsync<string, string>(DocumentTitle, Create);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Require(host.Dialog?.Content == editor && editor?.Name == DocumentTitle && !dialog.IsCompleted, OverlayError);
+        var queued = session.Dialogs.ShowAsync<string, string>(DocumentBody, static context => new RenameEditor(context));
+        Require(ReferenceEquals(host.Dialog?.Content, editor), OverlayError);
+        editor!.Name = string.Empty;
+        editor.Save.Execute(null);
+        Require(Complete(dialog) is OverlayResult<string>.Completed { Value.Length: 0 }, OverlayError);
+        Require(host.Dialog?.Content is RenameEditor { Name: DocumentBody }, OverlayError);
+        Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed, OverlayError);
+        Require(Complete(queued) is OverlayResult<string>.Closed { Reason: OverlayDismissal.Dismissed } &&
+            !host.HasDialog, OverlayError);
+        var confirm = session.Dialogs.ConfirmAsync(DocumentTitle);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Require(window.GetVisualDescendants().OfType<TextBlock>().Any(text =>
+            text.IsEffectivelyVisible && text.Text == DocumentTitle), OverlayError);
+        ((ConfirmationPrompt)host.Dialog!.Content).ConfirmCommand.Execute(null);
+        Require(Complete(confirm), OverlayError);
+        var backDialog = session.Dialogs.ShowAsync<string, string>(DocumentTitle, Create);
+        Dispatcher.UIThread.RunJobs();
+        var back = new RoutedEventArgs(TopLevel.BackRequestedEvent);
+        window.RaiseEvent(back);
+        Require(back.Handled && Complete(backDialog) is OverlayResult<string>.Closed
+            { Reason: OverlayDismissal.Dismissed }, OverlayError);
+
+        var toast = session.Toasts.ShowAsync<string, string>(DocumentTitle, Create);
+        Dispatcher.UIThread.RunJobs();
+        Require(host.Toasts.Count == 1 && editor?.Name == DocumentTitle && !toast.IsCompleted, OverlayError);
+        editor!.Name = DocumentBody;
+        editor.Save.Execute(null);
+        Require(Complete(toast) is OverlayResult<string>.Completed { Value: DocumentBody } && host.Toasts.Count == 0,
+            OverlayError);
+        var timedToast = session.Toasts.ShowAsync<string, string>(DocumentTitle, static context => context.Input,
+            TimeSpan.FromMilliseconds(20));
+        Require(Complete(timedToast) is OverlayResult<string>.Closed { Reason: OverlayDismissal.TimedOut }, OverlayError);
+
+        var popup = session.Popups.ShowAsync<string, string>(new PopupAnchorId("rename"), DocumentTitle, Create);
+        Dispatcher.UIThread.RunJobs();
+        Require(!popup.IsCompleted && editor?.Name == DocumentTitle, OverlayError);
+        editor!.Save.Execute(null);
+        Require(Complete(popup) is OverlayResult<string>.Completed { Value: DocumentTitle }, OverlayError);
+        var missingAnchor = session.Popups.ShowAsync<string, string>(new PopupAnchorId("missing"), DocumentTitle, Create);
+        Require(Complete(missingAnchor) is OverlayResult<string>.Closed { Reason: OverlayDismissal.AnchorUnavailable },
+            OverlayError);
+        var lostAnchor = session.Popups.ShowAsync<string, string>(new PopupAnchorId("rename"), DocumentTitle, Create);
+        Dispatcher.UIThread.RunJobs();
+        var anchor = window.GetVisualDescendants().OfType<Control>()
+            .Single(control => AppShellOverlayHost.GetPopupAnchor(control) == "rename");
+        anchor.IsVisible = false;
+        Require(Complete(lostAnchor) is OverlayResult<string>.Closed { Reason: OverlayDismissal.AnchorUnavailable },
+            OverlayError);
+        anchor.IsVisible = true;
     }
 
     private static async Task<bool> WithResultAsync(Task operation)

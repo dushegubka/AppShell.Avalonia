@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia">
+  <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#80000000" />
+  <Thickness x:Key="AppShell.Overlay.Padding">16</Thickness>
+  <CornerRadius x:Key="AppShell.Overlay.CornerRadius">8</CornerRadius>
+  <x:Double x:Key="AppShell.Overlay.DialogMaxWidth">480</x:Double>
+  <x:String x:Key="AppShell.Overlay.DismissLabel">Dismiss</x:String>
+  <x:String x:Key="AppShell.Overlay.ConfirmLabel">OK</x:String>
+  <x:String x:Key="AppShell.Overlay.CancelLabel">Cancel</x:String>
+
+  <DataTemplate x:Key="AppShell.Overlay.SurfaceTemplate"
+                DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
+    <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+            CornerRadius="{DynamicResource AppShell.Overlay.CornerRadius}"
+            Padding="{DynamicResource AppShell.Overlay.Padding}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <ContentControl Content="{Binding Content}" VerticalAlignment="Center">
+          <ContentControl.DataTemplates>
+            <DataTemplate DataType="shell:ConfirmationPrompt" x:DataType="shell:ConfirmationPrompt">
+              <StackPanel Spacing="12">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{DynamicResource AppShell.Overlay.ConfirmLabel}" Command="{Binding ConfirmCommand}" />
+                  <Button Content="{DynamicResource AppShell.Overlay.CancelLabel}" Command="{Binding CancelCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ContentControl.DataTemplates>
+        </ContentControl>
+        <Button Grid.Column="1" Content="×" AutomationProperties.Name="{DynamicResource AppShell.Overlay.DismissLabel}"
+                Command="{Binding DismissCommand}" VerticalAlignment="Top" />
+      </Grid>
+    </Border>
+  </DataTemplate>
+
+  <ControlTheme x:Key="{x:Type shell:AppShellOverlayHost}" TargetType="shell:AppShellOverlayHost">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="DialogTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
+    <Setter Property="ToastTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          <ItemsControl Name="ToastPresenter" ItemsSource="{TemplateBinding Toasts}"
+                        ItemTemplate="{TemplateBinding ToastTemplate}"
+                        Margin="12" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <Border IsVisible="{TemplateBinding HasDialog}"
+                  Background="{DynamicResource AppShell.Overlay.ScrimBrush}">
+            <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}"
+                              ContentTemplate="{TemplateBinding DialogTemplate}"
+                              KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
+                              Margin="16" MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[HasDialog=True] /template/ ContentPresenter#PART_ContentPresenter, ^[HasDialog=True] /template/ ItemsControl#ToastPresenter">
+      <Setter Property="IsEnabled" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>
