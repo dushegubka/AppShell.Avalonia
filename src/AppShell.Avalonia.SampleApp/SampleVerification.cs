@@ -29,13 +29,15 @@ internal static class SampleVerification
     private const string OverlayError = "The overlay did not present its input or return the expected result.";
     private const string CustomThemeError = "The replacement theme must use the existing selection and page stack.";
     private const string GeneratedSectionError = "Generated sections must retain their pages and be selectable by ID.";
-    private const string SuccessMessage = "AppShell: navigation, independent windows, and typed dialog, toast and popup passed.";
+    private const string PageLifetimeError = "The factory's lifetime or async navigation guard did not follow its page.";
+    private const string SuccessMessage = "AppShell: navigation, page lifetimes, independent windows and typed overlays passed.";
 
     public static void Run()
     {
         var session = new AppShellSession();
         var window = new SampleWindow(session);
         Task<OverlayResult<string>>? pendingOnClose = null;
+        var closeLifetime = new TestLifetime();
         window.Show();
         try
         {
@@ -113,6 +115,10 @@ internal static class SampleVerification
 
             VerifyGeneratedSections();
             VerifyOverlays(window, session);
+            VerifyPageLifetimes(window, shell, session);
+            var closeRequest = new ShellPageRequest(_ => ValueTask.FromResult(new ShellPageContent(
+                new SampleDetails(DocumentTitle, DocumentBody), Lifetime: closeLifetime)));
+            Require(Complete(session.Navigation.PushAsync(closeRequest)) == NavigationResult.Completed, PageLifetimeError);
             pendingOnClose = session.Dialogs.ShowAsync<string, string>(DocumentTitle, static context => new RenameEditor(context));
             Dispatcher.UIThread.RunJobs();
             Require(((AppShellOverlayHost)window.Content!).HasDialog, OverlayError);
@@ -125,7 +131,75 @@ internal static class SampleVerification
         Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.HostUnavailable, ResultError);
         Require(Complete(pendingOnClose!) is OverlayResult<string>.Closed { Reason: OverlayDismissal.HostClosed },
             OverlayError);
+        Complete(WithResultAsync(session.WhenPagesReleasedAsync()));
+        Require(closeLifetime.Disposals == 1, PageLifetimeError);
         Console.WriteLine(SuccessMessage);
+    }
+
+    private static void VerifyPageLifetimes(SampleWindow window, AppShell shell, AppShellSession session)
+    {
+        var navigation = session.Navigation;
+        var lifetime = new TestLifetime();
+        var mayLeave = false;
+        var request = new ShellPageRequest(_ => ValueTask.FromResult(new ShellPageContent(
+            new SampleDetails(DocumentTitle, DocumentBody), Lifetime: lifetime,
+            CanLeaveAsync: async _ =>
+            {
+                await Task.Yield();
+                return mayLeave;
+            })));
+        Require(Complete(navigation.PushAsync(request)) == NavigationResult.Completed, PageLifetimeError);
+        window.UseCustomShellTheme(true);
+        window.UpdateLayout();
+        Require(lifetime.Disposals == 0, PageLifetimeError);
+        var layers = (AppShellOverlayHost)window.Content!;
+        layers.Content = null;
+        window.UpdateLayout();
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.HostUnavailable &&
+            lifetime.Disposals == 0, PageLifetimeError);
+        layers.Content = shell;
+        window.UpdateLayout();
+        Require(navigation.CanGoBack && lifetime.Disposals == 0, PageLifetimeError);
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Rejected && navigation.CanGoBack &&
+            lifetime.Disposals == 0, PageLifetimeError);
+        mayLeave = true;
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed, PageLifetimeError);
+        Complete(WithResultAsync(session.WhenPagesReleasedAsync()));
+        Require(lifetime.Disposals == 1, PageLifetimeError);
+        window.UseCustomShellTheme(false);
+
+        var rejected = new TestLifetime();
+        var active = shell.SelectedSection!.NavigationStack.Last();
+        active.Navigating += Reject;
+        try
+        {
+            var refusedRequest = new ShellPageRequest(_ => ValueTask.FromResult(new ShellPageContent(
+                new SampleDetails(DocumentTitle, DocumentBody), Lifetime: rejected)));
+            Require(Complete(navigation.PushAsync(refusedRequest)) == NavigationResult.Rejected, PageLifetimeError);
+            Complete(WithResultAsync(session.WhenPagesReleasedAsync()));
+            Require(rejected.Disposals == 1, PageLifetimeError);
+        }
+        finally
+        {
+            active.Navigating -= Reject;
+        }
+    }
+
+    private static Task Reject(NavigatingFromEventArgs args)
+    {
+        args.Cancel = true;
+        return Task.CompletedTask;
+    }
+
+    private sealed class TestLifetime : IAsyncDisposable
+    {
+        public int Disposals { get; private set; }
+
+        public async ValueTask DisposeAsync()
+        {
+            await Task.Yield();
+            Disposals++;
+        }
     }
 
     private static void VerifyCustomTheme(SampleWindow window, AppShell shell, Page document)

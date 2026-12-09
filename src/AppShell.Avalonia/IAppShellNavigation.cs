@@ -5,7 +5,30 @@ public readonly record struct ShellSectionId(string Value)
     public override string ToString() => Value ?? string.Empty;
 }
 
-public sealed record ShellPageRequest(object Content, string? Title = null);
+public sealed class ShellPageRequest
+{
+    private readonly Func<CancellationToken, ValueTask<ShellPageContent>> _create;
+
+    public ShellPageRequest(object content, string? title = null)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        _create = _ => ValueTask.FromResult(new ShellPageContent(content, title));
+    }
+
+    public ShellPageRequest(Func<CancellationToken, ValueTask<ShellPageContent>> create)
+    {
+        ArgumentNullException.ThrowIfNull(create);
+        _create = create;
+    }
+
+    internal ValueTask<ShellPageContent> CreateAsync(CancellationToken cancellationToken) => _create(cancellationToken);
+}
+
+public sealed record ShellPageContent(
+    object Content,
+    string? Title = null,
+    IAsyncDisposable? Lifetime = null,
+    Func<CancellationToken, ValueTask<bool>>? CanLeaveAsync = null);
 
 public sealed record NavigationSnapshot(
     ShellSectionId? Section,

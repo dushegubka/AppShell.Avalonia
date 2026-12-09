@@ -17,12 +17,17 @@ public sealed partial class SampleWindow : Window
     }
 
     public SampleWindow(AppShellSession session)
+        : this(session, new SampleNavigationViewModel(session.Navigation))
+    {
+    }
+
+    internal SampleWindow(AppShellSession session, SampleNavigationViewModel viewModel)
     {
         InitializeComponent();
         Layers.Session = session;
         Shell.Session = session;
         _session = session;
-        _viewModel = new SampleNavigationViewModel(session.Navigation);
+        _viewModel = viewModel;
     }
 
     private async void OpenDocument(object? sender, RoutedEventArgs args)

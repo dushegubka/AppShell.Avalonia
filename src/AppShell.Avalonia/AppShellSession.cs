@@ -5,11 +5,17 @@ using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Threading;
 
 /// <summary>Exposes navigation for one shell to view models and composition roots.</summary>
-public sealed class AppShellSession
+public sealed class AppShellSession : IAsyncDisposable
 {
     private const string AlreadyHosted = "This AppShellSession is already attached to another shell.";
     private readonly TaskNavigation _navigation;
+    private readonly PageLifetimes _pageLifetimes = new();
+    private readonly CancellationTokenSource _windowLifetime = new();
     private AppShell? _host;
+    private WeakReference<AppShell>? _owner;
+    private TopLevel? _topLevel;
+    private CancellationTokenSource? _attachment;
+    private bool _disposed;
     private ShellSection? _observedSection;
 
     public AppShellSession()
@@ -23,15 +29,40 @@ public sealed class AppShellSession
     public IDialogService Dialogs => Overlays;
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;
+    public event EventHandler<Exception>? PageCleanupFailed
+    {
+        add => _pageLifetimes.CleanupFailed += value;
+        remove => _pageLifetimes.CleanupFailed -= value;
+    }
+
+    /// <summary>Waits for the page resources already queued for release.</summary>
+    public Task WhenPagesReleasedAsync() => _pageLifetimes.WhenReleasedAsync();
 
     internal void Attach(AppShell host)
     {
-        if (_host is not null && !ReferenceEquals(_host, host))
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_owner is { } owner && (!owner.TryGetTarget(out var existing) || !ReferenceEquals(existing, host)))
         {
             throw new InvalidOperationException(AlreadyHosted);
         }
 
-        _host = host;
+        if (_host is null)
+        {
+            _host = host;
+            _owner ??= new WeakReference<AppShell>(host);
+            _attachment = new CancellationTokenSource();
+        }
+
+        var topLevel = TopLevel.GetTopLevel(host);
+        if (!ReferenceEquals(_topLevel, topLevel))
+        {
+            StopObservingTopLevel();
+            _topLevel = topLevel;
+            if (topLevel is not null)
+            {
+                topLevel.Closed += OnTopLevelClosed;
+            }
+        }
     }
 
     internal void Detach(AppShell host)
@@ -39,12 +70,76 @@ public sealed class AppShellSession
         if (ReferenceEquals(_host, host))
         {
             _host = null;
+            var attachment = _attachment;
+            _attachment = null;
+            CancelAndDispose(attachment);
             UpdateSelection();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Dispatcher.UIThread.InvokeAsync(Close).GetTask().ConfigureAwait(false);
+        await WhenPagesReleasedAsync().ConfigureAwait(false);
+    }
+
+    private void OnTopLevelClosed(object? sender, EventArgs args) => Close();
+
+    private void Close()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        StopObservingTopLevel();
+        if (_host is { } host)
+        {
+            Detach(host);
+        }
+
+        CancelAndDispose(_windowLifetime);
+        _pageLifetimes.ReleaseAll();
+    }
+
+    private void StopObservingTopLevel()
+    {
+        if (_topLevel is { } topLevel)
+        {
+            _topLevel = null;
+            topLevel.Closed -= OnTopLevelClosed;
+        }
+    }
+
+    private void CancelAndDispose(CancellationTokenSource? source)
+    {
+        if (source is null)
+        {
+            return;
+        }
+
+        try
+        {
+            source.Cancel();
+        }
+        catch (AggregateException exception)
+        {
+            _pageLifetimes.ReportFailure(exception);
+        }
+        finally
+        {
+            source.Dispose();
         }
     }
 
     internal void UpdateSelection()
     {
+        if (_host is { } currentHost)
+        {
+            _pageLifetimes.Reconcile(currentHost.NavigationItems);
+        }
+
         var section = _host?.SelectedSection;
         if (!ReferenceEquals(section, _observedSection))
         {
@@ -140,10 +235,60 @@ public sealed class AppShellSession
                     return NavigationResult.UnknownSection;
                 }
 
-                var target = page.Content as Page ?? new ContentPage { Content = page.Content, Header = page.Title };
-                await section.PushAsync(target);
-                return ReferenceEquals(section.NavigationStack.LastOrDefault(), target)
-                    ? NavigationResult.Completed : NavigationResult.Rejected;
+                var attachment = _session._attachment!.Token;
+                var windowLifetime = _session._windowLifetime.Token;
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(attachment, cancellationToken);
+                ShellPageContent? content = null;
+                Page? target = null;
+                var wasAlreadyInStack = false;
+                try
+                {
+                    content = await page.CreateAsync(lifetime.Token);
+                    if (attachment.IsCancellationRequested)
+                    {
+                        return NavigationResult.HostUnavailable;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!ReferenceEquals(section, host.SelectedSection))
+                    {
+                        return NavigationResult.Rejected;
+                    }
+
+                    ArgumentNullException.ThrowIfNull(content);
+                    ArgumentNullException.ThrowIfNull(content.Content);
+                    target = content.Content as Page ??
+                        new ContentPage { Content = content.Content, Header = content.Title };
+                    wasAlreadyInStack = section.NavigationStack.Contains(target);
+                    await section.PushAsync(target);
+                    if (attachment.IsCancellationRequested)
+                    {
+                        return NavigationResult.HostUnavailable;
+                    }
+
+                    if (!section.NavigationStack.Contains(target))
+                    {
+                        return NavigationResult.Rejected;
+                    }
+
+                    return NavigationResult.Completed;
+                }
+                catch (OperationCanceledException) when (attachment.IsCancellationRequested)
+                {
+                    return NavigationResult.HostUnavailable;
+                }
+                finally
+                {
+                    if (!windowLifetime.IsCancellationRequested && content is not null && target is not null &&
+                        !wasAlreadyInStack && section.NavigationStack.Contains(target))
+                    {
+                        _session._pageLifetimes.Track(section, target, content, windowLifetime);
+                    }
+                    else
+                    {
+                        _session._pageLifetimes.Discard(content?.Lifetime);
+                    }
+                }
             }, cancellationToken);
         }
 
