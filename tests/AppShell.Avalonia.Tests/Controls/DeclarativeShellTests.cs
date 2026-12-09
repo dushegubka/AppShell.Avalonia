@@ -4,6 +4,7 @@ using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
@@ -18,15 +19,60 @@ using global::AppShell.Avalonia.Navigation;
 
 public sealed class DeclarativeShellTests
 {
+    [AvaloniaFact]
+    public void NavigationHeader_UsesSpacingOnlyBetweenPresentContents()
+    {
+        var template = LoadDeclarativeShellTemplate();
+        var application = Application.Current!;
+        var fluent = new FluentTheme();
+        application.Styles.Add(fluent);
+        var shell = Assert.IsType<AppShell>(template.Build(null));
+        var window = new Window { Width = 480, Height = 400, Content = shell };
+        var theme = new Uri("avares://AppShell.Avalonia/Themes/AppShellTheme.axaml");
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var tab = Assert.IsAssignableFrom<TabItem>(shell.ContainerFromIndex(0));
+            var section = Assert.IsType<ShellSection>(shell.Items[0]);
+            var row = Assert.Single(tab.GetVisualDescendants().OfType<StackPanel>(), panel =>
+                panel.Name == "NavigationHeader");
+            var title = Assert.IsType<ContentPresenter>(row.Children[0]);
+            var badge = Assert.IsType<ContentPresenter>(row.Children[1]);
+
+            Assert.Equal(title.DesiredSize.Width, row.DesiredSize.Width, precision: 3);
+            Assert.False(badge.IsVisible);
+
+            section.Badge = "3";
+            window.UpdateLayout();
+            Assert.True(badge.IsVisible);
+            Assert.Equal(6d, badge.Bounds.X - title.Bounds.Right, precision: 3);
+
+            shell.Resources["AppShell.NavigationItemSpacing"] = 18d;
+            window.UpdateLayout();
+            Assert.Equal(18d, badge.Bounds.X - title.Bounds.Right, precision: 3);
+
+            section.Header = null;
+            window.UpdateLayout();
+            Assert.False(title.IsVisible);
+            Assert.Equal(badge.DesiredSize.Width, row.DesiredSize.Width, precision: 3);
+            Assert.Equal(0d, badge.Bounds.X, precision: 3);
+        }
+        finally
+        {
+            window.Close();
+            application.Styles.Remove(fluent);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(Key.Right, false)]
     [InlineData(Key.S, false)]
     [InlineData(Key.S, true)]
     public void ShellDeclaredInXaml_SelectsSectionThroughDefaultTheme(Key key, bool useHeaderControl)
     {
-        var resources = new Uri("avares://AppShell.Avalonia.Tests/Controls/DeclarativeShell.axaml");
-        var declaration = new ResourceInclude(resources) { Source = resources };
-        var template = Assert.IsAssignableFrom<IDataTemplate>(declaration.Loaded["DeclarativeShell"]);
+        var template = LoadDeclarativeShellTemplate();
         var application = Application.Current!;
         var fluent = new FluentTheme();
         application.Styles.Add(fluent);
@@ -80,5 +126,12 @@ public sealed class DeclarativeShellTests
             window.Close();
             application.Styles.Remove(fluent);
         }
+    }
+
+    private static IDataTemplate LoadDeclarativeShellTemplate()
+    {
+        var resources = new Uri("avares://AppShell.Avalonia.Tests/Controls/DeclarativeShell.axaml");
+        var declaration = new ResourceInclude(resources) { Source = resources };
+        return Assert.IsAssignableFrom<IDataTemplate>(declaration.Loaded["DeclarativeShell"]);
     }
 }

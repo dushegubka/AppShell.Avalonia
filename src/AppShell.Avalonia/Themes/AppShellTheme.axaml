@@ -1,11 +1,19 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Controls">
+  <x:Double x:Key="AppShell.NavigationItemSpacing">6</x:Double>
+
   <ControlTheme x:Key="{x:Type shell:AppShell}" TargetType="shell:AppShell"
                 BasedOn="{StaticResource {x:Type TabControl}}">
     <Setter Property="NavigationItemTemplate">
       <DataTemplate x:DataType="shell:ShellNavigationItem">
-        <StackPanel Name="NavigationHeader" Orientation="Horizontal" Spacing="6">
+        <StackPanel Name="NavigationHeader" Orientation="Horizontal"
+                    Spacing="{DynamicResource AppShell.NavigationItemSpacing}">
+          <StackPanel.Styles>
+            <Style Selector="StackPanel#NavigationHeader > ContentPresenter:empty">
+              <Setter Property="IsVisible" Value="False" />
+            </Style>
+          </StackPanel.Styles>
           <ContentPresenter
             Content="{Binding #NavigationHeader.((shell:ShellNavigationItem)DataContext).Section.Header}"
             RecognizesAccessKey="True"
