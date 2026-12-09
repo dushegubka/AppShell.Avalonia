@@ -392,9 +392,11 @@ public sealed class AppShellOverlayHost : ContentControl
     private void OnAnchorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         var hidden = e.Property == Visual.IsVisibleProperty && e.NewValue is false;
+        var disabled = ReferenceEquals(sender, _anchor) &&
+            e.Property == IsEffectivelyEnabledProperty && e.NewValue is false;
         var renamed = e.Property == PopupAnchorProperty && sender is Control control &&
             ReferenceEquals(control, _anchor) && !string.Equals(GetPopupAnchor(control), _anchorId.Value, StringComparison.Ordinal);
-        if (hidden || renamed)
+        if (hidden || disabled || renamed)
         {
             _popup?.Dismiss(OverlayDismissal.AnchorUnavailable);
         }
