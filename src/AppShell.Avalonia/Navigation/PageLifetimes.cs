@@ -20,11 +20,13 @@ internal sealed class PageLifetimes
     public Func<NavigatingFromEventArgs, Task>? FindGuard(Page page) =>
         _owned.TryGetValue(page, out var owned) ? owned.Guard : null;
 
-    public void Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken)
+    public bool IsTracked(Page page) => _owned.ContainsKey(page);
+
+    public bool Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken)
     {
         if (content.Lifetime is null && content.CanLeaveAsync is null)
         {
-            return;
+            return false;
         }
 
         Func<NavigatingFromEventArgs, Task>? guard = null;
@@ -54,6 +56,8 @@ internal sealed class PageLifetimes
             section.PropertyChanged += OnSectionChanged;
             section.PageRemoved += OnPageRemoved;
         }
+
+        return true;
     }
 
     public void Reconcile(IReadOnlyList<ShellNavigationItem> items)
@@ -132,7 +136,7 @@ internal sealed class PageLifetimes
         }
     }
 
-    private void Release(Page page)
+    public void Release(Page page)
     {
         if (!_owned.Remove(page, out var owned))
         {

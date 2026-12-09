@@ -17,6 +17,7 @@ public sealed class AppShellSession : IAsyncDisposable
     private WeakReference<AppShell>? _owner;
     private TopLevel? _topLevel;
     private CancellationTokenSource? _attachment;
+    private Task _pendingPageCreation = Task.CompletedTask;
     private bool _disposed;
     private ShellSection? _observedSection;
 
@@ -106,6 +107,7 @@ public sealed class AppShellSession : IAsyncDisposable
         }
         finally
         {
+            await Volatile.Read(ref _pendingPageCreation).ConfigureAwait(false);
             await WhenPagesReleasedAsync().ConfigureAwait(false);
         }
     }
@@ -329,7 +331,22 @@ public sealed class AppShellSession : IAsyncDisposable
                 using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(attachment, cancellationToken);
                 ShellPageContent? content = null;
                 Page? target = null;
-                var wasAlreadyInStack = false;
+                var tracked = false;
+                Page? origin = null;
+                var pendingCreation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                Volatile.Write(ref _session._pendingPageCreation, pendingCreation.Task);
+
+                Task CancelIfDetached(NavigatingFromEventArgs args)
+                {
+                    if (lifetime.IsCancellationRequested || !ReferenceEquals(host.SelectedSection, section) ||
+                        (tracked && !_session._pageLifetimes.IsTracked(target!)))
+                    {
+                        args.Cancel = true;
+                    }
+
+                    return Task.CompletedTask;
+                }
+
                 try
                 {
                     content = await page.CreateAsync(lifetime.Token);
@@ -348,7 +365,18 @@ public sealed class AppShellSession : IAsyncDisposable
                     ArgumentNullException.ThrowIfNull(content.Content);
                     target = content.Content as Page ??
                         new ContentPage { Content = content.Content, Header = content.Title };
-                    wasAlreadyInStack = section.NavigationStack.Contains(target);
+                    if (!section.NavigationStack.Contains(target))
+                    {
+                        tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime);
+                    }
+
+                    pendingCreation.TrySetResult();
+                    origin = section.CurrentPage;
+                    if (origin is not null)
+                    {
+                        origin.Navigating += CancelIfDetached;
+                    }
+
                     await section.PushAsync(target);
                     if (attachment.IsCancellationRequested)
                     {
@@ -368,14 +396,25 @@ public sealed class AppShellSession : IAsyncDisposable
                 }
                 finally
                 {
-                    if (!windowLifetime.IsCancellationRequested && content is not null && target is not null &&
-                        !wasAlreadyInStack && section.NavigationStack.Contains(target))
+                    try
                     {
-                        _session._pageLifetimes.Track(section, target, content, windowLifetime);
+                        if (origin is not null)
+                        {
+                            origin.Navigating -= CancelIfDetached;
+                        }
+
+                        if (!tracked)
+                        {
+                            _session._pageLifetimes.Discard(content?.Lifetime);
+                        }
+                        else if (target is not null && !section.NavigationStack.Contains(target))
+                        {
+                            _session._pageLifetimes.Release(target);
+                        }
                     }
-                    else
+                    finally
                     {
-                        _session._pageLifetimes.Discard(content?.Lifetime);
+                        pendingCreation.TrySetResult();
                     }
                 }
             }, cancellationToken);
