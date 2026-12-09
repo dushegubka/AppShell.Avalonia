@@ -31,6 +31,7 @@ public sealed class AppShellOverlayHost : ContentControl
             nameof(Toasts), host => host.Toasts);
 
     private readonly ObservableCollection<OverlayPresentation> _toasts = [];
+    private readonly Dictionary<ToastKey, OverlayPresentation> _keyedToasts = [];
     private readonly List<OverlayPresentation> _dialogs = [];
     private OverlayServices? _services;
     private OverlayPresentation? _dialog;
@@ -41,6 +42,7 @@ public sealed class AppShellOverlayHost : ContentControl
     private PopupAnchorId _anchorId;
     private IInputElement? _previousFocus;
     private TopLevel? _backHost;
+    private bool _notifyingToastCollection;
 
     public AppShellOverlayHost()
     {
@@ -131,7 +133,29 @@ public sealed class AppShellOverlayHost : ContentControl
         }
     }
 
-    internal void ShowToast(OverlayPresentation presentation) => _toasts.Add(presentation);
+    internal void ShowToast(OverlayPresentation presentation) => ChangeToasts(() => _toasts.Add(presentation));
+
+    internal void ShowToast(OverlayPresentation presentation, ToastKey key)
+    {
+        presentation.ToastKey = key;
+        if (_keyedToasts.TryGetValue(key, out var previous))
+        {
+            var index = _toasts.IndexOf(previous);
+            _keyedToasts[key] = presentation;
+            try
+            {
+                ChangeToasts(() => _toasts[index] = presentation);
+            }
+            finally
+            {
+                previous.Dismiss(OverlayDismissal.Replaced);
+            }
+            return;
+        }
+
+        _keyedToasts.Add(key, presentation);
+        ShowToast(presentation);
+    }
 
     internal void ShowPopup(PopupAnchorId id, OverlayPresentation presentation)
     {
@@ -199,7 +223,32 @@ public sealed class AppShellOverlayHost : ContentControl
         }
         else
         {
-            _toasts.Remove(presentation);
+            if (_notifyingToastCollection)
+            {
+                Dispatcher.UIThread.Post(() => RemovePresentation(presentation));
+                return;
+            }
+
+            if (presentation.ToastKey is { } key &&
+                _keyedToasts.TryGetValue(key, out var current) && ReferenceEquals(current, presentation))
+            {
+                _keyedToasts.Remove(key);
+            }
+
+            ChangeToasts(() => _toasts.Remove(presentation));
+        }
+    }
+
+    private void ChangeToasts(Action change)
+    {
+        _notifyingToastCollection = true;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            _notifyingToastCollection = false;
         }
     }
 

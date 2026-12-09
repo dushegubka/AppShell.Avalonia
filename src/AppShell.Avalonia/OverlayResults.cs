@@ -6,7 +6,8 @@ public enum OverlayDismissal
     Dismissed,
     TimedOut,
     HostClosed,
-    AnchorUnavailable
+    AnchorUnavailable,
+    Replaced
 }
 
 public abstract record OverlayResult<TResult>
@@ -20,6 +21,7 @@ public abstract record OverlayResult<TResult>
 }
 
 public readonly record struct PopupAnchorId(string Value);
+public readonly record struct ToastKey(string Value);
 
 public sealed class OverlayContext<TInput, TResult>
 {
@@ -46,6 +48,8 @@ public interface IDialogService
 public interface IToastService
 {
     Task<OverlayDismissal> Show(string message, TimeSpan? duration = null, CancellationToken cancellationToken = default);
+    Task<OverlayDismissal> Show(ToastKey key, string message, TimeSpan? duration = null,
+        CancellationToken cancellationToken = default);
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);

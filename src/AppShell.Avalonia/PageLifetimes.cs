@@ -16,6 +16,9 @@ internal sealed class PageLifetimes
 
     public Task WhenReleasedAsync() => Volatile.Read(ref _releaseTail);
 
+    public Func<NavigatingFromEventArgs, Task>? FindGuard(Page page) =>
+        _owned.TryGetValue(page, out var owned) ? owned.Guard : null;
+
     public void Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken)
     {
         if (content.Lifetime is null && content.CanLeaveAsync is null)

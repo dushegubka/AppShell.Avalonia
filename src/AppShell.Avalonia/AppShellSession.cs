@@ -29,6 +29,20 @@ public sealed class AppShellSession : IAsyncDisposable
     public IDialogService Dialogs => Overlays;
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;
+
+    internal bool HasSectionGuard(ShellSection? section) => FindSectionGuard(section) is not null;
+
+    internal Task<NavigationResult> SelectItemAsync(object item) => _navigation.SelectItemAsync(item);
+
+    private Func<NavigatingFromEventArgs, Task>? FindSectionGuard(ShellSection? section)
+    {
+        var current = ActivePageOf(section);
+        return current is null ? null : _pageLifetimes.FindGuard(current);
+    }
+
+    private static Page? ActivePageOf(ShellSection? section) =>
+        section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
+
     public event EventHandler<Exception>? PageCleanupFailed
     {
         add => _pageLifetimes.CleanupFailed += value;
@@ -209,21 +223,65 @@ public sealed class AppShellSession : IAsyncDisposable
         public event EventHandler<NavigationSnapshot>? Changed;
 
         public Task<NavigationResult> SelectSectionAsync(ShellSectionId section, CancellationToken cancellationToken = default) =>
-            DispatchAsync(host =>
+            DispatchAsync(async host =>
             {
-                if (!TryFindSection(host, section, out var index, out var target) || target is null)
+                if (!TryFindSection(host, section, out var index, out _) || host.ItemsView[index] is not { } item)
                 {
-                    return Task.FromResult(NavigationResult.UnknownSection);
+                    return NavigationResult.UnknownSection;
                 }
 
-                if (!TabbedPage.GetIsTabEnabled(target))
-                {
-                    return Task.FromResult(NavigationResult.Rejected);
-                }
-
-                host.SetCurrentValue(SelectingItemsControl.SelectedIndexProperty, index);
-                return Task.FromResult(host.SelectedIndex == index ? NavigationResult.Completed : NavigationResult.Rejected);
+                return await SelectItemAsync(host, item, cancellationToken);
             }, cancellationToken);
+
+        internal Task<NavigationResult> SelectItemAsync(object item) =>
+            DispatchAsync(host => SelectItemAsync(host, item, CancellationToken.None), CancellationToken.None);
+
+        private async Task<NavigationResult> SelectItemAsync(AppShell host, object item, CancellationToken cancellationToken)
+        {
+            if (!host.ItemsView.Contains(item) || host.ResolveSection(item) is not { } target)
+            {
+                return NavigationResult.UnknownSection;
+            }
+
+            if (ReferenceEquals(host.SelectedSection, target))
+            {
+                return NavigationResult.Completed;
+            }
+
+            if (!TabbedPage.GetIsTabEnabled(target))
+            {
+                return NavigationResult.Rejected;
+            }
+
+            var origin = host.SelectedSection;
+            var originPage = ActivePageOf(origin);
+            var attachment = _session._attachment;
+            if (_session.FindSectionGuard(origin) is { } guard)
+            {
+                var args = new NavigatingFromEventArgs(target.NavigationStack.LastOrDefault(), NavigationType.Replace);
+                await guard(args);
+                if (args.Cancel)
+                {
+                    return NavigationResult.Rejected;
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_session._host, host) || !ReferenceEquals(_session._attachment, attachment))
+            {
+                return NavigationResult.HostUnavailable;
+            }
+
+            if (!ReferenceEquals(host.SelectedSection, origin) || !ReferenceEquals(ActivePageOf(origin), originPage) ||
+                !host.ItemsView.Contains(item) ||
+                !TabbedPage.GetIsTabEnabled(target))
+            {
+                return NavigationResult.Rejected;
+            }
+
+            host.CommitSelection(item);
+            return ReferenceEquals(host.SelectedSection, target) ? NavigationResult.Completed : NavigationResult.Rejected;
+        }
 
         public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default)
         {

@@ -30,6 +30,8 @@ internal static class SampleVerification
     private const string CustomThemeError = "The replacement theme must use the existing selection and page stack.";
     private const string GeneratedSectionError = "Generated sections must retain their pages and be selectable by ID.";
     private const string PageLifetimeError = "The factory's lifetime or async navigation guard did not follow its page.";
+    private const string SelectionGuardError = "A guarded section must remain selected until leaving is confirmed.";
+    private const string ToastUpdateError = "A keyed toast update must replace the visible entry and complete the previous request.";
     private const string SuccessMessage = "AppShell: navigation, page lifetimes, independent windows and typed overlays passed.";
 
     public static void Run()
@@ -116,6 +118,7 @@ internal static class SampleVerification
             VerifyGeneratedSections();
             VerifyOverlays(window, session);
             VerifyPageLifetimes(window, shell, session);
+            VerifySelectionGuard(window, shell, session);
             var closeRequest = new ShellPageRequest(_ => ValueTask.FromResult(new ShellPageContent(
                 new SampleDetails(DocumentTitle, DocumentBody), Lifetime: closeLifetime)));
             Require(Complete(session.Navigation.PushAsync(closeRequest)) == NavigationResult.Completed, PageLifetimeError);
@@ -134,6 +137,84 @@ internal static class SampleVerification
         Complete(WithResultAsync(session.WhenPagesReleasedAsync()));
         Require(closeLifetime.Disposals == 1, PageLifetimeError);
         Console.WriteLine(SuccessMessage);
+    }
+
+    private static void VerifySelectionGuard(SampleWindow window, AppShell shell, AppShellSession session)
+    {
+        var navigation = session.Navigation;
+        var model = new SampleDetails(DocumentTitle, DocumentBody);
+        var request = new ShellPageRequest(_ => ValueTask.FromResult(new ShellPageContent(model,
+            CanLeaveAsync: async _ => await session.Dialogs.ConfirmAsync(DocumentTitle))));
+        Require(Complete(navigation.PushAsync(request)) == NavigationResult.Completed, SelectionGuardError);
+        var layers = (AppShellOverlayHost)window.Content!;
+
+        var select = navigation.SelectSectionAsync(new ShellSectionId("settings"));
+        Dispatcher.UIThread.RunJobs();
+        Require(shell.SelectedIndex == 0 && ReferenceEquals(navigation.Current.CurrentContent, model) &&
+            layers.HasDialog && !select.IsCompleted, SelectionGuardError);
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed &&
+            Complete(select) == NavigationResult.Rejected && shell.SelectedIndex == 0, SelectionGuardError);
+
+        shell.ActiveItem = shell.Items[1];
+        Dispatcher.UIThread.RunJobs();
+        Require(shell.SelectedIndex == 0 && ReferenceEquals(shell.ActiveItem, shell.Items[0]) &&
+            layers.HasDialog, SelectionGuardError);
+        ((ConfirmationPrompt)layers.Dialog!.Content).CancelCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Require(shell.SelectedIndex == 0, SelectionGuardError);
+
+        shell.SelectItemCommand.Execute(shell.Items[1]);
+        Complete(WithResultAsync(WaitForDialogAsync(layers)));
+        Require(shell.SelectedIndex == 0 && layers.HasDialog, SelectionGuardError);
+        ((ConfirmationPrompt)layers.Dialog!.Content).ConfirmCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Complete(WithResultAsync(WaitForSectionAsync(navigation, new ShellSectionId("settings"))));
+        Require(shell.SelectedIndex == 1, SelectionGuardError);
+        Require(Complete(navigation.SelectSectionAsync(new ShellSectionId("documents"))) == NavigationResult.Completed,
+            SelectionGuardError);
+        Require(ReferenceEquals(navigation.Current.CurrentContent, model), SelectionGuardError);
+        var pop = navigation.GoBackAsync();
+        Dispatcher.UIThread.RunJobs();
+        ((ConfirmationPrompt)layers.Dialog!.Content).ConfirmCommand.Execute(null);
+        Require(Complete(pop) == NavigationResult.Completed, SelectionGuardError);
+    }
+
+    private static async Task WaitForDialogAsync(AppShellOverlayHost layers)
+    {
+        var timer = Stopwatch.StartNew();
+        while (!layers.HasDialog && timer.Elapsed < TimeSpan.FromSeconds(4))
+        {
+            await Task.Delay(5);
+        }
+
+        Require(layers.HasDialog, SelectionGuardError);
+    }
+
+    private static async Task WaitForSectionAsync(IAppShellNavigation navigation, ShellSectionId section)
+    {
+        if (navigation.Current.Section == section)
+        {
+            return;
+        }
+
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnChanged(object? sender, NavigationSnapshot snapshot)
+        {
+            if (snapshot.Section == section)
+            {
+                completion.TrySetResult();
+            }
+        }
+
+        navigation.Changed += OnChanged;
+        try
+        {
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        }
+        finally
+        {
+            navigation.Changed -= OnChanged;
+        }
     }
 
     private static void VerifyPageLifetimes(SampleWindow window, AppShell shell, AppShellSession session)
@@ -308,6 +389,15 @@ internal static class SampleVerification
         var timedToast = session.Toasts.ShowAsync<string, string>(DocumentTitle, static context => context.Input,
             TimeSpan.FromMilliseconds(20));
         Require(Complete(timedToast) is OverlayResult<string>.Closed { Reason: OverlayDismissal.TimedOut }, OverlayError);
+        var key = new ToastKey("document-progress");
+        var firstToast = session.Toasts.Show(key, DocumentTitle);
+        Dispatcher.UIThread.RunJobs();
+        var updatedToast = session.Toasts.Show(key, DocumentBody);
+        Dispatcher.UIThread.RunJobs();
+        Require(Complete(firstToast) == OverlayDismissal.Replaced && host.Toasts is [{ Content: DocumentBody }],
+            ToastUpdateError);
+        host.Toasts[0].DismissCommand.Execute(null);
+        Require(Complete(updatedToast) == OverlayDismissal.Dismissed && host.Toasts.Count == 0, ToastUpdateError);
 
         var popup = session.Popups.ShowAsync<string, string>(new PopupAnchorId("rename"), DocumentTitle, Create);
         Dispatcher.UIThread.RunJobs();

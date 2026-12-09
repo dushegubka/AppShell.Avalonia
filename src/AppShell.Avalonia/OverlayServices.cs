@@ -49,6 +49,16 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
+    async Task<OverlayDismissal> IToastService.Show(
+        ToastKey key, string message, TimeSpan? duration, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
+        var result = await ShowAsync<string, bool>(message, static context => context.Input,
+            (host, presentation) => host.ShowToast(presentation, key), duration ?? TimeSpan.FromSeconds(4),
+            cancellationToken).ConfigureAwait(false);
+        return ((OverlayResult<bool>.Closed)result).Reason;
+    }
+
     Task<OverlayResult<TResult>> IDialogService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         ShowAsync(input, contentFactory, static (host, presentation) => host.ShowDialog(presentation),
@@ -142,7 +152,20 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             {
                 presentation = new OverlayPresentation(content,
                     reason => Finish(new OverlayResult<TResult>.Closed(reason)));
-                show(host!, presentation);
+                try
+                {
+                    show(host!, presentation);
+                }
+                catch
+                {
+                    Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Dismissed));
+                    if (completion.Task.IsFaulted)
+                    {
+                        await completion.Task;
+                    }
+
+                    throw;
+                }
             }
 
             if (duration is { } visibleFor && !completion.Task.IsCompleted)

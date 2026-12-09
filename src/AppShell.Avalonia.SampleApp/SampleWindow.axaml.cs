@@ -8,8 +8,11 @@ public sealed partial class SampleWindow : Window
 {
     private const string RenameAnchor = "rename";
     private const string CustomThemeKey = "SampleShellTheme";
+    private const string ProgressMessage = "Export progress: {0}%";
+    private static readonly ToastKey _progressToast = new("export-progress");
     private readonly SampleNavigationViewModel _viewModel;
     private readonly AppShellSession _session;
+    private int _progress;
 
     public SampleWindow()
         : this(new AppShellSession())
@@ -49,6 +52,13 @@ public sealed partial class SampleWindow : Window
     private async void RenameInPopup(object? sender, RoutedEventArgs args) =>
         ApplyRename(await _session.Popups.ShowAsync<string, string>(new PopupAnchorId(RenameAnchor),
             RenameResult.Text!, static context => new RenameEditor(context)));
+
+    private async void UpdateProgressToast(object? sender, RoutedEventArgs args)
+    {
+        _progress = _progress == 100 ? 25 : _progress + 25;
+        await _session.Toasts.Show(_progressToast,
+            string.Format(System.Globalization.CultureInfo.CurrentCulture, ProgressMessage, _progress));
+    }
 
     private void ApplyRename(OverlayResult<string> result)
     {

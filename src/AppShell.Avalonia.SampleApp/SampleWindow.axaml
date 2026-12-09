@@ -69,6 +69,7 @@
         <StackPanel Margin="24" Spacing="12">
           <TextBlock Text="Documents" FontSize="26" FontWeight="SemiBold" />
           <Button Content="Open document" Click="OpenDocument" />
+          <Button Content="Update progress toast" Click="UpdateProgressToast" />
           <TextBlock x:Name="RenameResult" Text="Project notes" />
           <WrapPanel>
             <Button Content="Dialog" Click="RenameInDialog" />
