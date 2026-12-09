@@ -78,6 +78,26 @@
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
+            <shell:ShellSection Id="activity" Header="Activity">
+                <ContentPage>
+                    <TextBlock Margin="24" FontSize="26" Text="Recent activity" />
+                </ContentPage>
+            </shell:ShellSection>
+            <shell:ShellSection Id="reports" Header="Reports">
+                <ContentPage>
+                    <TextBlock Margin="24" FontSize="26" Text="Reports" />
+                </ContentPage>
+            </shell:ShellSection>
+            <shell:ShellSection Id="archive" Header="Archive">
+                <ContentPage>
+                    <TextBlock Margin="24" FontSize="26" Text="Archived documents" />
+                </ContentPage>
+            </shell:ShellSection>
+            <shell:ShellSection Id="notifications" Header="Notifications">
+                <ContentPage>
+                    <TextBlock Margin="24" FontSize="26" Text="Notifications" />
+                </ContentPage>
+            </shell:ShellSection>
             </shell:AppShell>
         </DockPanel>
     </overlays:AppShellOverlayHost>
