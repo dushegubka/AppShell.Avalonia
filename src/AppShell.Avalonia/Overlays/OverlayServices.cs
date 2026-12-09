@@ -158,7 +158,11 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             }
 
             var content = contentFactory(new OverlayContext<TInput, TResult>(input, Finish));
-            if (!ReferenceEquals(host, _host))
+            if (cancellationToken.IsCancellationRequested)
+            {
+                Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
+            }
+            else if (!ReferenceEquals(host, _host))
             {
                 Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed));
             }
