@@ -2,8 +2,10 @@
   <PropertyGroup>
     <Description>Reusable application shell for Avalonia.</Description>
     <IsAotCompatible>true</IsAotCompatible>
+    <PackageReadmeFile>SPECIFICATION.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
+    <None Update="SPECIFICATION.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
