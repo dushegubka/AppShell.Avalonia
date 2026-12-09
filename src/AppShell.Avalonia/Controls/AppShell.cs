@@ -65,6 +65,7 @@ public sealed class AppShell : TabControl
     private object? _pendingActiveItem;
     private bool _acceptingSelection;
     private bool _restoringSelection;
+    private bool _updatingItemsSource;
 
     public event EventHandler<Exception>? NavigationFailed;
 
@@ -73,6 +74,7 @@ public sealed class AppShell : TabControl
         _selectionCommand = new SelectionCommand(this);
         _backCommand = new NavigationBackCommand(this);
         ItemsView.CollectionChanged += OnItemsChanged;
+        Selection.LostSelection += OnLostSelection;
     }
 
     public TabPlacement TabPlacement
@@ -108,7 +110,7 @@ public sealed class AppShell : TabControl
         set
         {
             _pendingActiveItem = null;
-            if (value is null || Equals(_committedItem, value))
+            if (value is null || _sections.Comparer.Equals(_committedItem, value))
             {
                 return;
             }
@@ -191,6 +193,25 @@ public sealed class AppShell : TabControl
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
+        if (change.Property == ItemsSourceProperty && !_updatingItemsSource)
+        {
+            _updatingItemsSource = true;
+            try
+            {
+                base.OnPropertyChanged(change);
+                RestoreRetainedSelection(usePendingItem: true);
+            }
+            finally
+            {
+                _updatingItemsSource = false;
+            }
+
+            RefreshSectionItems();
+            OnSelectedItemChanged();
+            ApplyPendingActiveItem();
+            return;
+        }
+
         base.OnPropertyChanged(change);
 
         if (change.Property == SessionProperty && _attachedSession is not null)
@@ -247,35 +268,36 @@ public sealed class AppShell : TabControl
 
     private void OnSelectedItemChanged()
     {
-        if (_restoringSelection)
+        if (_restoringSelection || _updatingItemsSource)
         {
             return;
         }
 
         var requested = SelectedItem;
         if (!_acceptingSelection && requested is not null && _committedItem is { } previous &&
-            ItemsView.Contains(previous) && _attachedSession is { } session &&
-            session.HasSectionGuard(_selectedSection) && !Equals(requested, previous))
+            IndexOfSectionItem(previous) >= 0 && _attachedSession is { } session &&
+            session.HasSectionGuard(_selectedSection) && !_sections.Comparer.Equals(requested, previous))
         {
             Dispatcher.UIThread.Post(() => RestoreAndRequestSelection(session, previous, requested),
                 DispatcherPriority.Send);
             return;
         }
 
-        SetAndRaise(ActiveItemProperty, ref _committedItem, requested);
+        PublishActiveItem(requested);
         UpdateSelectedSection();
     }
 
     private void RestoreAndRequestSelection(AppShellSession session, object previous, object requested)
     {
-        if (!ReferenceEquals(_attachedSession, session) || !Equals(SelectedItem, requested))
+        if (!ReferenceEquals(_attachedSession, session) || !_sections.Comparer.Equals(SelectedItem, requested))
         {
             return;
         }
 
-        if (!ItemsView.Contains(previous))
+        var previousIndex = IndexOfSectionItem(previous);
+        if (previousIndex < 0)
         {
-            SetAndRaise(ActiveItemProperty, ref _committedItem, SelectedItem);
+            PublishActiveItem(SelectedItem);
             UpdateSelectedSection();
             return;
         }
@@ -283,7 +305,7 @@ public sealed class AppShell : TabControl
         _restoringSelection = true;
         try
         {
-            SetCurrentValue(SelectedItemProperty, previous);
+            SetCurrentValue(SelectedIndexProperty, previousIndex);
         }
         finally
         {
@@ -295,19 +317,35 @@ public sealed class AppShell : TabControl
 
     internal void CommitSelection(object item)
     {
+        var index = IndexOfSectionItem(item);
+        if (index < 0)
+        {
+            return;
+        }
+
         _pendingActiveItem = null;
         _acceptingSelection = true;
         try
         {
-            SetCurrentValue(SelectedItemProperty, item);
+            SetCurrentValue(SelectedIndexProperty, index);
         }
         finally
         {
             _acceptingSelection = false;
         }
 
-        SetAndRaise(ActiveItemProperty, ref _committedItem, SelectedItem);
+        PublishActiveItem(SelectedItem);
         UpdateSelectedSection();
+    }
+
+    private void PublishActiveItem(object? item)
+    {
+        var previous = _committedItem;
+        if (!_sections.Comparer.Equals(previous, item))
+        {
+            _committedItem = item;
+            RaisePropertyChanged(ActiveItemProperty, previous, item);
+        }
     }
 
     private async void RequestSelection(AppShellSession session, object item)
@@ -414,6 +452,19 @@ public sealed class AppShell : TabControl
 
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (_updatingItemsSource)
+        {
+            return;
+        }
+
+        RefreshSectionItems();
+        var index = IndexOfSectionItem(_committedItem);
+        UpdateSelectedSection(index >= 0 ? ItemsView[index] : SelectedItem);
+        ApplyPendingActiveItem();
+    }
+
+    private void RefreshSectionItems()
+    {
         if (_sections.Count > 0)
         {
             var retained = ItemsView.OfType<object>().ToHashSet(_sections.Comparer);
@@ -424,13 +475,57 @@ public sealed class AppShell : TabControl
         }
 
         RefreshNavigationItems();
-        UpdateSelectedSection();
-        ApplyPendingActiveItem();
+    }
+
+    private void OnLostSelection(object? sender, EventArgs e)
+    {
+        // A collection change can drop the native index before it finishes updating the selection.
+        if (!_updatingItemsSource && SelectedIndex < 0)
+        {
+            RestoreRetainedSelection();
+        }
+    }
+
+    private void RestoreRetainedSelection(bool usePendingItem = false)
+    {
+        var index = IndexOfSectionItem(_committedItem);
+        if (index < 0 && usePendingItem)
+        {
+            var pendingIndex = IndexOfSectionItem(_pendingActiveItem);
+            if (pendingIndex >= 0 && ResolveSection(ItemsView[pendingIndex]) is { } section &&
+                TabbedPage.GetIsTabEnabled(section))
+            {
+                index = pendingIndex;
+                _pendingActiveItem = null;
+            }
+        }
+
+        if (index >= 0 && index != SelectedIndex)
+        {
+            SetCurrentValue(SelectedIndexProperty, index);
+        }
+    }
+
+    internal int IndexOfSectionItem(object? item)
+    {
+        if (item is not null)
+        {
+            for (var index = 0; index < ItemsView.Count; index++)
+            {
+                if (_sections.Comparer.Equals(ItemsView[index], item))
+                {
+                    return index;
+                }
+            }
+        }
+
+        return -1;
     }
 
     private void ApplyPendingActiveItem()
     {
-        if (_pendingActiveItem is not { } item || !ItemsView.Contains(item) || ResolveSection(item) is null)
+        if (_updatingItemsSource || _pendingActiveItem is not { } item ||
+            IndexOfSectionItem(item) < 0 || ResolveSection(item) is null)
         {
             return;
         }
@@ -487,9 +582,11 @@ public sealed class AppShell : TabControl
         return created;
     }
 
-    private void UpdateSelectedSection()
+    private void UpdateSelectedSection() => UpdateSelectedSection(SelectedItem);
+
+    private void UpdateSelectedSection(object? item)
     {
-        SetAndRaise(SelectedSectionProperty, ref _selectedSection, ResolveSection(SelectedItem));
+        SetAndRaise(SelectedSectionProperty, ref _selectedSection, ResolveSection(item));
         _attachedSession?.UpdateSelection();
     }
 
@@ -592,7 +689,7 @@ public sealed class AppShell : TabControl
 
         public void Invalidate() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
-        public bool CanExecute(object? parameter) => parameter is not null && _shell.ItemsView.Contains(parameter) &&
+        public bool CanExecute(object? parameter) => parameter is not null && _shell.IndexOfSectionItem(parameter) >= 0 &&
             _shell.ResolveSection(parameter) is { } section && TabbedPage.GetIsTabEnabled(section);
 
         public void Execute(object? parameter)

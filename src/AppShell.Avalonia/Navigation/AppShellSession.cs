@@ -271,7 +271,7 @@ public sealed class AppShellSession : IAsyncDisposable
 
         private async Task<NavigationResult> SelectItemAsync(AppShell host, object item, CancellationToken cancellationToken)
         {
-            if (!host.ItemsView.Contains(item) || host.ResolveSection(item) is not { } target)
+            if (host.IndexOfSectionItem(item) < 0 || host.ResolveSection(item) is not { } target)
             {
                 return NavigationResult.UnknownSection;
             }
@@ -306,7 +306,7 @@ public sealed class AppShellSession : IAsyncDisposable
             }
 
             if (!ReferenceEquals(host.SelectedSection, origin) || !ReferenceEquals(ActivePageOf(origin), originPage) ||
-                !host.ItemsView.Contains(item) ||
+                host.IndexOfSectionItem(item) < 0 ||
                 !TabbedPage.GetIsTabEnabled(target))
             {
                 return NavigationResult.Rejected;
