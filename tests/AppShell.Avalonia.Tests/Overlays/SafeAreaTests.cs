@@ -1,17 +1,16 @@
 namespace AppShell.Avalonia.Tests.Overlays;
 
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Platform;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Markup.Xaml.Styling;
-using global::Avalonia.Platform;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Tests.Platform;
 
 public sealed class SafeAreaTests
 {
@@ -19,24 +18,7 @@ public sealed class SafeAreaTests
     public void OverlayHost_TracksPlatformInsetsUntilDetached()
     {
         var insets = new TestInsets();
-        var platform = PlatformManager.CreateWindow();
-        var platformWithInsets = TestProxy.Wrap<IWindowImpl>((method, args) =>
-        {
-            if (method.Name == "TryGetFeature" && args is [Type feature] && feature == typeof(IInsetsManager))
-            {
-                return insets.Feature;
-            }
-
-            try
-            {
-                return method.Invoke(platform, args);
-            }
-            catch (TargetInvocationException error) when (error.InnerException is { } cause)
-            {
-                ExceptionDispatchInfo.Throw(cause);
-                throw;
-            }
-        });
+        var platformWithInsets = PlatformFeatureProxy.CreateWindow(insets.Feature);
         var host = new AppShellOverlayHost();
         TopLevel.SetAutoSafeAreaPadding(host, false);
         var window = new Window(platformWithInsets) { Width = 480, Height = 400, Content = host };
@@ -87,10 +69,11 @@ public sealed class SafeAreaTests
 
         public TestInsets()
         {
-            Feature = TestProxy.Wrap<IInsetsManager>(Invoke);
+            Feature = PlatformFeatureProxy.Wrap<IInsetsManager>(Invoke);
         }
 
         public IInsetsManager Feature { get; }
+
         public bool HasSubscriber(object target) =>
             _changed?.GetInvocationList().Any(handler => ReferenceEquals(handler.Target, target)) == true;
 
@@ -119,19 +102,5 @@ public sealed class SafeAreaTests
                     return null;
             }
         }
-    }
-
-    public class TestProxy : DispatchProxy
-    {
-        private Func<MethodInfo, object?[]?, object?> _invoke = null!;
-
-        public static T Wrap<T>(Func<MethodInfo, object?[]?, object?> invoke) where T : class
-        {
-            var proxy = Create<T, TestProxy>();
-            ((TestProxy)(object)proxy)._invoke = invoke;
-            return proxy;
-        }
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => _invoke(targetMethod!, args);
     }
 }

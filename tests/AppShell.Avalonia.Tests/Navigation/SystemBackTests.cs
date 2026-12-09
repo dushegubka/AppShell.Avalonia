@@ -1,15 +1,18 @@
 namespace AppShell.Avalonia.Tests.Navigation;
 
 using System.Collections.Specialized;
+using System.Reflection;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Platform;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation;
 using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Tests.Platform;
 
 public sealed class SystemBackTests
 {
@@ -123,7 +126,7 @@ public sealed class SystemBackTests
     }
 
     [AvaloniaFact]
-    public async Task RepeatedBack_WhilePageWaitsForSiblingDialog_DismissesDialogWithoutPoppingPage()
+    public async Task RepeatedPlatformBack_WhilePageWaitsForSiblingDialog_DismissesDialogWithoutPoppingPage()
     {
         await using var session = new AppShellSession();
         var root = new ContentPage();
@@ -132,7 +135,9 @@ public sealed class SystemBackTests
         shell.Items.Add(section);
         var overlays = new AppShellOverlayHost { Session = session };
         var content = new Grid { Children = { shell, overlays } };
-        var window = new Window { Width = 480, Height = 400, Content = content };
+        var navigation = new TestSystemNavigation();
+        var platform = PlatformFeatureProxy.CreateWindow(navigation.Feature);
+        var window = new Window(platform) { Width = 480, Height = 400, Content = content };
         window.Styles.Add(new FluentTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
@@ -140,7 +145,8 @@ public sealed class SystemBackTests
         {
             section.PageTransition = null;
             var dialogStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var guardResult = new TaskCompletionSource<OverlayResult<bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var guardResult =
+                new TaskCompletionSource<OverlayResult<bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
             var request = new ShellPageRequest(_ => ValueTask.FromResult(new ShellPageContent("draft",
                 CanLeaveAsync: async token =>
                 {
@@ -155,13 +161,13 @@ public sealed class SystemBackTests
             Assert.Equal(NavigationResult.Completed, await session.Navigation.PushAsync(request));
             var draft = section.NavigationStack[^1];
 
-            var first = new RoutedEventArgs(TopLevel.BackRequestedEvent);
-            window.RaiseEvent(first);
+            var firstHandled = await Task.Run(navigation.RequestBack).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(firstHandled);
             await dialogStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.True(first.Handled);
             Assert.True(overlays.HasDialog);
 
             var backFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
             void ObserveBackCompletion(object? sender, EventArgs args)
             {
                 if (shell.BackCommand.CanExecute(null))
@@ -173,9 +179,8 @@ public sealed class SystemBackTests
             shell.BackCommand.CanExecuteChanged += ObserveBackCompletion;
             try
             {
-                var second = new RoutedEventArgs(TopLevel.BackRequestedEvent);
-                window.RaiseEvent(second);
-                Assert.True(second.Handled);
+                var secondHandled = await Task.Run(navigation.RequestBack).WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.True(secondHandled);
                 Assert.False(overlays.HasDialog);
                 var result = await guardResult.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 Assert.Equal(OverlayDismissal.Dismissed, Assert.IsType<OverlayResult<bool>.Closed>(result).Reason);
@@ -190,6 +195,40 @@ public sealed class SystemBackTests
         finally
         {
             window.Close();
+        }
+    }
+
+    private sealed class TestSystemNavigation
+    {
+        private EventHandler<RoutedEventArgs>? _backRequested;
+
+        public TestSystemNavigation()
+        {
+            Feature = PlatformFeatureProxy.Wrap<ISystemNavigationManagerImpl>(Invoke);
+        }
+
+        public ISystemNavigationManagerImpl Feature { get; }
+
+        public bool RequestBack()
+        {
+            var args = new RoutedEventArgs();
+            _backRequested?.Invoke(this, args);
+            return args.Handled;
+        }
+
+        private object? Invoke(MethodInfo method, object?[]? args)
+        {
+            switch (method.Name)
+            {
+                case "add_" + nameof(TopLevel.BackRequested):
+                    _backRequested += (EventHandler<RoutedEventArgs>)args![0]!;
+                    break;
+                case "remove_" + nameof(TopLevel.BackRequested):
+                    _backRequested -= (EventHandler<RoutedEventArgs>)args![0]!;
+                    break;
+            }
+
+            return null;
         }
     }
 }
