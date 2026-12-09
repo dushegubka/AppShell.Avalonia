@@ -2,10 +2,12 @@ namespace AppShell.Avalonia.SampleApp;
 
 using global::Avalonia.Controls;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Styling;
 
 public sealed partial class SampleWindow : Window
 {
     private const string RenameAnchor = "rename";
+    private const string CustomThemeKey = "SampleShellTheme";
     private readonly SampleNavigationViewModel _viewModel;
     private readonly AppShellSession _session;
 
@@ -50,4 +52,11 @@ public sealed partial class SampleWindow : Window
             RenameResult.Text = completed.Value;
         }
     }
+
+    internal void UseCustomShellTheme(bool enabled)
+    {
+        Shell.Theme = enabled ? (ControlTheme)Resources[CustomThemeKey]! : null;
+    }
+
+    private void SwitchShellTheme(object? sender, RoutedEventArgs args) => UseCustomShellTheme(Shell.Theme is null);
 }

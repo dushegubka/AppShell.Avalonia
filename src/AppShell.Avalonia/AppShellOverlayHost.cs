@@ -73,6 +73,7 @@ public sealed class AppShellOverlayHost : ContentControl
 
     public OverlayPresentation? Dialog => _dialog;
     public bool HasDialog => _dialog is not null;
+    internal bool HasDismissibleOverlay => HasDialog || _popup is not null;
     public ReadOnlyObservableCollection<OverlayPresentation> Toasts { get; }
     public static string? GetPopupAnchor(Control control) => control.GetValue(PopupAnchorProperty);
     public static void SetPopupAnchor(Control control, string? id) => control.SetValue(PopupAnchorProperty, id);
@@ -165,6 +166,7 @@ public sealed class AppShellOverlayHost : ContentControl
         try
         {
             flyout.ShowAt(_anchor);
+            _services?.NotifyChanged();
         }
         catch
         {
@@ -243,6 +245,7 @@ public sealed class AppShellOverlayHost : ContentControl
         if (hadDialog != HasDialog)
         {
             RaisePropertyChanged(HasDialogProperty, hadDialog, HasDialog);
+            _services?.NotifyChanged();
         }
 
         if (dialog is not null)
@@ -306,5 +309,7 @@ public sealed class AppShellOverlayHost : ContentControl
             flyout.Closed -= OnPopupClosed;
             flyout.Hide();
         }
+
+        _services?.NotifyChanged();
     }
 }

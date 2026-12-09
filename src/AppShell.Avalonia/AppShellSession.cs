@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia;
 
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Threading;
 
 /// <summary>Exposes navigation for one shell to view models and composition roots.</summary>
@@ -14,6 +15,7 @@ public sealed class AppShellSession
     public AppShellSession()
     {
         _navigation = new TaskNavigation(this);
+        Overlays.Changed += Publish;
     }
 
     public IAppShellNavigation Navigation => _navigation;
@@ -43,7 +45,7 @@ public sealed class AppShellSession
 
     internal void UpdateSelection()
     {
-        var section = _host?.SelectedPage as ShellSection;
+        var section = _host?.SelectedSection;
         if (!ReferenceEquals(section, _observedSection))
         {
             if (_observedSection is { } previous)
@@ -92,6 +94,7 @@ public sealed class AppShellSession
         var content = page is ContentPage contentPage ? contentPage.Content : page;
         _navigation.Publish(new NavigationSnapshot(
             section?.Id is { } id ? new ShellSectionId(id) : null, content,
+            Overlays.CanDismissTop ||
             section is not null && (section.ModalStack.Count > 0 || section.NavigationStack.Count > 1)));
     }
 
@@ -113,12 +116,17 @@ public sealed class AppShellSession
         public Task<NavigationResult> SelectSectionAsync(ShellSectionId section, CancellationToken cancellationToken = default) =>
             DispatchAsync(host =>
             {
-                if (!TryFindSection(host, section, out var index, out _))
+                if (!TryFindSection(host, section, out var index, out var target) || target is null)
                 {
                     return Task.FromResult(NavigationResult.UnknownSection);
                 }
 
-                host.SetCurrentValue(SelectingMultiPage.SelectedIndexProperty, index);
+                if (!TabbedPage.GetIsTabEnabled(target))
+                {
+                    return Task.FromResult(NavigationResult.Rejected);
+                }
+
+                host.SetCurrentValue(SelectingItemsControl.SelectedIndexProperty, index);
                 return Task.FromResult(host.SelectedIndex == index ? NavigationResult.Completed : NavigationResult.Rejected);
             }, cancellationToken);
 
@@ -127,7 +135,7 @@ public sealed class AppShellSession
             ArgumentNullException.ThrowIfNull(page);
             return DispatchAsync(async host =>
             {
-                if (host.SelectedPage is not ShellSection section)
+                if (host.SelectedSection is not { } section)
                 {
                     return NavigationResult.UnknownSection;
                 }
@@ -157,7 +165,7 @@ public sealed class AppShellSession
                     return NavigationResult.Completed;
                 }
 
-                if (host.SelectedPage is not ShellSection section)
+                if (host.SelectedSection is not { } section)
                 {
                     return NavigationResult.NoHistory;
                 }
@@ -226,16 +234,16 @@ public sealed class AppShellSession
         {
             index = -1;
             section = null;
-            var pages = host.ItemsSource is { } source ? source.Cast<object>() : host.Pages;
-            if (pages is null || string.IsNullOrEmpty(id.Value))
+            if (string.IsNullOrEmpty(id.Value))
             {
                 return false;
             }
 
             var position = 0;
-            foreach (var page in pages)
+            foreach (var item in host.ItemsView)
             {
-                if (page is ShellSection candidate && string.Equals(candidate.Id, id.Value, StringComparison.Ordinal))
+                if (host.ResolveSection(item) is { } candidate &&
+                    string.Equals(candidate.Id, id.Value, StringComparison.Ordinal))
                 {
                     if (section is not null)
                     {

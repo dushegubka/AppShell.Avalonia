@@ -3,6 +3,8 @@ namespace AppShell.Avalonia.SampleApp;
 using System.Diagnostics;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Threading;
@@ -25,6 +27,8 @@ internal static class SampleVerification
     private const string ModalError = "Back should close the modal ahead of the page stack.";
     private const string InstanceError = "Navigation should publish the active model instance, even for equal data.";
     private const string OverlayError = "The overlay did not present its input or return the expected result.";
+    private const string CustomThemeError = "The replacement theme must use the existing selection and page stack.";
+    private const string GeneratedSectionError = "Generated sections must retain their pages and be selectable by ID.";
     private const string SuccessMessage = "AppShell: navigation, independent windows, and typed dialog, toast and popup passed.";
 
     public static void Run()
@@ -36,12 +40,17 @@ internal static class SampleVerification
         try
         {
             var shell = (AppShell)((AppShellOverlayHost)window.Content!).Content!;
-            var documents = (ShellSection)shell.Pages!.First();
-            var settings = (ShellSection)shell.Pages!.Last();
+            var documents = (ShellSection)shell.Items.First()!;
+            var settings = (ShellSection)shell.Items.Last()!;
             var root = documents.NavigationStack.Single();
             window.UpdateLayout();
             Require(shell.TabPlacement == TabPlacement.Bottom, CompactPlacementError);
             VerifyTabPositions(shell, horizontal: true);
+            TabbedPage.SetIsTabEnabled(settings, false);
+            Require(shell.ContainerFromIndex(1)?.IsEnabled == false &&
+                Complete(session.Navigation.SelectSectionAsync(new ShellSectionId("settings"))) ==
+                NavigationResult.Rejected, SelectionError);
+            TabbedPage.SetIsTabEnabled(settings, true);
 
             var model = new SampleDetails(DocumentTitle, DocumentBody);
             documents.PageTransition = null;
@@ -68,11 +77,12 @@ internal static class SampleVerification
             window.UpdateLayout();
             Require(shell.TabPlacement == TabPlacement.Left, WidePlacementError);
             VerifyTabPositions(shell, horizontal: false);
-            Require(ReferenceEquals(shell.SelectedPage, settings), SelectionError);
+            Require(ReferenceEquals(shell.SelectedSection, settings), SelectionError);
 
             shell.SelectedIndex = 0;
             Require(session.Navigation.Current.Section == new ShellSectionId("documents"), SelectionError);
             Require(ReferenceEquals(documents.NavigationStack.Last(), document), HistoryError);
+            VerifyCustomTheme(window, shell, document);
             Require(Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed, ResultError);
             Require(!documents.CanGoBack && ReferenceEquals(documents.NavigationStack.Single(), root), BackError);
             documents.ModalTransition = null;
@@ -101,6 +111,7 @@ internal static class SampleVerification
                 otherWindow.Close();
             }
 
+            VerifyGeneratedSections();
             VerifyOverlays(window, session);
             pendingOnClose = session.Dialogs.ShowAsync<string, string>(DocumentTitle, static context => new RenameEditor(context));
             Dispatcher.UIThread.RunJobs();
@@ -116,6 +127,69 @@ internal static class SampleVerification
             OverlayError);
         Console.WriteLine(SuccessMessage);
     }
+
+    private static void VerifyCustomTheme(SampleWindow window, AppShell shell, Page document)
+    {
+        window.UseCustomShellTheme(true);
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        var presenter = shell.GetVisualDescendants().OfType<ContentPresenter>()
+            .Single(candidate => candidate.Name == "CustomPage");
+        Require(ReferenceEquals(presenter.Content, shell.SelectedSection) &&
+            shell.SelectedSection?.NavigationStack.LastOrDefault() == document, CustomThemeError);
+        Require(window.GetVisualDescendants().OfType<TextBlock>().Any(text =>
+            text.IsEffectivelyVisible && text.Text == DocumentBody), CustomThemeError);
+        var settings = shell.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Settings"));
+        Require(settings.Command?.CanExecute(settings.CommandParameter) == true, CustomThemeError);
+        settings.Command!.Execute(settings.CommandParameter);
+        Require(shell.SelectedSection?.Id == "settings", CustomThemeError);
+        window.Width = 560;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Require(shell.TabPlacement == TabPlacement.Bottom && shell.SelectedSection?.Id == "settings", CustomThemeError);
+        var documents = shell.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Documents"));
+        documents.Command!.Execute(documents.CommandParameter);
+        Require(ReferenceEquals(shell.SelectedSection?.NavigationStack.LastOrDefault(), document), CustomThemeError);
+        window.UseCustomShellTheme(false);
+        window.UpdateLayout();
+        Require(ReferenceEquals(shell.SelectedSection?.NavigationStack.LastOrDefault(), document), CustomThemeError);
+    }
+
+    private static void VerifyGeneratedSections()
+    {
+        var session = new AppShellSession();
+        var window = new SampleWindow(session);
+        var shell = (AppShell)((AppShellOverlayHost)window.Content!).Content!;
+        shell.Items.Clear();
+        shell.SectionTemplate = new FuncDataTemplate<SectionModel>(static (model, _) => new ShellSection
+        {
+            Id = model!.Id,
+            Header = model.Header,
+            Content = new ContentPage()
+        });
+        shell.ItemsSource = new[] { new SectionModel("catalog", "Catalog"), new SectionModel("profile", "Profile") };
+        window.Show();
+        try
+        {
+            Require(Complete(session.Navigation.SelectSectionAsync(new ShellSectionId("profile"))) == NavigationResult.Completed,
+                GeneratedSectionError);
+            var profile = shell.SelectedSection!;
+            profile.PageTransition = null;
+            Require(Complete(session.Navigation.PushAsync(new ShellPageRequest(DocumentBody))) == NavigationResult.Completed,
+                GeneratedSectionError);
+            Require(Complete(session.Navigation.SelectSectionAsync(new ShellSectionId("catalog"))) == NavigationResult.Completed,
+                GeneratedSectionError);
+            Require(profile.NavigationStack.Count == 2, GeneratedSectionError);
+            Require(Complete(session.Navigation.ResetSectionAsync(new ShellSectionId("profile"))) == NavigationResult.Completed &&
+                profile.NavigationStack.Count == 1, GeneratedSectionError);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private readonly record struct SectionModel(string Id, string Header);
 
     private static void VerifyOverlays(Window window, AppShellSession session)
     {

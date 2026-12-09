@@ -1,12 +1,35 @@
 namespace AppShell.Avalonia;
 
+using System.Collections.Specialized;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.VisualTree;
 
 /// <summary>Hosts top-level pages and adapts tab placement to the width of the shell.</summary>
-public sealed class AppShell : TabbedPage
+public sealed class AppShell : TabControl
 {
+    private const string InvalidSectionTemplate = "SectionTemplate must build a ShellSection.";
+
+    public static readonly StyledProperty<TabPlacement> TabPlacementProperty =
+        AvaloniaProperty.Register<AppShell, TabPlacement>(nameof(TabPlacement), TabPlacement.Top,
+            coerce: static (control, placement) => ((AppShell)control).ResolvePlacement(placement));
+    public static readonly StyledProperty<IDataTemplate?> SectionTemplateProperty =
+        AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(SectionTemplate));
+    public static readonly StyledProperty<IDataTemplate?> NavigationItemTemplateProperty =
+        AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(NavigationItemTemplate));
+    public static readonly DirectProperty<AppShell, ShellSection?> SelectedSectionProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, ShellSection?>(nameof(SelectedSection), shell => shell.SelectedSection);
+    public static readonly DirectProperty<AppShell, ICommand> SelectItemCommandProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, ICommand>(nameof(SelectItemCommand), shell => shell.SelectItemCommand);
+    public static readonly DirectProperty<AppShell, ICommand> BackCommandProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, ICommand>(nameof(BackCommand), shell => shell.BackCommand);
+    public static readonly DirectProperty<AppShell, IReadOnlyList<ShellNavigationItem>> NavigationItemsProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, IReadOnlyList<ShellNavigationItem>>(
+            nameof(NavigationItems), shell => shell.NavigationItems);
+
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
         AvaloniaProperty.Register<AppShell, AppShellSession?>(nameof(Session));
 
@@ -17,20 +40,50 @@ public sealed class AppShell : TabbedPage
         AvaloniaProperty.Register<AppShell, double>(nameof(WideLayoutMinWidth), 800,
             validate: width => double.IsFinite(width) && width > 0);
 
-    static AppShell()
+    private readonly Dictionary<object, ShellSection> _sections = new(new SectionItemComparer());
+    private readonly Dictionary<TabItem, IDisposable[]> _tabBindings = new();
+    private readonly AppShellSession _defaultSession = new();
+    private readonly NavigationBackCommand _backCommand;
+    private ShellSection? _selectedSection;
+    private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
+    private AppShellSession? _attachedSession;
+
+    public AppShell()
     {
-        TabPlacementProperty.OverrideMetadata<AppShell>(new StyledPropertyMetadata<TabPlacement>(
-            coerce: static (control, placement) => ((AppShell)control).ResolvePlacement(placement)));
+        SelectItemCommand = new SelectionCommand(this);
+        _backCommand = new NavigationBackCommand(this);
+        ItemsView.CollectionChanged += OnItemsChanged;
     }
+
+    public TabPlacement TabPlacement
+    {
+        get => GetValue(TabPlacementProperty);
+        set => SetValue(TabPlacementProperty, value);
+    }
+
+    /// <summary>Builds a section the first time its item is seen. Kept until that item leaves the source.</summary>
+    public IDataTemplate? SectionTemplate
+    {
+        get => GetValue(SectionTemplateProperty);
+        set => SetValue(SectionTemplateProperty, value);
+    }
+
+    public IDataTemplate? NavigationItemTemplate
+    {
+        get => GetValue(NavigationItemTemplateProperty);
+        set => SetValue(NavigationItemTemplateProperty, value);
+    }
+
+    public ShellSection? SelectedSection => _selectedSection;
+    public IReadOnlyList<ShellNavigationItem> NavigationItems => _navigationItems;
+    public ICommand SelectItemCommand { get; }
+    public ICommand BackCommand => _backCommand;
 
     public bool IsAdaptive
     {
         get => GetValue(IsAdaptiveProperty);
         set => SetValue(IsAdaptiveProperty, value);
     }
-
-    private readonly AppShellSession _defaultSession = new();
-    private AppShellSession? _attachedSession;
 
     public AppShellSession? Session
     {
@@ -46,11 +99,11 @@ public sealed class AppShell : TabbedPage
         set => SetValue(WideLayoutMinWidthProperty, value);
     }
 
-    protected override Type StyleKeyOverride => typeof(TabbedPage);
-
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        UpdatePlacement();
+        UpdateSelectedSection();
         AttachSession();
     }
 
@@ -58,7 +111,13 @@ public sealed class AppShell : TabbedPage
     {
         var previous = _attachedSession;
         _attachedSession = null;
+        if (previous is not null)
+        {
+            previous.Navigation.Changed -= OnNavigationChanged;
+        }
+
         previous?.Detach(this);
+        _backCommand.Invalidate();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -70,16 +129,178 @@ public sealed class AppShell : TabbedPage
         {
             AttachSession();
         }
-        else if (change.Property == SelectedPageProperty)
+        else if (change.Property == SelectedItemProperty)
         {
-            _attachedSession?.UpdateSelection();
+            UpdateSelectedSection();
+        }
+        else if (change.Property == SectionTemplateProperty)
+        {
+            RefreshNavigationItems();
+            RefreshRealizedTabs();
+            UpdateSelectedSection();
+        }
+        else if (change.Property == NavigationItemTemplateProperty || change.Property == ItemTemplateProperty)
+        {
+            RefreshRealizedTabs();
         }
 
         if (change.Property == BoundsProperty || change.Property == IsAdaptiveProperty ||
             change.Property == WideLayoutMinWidthProperty)
         {
             CoerceValue(TabPlacementProperty);
+            UpdatePlacement();
         }
+        else if (change.Property == TabPlacementProperty)
+        {
+            UpdatePlacement();
+        }
+    }
+
+    protected override void PrepareContainerForItemOverride(Control element, object? item, int index)
+    {
+        if (element is TabItem tab && ResolveSection(item) is { } section)
+        {
+            ConfigureTab(tab, item, section);
+        }
+
+        base.PrepareContainerForItemOverride(element, item, index);
+    }
+
+    private void RefreshRealizedTabs()
+    {
+        for (var index = 0; index < ItemsView.Count; index++)
+        {
+            var item = ItemsView[index];
+            if (ContainerFromIndex(index) is TabItem tab && ResolveSection(item) is { } section)
+            {
+                ConfigureTab(tab, item, section);
+            }
+        }
+    }
+
+    private void ConfigureTab(TabItem tab, object? item, ShellSection section)
+    {
+        ClearTabBindings(tab);
+        tab.SetCurrentValue(TabItem.ContentProperty, section);
+        var bindings = new List<IDisposable>(4)
+        {
+            tab.Bind(TabItem.IconProperty, section.GetObservable(ShellSection.IconProperty)),
+            tab.Bind(TabItem.IconTemplateProperty, section.GetObservable(ShellSection.IconTemplateProperty)),
+            tab.Bind(IsEnabledProperty, section.GetObservable(TabbedPage.IsTabEnabledProperty))
+        };
+        if (ItemTemplate is { } itemTemplate)
+        {
+            tab.SetCurrentValue(TabItem.HeaderProperty, item);
+            tab.SetCurrentValue(TabItem.HeaderTemplateProperty, itemTemplate);
+        }
+        else if (NavigationItemTemplate is { } navigationTemplate && item is not null)
+        {
+            tab.SetCurrentValue(TabItem.HeaderProperty, new ShellNavigationItem(item, section));
+            tab.SetCurrentValue(TabItem.HeaderTemplateProperty, navigationTemplate);
+        }
+        else
+        {
+            tab.SetCurrentValue(TabItem.HeaderTemplateProperty, null);
+            bindings.Add(tab.Bind(TabItem.HeaderProperty, section.GetObservable(ShellSection.HeaderProperty)));
+        }
+
+        _tabBindings.Add(tab, bindings.ToArray());
+    }
+
+    protected override void ClearContainerForItemOverride(Control element)
+    {
+        if (element is TabItem tab)
+        {
+            ClearTabBindings(tab);
+        }
+
+        base.ClearContainerForItemOverride(element);
+    }
+
+    private void ClearTabBindings(TabItem tab)
+    {
+        if (_tabBindings.Remove(tab, out var bindings))
+        {
+            foreach (var binding in bindings)
+            {
+                binding.Dispose();
+            }
+        }
+    }
+
+    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (_sections.Count > 0)
+        {
+            var retained = ItemsView.OfType<object>().ToHashSet(_sections.Comparer);
+            foreach (var item in _sections.Keys.Where(item => !retained.Contains(item)).ToArray())
+            {
+                _sections.Remove(item);
+            }
+        }
+
+        RefreshNavigationItems();
+        UpdateSelectedSection();
+    }
+
+    private void RefreshNavigationItems()
+    {
+        var items = new List<ShellNavigationItem>(ItemsView.Count);
+        foreach (var item in ItemsView)
+        {
+            if (item is not null && ResolveSection(item) is { } section)
+            {
+                items.Add(new ShellNavigationItem(item, section));
+            }
+        }
+
+        SetAndRaise(NavigationItemsProperty, ref _navigationItems, items.AsReadOnly());
+    }
+
+    internal ShellSection? ResolveSection(object? item)
+    {
+        if (item is ShellSection section)
+        {
+            return section;
+        }
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        if (_sections.TryGetValue(item, out var cached))
+        {
+            return cached;
+        }
+
+        if (SectionTemplate is not { } template || !template.Match(item))
+        {
+            return null;
+        }
+
+        var created = template.Build(item) as ShellSection ?? throw new InvalidOperationException(InvalidSectionTemplate);
+        created.DataContext = item;
+        _sections.Add(item, created);
+        return created;
+    }
+
+    private void UpdateSelectedSection()
+    {
+        SetAndRaise(SelectedSectionProperty, ref _selectedSection, ResolveSection(SelectedItem));
+        _attachedSession?.UpdateSelection();
+    }
+
+    private void UpdatePlacement()
+    {
+        var placement = TabPlacement switch
+        {
+            TabPlacement.Bottom => Dock.Bottom,
+            TabPlacement.Left => Dock.Left,
+            TabPlacement.Right => Dock.Right,
+            _ => Dock.Top
+        };
+        SetCurrentValue(TabStripPlacementProperty, placement);
     }
 
     private void AttachSession()
@@ -90,14 +311,23 @@ public sealed class AppShell : TabbedPage
         _attachedSession = session;
         if (previous is not null && !ReferenceEquals(previous, session))
         {
+            previous.Navigation.Changed -= OnNavigationChanged;
             previous.Detach(this);
         }
 
         if (ReferenceEquals(_attachedSession, session))
         {
+            if (!ReferenceEquals(previous, session))
+            {
+                session.Navigation.Changed += OnNavigationChanged;
+            }
+
             session.UpdateSelection();
+            _backCommand.Invalidate();
         }
     }
+
+    private void OnNavigationChanged(object? sender, NavigationSnapshot snapshot) => _backCommand.Invalidate();
 
     private TabPlacement ResolvePlacement(TabPlacement placement)
     {
@@ -107,5 +337,76 @@ public sealed class AppShell : TabbedPage
         }
 
         return Bounds.Width >= WideLayoutMinWidth ? TabPlacement.Left : TabPlacement.Bottom;
+    }
+
+    private sealed class SelectionCommand : ICommand
+    {
+        private readonly AppShell _shell;
+
+        public SelectionCommand(AppShell shell)
+        {
+            _shell = shell;
+        }
+
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object? parameter) => parameter is not null && _shell.ItemsView.Contains(parameter) &&
+            _shell.ResolveSection(parameter) is { } section && TabbedPage.GetIsTabEnabled(section);
+
+        public void Execute(object? parameter)
+        {
+            if (CanExecute(parameter))
+            {
+                _shell.SetCurrentValue(SelectedItemProperty, parameter);
+            }
+        }
+    }
+
+    private sealed class SectionItemComparer : IEqualityComparer<object>
+    {
+        public new bool Equals(object? left, object? right) => ReferenceEquals(left, right) ||
+            left is ValueType && left.Equals(right);
+
+        public int GetHashCode(object item) => item is ValueType ? item.GetHashCode() : RuntimeHelpers.GetHashCode(item);
+    }
+
+    private sealed class NavigationBackCommand : ICommand
+    {
+        private readonly AppShell _shell;
+        private bool _executing;
+
+        public NavigationBackCommand(AppShell shell)
+        {
+            _shell = shell;
+        }
+
+        public event EventHandler? CanExecuteChanged;
+        public bool CanExecute(object? parameter) => !_executing && _shell.ShellNavigation.CanGoBack;
+
+        public async void Execute(object? parameter)
+        {
+            if (!CanExecute(parameter))
+            {
+                return;
+            }
+
+            _executing = true;
+            Invalidate();
+            try
+            {
+                await _shell.ShellNavigation.GoBackAsync();
+            }
+            finally
+            {
+                _executing = false;
+                Invalidate();
+            }
+        }
+
+        public void Invalidate() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }
