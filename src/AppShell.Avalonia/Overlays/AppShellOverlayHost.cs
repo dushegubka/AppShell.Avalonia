@@ -95,8 +95,12 @@ public sealed class AppShellOverlayHost : ContentControl
     public Thickness SafeAreaPadding => _safeAreaPadding;
     public OverlayPresentation? Dialog => _dialog;
     public bool HasDialog => _dialog is not null;
-    internal bool HasDismissibleOverlay => HasDialog || _popup is not null;
+    internal bool HasDismissibleOverlay => TopDismissibleOverlay is not null;
     public ReadOnlyObservableCollection<OverlayPresentation> Toasts { get; }
+
+    private OverlayPresentation? TopDismissibleOverlay =>
+        _popup ?? Dialog ?? _toasts.LastOrDefault(static toast => toast.IsBackDismissible);
+
     public static string? GetPopupAnchor(Control control) => control.GetValue(PopupAnchorProperty);
     public static void SetPopupAnchor(Control control, string? id) => control.SetValue(PopupAnchorProperty, id);
 
@@ -172,9 +176,15 @@ public sealed class AppShellOverlayHost : ContentControl
         }
     }
 
-    internal void ShowToast(OverlayPresentation presentation)
+    internal void ShowToast(OverlayPresentation presentation, bool isInteractive = false)
     {
+        presentation.IsBackDismissible = isInteractive;
         ChangeToasts(() => _toasts.Add(presentation));
+        if (presentation.IsBackDismissible)
+        {
+            _services?.NotifyChanged();
+        }
+
         AnnounceToast(presentation);
     }
 
@@ -291,12 +301,20 @@ public sealed class AppShellOverlayHost : ContentControl
         }
         else
         {
-            if (_notifyingToastCollection)
-            {
-                Dispatcher.UIThread.Post(() => RemovePresentation(presentation));
-                return;
-            }
+            RemoveToast(presentation);
+        }
+    }
 
+    private void RemoveToast(OverlayPresentation presentation)
+    {
+        var wasBackDismissible = presentation.IsBackDismissible;
+        presentation.IsBackDismissible = false;
+        if (_notifyingToastCollection)
+        {
+            Dispatcher.UIThread.Post(() => RemoveToast(presentation));
+        }
+        else
+        {
             if (presentation.ToastKey is { } key &&
                 _keyedToasts.TryGetValue(key, out var current) && ReferenceEquals(current, presentation))
             {
@@ -304,6 +322,11 @@ public sealed class AppShellOverlayHost : ContentControl
             }
 
             ChangeToasts(() => _toasts.Remove(presentation));
+        }
+
+        if (wasBackDismissible)
+        {
+            _services?.NotifyChanged();
         }
     }
 
@@ -322,7 +345,7 @@ public sealed class AppShellOverlayHost : ContentControl
 
     internal bool TryDismissTop()
     {
-        var active = _popup ?? Dialog;
+        var active = TopDismissibleOverlay;
         active?.Dismiss(OverlayDismissal.Dismissed);
         return active is not null;
     }

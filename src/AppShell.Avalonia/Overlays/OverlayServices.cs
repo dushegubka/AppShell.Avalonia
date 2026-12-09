@@ -66,9 +66,9 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     async Task<OverlayDismissal> IToastService.Show(
         string message, TimeSpan? duration, CancellationToken cancellationToken)
     {
-        var result = await ((IToastService)this).ShowAsync<string, bool>(
-            message, static context => context.Input, duration ?? TimeSpan.FromSeconds(4), cancellationToken)
-            .ConfigureAwait(false);
+        var result = await ShowAsync<string, bool>(message, static context => context.Input,
+            static (host, presentation) => host.ShowToast(presentation), duration ?? TimeSpan.FromSeconds(4),
+            cancellationToken).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
@@ -88,8 +88,10 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             null, cancellationToken);
 
     Task<OverlayResult<TResult>> IToastService.ShowAsync<TInput, TResult>(TInput input,
-        Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration, CancellationToken cancellationToken) =>
-        ShowAsync(input, contentFactory, static (host, presentation) => host.ShowToast(presentation),
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration,
+        CancellationToken cancellationToken) =>
+        ShowAsync(input, contentFactory,
+            static (host, presentation) => host.ShowToast(presentation, isInteractive: true),
             duration, cancellationToken);
 
     Task<OverlayResult<TResult>> IPopupService.ShowAsync<TInput, TResult>(PopupAnchorId anchor, TInput input,

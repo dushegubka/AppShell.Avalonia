@@ -16,6 +16,7 @@ public sealed class OverlayPresentation
 
     public object Content { get; }
     internal ToastKey? ToastKey { get; set; }
+    internal bool IsBackDismissible { get; set; }
     public ICommand DismissCommand { get; }
 
     internal void Dismiss(OverlayDismissal reason) => _dismiss(reason);
