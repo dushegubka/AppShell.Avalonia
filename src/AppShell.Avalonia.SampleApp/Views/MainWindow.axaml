@@ -5,8 +5,33 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         xmlns:shell="using:AppShell.Avalonia.Controls"
         xmlns:overlays="using:AppShell.Avalonia.Overlays"
+        xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels"
         x:Class="AppShell.Avalonia.SampleApp.Views.MainWindow"
         Title="AppShell.Avalonia.SampleApp" Width="560" Height="640" MinWidth="320" MinHeight="360">
+    <Window.Resources>
+        <ControlTheme x:Key="VerificationShellTheme" TargetType="shell:AppShell">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Top" Content="Back" Command="{TemplateBinding BackCommand}" />
+                        <ContentPresenter Content="{TemplateBinding SelectedSection}" />
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Window.Resources>
+    <Window.DataTemplates>
+        <DataTemplate DataType="vm:RenameEditor" x:DataType="vm:RenameEditor">
+            <StackPanel MinWidth="200" Spacing="8">
+                <TextBlock Text="Document name" />
+                <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Save" Command="{Binding Save}" />
+                    <Button Content="Cancel" Command="{Binding Cancel}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </Window.DataTemplates>
     <overlays:AppShellOverlayHost x:Name="Layers">
         <shell:AppShell x:Name="Shell" SelectedIndex="0">
             <shell:ShellSection Id="documents" Header="Documents">
@@ -16,6 +41,13 @@
                         <Button Content="Open document" Click="OpenDocument" />
                         <Button Content="Show toast" Click="ShowToast" />
                         <Button Content="Confirm action" Click="ConfirmAction" />
+                        <TextBlock x:Name="DocumentName" Text="Project notes" />
+                        <WrapPanel>
+                            <Button Content="Rename in dialog" Click="RenameInDialog" />
+                            <Button Content="Rename in toast" Click="RenameInToast" />
+                            <Button Content="Rename in popup" Click="RenameInPopup"
+                                    overlays:AppShellOverlayHost.PopupAnchor="rename" />
+                        </WrapPanel>
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>

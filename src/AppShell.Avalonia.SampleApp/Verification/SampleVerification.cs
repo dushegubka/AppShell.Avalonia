@@ -14,7 +14,7 @@ using AppShell.Avalonia.Navigation;
 using AppShell.Avalonia.Overlays;
 using AppShell.Avalonia.SampleApp.Views;
 
-internal static class SampleVerification
+internal static partial class SampleVerification
 {
     private const string SelectionError = "Keyboard selection and accessible tab names must agree.";
     private const string NavigationError = "The open document must survive layout changes and close on Back.";
@@ -65,6 +65,8 @@ internal static class SampleVerification
             WaitUntil(() => window.OverlayHost.HasDialog && window.FocusManager?.GetFocusedElement() != opener);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Require(!Complete(confirm) && ReferenceEquals(window.FocusManager?.GetFocusedElement(), opener), FocusError);
+            VerifyOverlays(window);
+            VerifyNavigationSession(window);
             Console.WriteLine(SuccessMessage);
         }
         finally
