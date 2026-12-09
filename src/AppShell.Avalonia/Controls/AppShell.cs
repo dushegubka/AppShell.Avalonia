@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Automation;
+using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Data;
@@ -139,6 +140,8 @@ public sealed class AppShell : TabControl
         get => GetValue(WideLayoutMinWidthProperty);
         set => SetValue(WideLayoutMinWidthProperty, value);
     }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new AppShellAutomationPeer(this);
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
