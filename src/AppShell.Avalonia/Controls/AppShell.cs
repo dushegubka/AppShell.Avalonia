@@ -517,8 +517,18 @@ public sealed class AppShell : TabControl
 
     private void OnSystemBack(object? sender, RoutedEventArgs e)
     {
-        if (!e.Handled && HandleSystemBack && IsEffectivelyVisible && IsEffectivelyEnabled &&
-            (_backCommand.IsExecuting || BackCommand.CanExecute(null)))
+        if (e.Handled || !HandleSystemBack || !IsEffectivelyVisible || !IsEffectivelyEnabled)
+        {
+            return;
+        }
+
+        if (_attachedSession?.Overlays.TryDismissTop() == true)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (_backCommand.IsExecuting || BackCommand.CanExecute(null))
         {
             e.Handled = true;
             BackCommand.Execute(null);
