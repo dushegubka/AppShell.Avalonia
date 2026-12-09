@@ -6,6 +6,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 {
     private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
     private AppShellOverlayHost? _host;
+    private bool _closed;
     public event Action? Changed;
     public bool CanDismissTop => _host?.HasDismissibleOverlay == true;
 
@@ -13,12 +14,26 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
     public void Attach(AppShellOverlayHost host)
     {
+        if (_closed)
+        {
+            return;
+        }
+
         if (_host is not null && !ReferenceEquals(_host, host))
         {
             throw new InvalidOperationException(AlreadyHosted);
         }
 
         _host = host;
+    }
+
+    public void Close()
+    {
+        _closed = true;
+        if (_host is { } host)
+        {
+            Detach(host);
+        }
     }
 
     public void Detach(AppShellOverlayHost host)

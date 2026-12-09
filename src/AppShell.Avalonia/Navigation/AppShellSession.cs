@@ -109,6 +109,7 @@ public sealed class AppShellSession : IAsyncDisposable
         }
 
         _disposed = true;
+        Overlays.Close();
         StopObservingTopLevel();
         if (_host is { } host)
         {
