@@ -212,8 +212,10 @@ public sealed class AppShellOverlayHost : ContentControl
         Dispatcher.UIThread.Post(() =>
         {
             if (presentation.Content is string message && _toasts.Contains(presentation) &&
-                this.GetVisualDescendants().OfType<Control>()
-                    .FirstOrDefault(control => control.Name == "ToastPresenter") is { } presenter)
+                this.GetVisualDescendants().OfType<ItemsControl>()
+                    .FirstOrDefault(control => ReferenceEquals(control.ItemsSource, Toasts) &&
+                        control.IsEffectivelyVisible &&
+                        AutomationProperties.GetLiveSetting(control) != AutomationLiveSetting.Off) is { } presenter)
             {
                 var previous = AutomationProperties.GetName(presenter);
                 AutomationProperties.SetName(presenter, message);
