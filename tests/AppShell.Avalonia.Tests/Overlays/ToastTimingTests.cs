@@ -311,7 +311,7 @@ public sealed class ToastTimingTests
     {
         // Arrange
         await using var fixture = new Fixture(1);
-        fixture.Host.ToastStackPolicy = ToastStackPolicy.Fifo;
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
         var notification = fixture.Session.Toasts.Show("notification");
         var input = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
         Dispatcher.UIThread.RunJobs();
@@ -368,7 +368,7 @@ public sealed class ToastTimingTests
 
         // Act
         fixture.Host.MaxVisibleToasts = 0;
-        fixture.Host.ToastStackPolicy = ToastStackPolicy.Fifo;
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
         fixture.Host.MaxVisibleToasts = 1;
 
         // Assert
@@ -403,14 +403,33 @@ public sealed class ToastTimingTests
         await using var fixture = new Fixture(0);
         _ = fixture.Session.Toasts.Show("waiting");
         Dispatcher.UIThread.RunJobs();
-        fixture.Host.ToastStackPolicy = new CallbackPolicy(() => fixture.Host.ToastStackPolicy = ToastStackPolicy.Fifo);
+        fixture.Host.ToastStackPolicy = new CallbackPolicy(() => fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo);
 
         // Act
         fixture.Host.MaxVisibleToasts = 1;
         Dispatcher.UIThread.RunJobs();
 
         // Assert
-        fixture.Host.ToastStackPolicy.Should().BeSameAs(ToastStackPolicy.Fifo);
+        fixture.Host.ToastStackPolicy.Should().BeSameAs(ToastStackPolicies.Fifo);
+        fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("waiting");
+    }
+
+    [AvaloniaFact]
+    public async Task PolicyOrder_RejectsDeferredInvalidPolicyAndRestoresLastValidOrder()
+    {
+        // Arrange
+        await using var fixture = new Fixture(0);
+        _ = fixture.Session.Toasts.Show("waiting");
+        Dispatcher.UIThread.RunJobs();
+        var invalidPolicy = ToastStackPolicies.Create(static _ => []);
+        fixture.Host.ToastStackPolicy = new CallbackPolicy(() => fixture.Host.ToastStackPolicy = invalidPolicy);
+
+        // Act
+        fixture.Host.MaxVisibleToasts = 1;
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        fixture.Host.ToastStackPolicy.Should().BeSameAs(ToastStackPolicies.InteractiveFirst);
         fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("waiting");
     }
 
@@ -419,7 +438,7 @@ public sealed class ToastTimingTests
     {
         // Arrange
         await using var fixture = new Fixture(1);
-        fixture.Host.ToastStackPolicy = ToastStackPolicy.Fifo;
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
         var visible = new PolicyNotice(0, false);
         var blocked = new PolicyNotice(3, false);
         var permitted = new PolicyNotice(2, true);
@@ -479,29 +498,36 @@ public sealed class ToastTimingTests
 
     private sealed record PolicyNotice(int Priority, bool MayPreempt);
 
-    private sealed class NoticePriorityPolicy : ToastStackPolicy
+    private sealed class NoticePriorityPolicy : IToastStackPolicy
     {
-        public override int GetPriority(ToastStackItem toast) => toast.Content is PolicyNotice notice ? notice.Priority : 0;
+        public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts) =>
+            toasts.OrderByDescending(toast => toast.Content is PolicyNotice notice ? notice.Priority : 0)
+                .ThenBy(toast => toast.ArrivalOrder);
 
-        public override bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) =>
+        public bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) =>
             incoming.Content is PolicyNotice { MayPreempt: true };
     }
 
-    private sealed class PositionPriorityPolicy : ToastStackPolicy
+    private sealed class PositionPriorityPolicy : IToastStackPolicy
     {
-        public override int GetPriority(ToastStackItem toast) => (int)(toast.Position?.X ?? 0);
+        public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts) =>
+            toasts.OrderByDescending(toast => toast.Position?.X ?? 0).ThenBy(toast => toast.ArrivalOrder);
+
+        public bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) => !visible.IsInteractive;
     }
 
     private sealed record PriorityForm(int Priority);
 
-    private sealed class FormPriorityPolicy : ToastStackPolicy
+    private sealed class FormPriorityPolicy : IToastStackPolicy
     {
-        public override int GetPriority(ToastStackItem toast) => toast.Content is PriorityForm form ? form.Priority : 0;
+        public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts) =>
+            toasts.OrderByDescending(toast => toast.Content is PriorityForm form ? form.Priority : 0)
+                .ThenBy(toast => toast.ArrivalOrder);
 
-        public override bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) => true;
+        public bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) => true;
     }
 
-    private sealed class CallbackPolicy : ToastStackPolicy
+    private sealed class CallbackPolicy : IToastStackPolicy
     {
         private readonly Action _onPriority;
 
@@ -510,14 +536,16 @@ public sealed class ToastTimingTests
             _onPriority = onPriority;
         }
 
-        public override int GetPriority(ToastStackItem toast)
+        public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts)
         {
             _onPriority();
-            return 0;
+            return toasts.OrderBy(toast => toast.ArrivalOrder);
         }
+
+        public bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) => false;
     }
 
-    private sealed class NotificationsFirstPolicy : ToastStackPolicy
+    private sealed class NotificationsFirstPolicy : IToastStackPolicy
     {
         private readonly bool _allowPreemption;
 
@@ -526,10 +554,107 @@ public sealed class ToastTimingTests
             _allowPreemption = allowPreemption;
         }
 
-        public override int GetPriority(ToastStackItem toast) => toast.IsInteractive ? 0 : 1;
+        public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts) =>
+            toasts.OrderBy(toast => toast.IsInteractive).ThenBy(toast => toast.ArrivalOrder);
 
-        public override bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) => _allowPreemption;
+        public bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) => _allowPreemption;
     }
+
+    [AvaloniaFact]
+    public async Task PolicyOrder_DeterminesAdmissionAndTrimming()
+    {
+        // Arrange
+        await using var fixture = new Fixture(0);
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+            static toasts => toasts.OrderByDescending(toast => toast.ArrivalOrder));
+        _ = fixture.Session.Toasts.Show("first");
+        _ = fixture.Session.Toasts.Show("second");
+        _ = fixture.Session.Toasts.Show("third");
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        fixture.Host.MaxVisibleToasts = 2;
+
+        // Assert
+        fixture.Host.Toasts.Select(toast => toast.Content).Should().Equal("third", "second");
+
+        // Act
+        fixture.Host.MaxVisibleToasts = 1;
+
+        // Assert
+        fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("third");
+    }
+
+    [AvaloniaFact]
+    public async Task PolicyOrder_PreemptsFromTheEndOfItsOrder()
+    {
+        // Arrange
+        await using var fixture = new Fixture(2);
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(NewestInputFirst,
+            static (incoming, visible) => incoming.IsInteractive && !visible.IsInteractive);
+        var first = fixture.Session.Toasts.Show("older");
+        _ = fixture.Session.Toasts.Show("newer");
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        _ = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        fixture.Host.Toasts.Select(toast => toast.Content).Should().Equal("newer", "input");
+        first.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task PolicyOrder_SkipsAnInteractiveToastWhenItsQuotaIsFull()
+    {
+        // Arrange
+        await using var fixture = new Fixture(0);
+        fixture.Host.MaxVisibleInteractiveToasts = 1;
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(NewestInputFirst);
+        _ = fixture.Session.Toasts.ShowAsync<string, bool>("older input", static context => context.Input);
+        _ = fixture.Session.Toasts.Show("notification");
+        _ = fixture.Session.Toasts.ShowAsync<string, bool>("newer input", static context => context.Input);
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        fixture.Host.MaxVisibleToasts = 2;
+
+        // Assert
+        fixture.Host.Toasts.Select(toast => toast.Content).Should().Equal("newer input", "notification");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PolicyOrder_RejectsDuplicatesOrOmissionsBeforeChangingVisibleToasts(bool duplicate)
+    {
+        // Arrange
+        await using var fixture = new Fixture(1);
+        var originalPolicy = fixture.Host.ToastStackPolicy;
+        var visible = fixture.Session.Toasts.Show("visible");
+        _ = fixture.Session.Toasts.Show("waiting");
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        Action setPolicy = () => fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+            toasts => duplicate ? toasts.Append(toasts[0]) : toasts.Skip(1));
+
+        // Assert
+        setPolicy.Should().Throw<InvalidOperationException>().WithMessage("*exactly once*");
+        fixture.Host.ToastStackPolicy.Should().BeSameAs(originalPolicy);
+        fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("visible");
+
+        // Act
+        fixture.Host.Toasts[0].DismissCommand.Execute(null);
+
+        // Assert
+        (await visible.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(OverlayDismissal.Dismissed);
+        fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("waiting");
+    }
+
+    private static IEnumerable<ToastStackItem> NewestInputFirst(IReadOnlyList<ToastStackItem> toasts) =>
+        toasts.OrderByDescending(toast => toast.IsInteractive).ThenByDescending(toast => toast.ArrivalOrder);
 
     private sealed class Fixture : IAsyncDisposable
     {

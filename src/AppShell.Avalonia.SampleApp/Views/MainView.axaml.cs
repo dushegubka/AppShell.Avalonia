@@ -19,6 +19,11 @@ public sealed partial class MainView : UserControl
     private const string PageRenameConfirmed = "Rename confirmed";
     private const string PageRenameCancelled = "Rename cancelled";
     private const string PageRenameNotOpened = "Rename page unavailable";
+    private static readonly IToastStackPolicy _newestInputFirst = ToastStackPolicies.Create(
+        static toasts => toasts.OrderByDescending(static toast => toast.IsInteractive)
+            .ThenByDescending(static toast => toast.ArrivalOrder),
+        static (incoming, visible) => incoming.IsInteractive && !visible.IsInteractive);
+
     private readonly DocumentWorkflow _documents;
     private readonly DocumentFilterDemo _filters;
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
@@ -109,8 +114,8 @@ public sealed partial class MainView : UserControl
 
     private void ChangeToastStackPolicy(object? sender, RoutedEventArgs args) =>
         Layers.ToastStackPolicy = sender is global::Avalonia.Controls.CheckBox { IsChecked: true }
-            ? ToastStackPolicy.Fifo
-            : ToastStackPolicy.InteractiveFirst;
+            ? _newestInputFirst
+            : ToastStackPolicies.InteractiveFirst;
 
     private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
 
