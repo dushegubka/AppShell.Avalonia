@@ -1,6 +1,9 @@
 namespace AppShell.Avalonia.Tests.Navigation;
 
 using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using global::Avalonia;
+using global::Avalonia.Animation;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Markup.Xaml.Styling;
@@ -91,6 +94,150 @@ public sealed class PageScopeNavigationTests
         buried.Should().Be(NavigationResult.Rejected);
         fixture.Section.NavigationStack.Should().HaveCount(3);
         fixture.Session.Navigation.Current.CurrentContent.Should().Be("details");
+    }
+
+    [AvaloniaFact]
+    public async Task RegisteredPageScope_IsReleasedOnlyAfterBackClosesItsPage()
+    {
+        // Arrange
+        var firstPage = new RegisteredPage(new object());
+        var secondPage = new RegisteredPage(new object());
+        var firstScope = new TrackingServiceScope(new PageProvider(firstPage));
+        var secondScope = new TrackingServiceScope(new PageProvider(secondPage));
+        await using var fixture = new Fixture(pageScopeFactory: new ScopeFactory(firstScope, secondScope));
+
+        // Act
+        (await fixture.Session.PushAsync<RegisteredPage>()).Should().Be(NavigationResult.Completed);
+        (await fixture.Session.PushAsync<RegisteredPage>()).Should().Be(NavigationResult.Completed);
+
+        // Assert
+        fixture.Section.CurrentPage.Should().BeSameAs(secondPage);
+        firstScope.DisposeCount.Should().Be(0);
+        secondScope.DisposeCount.Should().Be(0);
+
+        (await fixture.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
+        await fixture.Session.WhenPagesReleasedAsync();
+
+        fixture.Section.CurrentPage.Should().BeSameAs(firstPage);
+        firstScope.DisposeCount.Should().Be(0);
+        secondScope.DisposeCount.Should().Be(1);
+
+        (await fixture.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
+        await fixture.Session.WhenPagesReleasedAsync();
+
+        firstScope.DisposeCount.Should().Be(1);
+        secondScope.DisposeCount.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task RegisteredPageScope_IsReleasedWhenTheCurrentPageRejectsPush()
+    {
+        // Arrange
+        var scope = new TrackingServiceScope(new PageProvider(new RegisteredPage(new object())));
+        await using var fixture = new Fixture(pageScopeFactory: new ScopeFactory(scope));
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
+            new ShellPageContent("guarded page", CanLeaveAsync: static _ => ValueTask.FromResult(false)))));
+        var current = fixture.Section.CurrentPage;
+
+        // Act
+        var result = await fixture.Session.PushAsync<RegisteredPage>();
+        await fixture.Session.WhenPagesReleasedAsync();
+
+        // Assert
+        result.Should().Be(NavigationResult.Rejected);
+        fixture.Section.CurrentPage.Should().BeSameAs(current);
+        fixture.Section.NavigationStack.Should().HaveCount(2);
+        scope.DisposeCount.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task RegisteredPageScope_IsReleasedWhenResolutionFails()
+    {
+        // Arrange
+        var scope = new TrackingServiceScope(new PageProvider(null));
+        await using var fixture = new Fixture(pageScopeFactory: new ScopeFactory(scope));
+
+        // Act
+        Func<Task> open = () => fixture.Session.PushAsync<RegisteredPage>();
+
+        // Assert
+        await open.Should().ThrowAsync<InvalidOperationException>().WithMessage("*RegisteredPage*");
+        await fixture.Session.WhenPagesReleasedAsync();
+
+        fixture.Section.NavigationStack.Should().ContainSingle();
+        scope.DisposeCount.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task RegisteredPageScope_DoesNotLeaveADisposedPageInAReaddedSection()
+    {
+        // Arrange
+        var page = new RegisteredPage(new object());
+        var scope = new TrackingServiceScope(new PageProvider(page));
+        await using var fixture = new Fixture(pageScopeFactory: new ScopeFactory(scope));
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest("unscoped page"));
+        await fixture.Session.PushAsync<RegisteredPage>();
+        var disposeCountDuringNavigation = -1;
+        page.NavigatedFrom += (_, _) => disposeCountDuringNavigation = scope.DisposeCount;
+
+        // Act
+        fixture.Shell.Items.Remove(fixture.Section);
+        await fixture.Session.WhenPagesReleasedAsync();
+        fixture.Shell.Items.Add(fixture.Section);
+        var selected = await fixture.Session.Navigation.SelectSectionAsync(new ShellSectionId("main"));
+
+        // Assert
+        selected.Should().Be(NavigationResult.Completed);
+        disposeCountDuringNavigation.Should().Be(0);
+        scope.DisposeCount.Should().Be(1);
+        fixture.Section.NavigationStack.Should().HaveCount(2).And.NotContain(page);
+        fixture.Session.Navigation.Current.CurrentContent.Should().Be("unscoped page");
+    }
+
+    [AvaloniaFact]
+    public async Task RegisteredPageScope_WaitsForTheNativeTransitionBeforeRemovingItsPage()
+    {
+        // Arrange
+        var page = new RegisteredPage(new object());
+        var scope = new TrackingServiceScope(new PageProvider(page));
+        await using var fixture = new Fixture(pageScopeFactory: new ScopeFactory(scope));
+        var transition = new PausedTransition();
+        fixture.Section.PageTransition = transition;
+        var opening = fixture.Session.PushAsync<RegisteredPage>();
+
+        // Act
+        try
+        {
+            await transition.Started.WaitAsync(_timeout);
+            fixture.Shell.Items.Remove(fixture.Section);
+            scope.DisposeCount.Should().Be(0);
+        }
+        finally
+        {
+            transition.Finish();
+        }
+
+        // Assert
+        (await opening.WaitAsync(_timeout)).Should().Be(NavigationResult.Rejected);
+        await fixture.Session.WhenPagesReleasedAsync();
+
+        fixture.Section.NavigationStack.Should().ContainSingle();
+        scope.DisposeCount.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task RegisteredPageScope_IsNotCreatedWhenNoHostIsAttached()
+    {
+        // Arrange
+        var factory = new ScopeFactory();
+        await using var session = new AppShellSession { PageScopeFactory = factory };
+
+        // Act
+        var result = await session.PushAsync<RegisteredPage>();
+
+        // Assert
+        result.Should().Be(NavigationResult.HostUnavailable);
+        factory.CreatedCount.Should().Be(0);
     }
 
     [AvaloniaFact]
@@ -320,27 +467,27 @@ public sealed class PageScopeNavigationTests
         private readonly Window _window;
         private readonly ShellPageScope? _root;
 
-        public Fixture(IServiceProvider? pageServices = null)
+        public Fixture(IServiceProvider? pageServices = null, IServiceScopeFactory? pageScopeFactory = null)
         {
-            Session = new AppShellSession { PageServices = pageServices };
+            Session = new AppShellSession { PageServices = pageServices, PageScopeFactory = pageScopeFactory };
             Section = new ShellSection
             {
                 Id = "main",
                 Content = new ContentPage { Content = "root" },
                 PageTransition = null
             };
-            var shell = new AppShell { Session = Session };
+            Shell = new AppShell { Session = Session };
             OtherSection = new ShellSection { Id = "other", Content = new ContentPage { Content = "other" } };
-            shell.Items.Add(Section);
-            shell.Items.Add(OtherSection);
-            shell.SelectedIndex = 0;
-            Host = new AppShellOverlayHost { Session = Session, Content = shell };
+            Shell.Items.Add(Section);
+            Shell.Items.Add(OtherSection);
+            Shell.SelectedIndex = 0;
+            Host = new AppShellOverlayHost { Session = Session, Content = Shell };
             _window = new Window { Width = 480, Height = 400, Content = Host };
             _window.Styles.Add(new FluentTheme());
             var overlayTheme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
             _window.Resources.MergedDictionaries.Add(new ResourceInclude(overlayTheme) { Source = overlayTheme });
             Host.Theme = _window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
-            shell.Theme = _window.FindResource(typeof(TabControl)).Should().BeOfType<ControlTheme>().Which;
+            Shell.Theme = _window.FindResource(typeof(TabControl)).Should().BeOfType<ControlTheme>().Which;
             _window.Show();
             var root = Session.StackNavigation.GetCurrentPageAsync();
             Dispatcher.UIThread.RunJobs();
@@ -349,6 +496,7 @@ public sealed class PageScopeNavigationTests
 
         public AppShellSession Session { get; }
         public AppShellOverlayHost Host { get; }
+        public AppShell Shell { get; }
         public ShellSection Section { get; }
         public ShellSection OtherSection { get; }
         public ShellPageScope RootScope => _root!;
@@ -385,6 +533,59 @@ public sealed class PageScopeNavigationTests
             RequestedTypes.Add(serviceType);
             ResolvedOnUiThread = Dispatcher.UIThread.CheckAccess();
             return serviceType == typeof(RegisteredPage) ? _page : null;
+        }
+    }
+
+    private sealed class PausedTransition : IPageTransition
+    {
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Started => _started.Task;
+
+        public Task Start(Visual? from, Visual? to, bool forward, CancellationToken cancellationToken)
+        {
+            _started.TrySetResult();
+            return _finished.Task;
+        }
+
+        public void Finish() => _finished.TrySetResult();
+    }
+
+    private sealed class ScopeFactory : IServiceScopeFactory
+    {
+        private readonly Queue<TrackingServiceScope> _scopes;
+
+        public ScopeFactory(params TrackingServiceScope[] scopes)
+        {
+            _scopes = new Queue<TrackingServiceScope>(scopes);
+        }
+
+        public int CreatedCount { get; private set; }
+
+        public IServiceScope CreateScope()
+        {
+            CreatedCount++;
+            return _scopes.Dequeue();
+        }
+    }
+
+    private sealed class TrackingServiceScope : IServiceScope, IAsyncDisposable
+    {
+        public TrackingServiceScope(IServiceProvider serviceProvider)
+        {
+            ServiceProvider = serviceProvider;
+        }
+
+        public IServiceProvider ServiceProvider { get; }
+        public int DisposeCount { get; private set; }
+
+        public void Dispose() => throw new NotSupportedException();
+
+        public ValueTask DisposeAsync()
+        {
+            DisposeCount++;
+            return ValueTask.CompletedTask;
         }
     }
 

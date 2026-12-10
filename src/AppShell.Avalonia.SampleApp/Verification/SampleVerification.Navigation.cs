@@ -1,5 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
 using global::Avalonia.Threading;
@@ -19,6 +21,7 @@ internal static partial class SampleVerification
     private const string DraftError = "A document draft must stay open when discarding changes is declined.";
     private const string DiScopeError = "Each scope must inject its own window session and navigation service.";
     private const string RegisteredPageError = "Typed navigation must open the registered page with its injected view model.";
+    private const string RegisteredPageLifetimeError = "The registered page must be disposed after Back closes it.";
 
     private static void VerifyNavigationSession(MainWindow window)
     {
@@ -123,6 +126,7 @@ internal static partial class SampleVerification
 
     private static void VerifyDependencyInjection()
     {
+        VerifyDefaultSessionRegistration();
         var composition = new SampleComposition();
         try
         {
@@ -137,12 +141,14 @@ internal static partial class SampleVerification
                 Require(Complete(second.Window.Session.Navigation.SelectSectionAsync(settings)) ==
                     NavigationResult.Completed, DiScopeError);
                 first.Window.ShellControl.SelectedSection!.PageTransition = null;
-                Require(Complete(first.Window.Session.PushAsync<RegisteredEditorPage>()) == NavigationResult.Completed &&
-                    first.Window.ShellControl.SelectedSection.CurrentPage is RegisteredEditorPage
-                    {
-                        DataContext: DocumentEditor
-                    }, RegisteredPageError);
-                Require(Complete(first.Window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed, DiScopeError);
+                Require(Complete(first.Window.Session.PushAsync<RegisteredEditorPage>()) == NavigationResult.Completed,
+                    RegisteredPageError);
+                var page = first.Window.ShellControl.SelectedSection.CurrentPage as RegisteredEditorPage;
+                Require(page is { DataContext: DocumentEditor, IsDisposed: false }, RegisteredPageError);
+                Require(Complete(first.Window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed,
+                    RegisteredPageLifetimeError);
+                CompleteDisposal(new ValueTask(first.Window.Session.WhenPagesReleasedAsync()));
+                Require(page!.IsDisposed, RegisteredPageLifetimeError);
                 Activate(VisibleButton(first.Window, "Open document"));
                 WaitUntil(() => first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
                 Require(second.Window.Session.Navigation.Current.Section == settings &&
@@ -159,6 +165,29 @@ internal static partial class SampleVerification
         finally
         {
             CompleteDisposal(composition.DisposeAsync());
+        }
+    }
+
+    private static void VerifyDefaultSessionRegistration()
+    {
+        var services = new ServiceCollection().AddAppShellSession().BuildServiceProvider(validateScopes: true);
+        try
+        {
+            var scope = services.CreateAsyncScope();
+            try
+            {
+                var session = scope.ServiceProvider.GetRequiredService<AppShellSession>();
+                Require(session.PageScopeFactory is not null &&
+                    ReferenceEquals(session, scope.ServiceProvider.GetRequiredService<AppShellSession>()), DiScopeError);
+            }
+            finally
+            {
+                CompleteDisposal(scope.DisposeAsync());
+            }
+        }
+        finally
+        {
+            CompleteDisposal(services.DisposeAsync());
         }
     }
 

@@ -10,6 +10,8 @@ internal sealed class PageLifetimes
 {
     private readonly Dictionary<Page, OwnedPage> _owned = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<ShellSection> _observedSections = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<Page> _pendingStackRemovals = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<Page> _removingStackPages = new(ReferenceEqualityComparer.Instance);
     private Task _releaseTail = Task.CompletedTask;
 
     public event EventHandler<Exception>? CleanupFailed;
@@ -45,7 +47,7 @@ internal sealed class PageLifetimes
     }
 
     public bool Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken,
-        Action? onRemoved = null)
+        Action? onRemoved = null, bool removeOnSectionRemoval = false)
     {
         if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null)
         {
@@ -68,7 +70,8 @@ internal sealed class PageLifetimes
             };
         }
 
-        _owned.Add(page, new OwnedPage(section, content.Lifetime, guard, onRemoved));
+        _owned.Add(page, new OwnedPage(section, content.Lifetime, guard, onRemoved,
+            RemoveOnSectionRemoval: removeOnSectionRemoval));
         if (guard is not null)
         {
             page.Navigating += guard;
@@ -145,22 +148,74 @@ internal sealed class PageLifetimes
             return;
         }
 
-        if (args.Property == NavigationPage.IsNavigatingProperty && !section.IsNavigating ||
-            args.Property == NavigationPage.ContentProperty && !section.IsNavigating)
+        if (!section.IsNavigating &&
+            (args.Property == NavigationPage.IsNavigatingProperty || args.Property == NavigationPage.ContentProperty))
         {
-            foreach (var entry in _owned.Where(entry => ReferenceEquals(entry.Value.Section, section) &&
-                         !section.NavigationStack.Contains(entry.Key) && !section.ModalStack.Contains(entry.Key)).ToArray())
+            foreach (var (page, _) in _owned.Where(entry => ReferenceEquals(entry.Value.Section, section) &&
+                         !_removingStackPages.Contains(entry.Key) &&
+                         (_pendingStackRemovals.Contains(entry.Key) ||
+                          !section.NavigationStack.Contains(entry.Key) && !section.ModalStack.Contains(entry.Key))).ToArray())
             {
-                Release(entry.Key);
+                if (_pendingStackRemovals.Remove(page))
+                {
+                    RemoveFromStackAndRelease(section, page);
+                }
+                else
+                {
+                    Release(page);
+                }
             }
         }
     }
 
     private void ReleaseSection(ShellSection section)
     {
-        foreach (var entry in _owned.Where(entry => ReferenceEquals(entry.Value.Section, section)).ToArray())
+        foreach (var (page, owned) in _owned.Where(entry => ReferenceEquals(entry.Value.Section, section)).ToArray())
         {
-            Release(entry.Key);
+            if (owned.RemoveOnSectionRemoval)
+            {
+                RemoveFromStackAndRelease(section, page);
+            }
+            else
+            {
+                Release(page);
+            }
+        }
+    }
+
+    private void RemoveFromStackAndRelease(ShellSection section, Page page)
+    {
+        if (_removingStackPages.Contains(page))
+        {
+            return;
+        }
+
+        if (!section.NavigationStack.Contains(page))
+        {
+            Release(page);
+            return;
+        }
+
+        // Avalonia ignores RemovePage during a transition.
+        if (section.IsNavigating)
+        {
+            _pendingStackRemovals.Add(page);
+            return;
+        }
+
+        // Content changes before NavigatedFrom. Let the native removal finish before discarding the scope.
+        _removingStackPages.Add(page);
+        try
+        {
+            section.RemovePage(page);
+        }
+        finally
+        {
+            _removingStackPages.Remove(page);
+            if (!section.NavigationStack.Contains(page))
+            {
+                Release(page);
+            }
         }
     }
 
@@ -171,6 +226,7 @@ internal sealed class PageLifetimes
             return;
         }
 
+        _pendingStackRemovals.Remove(page);
         if (owned.Guard is { } guard)
         {
             page.Navigating -= guard;
@@ -189,5 +245,6 @@ internal sealed class PageLifetimes
     }
 
     private sealed record OwnedPage(ShellSection Section, IAsyncDisposable? Lifetime,
-        Func<NavigatingFromEventArgs, Task>? Guard, Action? OnRemoved, ShellPageScope? Scope = null);
+        Func<NavigatingFromEventArgs, Task>? Guard, Action? OnRemoved, ShellPageScope? Scope = null,
+        bool RemoveOnSectionRemoval = false);
 }

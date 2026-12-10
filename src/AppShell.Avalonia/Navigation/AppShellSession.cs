@@ -1,4 +1,6 @@
 namespace AppShell.Avalonia.Navigation;
+using Microsoft.Extensions.DependencyInjection;
+
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Overlays;
 
@@ -10,7 +12,8 @@ using global::Avalonia.Threading;
 public sealed partial class AppShellSession : IAsyncDisposable
 {
     private const string AlreadyHosted = "This AppShellSession is already attached to another shell.";
-    private const string MissingPageServices = "Configure AppShellSession.PageServices before opening a registered page.";
+    private const string MissingPageServices =
+        "Register the session with AddAppShellSession() or configure PageScopeFactory or PageServices.";
     private const string UnregisteredPage = "The session's page services did not provide a page of type '{0}'.";
     private readonly TaskNavigation _navigation;
     private readonly PageLifetimes _pageLifetimes = new();
@@ -46,8 +49,11 @@ public sealed partial class AppShellSession : IAsyncDisposable
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;
 
-    /// <summary>Provides registered pages, normally from the window's DI scope.</summary>
+    /// <summary>Provides registered pages when <see cref="PageScopeFactory"/> is absent.</summary>
     public IServiceProvider? PageServices { get; init; }
+
+    /// <summary>Creates a DI scope owned by each registered page opened through this session.</summary>
+    public IServiceScopeFactory? PageScopeFactory { get; init; }
 
     /// <summary>Opens a registered page in the active section.</summary>
     /// <exception cref="InvalidOperationException">Page services are unavailable or the page type is unregistered.</exception>
@@ -57,14 +63,25 @@ public sealed partial class AppShellSession : IAsyncDisposable
         var request = new ShellPageRequest(token =>
         {
             token.ThrowIfCancellationRequested();
-            var services = PageServices ?? throw new InvalidOperationException(MissingPageServices);
-            var pageType = typeof(TPage);
-            if (services.GetService(pageType) is not TPage page)
+            var scope = PageScopeFactory?.CreateAsyncScope();
+            try
             {
-                throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
-            }
+                var services = scope is { } pageScope
+                    ? pageScope.ServiceProvider
+                    : PageServices ?? throw new InvalidOperationException(MissingPageServices);
+                var pageType = typeof(TPage);
+                if (services.GetService(pageType) is not TPage page)
+                {
+                    throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
+                }
 
-            return ValueTask.FromResult(new ShellPageContent(page));
+                return ValueTask.FromResult(new ShellPageContent(page, Lifetime: scope));
+            }
+            catch
+            {
+                _pageLifetimes.Discard(scope);
+                throw;
+            }
         });
 
         return _navigation.PushRegisteredPageAsync(request, cancellationToken);
@@ -714,7 +731,8 @@ public sealed partial class AppShellSession : IAsyncDisposable
                         }
 
                         var onRemoved = bindPage?.Invoke(section, target);
-                        tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime, onRemoved);
+                        tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime, onRemoved,
+                            removeOnSectionRemoval: fromServices && content.Lifetime is not null);
                     }
                     else if (bindPage is not null || replace)
                     {

@@ -54,7 +54,7 @@ public sealed partial class MainView : UserControl
         NavigationDemoSection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
         Shell.Session = session;
         Layers.Session = session;
-        OpenDiEditorButton.IsVisible = session.PageServices is not null;
+        OpenDiEditorButton.IsVisible = session.PageScopeFactory is not null || session.PageServices is not null;
         _documents = documents;
         _filters = new DocumentFilterDemo(session.BottomSheets);
         FilteredDocuments.ItemsSource = _filters.VisibleNames;
