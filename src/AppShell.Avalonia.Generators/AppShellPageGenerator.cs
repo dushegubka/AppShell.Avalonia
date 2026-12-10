@@ -19,8 +19,6 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
         "The annotated type '{0}' must be an accessible, concrete, non-generic Avalonia Page with an accessible ViewModel";
     private const string DuplicateTitle = "Duplicate AppShell page";
     private const string DuplicateMessage = "More than one page maps to the ViewModel '{0}'";
-    private const string MultipleAttributesTitle = "Multiple AppShell page attributes";
-    private const string MultipleAttributesMessage = "The page '{0}' can have only one AppShellPage attribute";
     private const string ConstructorTitle = "Invalid AppShell page constructor";
     private const string ConstructorMessage =
         "The page '{0}' must have one accessible public constructor, or one selected with ActivatorUtilitiesConstructor, with at most one ViewModel parameter and supported DI parameters";
@@ -32,9 +30,6 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor _invalidConstructor = new(
         "ASHELL003", ConstructorTitle, ConstructorMessage, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    private static readonly DiagnosticDescriptor _multipleAttributes = new(
-        "ASHELL004", MultipleAttributesTitle, MultipleAttributesMessage, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
-
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var pages = context.SyntaxProvider.ForAttributeWithMetadataName(
@@ -43,7 +38,7 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
                 var attribute = target.Attributes[0];
                 var page = (INamedTypeSymbol)target.TargetSymbol;
                 return new PageCandidate(page, attribute.AttributeClass!.TypeArguments[0],
-                    target.SemanticModel.Compilation, target.Attributes.Length > 1,
+                    target.SemanticModel.Compilation,
                     attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation() ?? target.TargetNode.GetLocation());
             });
 
@@ -69,15 +64,11 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
 
         var validPages = new List<PageCandidate>();
         var pages = candidates.OrderBy(candidate => TypeName(candidate.Page), StringComparer.Ordinal)
-            .GroupBy(candidate => candidate.Page, SymbolEqualityComparer.Default);
-        foreach (var declarations in pages)
+            .GroupBy(candidate => candidate.Page, SymbolEqualityComparer.Default)
+            .Select(declarations => declarations.First());
+        foreach (var candidate in pages)
         {
-            var candidate = declarations.First();
-            if (candidate.HasMultipleAttributes || declarations.Count() > 1)
-            {
-                output.ReportDiagnostic(Diagnostic.Create(_multipleAttributes, candidate.Location, TypeName(candidate.Page)));
-            }
-            else if (!IsValidPage(candidate))
+            if (!IsValidPage(candidate))
             {
                 output.ReportDiagnostic(Diagnostic.Create(_invalidPage, candidate.Location, TypeName(candidate.Page)));
             }
@@ -305,20 +296,17 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
 
     private sealed class PageCandidate
     {
-        public PageCandidate(INamedTypeSymbol page, ITypeSymbol model, Compilation compilation,
-            bool hasMultipleAttributes, Location location)
+        public PageCandidate(INamedTypeSymbol page, ITypeSymbol model, Compilation compilation, Location location)
         {
             Page = page;
             Model = model;
             Compilation = compilation;
-            HasMultipleAttributes = hasMultipleAttributes;
             Location = location;
         }
 
         public INamedTypeSymbol Page { get; }
         public ITypeSymbol Model { get; }
         public Compilation Compilation { get; }
-        public bool HasMultipleAttributes { get; }
         public Location Location { get; }
     }
 }
