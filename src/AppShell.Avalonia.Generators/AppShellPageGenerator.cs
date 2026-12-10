@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 [Generator(LanguageNames.CSharp)]
 public sealed class AppShellPageGenerator : IIncrementalGenerator
@@ -15,6 +16,9 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
     private const string KeyAttribute = "Microsoft.Extensions.DependencyInjection.FromKeyedServicesAttribute";
     private const string ServiceKeyAttribute = "Microsoft.Extensions.DependencyInjection.ServiceKeyAttribute";
     private const string Category = "AppShell";
+    private const string MapMethodName = "MapWithPageScope";
+    private const string Indentation = "    ";
+    private const string LineEnding = "\r\n";
     private const string InvalidPageTitle = "Invalid AppShell page";
     private const string InvalidPageMessage =
         "The annotated type '{0}' must be an accessible, concrete, non-generic Avalonia Page with an accessible ViewModel";
@@ -97,7 +101,7 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
                 continue;
             }
 
-            source.Append("pages.MapWithPageScope<")
+            source.Append("pages.").Append(MapMethodName).Append('<')
                 .Append(TypeName(candidate.Model)).Append(", ").Append(TypeName(candidate.Page))
                 .Append(">(static (services, model) => ").Append(factory).AppendLine(");");
         }
@@ -108,12 +112,48 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             }
             """);
 
-        const string LineEnding = "\r\n";
-        var formattedSource = CSharpSyntaxTree.ParseText(source.ToString(), cancellationToken: output.CancellationToken)
+        var formattedRoot = CSharpSyntaxTree.ParseText(source.ToString(), cancellationToken: output.CancellationToken)
             .GetRoot(output.CancellationToken)
-            .NormalizeWhitespace(indentation: "    ", eol: LineEnding)
-            .ToFullString();
+            .NormalizeWhitespace(indentation: Indentation, eol: LineEnding);
+
+        var mappings = formattedRoot.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Where(static call => call.Expression is MemberAccessExpressionSyntax
+            {
+                Name: GenericNameSyntax { Identifier.ValueText: MapMethodName }
+            });
+        var formattedSource = formattedRoot.ReplaceNodes(mappings, static (_, call) => WrapMapping(call)).ToFullString();
         output.AddSource("AppShellPages.g.cs", formattedSource.TrimEnd('\r', '\n') + LineEnding);
+    }
+
+    private static InvocationExpressionSyntax WrapMapping(InvocationExpressionSyntax call)
+    {
+        var member = (MemberAccessExpressionSyntax)call.Expression;
+        var types = ((GenericNameSyntax)member.Name).TypeArgumentList;
+        var factory = (ParenthesizedLambdaExpressionSyntax)call.ArgumentList.Arguments.Single().Expression;
+
+        var indentation = SyntaxFactory.Whitespace(Indentation);
+        var continuation = SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine(LineEnding))
+            .AddRange(call.GetLeadingTrivia().Where(static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia)))
+            .Add(indentation);
+        var factoryBody = continuation.Add(indentation);
+
+        // NormalizeWhitespace handles block indentation. Add explicit breaks to the lists and expression it keeps inline.
+        var breaks = types.Arguments.GetSeparators().ToDictionary(separator => separator, _ => continuation);
+        breaks.Add(types.LessThanToken, continuation);
+        breaks.Add(call.ArgumentList.OpenParenToken, continuation);
+        breaks.Add(factory.ArrowToken, factoryBody);
+
+        if (factory.ExpressionBody is ObjectCreationExpressionSyntax { ArgumentList: { Arguments.Count: > 1 } arguments })
+        {
+            var constructorArgument = factoryBody.Add(indentation);
+            breaks.Add(arguments.OpenParenToken, constructorArgument);
+            foreach (var separator in arguments.Arguments.GetSeparators())
+            {
+                breaks.Add(separator, constructorArgument);
+            }
+        }
+
+        return call.ReplaceTokens(breaks.Keys, (original, token) => token.WithTrailingTrivia(breaks[original]));
     }
 
     private static bool IsValidPage(PageCandidate candidate)
