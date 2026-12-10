@@ -27,7 +27,14 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
     public Task<NavigationResult> PushViewModelAsync(object viewModel, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
-        if (!_mappings.TryGetValue(viewModel.GetType(), out var mapping) || mapping.FromInstance is not { } factory)
+        _mappings.TryGetValue(viewModel.GetType(), out var mapping);
+        if (mapping?.FromScopedInstance is { } scopedFactory)
+        {
+            return _session.PushScopedMappedPageAsync(services => scopedFactory(services, viewModel), this,
+                cancellationToken);
+        }
+
+        if (mapping?.FromInstance is not { } factory)
         {
             return _session.Navigation.PushAsync(new ShellPageRequest(viewModel), cancellationToken);
         }

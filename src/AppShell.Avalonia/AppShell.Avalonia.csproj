@@ -2,8 +2,21 @@
   <PropertyGroup>
     <Description>Reusable application shell for Avalonia.</Description>
     <IsAotCompatible>true</IsAotCompatible>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeAppShellGenerator</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
+    <ProjectReference Include="../AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
+  <Target Name="IncludeAppShellGenerator">
+    <MSBuild Projects="../AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
+             Targets="GetTargetPath"
+             Properties="TargetFramework=netstandard2.0">
+      <Output TaskParameter="TargetOutputs" ItemName="_AppShellGeneratorAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(_AppShellGeneratorAssembly)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
 </Project>

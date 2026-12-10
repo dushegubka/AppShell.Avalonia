@@ -154,6 +154,70 @@ public sealed class ViewModelNavigationTests
         window.Section.NavigationStack.Should().ContainSingle();
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GeneratedRegistration_OpensBothWaysAndReleasesOnlyOwnedDependencies(bool createEditor)
+    {
+        await using var services = new ServiceCollection()
+            .AddKeyedScoped<GeneratedEditorService>("editor")
+            .AddAppShellPages()
+            .BuildServiceProvider(validateScopes: true);
+        await using var window = new ShellWindow(services);
+        var existing = new GeneratedEditor();
+
+        var opened = createEditor
+            ? await window.Navigation.PushFromDiAsync<GeneratedEditor>()
+            : await window.Navigation.PushViewModelAsync(existing);
+
+        opened.Should().Be(NavigationResult.Completed);
+        var page = window.Section.CurrentPage.Should().BeOfType<GeneratedEditorPage>().Which;
+        var editor = page.DataContext.Should().BeOfType<GeneratedEditor>().Which;
+        if (createEditor)
+        {
+            editor.Should().NotBeSameAs(existing);
+        }
+        else
+        {
+            editor.Should().BeSameAs(existing);
+        }
+
+        page.RequestedLimit.Should().BeNull();
+        page.Amount.Should().Be(decimal.MaxValue);
+        double.IsNaN(page.Timeout).Should().BeTrue();
+        page.Service.IsDisposed.Should().BeFalse();
+        (await window.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
+        await window.Session.WhenPagesReleasedAsync();
+
+        page.IsDisposed.Should().BeTrue();
+        page.Service.IsDisposed.Should().BeTrue();
+        editor.IsDisposed.Should().Be(createEditor);
+        existing.IsDisposed.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task GeneratedRegistration_RejectedExistingModelReleasesThePageScope()
+    {
+        GeneratedEditorService? dependency = null;
+        await using var services = new ServiceCollection()
+            .AddKeyedScoped("editor", (_, _) => dependency = new GeneratedEditorService())
+            .AddAppShellPages()
+            .BuildServiceProvider(validateScopes: true);
+        await using var window = new ShellWindow(services);
+        await window.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
+            new ShellPageContent("guarded", CanLeaveAsync: static _ => ValueTask.FromResult(false)))));
+        var existing = new GeneratedEditor();
+
+        var opened = await window.Navigation.PushViewModelAsync(existing);
+        await window.Session.WhenPagesReleasedAsync();
+
+        opened.Should().Be(NavigationResult.Rejected);
+        dependency.Should().NotBeNull();
+        dependency!.IsDisposed.Should().BeTrue();
+        existing.IsDisposed.Should().BeFalse();
+        window.Session.Navigation.Current.CurrentContent.Should().Be("guarded");
+    }
+
     private sealed class ShellWindow : IAsyncDisposable
     {
         private readonly AsyncServiceScope _scope;
@@ -238,5 +302,51 @@ public sealed class ViewModelNavigationTests
         public bool IsDisposed { get; private set; }
 
         public void Dispose() => IsDisposed = true;
+    }
+}
+
+internal sealed class GeneratedEditor : IDisposable
+{
+    public bool IsDisposed { get; private set; }
+
+    public void Dispose() => IsDisposed = true;
+}
+
+internal sealed class GeneratedEditorService : IDisposable
+{
+    public bool IsDisposed { get; private set; }
+
+    public void Dispose() => IsDisposed = true;
+}
+
+[AppShellPage<GeneratedEditor>]
+internal sealed class GeneratedEditorPage : ContentPage, IDisposable
+{
+    public GeneratedEditorPage(GeneratedEditor editor)
+    {
+        throw new InvalidOperationException();
+    }
+
+    [ActivatorUtilitiesConstructor]
+    public GeneratedEditorPage(GeneratedEditor editor, [FromKeyedServices("editor")] GeneratedEditorService service,
+        int? requestedLimit = null, decimal amount = decimal.MaxValue, double timeout = double.NaN)
+    {
+        DataContext = editor;
+        Service = service;
+        RequestedLimit = requestedLimit;
+        Amount = amount;
+        Timeout = timeout;
+    }
+
+    public GeneratedEditorService Service { get; }
+    public int? RequestedLimit { get; }
+    public decimal Amount { get; }
+    public double Timeout { get; }
+    public bool IsDisposed { get; private set; }
+
+    public void Dispose()
+    {
+        Service.IsDisposed.Should().BeFalse();
+        IsDisposed = true;
     }
 }

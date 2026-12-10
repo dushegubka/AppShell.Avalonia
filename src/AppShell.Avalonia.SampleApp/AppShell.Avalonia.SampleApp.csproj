@@ -34,5 +34,7 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <ProjectReference Include="../AppShell.Avalonia/AppShell.Avalonia.csproj" />
+    <ProjectReference Include="../AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

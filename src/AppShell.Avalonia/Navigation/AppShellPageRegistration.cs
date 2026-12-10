@@ -29,17 +29,41 @@ public sealed class AppShellPageRegistration
         where TViewModel : class
         where TPage : Page
     {
-        var viewModelType = typeof(TViewModel);
+        Func<object, Page>? factory = fromInstance is null ? null : model => fromInstance((TViewModel)model);
+        AddMapping(new AppShellPageMapping(typeof(TViewModel), typeof(TPage), factory));
+        _services.TryAddScoped<TViewModel>();
+        _services.TryAddScoped<TPage>();
+    }
+
+    /// <summary>Maps a page factory that receives its ViewModel and the page's service provider.</summary>
+    /// <param name="createPage">
+    /// Creates a fresh page outside the DI container. AppShell owns the page while DI owns services obtained from the provider.
+    /// </param>
+    public void MapWithPageScope<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TViewModel, TPage>(
+        Func<IServiceProvider, TViewModel, TPage> createPage)
+        where TViewModel : class
+        where TPage : Page
+    {
+        ArgumentNullException.ThrowIfNull(createPage);
+        AddMapping(new AppShellPageMapping(typeof(TViewModel), typeof(TPage), fromInstance: null)
+        {
+            FromScopedInstance = (services, model) => createPage(services, (TViewModel)model)
+        });
+        _services.TryAddScoped<TViewModel>();
+        _services.TryAddScoped<TPage>(services => createPage(services, services.GetRequiredService<TViewModel>()));
+    }
+
+    private void AddMapping(AppShellPageMapping newMapping)
+    {
+        var viewModelType = newMapping.ViewModelType;
         if (_services.Any(descriptor => descriptor.ServiceType == typeof(AppShellPageMapping) &&
             descriptor.ImplementationInstance is AppShellPageMapping mapping && mapping.ViewModelType == viewModelType))
         {
             throw new InvalidOperationException(string.Format(DuplicateMapping, viewModelType));
         }
 
-        Func<object, Page>? factory = fromInstance is null ? null : model => fromInstance((TViewModel)model);
-        _services.TryAddScoped<TViewModel>();
-        _services.TryAddScoped<TPage>();
-        _services.AddSingleton(new AppShellPageMapping(viewModelType, typeof(TPage), factory));
+        _services.AddSingleton(newMapping);
     }
 }
 
@@ -55,4 +79,5 @@ internal sealed class AppShellPageMapping
     public Type ViewModelType { get; }
     public Type PageType { get; }
     public Func<object, Page>? FromInstance { get; }
+    public Func<IServiceProvider, object, Page>? FromScopedInstance { get; init; }
 }

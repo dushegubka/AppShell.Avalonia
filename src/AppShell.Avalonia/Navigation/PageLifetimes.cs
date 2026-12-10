@@ -20,13 +20,22 @@ internal sealed class PageLifetimes
 
     public Task WhenReleasedAsync() => Volatile.Read(ref _releaseTail);
 
-    internal static IAsyncDisposable? GetFactoryPageLifetime(Page page) =>
-        page switch
+    internal static IAsyncDisposable? GetFactoryPageLifetime(Page page, IAsyncDisposable? scope)
+    {
+        var pageLifetime = page switch
         {
             IAsyncDisposable asynchronous => asynchronous,
             IDisposable synchronous => new SynchronousPageLifetime(synchronous),
             _ => null
         };
+
+        if (pageLifetime is null)
+        {
+            return scope;
+        }
+
+        return scope is null ? pageLifetime : new ScopedPageLifetime(pageLifetime, scope);
+    }
 
     public Func<NavigatingFromEventArgs, Task>? FindGuard(Page page) =>
         _owned.TryGetValue(page, out var owned) ? owned.Guard : null;
@@ -250,6 +259,30 @@ internal sealed class PageLifetimes
         owned.Scope?.Close();
         owned.OnRemoved?.Invoke();
         Discard(owned.Lifetime);
+    }
+
+    private sealed class ScopedPageLifetime : IAsyncDisposable
+    {
+        private readonly IAsyncDisposable _page;
+        private readonly IAsyncDisposable _scope;
+
+        public ScopedPageLifetime(IAsyncDisposable page, IAsyncDisposable scope)
+        {
+            _page = page;
+            _scope = scope;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await _page.DisposeAsync();
+            }
+            finally
+            {
+                await _scope.DisposeAsync();
+            }
+        }
     }
 
     private sealed class SynchronousPageLifetime : IAsyncDisposable

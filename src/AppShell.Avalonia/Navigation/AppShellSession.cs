@@ -63,7 +63,26 @@ public sealed partial class AppShellSession : IAsyncDisposable
     internal Task<NavigationResult> PushRegisteredPageAsync(Type pageType, CancellationToken cancellationToken,
         IAppShellViewModelNavigation? windowNavigation = null)
     {
-        var request = new ShellPageRequest(token =>
+        var request = CreatePageServiceRequest(services =>
+        {
+            if (services.GetService(pageType) is not Page page || !pageType.IsInstanceOfType(page))
+            {
+                throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
+            }
+
+            return page;
+        }, windowNavigation);
+
+        return _navigation.PushRegisteredPageAsync(request, cancellationToken);
+    }
+
+    internal Task<NavigationResult> PushScopedMappedPageAsync(Func<IServiceProvider, Page> createPage,
+        IAppShellViewModelNavigation windowNavigation, CancellationToken cancellationToken) =>
+        _navigation.PushMappedPageAsync(CreatePageServiceRequest(createPage, windowNavigation), cancellationToken);
+
+    private ShellPageRequest CreatePageServiceRequest(Func<IServiceProvider, Page> createPage,
+        IAppShellViewModelNavigation? windowNavigation) =>
+        new(token =>
         {
             token.ThrowIfCancellationRequested();
             var scope = PageScopeFactory?.CreateAsyncScope();
@@ -78,12 +97,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                     context.Navigation = windowNavigation;
                 }
 
-                if (services.GetService(pageType) is not Page page || !pageType.IsInstanceOfType(page))
-                {
-                    throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
-                }
-
-                return ValueTask.FromResult(new ShellPageContent(page, Lifetime: scope));
+                return ValueTask.FromResult(new ShellPageContent(createPage(services), Lifetime: scope));
             }
             catch
             {
@@ -91,9 +105,6 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 throw;
             }
         });
-
-        return _navigation.PushRegisteredPageAsync(request, cancellationToken);
-    }
 
     internal Task<NavigationResult> PushMappedPageAsync(ShellPageRequest request, CancellationToken cancellationToken) =>
         _navigation.PushMappedPageAsync(request, cancellationToken);
@@ -731,7 +742,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                             return NavigationResult.Rejected;
                         }
 
-                        if (PageLifetimes.GetFactoryPageLifetime(createdPage) is { } pageLifetime)
+                        if (PageLifetimes.GetFactoryPageLifetime(createdPage, content.Lifetime) is { } pageLifetime)
                         {
                             content = content with { Lifetime = pageLifetime };
                         }

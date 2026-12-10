@@ -14,8 +14,7 @@ internal sealed class SampleComposition : IAsyncDisposable
     {
         _services = new ServiceCollection()
             .AddScoped(static services => CreateSession(services.GetRequiredService<IServiceScopeFactory>()))
-            .AddAppShellSession(pages => pages.Map<DocumentEditor, RegisteredEditorPage>(
-                fromInstance: static editor => new RegisteredEditorPage(editor)))
+            .AddAppShellPages()
             .AddScoped<IAppShellNavigation>(static services => services.GetRequiredService<AppShellSession>().Navigation)
             .AddScoped<IDialogService>(static services => services.GetRequiredService<AppShellSession>().Dialogs)
             .AddScoped(static services => new DocumentWorkflow(
