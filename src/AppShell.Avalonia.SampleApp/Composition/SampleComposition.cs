@@ -13,7 +13,9 @@ internal sealed class SampleComposition : IAsyncDisposable
     public SampleComposition()
     {
         _services = new ServiceCollection()
-            .AddScoped(static _ => CreateSession())
+            .AddScoped(static services => CreateSession(services))
+            .AddTransient<DocumentEditor>()
+            .AddTransient<RegisteredEditorPage>()
             .AddScoped<IAppShellNavigation>(static services => services.GetRequiredService<AppShellSession>().Navigation)
             .AddScoped<IDialogService>(static services => services.GetRequiredService<AppShellSession>().Dialogs)
             .AddScoped(static services => new DocumentWorkflow(
@@ -23,8 +25,9 @@ internal sealed class SampleComposition : IAsyncDisposable
             .BuildServiceProvider(validateScopes: true);
     }
 
-    internal static AppShellSession CreateSession() => new()
+    internal static AppShellSession CreateSession(IServiceProvider? pageServices = null) => new()
     {
+        PageServices = pageServices,
         DefaultToastDuration = TimeSpan.FromSeconds(6)
     };
 

@@ -18,6 +18,7 @@ internal static partial class SampleVerification
     private const string ThemeSwitchError = "The sample must expose a working alternate shell layout.";
     private const string DraftError = "A document draft must stay open when discarding changes is declined.";
     private const string DiScopeError = "Each scope must inject its own window session and navigation service.";
+    private const string RegisteredPageError = "Typed navigation must open the registered page with its injected view model.";
 
     private static void VerifyNavigationSession(MainWindow window)
     {
@@ -135,6 +136,13 @@ internal static partial class SampleVerification
                 var settings = new ShellSectionId("settings");
                 Require(Complete(second.Window.Session.Navigation.SelectSectionAsync(settings)) ==
                     NavigationResult.Completed, DiScopeError);
+                first.Window.ShellControl.SelectedSection!.PageTransition = null;
+                Require(Complete(first.Window.Session.PushAsync<RegisteredEditorPage>()) == NavigationResult.Completed &&
+                    first.Window.ShellControl.SelectedSection.CurrentPage is RegisteredEditorPage
+                    {
+                        DataContext: DocumentEditor
+                    }, RegisteredPageError);
+                Require(Complete(first.Window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed, DiScopeError);
                 Activate(VisibleButton(first.Window, "Open document"));
                 WaitUntil(() => first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
                 Require(second.Window.Session.Navigation.Current.Section == settings &&

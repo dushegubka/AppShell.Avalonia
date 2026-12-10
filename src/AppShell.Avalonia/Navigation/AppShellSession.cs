@@ -10,6 +10,8 @@ using global::Avalonia.Threading;
 public sealed partial class AppShellSession : IAsyncDisposable
 {
     private const string AlreadyHosted = "This AppShellSession is already attached to another shell.";
+    private const string MissingPageServices = "Configure AppShellSession.PageServices before opening a registered page.";
+    private const string UnregisteredPage = "The session's page services did not provide a page of type '{0}'.";
     private readonly TaskNavigation _navigation;
     private readonly PageLifetimes _pageLifetimes = new();
     private readonly CancellationTokenSource _windowLifetime = new();
@@ -43,6 +45,30 @@ public sealed partial class AppShellSession : IAsyncDisposable
     public IBottomSheetService BottomSheets => Overlays;
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;
+
+    /// <summary>Provides registered pages, normally from the window's DI scope.</summary>
+    public IServiceProvider? PageServices { get; init; }
+
+    /// <summary>Opens a registered page in the active section.</summary>
+    /// <exception cref="InvalidOperationException">Page services are unavailable or the page type is unregistered.</exception>
+    public Task<NavigationResult> PushAsync<TPage>(CancellationToken cancellationToken = default)
+        where TPage : Page
+    {
+        var request = new ShellPageRequest(token =>
+        {
+            token.ThrowIfCancellationRequested();
+            var services = PageServices ?? throw new InvalidOperationException(MissingPageServices);
+            var pageType = typeof(TPage);
+            if (services.GetService(pageType) is not TPage page)
+            {
+                throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
+            }
+
+            return ValueTask.FromResult(new ShellPageContent(page));
+        });
+
+        return _navigation.PushRegisteredPageAsync(request, cancellationToken);
+    }
 
     /// <summary>Sets the time on screen for text toasts in this session without an explicit duration.</summary>
     public TimeSpan DefaultToastDuration
@@ -598,8 +624,11 @@ public sealed partial class AppShellSession : IAsyncDisposable
         public Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
             OpenPageAsync(page, cancellationToken, replace: true);
 
+        internal Task<NavigationResult> PushRegisteredPageAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
+            OpenPageAsync(page, cancellationToken, fromServices: true);
+
         private Task<NavigationResult> OpenPageAsync(ShellPageRequest page, CancellationToken cancellationToken,
-            Func<ShellSection, Page, Action>? bindPage = null, bool replace = false)
+            Func<ShellSection, Page, Action>? bindPage = null, bool replace = false, bool fromServices = false)
         {
             ArgumentNullException.ThrowIfNull(page);
             return DispatchAsync(async host =>
@@ -690,6 +719,12 @@ public sealed partial class AppShellSession : IAsyncDisposable
                     else if (bindPage is not null || replace)
                     {
                         return NavigationResult.Rejected;
+                    }
+                    else if (fromServices)
+                    {
+                        return ReferenceEquals(ActivePageOf(section), target)
+                            ? NavigationResult.Completed
+                            : NavigationResult.Rejected;
                     }
 
                     pendingCreation.TrySetResult();

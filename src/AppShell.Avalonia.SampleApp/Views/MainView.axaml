@@ -78,10 +78,11 @@
                 <ContentPage>
                     <StackPanel Margin="24" Spacing="12">
                         <TextBlock Text="Documents" FontSize="26" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <WrapPanel>
                             <Button Content="Open document" Click="OpenDocument" />
+                            <Button x:Name="OpenDiEditorButton" Content="Open DI editor" Click="OpenDiEditor" IsVisible="False" />
                             <Button Content="Filters" Click="EditFilters" />
-                        </StackPanel>
+                        </WrapPanel>
                         <ItemsControl x:Name="FilteredDocuments" />
                         <WrapPanel>
                             <Button Content="Show toast" Click="ShowToast" />
