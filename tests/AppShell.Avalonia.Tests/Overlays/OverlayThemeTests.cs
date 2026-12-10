@@ -178,10 +178,13 @@ public sealed class OverlayThemeTests
             FindContainer(2).TranslatePoint(default, host).Should().Be(independentPosition);
 
             // Act
-            host.ToastStackPosition = null;
+            host.PropertyChanged += RestoreCornerWhenTransformChanges;
+            host.ToastStackPosition = new Point(72, 56);
+            host.PropertyChanged -= RestoreCornerWhenTransformChanges;
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
 
             // Assert
+            host.ToastStackPosition.Should().BeNull();
             first.TranslatePoint(default, host).Should().Be(original);
         }
         finally
@@ -191,6 +194,14 @@ public sealed class OverlayThemeTests
 
         ContentPresenter FindContainer(int index) => host.GetVisualDescendants().OfType<ContentPresenter>()
             .Should().ContainSingle(control => ReferenceEquals(control.Content, host.Toasts[index])).Which;
+
+        void RestoreCornerWhenTransformChanges(object? sender, AvaloniaPropertyChangedEventArgs args)
+        {
+            if (args.Property == AppShellOverlayHost.ToastStackTransformProperty && args.NewValue is not null)
+            {
+                host.ToastStackPosition = null;
+            }
+        }
     }
 
     [AvaloniaFact]

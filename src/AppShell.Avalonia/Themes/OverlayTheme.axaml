@@ -27,7 +27,6 @@
 
   <themes:OverlaySurfaceBrushConverter x:Key="OverlaySurfaceBrushConverter" />
   <themes:BottomSheetLengthConverter x:Key="BottomSheetLengthConverter" />
-  <themes:ToastStackTransformConverter x:Key="ToastStackTransformConverter" />
 
   <x:Double x:Key="AppShell.Overlay.BottomSheetLength">280</x:Double>
   <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">16,16,0,0</CornerRadius>
@@ -116,7 +115,7 @@
                         AutomationProperties.LiveSetting="Polite"
                         Margin="{DynamicResource AppShell.Overlay.ToastMargin}"
                         HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                        RenderTransform="{TemplateBinding ToastStackPosition, Converter={StaticResource ToastStackTransformConverter}}">
+                        RenderTransform="{TemplateBinding ToastStackTransform}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Spacing="{DynamicResource AppShell.Overlay.ToastSpacing}" />

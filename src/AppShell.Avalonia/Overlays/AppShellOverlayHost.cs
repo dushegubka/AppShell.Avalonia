@@ -12,6 +12,7 @@ using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
@@ -38,6 +39,9 @@ public sealed class AppShellOverlayHost : ContentControl
     public static readonly StyledProperty<Point?> ToastStackPositionProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, Point?>(nameof(ToastStackPosition),
             validate: static position => position is not { } point || double.IsFinite(point.X) && double.IsFinite(point.Y));
+    public static readonly DirectProperty<AppShellOverlayHost, ITransform?> ToastStackTransformProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, ITransform?>(nameof(ToastStackTransform),
+            host => host.ToastStackTransform);
     public static readonly StyledProperty<IDataTemplate?> ToastTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(ToastTemplate));
     public static readonly StyledProperty<IDataTemplate?> PopupTemplateProperty =
@@ -90,6 +94,7 @@ public sealed class AppShellOverlayHost : ContentControl
     private TopLevel? _backHost;
     private IInsetsManager? _insets;
     private Thickness _safeAreaPadding;
+    private ITransform? _toastStackTransform;
     private bool _notifyingToastCollection;
 
     static AppShellOverlayHost()
@@ -148,6 +153,9 @@ public sealed class AppShellOverlayHost : ContentControl
         get => GetValue(ToastStackPositionProperty);
         set => SetValue(ToastStackPositionProperty, value);
     }
+
+    /// <summary>The translation applied to the toast stack for its custom position.</summary>
+    public ITransform? ToastStackTransform => _toastStackTransform;
 
     public IDataTemplate? ToastTemplate
     {
@@ -299,6 +307,9 @@ public sealed class AppShellOverlayHost : ContentControl
         }
         else if (change.Property == ToastStackPositionProperty)
         {
+            var position = ToastStackPosition;
+            SetAndRaise(ToastStackTransformProperty, ref _toastStackTransform,
+                position is { } point ? new TranslateTransform(point.X, point.Y) : null);
             PseudoClasses.Set(":positioned-toast-stack", ToastStackPosition.HasValue);
         }
         else if (change.Property == BoundsProperty && _modal is { AdaptivePresentation: not null } adaptive)
