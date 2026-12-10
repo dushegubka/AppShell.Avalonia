@@ -8,26 +8,34 @@ internal sealed class ToastLifetime : IDisposable
     private readonly TimeProvider _clock;
     private readonly Action _expire;
     private TimeSpan _remaining;
+    private bool _usePolicyDefault;
     private long _shownAt;
     private ITimer? _timer;
     private object? _timerRun;
     private bool _disposed;
 
-    public ToastLifetime(TimeProvider clock, TimeSpan duration, Action expire)
+    public ToastLifetime(TimeProvider clock, TimeSpan duration, bool usePolicyDefault, Action expire)
     {
         _clock = clock;
         _remaining = duration;
+        _usePolicyDefault = usePolicyDefault;
         _expire = expire;
     }
 
     public static bool IsValidDuration(TimeSpan duration) =>
         duration > TimeSpan.Zero && duration.TotalMilliseconds <= int.MaxValue;
 
-    public void Resume()
+    public void Resume(TimeSpan? policyDefaultDuration)
     {
         if (_disposed || _timer is not null || _remaining == TimeSpan.Zero)
         {
             return;
+        }
+
+        if (_usePolicyDefault)
+        {
+            _remaining = policyDefaultDuration ?? _remaining;
+            _usePolicyDefault = false;
         }
 
         _shownAt = _clock.GetTimestamp();

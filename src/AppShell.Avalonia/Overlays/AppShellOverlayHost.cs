@@ -556,19 +556,19 @@ public sealed partial class AppShellOverlayHost : ContentControl
         UpdateVisibleToasts();
     }
 
-    private void AddVisibleToast(OverlayPresentation presentation)
+    private void AddVisibleToast(OverlayPresentation presentation, TimeSpan? policyDefaultDuration = null)
     {
         ChangeToasts(() =>
         {
             _toasts.Add(presentation);
             ToastViewFor(presentation).Add(presentation);
         });
-        ToastBecameVisible(presentation);
+        ToastBecameVisible(presentation, policyDefaultDuration);
     }
 
-    private void ToastBecameVisible(OverlayPresentation presentation)
+    private void ToastBecameVisible(OverlayPresentation presentation, TimeSpan? policyDefaultDuration = null)
     {
-        presentation.ToastLifetime?.Resume();
+        presentation.ToastLifetime?.Resume(policyDefaultDuration);
         if (presentation.IsBackDismissible)
         {
             _services?.NotifyChanged();

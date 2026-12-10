@@ -83,8 +83,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         string message, TimeSpan? duration, CancellationToken cancellationToken)
     {
         var result = await ShowAsync<string, bool>(message, static context => context.Input,
-            static (host, presentation) => host.ShowToast(presentation), duration ?? DefaultToastDuration,
-            cancellationToken).ConfigureAwait(false);
+            static (host, presentation) => host.ShowToast(presentation), duration,
+            cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
@@ -93,8 +93,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
         var result = await ShowAsync<string, bool>(message, static context => context.Input,
-            (host, presentation) => host.ShowToast(presentation, key), duration ?? DefaultToastDuration,
-            cancellationToken).ConfigureAwait(false);
+            (host, presentation) => host.ShowToast(presentation, key), duration,
+            cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
@@ -177,7 +177,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             {
                 host.ShowToast(presentation);
             }
-        }, duration ?? DefaultToastDuration, cancellationToken).ConfigureAwait(false);
+        }, duration, cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
 
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
@@ -198,7 +198,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     private async Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(
         TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,
         Action<AppShellOverlayHost, OverlayPresentation> show,
-        TimeSpan? duration, CancellationToken cancellationToken)
+        TimeSpan? duration, CancellationToken cancellationToken, bool useDefaultToastDuration = false)
     {
         ArgumentNullException.ThrowIfNull(contentFactory);
         if (duration is { } timeout && !ToastLifetime.IsValidDuration(timeout))
@@ -211,6 +211,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             return new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled);
         }
 
+        var usePolicyDefault = useDefaultToastDuration && duration is null;
+        var toastDuration = usePolicyDefault ? DefaultToastDuration : duration;
         return await Dispatcher.UIThread.InvokeAsync(async () =>
         {
             var host = _host;
@@ -279,9 +281,9 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             {
                 presentation = new OverlayPresentation(content,
                     reason => Finish(new OverlayResult<TResult>.Closed(reason)));
-                if (duration is { } visibleFor)
+                if (toastDuration is { } visibleFor)
                 {
-                    presentation.ToastLifetime = new ToastLifetime(_timeProvider, visibleFor,
+                    presentation.ToastLifetime = new ToastLifetime(_timeProvider, visibleFor, usePolicyDefault,
                         () => Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.TimedOut)));
                 }
 

@@ -7,15 +7,18 @@ internal sealed class ToastStackPlanPolicy : IToastStackPolicy
     private readonly Func<ToastStackItem, object?>? _selectData;
 
     public ToastStackPlanPolicy(Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
-        Func<ToastStackItem, bool>? appliesTo, ToastStackExecution execution, Func<ToastStackItem, object?>? selectData)
+        Func<ToastStackItem, bool>? appliesTo, ToastStackExecution execution, Func<ToastStackItem, object?>? selectData,
+        TimeSpan? defaultDuration)
     {
         _decide = decide;
         _appliesTo = appliesTo;
         Execution = execution;
         _selectData = selectData;
+        DefaultDuration = defaultDuration;
     }
 
     public ToastStackExecution Execution { get; }
+    public TimeSpan? DefaultDuration { get; }
 
     public bool AppliesTo(ToastStackItem item) => _appliesTo?.Invoke(item) ?? true;
 

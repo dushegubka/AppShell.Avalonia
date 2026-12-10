@@ -19,17 +19,20 @@ internal sealed class ToastPolicyDemo
         Policy = ToastStackPolicies.Create(
             appliesTo: static toast => toast.Key == _mutedReview || toast.Key == _importantReview,
             execution: ToastStackExecution.Background,
-            decide: Decide);
+            decide: Decide,
+            defaultDuration: ReviewDuration);
     }
+
+    internal static TimeSpan ReviewDuration { get; } = TimeSpan.FromSeconds(12);
 
     public IToastStackPolicy Policy { get; }
 
-    public Task<OverlayDismissal> RunAsync()
+    public (Task<OverlayDismissal> Muted, Task<OverlayDismissal> Important) Run()
     {
         var muted = _toasts.Show(_mutedReview, MutedReviewMessage);
-        _ = _toasts.Show(_importantReview, ImportantReviewMessage);
-        _ = _toasts.Show(OrdinaryMessage, TimeSpan.FromSeconds(10));
-        return muted;
+        var important = _toasts.Show(_importantReview, ImportantReviewMessage);
+        _ = _toasts.Show(OrdinaryMessage);
+        return (muted, important);
     }
 
     public void Finish() => _finish.TrySetResult();

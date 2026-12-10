@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -21,8 +22,8 @@ public sealed partial class MainView : UserControl
     private const string PageRenameConfirmed = "Rename confirmed";
     private const string PageRenameCancelled = "Rename cancelled";
     private const string PageRenameNotOpened = "Rename page unavailable";
-    private const string ToastPolicyWaiting = "The ordinary toast appears now. Finish the check to resolve both review notices.";
-    private const string ToastPolicyFinished = "The muted review notice was discarded. The important one was shown.";
+    private const string ToastPolicyWaiting = "The ordinary toast uses the {0:g}-second session timeout. Finish the check to show the review toast.";
+    private const string ToastPolicyFinished = "Ordinary toast: {0:g} seconds (session). Review toast: {1:g} seconds (policy). The muted notice was discarded.";
     private const string ToastPolicyInterrupted = "The background check ended before a decision was applied.";
     private static readonly IToastStackPolicy _newestInputFirst = ToastStackPolicies.Create(
         static toasts => toasts.OrderByDescending(static toast => toast.IsInteractive)
@@ -133,15 +134,19 @@ public sealed partial class MainView : UserControl
         _toastPolicyDemo = demo;
         StartToastPolicyDemo.IsEnabled = false;
         ReleaseToastPolicyDemo.IsEnabled = true;
-        ToastPolicyStatus.Text = ToastPolicyWaiting;
+        var sessionSeconds = Session.DefaultToastDuration.TotalSeconds;
+        ToastPolicyStatus.Text = string.Format(CultureInfo.CurrentCulture, ToastPolicyWaiting, sessionSeconds);
         Layers.ToastStackPolicy = demo.Policy;
 
         try
         {
-            var result = await demo.RunAsync();
+            var (muted, important) = demo.Run();
+            var result = await muted;
             ToastPolicyStatus.Text = result == OverlayDismissal.DismissedByPolicy
-                ? ToastPolicyFinished
+                ? string.Format(CultureInfo.CurrentCulture, ToastPolicyFinished, sessionSeconds,
+                    ToastPolicyDemo.ReviewDuration.TotalSeconds)
                 : ToastPolicyInterrupted;
+            await important;
         }
         finally
         {

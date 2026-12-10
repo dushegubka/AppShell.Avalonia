@@ -113,7 +113,8 @@ public sealed partial class AppShellOverlayHost
 
     private void ReconcilePlannedToasts()
     {
-        if (_toastPlanScheduler is not { HasPlan: true } plan)
+        if (_toastPlanScheduler is not { HasPlan: true, Policy: { } policy } plan ||
+            !ReferenceEquals(policy, ToastStackPolicy))
         {
             return;
         }
@@ -173,7 +174,7 @@ public sealed partial class AppShellOverlayHost
 
             if (!_toasts.Contains(toast))
             {
-                AddVisibleToast(toast);
+                AddVisibleToast(toast, policy.DefaultDuration);
             }
         }
 

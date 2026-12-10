@@ -47,7 +47,29 @@ public static class ToastStackPolicies
         Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
         Func<ToastStackItem, bool>? appliesTo = null,
         ToastStackExecution execution = ToastStackExecution.Inline,
-        Func<ToastStackItem, object?>? selectData = null)
+        Func<ToastStackItem, object?>? selectData = null) =>
+        CreatePlanPolicy(decide, appliesTo, execution, selectData, defaultDuration: null);
+
+    /// <summary>Creates a display policy with a default duration for its matching text toasts.</summary>
+    /// <param name="defaultDuration">Visible time for matching text toasts without an explicit duration.</param>
+    /// <param name="decide">Computes a complete display plan for the matching toasts in the snapshot.</param>
+    /// <param name="appliesTo">A quick UI-thread predicate. Null selects every toast.</param>
+    /// <param name="execution">Selects inline or background policy evaluation.</param>
+    /// <param name="selectData">Optionally copies immutable application data on the UI thread for the decision.</param>
+    public static IToastStackPolicy Create(
+        TimeSpan defaultDuration,
+        Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
+        Func<ToastStackItem, bool>? appliesTo = null,
+        ToastStackExecution execution = ToastStackExecution.Inline,
+        Func<ToastStackItem, object?>? selectData = null) =>
+        CreatePlanPolicy(decide, appliesTo, execution, selectData, defaultDuration);
+
+    private static IToastStackPolicy CreatePlanPolicy(
+        Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
+        Func<ToastStackItem, bool>? appliesTo,
+        ToastStackExecution execution,
+        Func<ToastStackItem, object?>? selectData,
+        TimeSpan? defaultDuration)
     {
         ArgumentNullException.ThrowIfNull(decide);
         if (!Enum.IsDefined(execution))
@@ -55,7 +77,12 @@ public static class ToastStackPolicies
             throw new ArgumentOutOfRangeException(nameof(execution));
         }
 
-        return new ToastStackPlanPolicy(decide, appliesTo, execution, selectData);
+        if (defaultDuration is { } duration && !ToastLifetime.IsValidDuration(duration))
+        {
+            throw new ArgumentOutOfRangeException(nameof(defaultDuration));
+        }
+
+        return new ToastStackPlanPolicy(decide, appliesTo, execution, selectData, defaultDuration);
     }
 
     private sealed class DelegatePolicy : IToastStackPolicy
