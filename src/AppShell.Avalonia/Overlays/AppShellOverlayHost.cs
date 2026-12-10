@@ -37,6 +37,12 @@ public sealed class AppShellOverlayHost : ContentControl
     public static readonly StyledProperty<int?> MaxVisibleToastsProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, int?>(nameof(MaxVisibleToasts),
             validate: static limit => limit is null or >= 0);
+    public static readonly StyledProperty<int?> MaxVisibleInteractiveToastsProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, int?>(nameof(MaxVisibleInteractiveToasts),
+            validate: static limit => limit is null or >= 0);
+    public static readonly StyledProperty<ToastStackPolicy> ToastStackPolicyProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, ToastStackPolicy>(nameof(ToastStackPolicy),
+            global::AppShell.Avalonia.Overlays.ToastStackPolicy.InteractiveFirst, validate: static policy => policy is not null);
     public static readonly StyledProperty<ToastCorner> ToastCornerProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, ToastCorner>(nameof(ToastCorner));
     public static readonly StyledProperty<Point?> ToastStackPositionProperty =
@@ -100,6 +106,9 @@ public sealed class AppShellOverlayHost : ContentControl
     private Thickness _safeAreaPadding;
     private ITransform? _toastStackTransform;
     private bool _notifyingToastCollection;
+    private bool _updatingVisibleToasts;
+    private bool _toastUpdateInvalidated;
+    private long _nextToastArrivalOrder;
 
     static AppShellOverlayHost()
     {
@@ -150,6 +159,19 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         get => GetValue(MaxVisibleToastsProperty);
         set => SetValue(MaxVisibleToastsProperty, value);
+    }
+
+    /// <summary>Limits interactive toasts within the total visible limit. Null applies only the total limit.</summary>
+    public int? MaxVisibleInteractiveToasts
+    {
+        get => GetValue(MaxVisibleInteractiveToastsProperty);
+        set => SetValue(MaxVisibleInteractiveToastsProperty, value);
+    }
+
+    public ToastStackPolicy ToastStackPolicy
+    {
+        get => GetValue(ToastStackPolicyProperty);
+        set => SetValue(ToastStackPolicyProperty, value);
     }
 
     public ToastCorner ToastCorner
@@ -316,7 +338,8 @@ public sealed class AppShellOverlayHost : ContentControl
         {
             UpdateSafeArea();
         }
-        else if (change.Property == MaxVisibleToastsProperty)
+        else if (change.Property == MaxVisibleToastsProperty || change.Property == MaxVisibleInteractiveToastsProperty ||
+            change.Property == ToastStackPolicyProperty)
         {
             UpdateVisibleToasts();
         }
@@ -370,16 +393,27 @@ public sealed class AppShellOverlayHost : ContentControl
 
     private int VisibleToastLimit => MaxVisibleToasts ?? int.MaxValue;
 
+    private bool HasInteractiveToastSlot => MaxVisibleInteractiveToasts is not { } limit ||
+        _toasts.Count(static toast => toast.IsBackDismissible) < limit;
+
     internal void ShowToast(OverlayPresentation presentation, bool isInteractive = false)
     {
         presentation.IsBackDismissible = isInteractive;
-        if (!_notifyingToastCollection && _pendingToasts.Count == 0 && _toasts.Count < VisibleToastLimit)
+        presentation.ToastArrivalOrder = _nextToastArrivalOrder++;
+        QueueOrShowToast(presentation);
+    }
+
+    private void QueueOrShowToast(OverlayPresentation presentation)
+    {
+        if (!_notifyingToastCollection && !_updatingVisibleToasts &&
+            _pendingToasts.Count == 0 && _toasts.Count < VisibleToastLimit &&
+            (!presentation.IsBackDismissible || HasInteractiveToastSlot))
         {
             AddVisibleToast(presentation);
         }
         else
         {
-            _pendingToasts.AddLast(presentation);
+            EnqueueToast(presentation);
             UpdateVisibleToasts();
         }
     }
@@ -395,17 +429,19 @@ public sealed class AppShellOverlayHost : ContentControl
         }
 
         _keyedToasts[key] = presentation;
+        presentation.ToastArrivalOrder = previous.ToastArrivalOrder;
         if (_pendingToasts.Find(previous) is { } pending)
         {
             pending.Value = presentation;
             previous.Dismiss(OverlayDismissal.Replaced);
+            UpdateVisibleToasts();
             return;
         }
 
         var index = _toasts.IndexOf(previous);
         if (index < 0)
         {
-            ShowToast(presentation);
+            QueueOrShowToast(presentation);
             return;
         }
 
@@ -434,6 +470,7 @@ public sealed class AppShellOverlayHost : ContentControl
         }
 
         ToastBecameVisible(presentation);
+        UpdateVisibleToasts();
     }
 
     private void AddVisibleToast(OverlayPresentation presentation)
@@ -474,25 +511,173 @@ public sealed class AppShellOverlayHost : ContentControl
 
     private void UpdateVisibleToasts()
     {
-        if (_notifyingToastCollection)
+        if (_notifyingToastCollection || _updatingVisibleToasts)
         {
+            _toastUpdateInvalidated |= _updatingVisibleToasts;
             Dispatcher.UIThread.Post(UpdateVisibleToasts);
             return;
         }
 
-        while (_toasts.Count > VisibleToastLimit)
+        _updatingVisibleToasts = true;
+        _toastUpdateInvalidated = false;
+        try
         {
-            var last = _toasts[^1];
-            _pendingToasts.AddFirst(last);
-            HideVisibleToast(last);
+            ReconcileVisibleToasts();
+        }
+        finally
+        {
+            _updatingVisibleToasts = false;
+        }
+    }
+
+    private void ReconcileVisibleToasts()
+    {
+        while (!_toastUpdateInvalidated && _toasts.Count > VisibleToastLimit &&
+            FindLowestPriorityVisibleToast(interactiveOnly: false) is { } overflow)
+        {
+            RequeueVisibleToast(overflow);
         }
 
-        while (_toasts.Count < VisibleToastLimit && _pendingToasts.First is { } next)
+        while (!_toastUpdateInvalidated && MaxVisibleInteractiveToasts is { } limit &&
+            _toasts.Count(static toast => toast.IsBackDismissible) > limit &&
+            FindLowestPriorityVisibleToast(interactiveOnly: true) is { } interactiveOverflow)
         {
-            _pendingToasts.RemoveFirst();
+            RequeueVisibleToast(interactiveOverflow);
+        }
+
+        while (!_toastUpdateInvalidated && FindNextPendingToast(out var displaced) is { } next)
+        {
+            if (displaced is not null)
+            {
+                RequeueVisibleToast(displaced);
+                if (_toastUpdateInvalidated || next.List != _pendingToasts)
+                {
+                    continue;
+                }
+            }
+
+            _pendingToasts.Remove(next);
             AddVisibleToast(next.Value);
         }
     }
+
+    private void RequeueVisibleToast(OverlayPresentation presentation)
+    {
+        EnqueueToast(presentation);
+        HideVisibleToast(presentation);
+    }
+
+    private void EnqueueToast(OverlayPresentation presentation)
+    {
+        var older = _pendingToasts.Last;
+        while (older is not null && older.Value.ToastArrivalOrder > presentation.ToastArrivalOrder)
+        {
+            older = older.Previous;
+        }
+
+        if (older is null)
+        {
+            _pendingToasts.AddFirst(presentation);
+        }
+        else
+        {
+            _pendingToasts.AddAfter(older, presentation);
+        }
+    }
+
+    private LinkedListNode<OverlayPresentation>? FindNextPendingToast(out OverlayPresentation? displaced)
+    {
+        displaced = null;
+        if (_pendingToasts.Count == 0 || VisibleToastLimit == 0)
+        {
+            return null;
+        }
+
+        var policy = ToastStackPolicy;
+        var hasSlot = _toasts.Count < VisibleToastLimit;
+        var hasInteractiveSlot = HasInteractiveToastSlot;
+        LinkedListNode<OverlayPresentation>? best = null;
+        var bestPriority = int.MinValue;
+
+        for (var next = _pendingToasts.First; next is not null && !_toastUpdateInvalidated; next = next.Next)
+        {
+            var item = DescribeToast(next.Value);
+            var needsInteractiveSlot = item.IsInteractive && !hasInteractiveSlot;
+            var priority = policy.GetPriority(item);
+            if (best is not null && priority <= bestPriority)
+            {
+                continue;
+            }
+
+            var needsReplacement = !hasSlot || needsInteractiveSlot;
+            var replacement = needsReplacement ? FindPreemptableToast(policy, item, priority, needsInteractiveSlot) : null;
+            if (needsReplacement && replacement is null)
+            {
+                continue;
+            }
+
+            best = next;
+            bestPriority = priority;
+            displaced = replacement;
+        }
+
+        return _toastUpdateInvalidated ? null : best;
+    }
+
+    private OverlayPresentation? FindPreemptableToast(ToastStackPolicy policy, ToastStackItem incoming, int priority,
+        bool interactiveOnly)
+    {
+        OverlayPresentation? displaced = null;
+        var lowestPriority = priority;
+        for (var index = _toasts.Count - 1; index >= 0; index--)
+        {
+            var visible = _toasts[index];
+            var item = DescribeToast(visible);
+            if (interactiveOnly && !item.IsInteractive)
+            {
+                continue;
+            }
+
+            var visiblePriority = policy.GetPriority(item);
+            var isBetterMatch = visiblePriority < lowestPriority ||
+                (displaced is not null && visiblePriority == lowestPriority && visible.ToastArrivalOrder > displaced.ToastArrivalOrder);
+            if (isBetterMatch && policy.CanPreempt(incoming, item))
+            {
+                displaced = visible;
+                lowestPriority = visiblePriority;
+            }
+        }
+
+        return displaced;
+    }
+
+    private OverlayPresentation? FindLowestPriorityVisibleToast(bool interactiveOnly)
+    {
+        var policy = ToastStackPolicy;
+        OverlayPresentation? lowest = null;
+        var lowestPriority = int.MaxValue;
+        for (var index = _toasts.Count - 1; index >= 0; index--)
+        {
+            var toast = _toasts[index];
+            if (interactiveOnly && !toast.IsBackDismissible)
+            {
+                continue;
+            }
+
+            var priority = policy.GetPriority(DescribeToast(toast));
+            if (lowest is null || priority < lowestPriority ||
+                (priority == lowestPriority && toast.ToastArrivalOrder > lowest.ToastArrivalOrder))
+            {
+                lowest = toast;
+                lowestPriority = priority;
+            }
+        }
+
+        return _toastUpdateInvalidated ? null : lowest;
+    }
+
+    private static ToastStackItem DescribeToast(OverlayPresentation presentation) =>
+        new(presentation.Content, presentation.ToastKey, presentation.IsBackDismissible, presentation.RequestedToastPosition);
 
     private ObservableCollection<OverlayPresentation> ToastViewFor(OverlayPresentation presentation) =>
         presentation.HasToastPosition ? _positionedToasts : _cornerToasts;
@@ -594,15 +779,20 @@ public sealed class AppShellOverlayHost : ContentControl
 
     private void RemoveToast(OverlayPresentation presentation)
     {
-        if (_notifyingToastCollection)
+        if (_notifyingToastCollection || _updatingVisibleToasts)
         {
+            _toastUpdateInvalidated |= _updatingVisibleToasts;
             if (presentation.IsBackDismissible && _toasts.Contains(presentation))
             {
                 presentation.IsBackDismissible = false;
                 _services?.NotifyChanged();
             }
 
-            Dispatcher.UIThread.Post(() => RemoveToast(presentation));
+            Dispatcher.UIThread.Post(() =>
+            {
+                RemoveToast(presentation);
+                UpdateVisibleToasts();
+            });
             return;
         }
 

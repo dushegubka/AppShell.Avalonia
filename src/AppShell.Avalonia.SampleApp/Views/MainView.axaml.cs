@@ -104,6 +104,14 @@ public sealed partial class MainView : UserControl
     private void ChangeToastLimit(object? sender, RoutedEventArgs args) =>
         Layers.MaxVisibleToasts = sender is global::Avalonia.Controls.CheckBox { IsChecked: true } ? 2 : null;
 
+    private void ChangeInteractiveToastLimit(object? sender, RoutedEventArgs args) =>
+        Layers.MaxVisibleInteractiveToasts = sender is global::Avalonia.Controls.CheckBox { IsChecked: true } ? 1 : null;
+
+    private void ChangeToastStackPolicy(object? sender, RoutedEventArgs args) =>
+        Layers.ToastStackPolicy = sender is global::Avalonia.Controls.CheckBox { IsChecked: true }
+            ? ToastStackPolicy.Fifo
+            : ToastStackPolicy.InteractiveFirst;
+
     private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
 
     private async void ShowPositionedToast(object? sender, RoutedEventArgs args) =>

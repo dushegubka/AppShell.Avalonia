@@ -21,6 +21,7 @@ public sealed class OverlayPresentation
 
     public object Content { get; }
     internal ToastKey? ToastKey { get; set; }
+    internal long ToastArrivalOrder { get; set; }
     internal ToastLifetime? ToastLifetime { get; set; }
     internal bool IsBackDismissible { get; set; }
     internal bool IsBottomSheet { get; set; }

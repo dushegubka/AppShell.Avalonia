@@ -123,6 +123,8 @@
                         </ComboBox>
                         <CheckBox Content="Toast stack at (250, 100)" IsCheckedChanged="ChangeToastStackPosition" />
                         <CheckBox Content="Limit to two visible toasts" IsCheckedChanged="ChangeToastLimit" />
+                        <CheckBox Content="Limit to one interactive toast" IsCheckedChanged="ChangeInteractiveToastLimit" />
+                        <CheckBox Content="Use FIFO toast policy" IsCheckedChanged="ChangeToastStackPolicy" />
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
