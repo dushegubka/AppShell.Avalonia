@@ -16,12 +16,11 @@ public sealed class ToastTimingTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task TextToast_UsesHostDefaultDuration(bool keyed, bool positioned)
+    public async Task TextToast_UsesSessionDefaultDuration(bool keyed, bool positioned)
     {
         // Arrange
-        await using var fixture = new Fixture(1);
         var duration = TimeSpan.FromSeconds(9);
-        fixture.Host.DefaultToastDuration = duration;
+        await using var fixture = new Fixture(1, duration);
         var key = new ToastKey("notice");
         var position = new Point(20, 40);
         var toasts = fixture.Session.Toasts;
@@ -41,11 +40,44 @@ public sealed class ToastTimingTests
     }
 
     [AvaloniaFact]
-    public async Task TextToast_ExplicitDurationOverridesHostDefault()
+    public async Task TextToast_ConfiguredDefaultDoesNotChangeOtherSessions()
     {
         // Arrange
-        await using var fixture = new Fixture(1);
-        fixture.Host.DefaultToastDuration = TimeSpan.FromSeconds(9);
+        var customDuration = TimeSpan.FromSeconds(9);
+        await using var custom = new Fixture(1, customDuration);
+        await using var standard = new Fixture(1);
+
+        // Act
+        _ = custom.Session.Toasts.Show("custom");
+        _ = standard.Session.Toasts.Show("standard");
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        custom.Clock.Timers.Should().ContainSingle().Which.Delay.Should().Be(customDuration);
+        standard.Clock.Timers.Should().ContainSingle().Which.Delay.Should().Be(TimeSpan.FromSeconds(4));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(2147483648)]
+    public void Session_InvalidDefaultDurationFailsDuringConfiguration(long milliseconds)
+    {
+        // Arrange
+        var duration = TimeSpan.FromMilliseconds(milliseconds);
+
+        // Act
+        Action configure = () => _ = new AppShellSession { DefaultToastDuration = duration };
+
+        // Assert
+        configure.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [AvaloniaFact]
+    public async Task TextToast_ExplicitDurationOverridesSessionDefault()
+    {
+        // Arrange
+        await using var fixture = new Fixture(1, TimeSpan.FromSeconds(9));
         var duration = TimeSpan.FromSeconds(2);
 
         // Act
@@ -60,8 +92,7 @@ public sealed class ToastTimingTests
     public async Task InteractiveToast_WithoutDurationDoesNotStartDefaultTimer()
     {
         // Arrange
-        await using var fixture = new Fixture(1);
-        fixture.Host.DefaultToastDuration = TimeSpan.FromSeconds(9);
+        await using var fixture = new Fixture(1, TimeSpan.FromSeconds(9));
 
         // Act
         var toast = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
@@ -824,9 +855,11 @@ public sealed class ToastTimingTests
 
     private sealed class Fixture : IAsyncDisposable
     {
-        public Fixture(int limit)
+        public Fixture(int limit, TimeSpan? defaultToastDuration = null)
         {
-            Session = new AppShellSession(Clock);
+            Session = defaultToastDuration is { } duration
+                ? new AppShellSession(Clock) { DefaultToastDuration = duration }
+                : new AppShellSession(Clock);
             Host = new AppShellOverlayHost { Session = Session, MaxVisibleToasts = limit };
             Window = new Window { Width = 480, Height = 400, Content = Host };
             Window.Styles.Add(new FluentTheme());

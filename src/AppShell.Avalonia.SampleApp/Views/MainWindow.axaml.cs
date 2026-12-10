@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using AppShell.Avalonia.Navigation;
 using AppShell.Avalonia.Overlays;
+using AppShell.Avalonia.SampleApp.Composition;
 using AppShell.Avalonia.SampleApp.ViewModels;
 
 namespace AppShell.Avalonia.SampleApp.Views;
@@ -9,7 +10,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly MainView _view;
 
-    public MainWindow() : this(new AppShellSession())
+    public MainWindow() : this(SampleComposition.CreateSession())
     {
     }
 

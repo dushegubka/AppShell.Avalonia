@@ -43,6 +43,13 @@ public sealed class AppShellSession : IAsyncDisposable
     public IToastService Toasts => Overlays;
     public IPopupService Popups => Overlays;
 
+    /// <summary>Sets the time on screen for text toasts in this session without an explicit duration.</summary>
+    public TimeSpan DefaultToastDuration
+    {
+        get => Overlays.DefaultToastDuration;
+        init => Overlays.DefaultToastDuration = value;
+    }
+
     internal bool HasSectionGuard(ShellSection? section) =>
         ActivePageOf(section) is { } page &&
         (AppShell.GetCanLeaveCommand(page) is not null || _pageLifetimes.FindGuard(page) is not null);

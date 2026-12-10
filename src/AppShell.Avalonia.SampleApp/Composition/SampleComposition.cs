@@ -13,7 +13,7 @@ internal sealed class SampleComposition : IAsyncDisposable
     public SampleComposition()
     {
         _services = new ServiceCollection()
-            .AddScoped<AppShellSession>(static _ => new AppShellSession())
+            .AddScoped(static _ => CreateSession())
             .AddScoped<IAppShellNavigation>(static services => services.GetRequiredService<AppShellSession>().Navigation)
             .AddScoped<IDialogService>(static services => services.GetRequiredService<AppShellSession>().Dialogs)
             .AddScoped(static services => new DocumentWorkflow(
@@ -22,6 +22,11 @@ internal sealed class SampleComposition : IAsyncDisposable
                 services.GetRequiredService<AppShellSession>(), services.GetRequiredService<DocumentWorkflow>()))
             .BuildServiceProvider(validateScopes: true);
     }
+
+    internal static AppShellSession CreateSession() => new()
+    {
+        DefaultToastDuration = TimeSpan.FromSeconds(6)
+    };
 
     public SampleWindowScope CreateWindow()
     {

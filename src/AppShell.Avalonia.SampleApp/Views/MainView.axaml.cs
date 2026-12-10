@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Styling;
 using AppShell.Avalonia.Navigation;
 using AppShell.Avalonia.Overlays;
+using AppShell.Avalonia.SampleApp.Composition;
 using AppShell.Avalonia.SampleApp.Examples;
 using AppShell.Avalonia.SampleApp.ViewModels;
 using Button = Avalonia.Controls.Button;
@@ -34,7 +35,7 @@ public sealed partial class MainView : UserControl
 
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
 
-    public MainView() : this(new AppShellSession())
+    public MainView() : this(SampleComposition.CreateSession())
     {
     }
 

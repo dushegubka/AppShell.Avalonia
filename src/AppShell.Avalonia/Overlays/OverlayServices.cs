@@ -7,6 +7,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 {
     private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
     private readonly TimeProvider _timeProvider;
+    private TimeSpan _defaultToastDuration = TimeSpan.FromSeconds(4);
     private AppShellOverlayHost? _host;
     private bool _closed;
 
@@ -18,6 +19,20 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
     public event Action? Changed;
     public bool CanDismissTop => _host?.HasDismissibleOverlay == true;
+
+    public TimeSpan DefaultToastDuration
+    {
+        get => _defaultToastDuration;
+        set
+        {
+            if (!ToastLifetime.IsValidDuration(value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+
+            _defaultToastDuration = value;
+        }
+    }
 
     public void NotifyChanged() => Changed?.Invoke();
 
@@ -68,8 +83,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         string message, TimeSpan? duration, CancellationToken cancellationToken)
     {
         var result = await ShowAsync<string, bool>(message, static context => context.Input,
-            static (host, presentation) => host.ShowToast(presentation), duration,
-            cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
+            static (host, presentation) => host.ShowToast(presentation), duration ?? DefaultToastDuration,
+            cancellationToken).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
@@ -78,8 +93,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
         var result = await ShowAsync<string, bool>(message, static context => context.Input,
-            (host, presentation) => host.ShowToast(presentation, key), duration,
-            cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
+            (host, presentation) => host.ShowToast(presentation, key), duration ?? DefaultToastDuration,
+            cancellationToken).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
@@ -162,7 +177,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             {
                 host.ShowToast(presentation);
             }
-        }, duration, cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
+        }, duration ?? DefaultToastDuration, cancellationToken).ConfigureAwait(false);
 
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
@@ -183,7 +198,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     private async Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(
         TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,
         Action<AppShellOverlayHost, OverlayPresentation> show,
-        TimeSpan? duration, CancellationToken cancellationToken, bool useDefaultToastDuration = false)
+        TimeSpan? duration, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(contentFactory);
         if (duration is { } timeout && !ToastLifetime.IsValidDuration(timeout))
@@ -264,8 +279,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             {
                 presentation = new OverlayPresentation(content,
                     reason => Finish(new OverlayResult<TResult>.Closed(reason)));
-                var toastDuration = useDefaultToastDuration ? duration ?? host!.DefaultToastDuration : duration;
-                if (toastDuration is { } visibleFor)
+                if (duration is { } visibleFor)
                 {
                     presentation.ToastLifetime = new ToastLifetime(_timeProvider, visibleFor,
                         () => Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.TimedOut)));
