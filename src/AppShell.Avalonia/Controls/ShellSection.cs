@@ -1,7 +1,9 @@
 namespace AppShell.Avalonia.Controls;
 
+using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation;
 
 /// <summary>A top-level destination with its own native navigation stack.</summary>
 public sealed class ShellSection : NavigationPage
@@ -10,6 +12,18 @@ public sealed class ShellSection : NavigationPage
         AvaloniaProperty.Register<ShellSection, string?>(nameof(Id));
     public static readonly StyledProperty<object?> BadgeProperty =
         AvaloniaProperty.Register<ShellSection, object?>(nameof(Badge));
+
+    public static readonly StyledProperty<ShellPageRequest?> RootPageRequestProperty =
+        AvaloniaProperty.Register<ShellSection, ShellPageRequest?>(nameof(RootPageRequest));
+
+    public static readonly StyledProperty<bool> ResetOnReselectProperty =
+        AvaloniaProperty.Register<ShellSection, bool>(nameof(ResetOnReselect));
+
+    public static readonly StyledProperty<ICommand?> ReselectCommandProperty =
+        AvaloniaProperty.Register<ShellSection, ICommand?>(nameof(ReselectCommand));
+
+    public static readonly StyledProperty<object?> ReselectCommandParameterProperty =
+        AvaloniaProperty.Register<ShellSection, object?>(nameof(ReselectCommandParameter));
 
     public string? Id
     {
@@ -22,6 +36,35 @@ public sealed class ShellSection : NavigationPage
         get => GetValue(BadgeProperty);
         set => SetValue(BadgeProperty, value);
     }
+
+    /// <summary>Creates the root of an empty section on its first selection.</summary>
+    public ShellPageRequest? RootPageRequest
+    {
+        get => GetValue(RootPageRequestProperty);
+        set => SetValue(RootPageRequestProperty, value);
+    }
+
+    /// <summary>Returns to the section root on explicit reactivation when the stack has history.</summary>
+    public bool ResetOnReselect
+    {
+        get => GetValue(ResetOnReselectProperty);
+        set => SetValue(ResetOnReselectProperty, value);
+    }
+
+    /// <summary>Runs on explicit reactivation when a stack reset is unnecessary.</summary>
+    public ICommand? ReselectCommand
+    {
+        get => GetValue(ReselectCommandProperty);
+        set => SetValue(ReselectCommandProperty, value);
+    }
+
+    public object? ReselectCommandParameter
+    {
+        get => GetValue(ReselectCommandParameterProperty);
+        set => SetValue(ReselectCommandParameterProperty, value);
+    }
+
+    internal bool HasReselectAction => ResetOnReselect || ReselectCommand is not null;
 
     protected override Type StyleKeyOverride => typeof(NavigationPage);
 }

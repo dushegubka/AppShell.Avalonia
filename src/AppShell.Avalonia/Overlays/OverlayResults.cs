@@ -19,7 +19,8 @@ public enum OverlayDismissal
     AnchorUnavailable,
     Replaced,
     DismissedByPolicy,
-    PolicyFailed
+    PolicyFailed,
+    OwnerClosed
 }
 
 public abstract record OverlayResult<TResult>

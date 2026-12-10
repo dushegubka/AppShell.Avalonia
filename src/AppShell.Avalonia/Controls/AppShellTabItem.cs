@@ -138,7 +138,10 @@ internal sealed class AppShellTabItem : TabItem
                     throw new InvalidOperationException(SingleSelection);
                 }
 
-                SelectInShell(shell, Owner);
+                if (!IsSelected)
+                {
+                    SelectInShell(shell, Owner);
+                }
             }
         }
     }

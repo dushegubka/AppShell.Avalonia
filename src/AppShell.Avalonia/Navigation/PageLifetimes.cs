@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation;
 using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Overlays;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -21,6 +22,27 @@ internal sealed class PageLifetimes
         _owned.TryGetValue(page, out var owned) ? owned.Guard : null;
 
     public bool IsTracked(Page page) => _owned.ContainsKey(page);
+
+    public bool Owns(ShellPageScope scope, Page page) =>
+        _owned.TryGetValue(page, out var owned) && ReferenceEquals(scope, owned.Scope);
+
+    public ShellPageScope GetScope(ShellSection section, Page page, OverlayServices overlays)
+    {
+        if (_owned.TryGetValue(page, out var owned))
+        {
+            if (owned.Scope is { } existing)
+            {
+                return existing;
+            }
+        }
+
+        var scope = new ShellPageScope(page, overlays);
+        _owned[page] = owned is null
+            ? new OwnedPage(section, null, null, null, scope)
+            : owned with { Scope = scope };
+        Observe(section);
+        return scope;
+    }
 
     public bool Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken,
         Action? onRemoved = null)
@@ -53,13 +75,17 @@ internal sealed class PageLifetimes
             PageLeaveGuard.MoveAfterFactoryGuard(page);
         }
 
+        Observe(section);
+        return true;
+    }
+
+    private void Observe(ShellSection section)
+    {
         if (_observedSections.Add(section))
         {
             section.PropertyChanged += OnSectionChanged;
             section.PageRemoved += OnPageRemoved;
         }
-
-        return true;
     }
 
     public void Reconcile(IReadOnlyList<ShellNavigationItem> items)
@@ -123,7 +149,7 @@ internal sealed class PageLifetimes
             args.Property == NavigationPage.ContentProperty && !section.IsNavigating)
         {
             foreach (var entry in _owned.Where(entry => ReferenceEquals(entry.Value.Section, section) &&
-                         !section.NavigationStack.Contains(entry.Key)).ToArray())
+                         !section.NavigationStack.Contains(entry.Key) && !section.ModalStack.Contains(entry.Key)).ToArray())
             {
                 Release(entry.Key);
             }
@@ -157,10 +183,11 @@ internal sealed class PageLifetimes
             _observedSections.Remove(owned.Section);
         }
 
+        owned.Scope?.Close();
         owned.OnRemoved?.Invoke();
         Discard(owned.Lifetime);
     }
 
     private sealed record OwnedPage(ShellSection Section, IAsyncDisposable? Lifetime,
-        Func<NavigatingFromEventArgs, Task>? Guard, Action? OnRemoved);
+        Func<NavigatingFromEventArgs, Task>? Guard, Action? OnRemoved, ShellPageScope? Scope = null);
 }

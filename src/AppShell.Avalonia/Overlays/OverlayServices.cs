@@ -7,6 +7,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 {
     private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
     private readonly TimeProvider _timeProvider;
+    private readonly OverlayServices? _session;
+    private readonly CancellationToken _pageLifetime;
     private TimeSpan _defaultToastDuration = TimeSpan.FromSeconds(4);
     private AppShellOverlayHost? _host;
     private bool _closed;
@@ -17,12 +19,21 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         _timeProvider = timeProvider;
     }
 
+    private OverlayServices(OverlayServices session, CancellationToken pageLifetime)
+    {
+        _session = session;
+        _timeProvider = session._timeProvider;
+        _pageLifetime = pageLifetime;
+    }
+
+    internal OverlayServices ForPage(CancellationToken pageLifetime) => new(this, pageLifetime);
+
     public event Action? Changed;
     public bool CanDismissTop => _host?.HasDismissibleOverlay == true;
 
     public TimeSpan DefaultToastDuration
     {
-        get => _defaultToastDuration;
+        get => _session?._defaultToastDuration ?? _defaultToastDuration;
         set
         {
             if (!ToastLifetime.IsValidDuration(value))
@@ -213,9 +224,15 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
         var usePolicyDefault = useDefaultToastDuration && duration is null;
         var toastDuration = usePolicyDefault ? DefaultToastDuration : duration;
+        var session = _session ?? this;
         return await Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            var host = _host;
+            if (_pageLifetime.IsCancellationRequested)
+            {
+                return new OverlayResult<TResult>.Closed(OverlayDismissal.OwnerClosed);
+            }
+
+            var host = session._host;
             if (host is null)
             {
                 return new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed);
@@ -262,6 +279,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
             using var registration = cancellationToken.Register(() =>
                 Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled)));
+            using var ownerRegistration = _pageLifetime.Register(() =>
+                Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.OwnerClosed)));
             if (completion.Task.IsCompleted)
             {
                 return await completion.Task;
@@ -272,7 +291,11 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             {
                 Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
             }
-            else if (!ReferenceEquals(host, _host))
+            else if (_pageLifetime.IsCancellationRequested)
+            {
+                Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.OwnerClosed));
+            }
+            else if (!ReferenceEquals(host, session._host))
             {
                 Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed));
             }

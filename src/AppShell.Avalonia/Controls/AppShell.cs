@@ -269,17 +269,32 @@ public sealed class AppShell : TabControl
     public override bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
     {
         var index = IndexFromContainer(container);
-        var wantsSelection = eventArgs is FocusChangedEventArgs { NavigationMethod: NavigationMethod.Directional } ||
-            eventArgs is PointerEventArgs pointer &&
-            pointer.Properties.PointerUpdateKind is PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased;
-        if (wantsSelection && container.IsEffectivelyEnabled && index >= 0 && index < ItemsView.Count &&
-            index != SelectedIndex && ItemsView[index] is { } item)
+        if (!eventArgs.Handled && container.IsEffectivelyEnabled && index >= 0 && index < ItemsView.Count &&
+            ItemsView[index] is { } item && _attachedSession is { } session)
         {
-            _pendingActiveItem = null;
-            if (_attachedSession is { } session && session.HasSectionGuard(_selectedSection))
+            var pointerSelection = eventArgs is PointerEventArgs pointer &&
+                pointer.Properties.PointerUpdateKind is PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased &&
+                ShouldTriggerSelection(container, pointer);
+            if (index == SelectedIndex && pointerSelection && SelectedSection is { } section &&
+                (section.HasReselectAction || NeedsSectionRoot(section)) && TabbedPage.GetIsTabEnabled(section))
             {
-                RequestSelection(session, item);
+                _pendingActiveItem = null;
+                RequestSelection(session, item, reselect: true);
+                eventArgs.Handled = true;
                 return true;
+            }
+
+            var wantsSelection = pointerSelection ||
+                eventArgs is FocusChangedEventArgs { NavigationMethod: NavigationMethod.Directional };
+            if (index != SelectedIndex && wantsSelection)
+            {
+                _pendingActiveItem = null;
+                if (session.HasSectionGuard(_selectedSection))
+                {
+                    RequestSelection(session, item);
+                    eventArgs.Handled = true;
+                    return true;
+                }
             }
         }
 
@@ -368,11 +383,13 @@ public sealed class AppShell : TabControl
         }
     }
 
-    private async void RequestSelection(AppShellSession session, object item)
+    internal void ReportNavigationFailure(Exception exception) => NavigationFailed?.Invoke(this, exception);
+
+    private async void RequestSelection(AppShellSession session, object item, bool reselect = false)
     {
         try
         {
-            await session.SelectItemAsync(item);
+            await session.SelectItemAsync(item, reselect);
         }
         catch (Exception exception)
         {
@@ -380,22 +397,27 @@ public sealed class AppShell : TabControl
         }
     }
 
-    private void SelectRequestedItem(object item)
+    private void SelectRequestedItem(object item, bool reselect = false)
     {
         if (ResolveSection(item) is not { } target || !TabbedPage.GetIsTabEnabled(target))
         {
             return;
         }
 
-        if (_attachedSession is { } session && session.HasSectionGuard(SelectedSection))
+        if (_attachedSession is { } session &&
+            (session.HasSectionGuard(SelectedSection) || reselect && ReferenceEquals(target, SelectedSection) &&
+                (target.HasReselectAction || NeedsSectionRoot(target))))
         {
-            RequestSelection(session, item);
+            RequestSelection(session, item, reselect);
         }
         else
         {
             CommitSelection(item);
         }
     }
+
+    private static bool NeedsSectionRoot(ShellSection section) =>
+        section.RootPageRequest is not null && section.Content is null && section.NavigationStack.Count == 0;
 
     protected override void PrepareContainerForItemOverride(Control element, object? item, int index)
     {
@@ -720,7 +742,7 @@ public sealed class AppShell : TabControl
         {
             if (parameter is not null && CanExecute(parameter))
             {
-                _shell.SelectRequestedItem(parameter);
+                _shell.SelectRequestedItem(parameter, reselect: true);
             }
         }
 
