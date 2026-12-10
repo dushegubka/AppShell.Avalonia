@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Styling;
 using AppShell.Avalonia.Navigation;
 using AppShell.Avalonia.Overlays;
+using AppShell.Avalonia.SampleApp.Examples;
 using AppShell.Avalonia.SampleApp.ViewModels;
 using Button = Avalonia.Controls.Button;
 
@@ -19,6 +20,9 @@ public sealed partial class MainView : UserControl
     private const string PageRenameConfirmed = "Rename confirmed";
     private const string PageRenameCancelled = "Rename cancelled";
     private const string PageRenameNotOpened = "Rename page unavailable";
+    private const string ToastPolicyWaiting = "The ordinary toast appears now. Finish the check to resolve both review notices.";
+    private const string ToastPolicyFinished = "The muted review notice was discarded. The important one was shown.";
+    private const string ToastPolicyInterrupted = "The background check ended before a decision was applied.";
     private static readonly IToastStackPolicy _newestInputFirst = ToastStackPolicies.Create(
         static toasts => toasts.OrderByDescending(static toast => toast.IsInteractive)
             .ThenByDescending(static toast => toast.ArrivalOrder),
@@ -26,6 +30,8 @@ public sealed partial class MainView : UserControl
 
     private readonly DocumentWorkflow _documents;
     private readonly DocumentFilterDemo _filters;
+    private ToastPolicyDemo? _toastPolicyDemo;
+
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
 
     public MainView() : this(new AppShellSession())
@@ -118,6 +124,42 @@ public sealed partial class MainView : UserControl
             : ToastStackPolicies.InteractiveFirst;
 
     private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
+
+    private async void RunToastPolicyDemo(object? sender, RoutedEventArgs args)
+    {
+        var demo = new ToastPolicyDemo(Session.Toasts);
+        var previousPolicy = Layers.ToastStackPolicy;
+        _toastPolicyDemo = demo;
+        StartToastPolicyDemo.IsEnabled = false;
+        ReleaseToastPolicyDemo.IsEnabled = true;
+        ToastPolicyStatus.Text = ToastPolicyWaiting;
+        Layers.ToastStackPolicy = demo.Policy;
+
+        try
+        {
+            var result = await demo.RunAsync();
+            ToastPolicyStatus.Text = result == OverlayDismissal.DismissedByPolicy
+                ? ToastPolicyFinished
+                : ToastPolicyInterrupted;
+        }
+        finally
+        {
+            if (ReferenceEquals(Layers.ToastStackPolicy, demo.Policy))
+            {
+                Layers.ToastStackPolicy = previousPolicy;
+            }
+
+            _toastPolicyDemo = null;
+            StartToastPolicyDemo.IsEnabled = true;
+            ReleaseToastPolicyDemo.IsEnabled = false;
+        }
+    }
+
+    private void FinishToastPolicyDemo(object? sender, RoutedEventArgs args)
+    {
+        ReleaseToastPolicyDemo.IsEnabled = false;
+        _toastPolicyDemo?.Finish();
+    }
 
     private async void ShowPositionedToast(object? sender, RoutedEventArgs args) =>
         await Session.Toasts.ShowAt(PositionedToastText, new Point(24, 96));

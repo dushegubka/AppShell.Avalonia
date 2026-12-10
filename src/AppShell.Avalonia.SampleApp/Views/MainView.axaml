@@ -146,7 +146,16 @@
             </shell:ShellSection>
             <shell:ShellSection Id="notifications" Header="Notifications">
                 <ContentPage>
-                    <TextBlock Margin="24" FontSize="26" Text="Notifications" />
+                    <StackPanel Margin="24" Spacing="12">
+                        <TextBlock FontSize="26" Text="Notifications" />
+                        <WrapPanel>
+                            <Button x:Name="StartToastPolicyDemo" Content="Run background toast demo"
+                                    Click="RunToastPolicyDemo" />
+                            <Button x:Name="ReleaseToastPolicyDemo" Content="Finish background check"
+                                    IsEnabled="False" Click="FinishToastPolicyDemo" />
+                        </WrapPanel>
+                        <TextBlock x:Name="ToastPolicyStatus" TextWrapping="Wrap" />
+                    </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
             </shell:AppShell>

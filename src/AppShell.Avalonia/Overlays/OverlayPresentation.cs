@@ -24,6 +24,7 @@ public sealed class OverlayPresentation
     internal long ToastArrivalOrder { get; set; }
     internal ToastLifetime? ToastLifetime { get; set; }
     internal bool IsBackDismissible { get; set; }
+    internal bool IsClosed { get; set; }
     internal bool IsBottomSheet { get; set; }
     internal ModalPresentation.Adaptive? AdaptivePresentation { get; set; }
     internal Point? RequestedToastPosition { get; set; }

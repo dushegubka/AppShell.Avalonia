@@ -230,6 +230,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
                 {
                     if (current is not null)
                     {
+                        current.IsClosed = true;
                         current.ToastLifetime?.Dispose();
                         previousHost?.RemovePresentation(current);
                     }

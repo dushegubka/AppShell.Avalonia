@@ -17,7 +17,9 @@ public enum OverlayDismissal
     TimedOut,
     HostClosed,
     AnchorUnavailable,
-    Replaced
+    Replaced,
+    DismissedByPolicy,
+    PolicyFailed
 }
 
 public abstract record OverlayResult<TResult>

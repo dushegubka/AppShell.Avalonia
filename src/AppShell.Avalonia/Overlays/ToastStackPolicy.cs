@@ -38,6 +38,26 @@ public static class ToastStackPolicies
         return new DelegatePolicy(order, canPreempt);
     }
 
+    /// <summary>Creates a policy that chooses which matching toasts to display or dismiss.</summary>
+    /// <param name="decide">Computes a complete display plan for the matching toasts in the snapshot.</param>
+    /// <param name="appliesTo">A quick UI-thread predicate. Null selects every toast.</param>
+    /// <param name="execution">Selects inline or background policy evaluation.</param>
+    /// <param name="selectData">Optionally copies immutable application data on the UI thread for the decision.</param>
+    public static IToastStackPolicy Create(
+        Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
+        Func<ToastStackItem, bool>? appliesTo = null,
+        ToastStackExecution execution = ToastStackExecution.Inline,
+        Func<ToastStackItem, object?>? selectData = null)
+    {
+        ArgumentNullException.ThrowIfNull(decide);
+        if (!Enum.IsDefined(execution))
+        {
+            throw new ArgumentOutOfRangeException(nameof(execution));
+        }
+
+        return new ToastStackPlanPolicy(decide, appliesTo, execution, selectData);
+    }
+
     private sealed class DelegatePolicy : IToastStackPolicy
     {
         private readonly Func<IReadOnlyList<ToastStackItem>, IEnumerable<ToastStackItem>> _order;
