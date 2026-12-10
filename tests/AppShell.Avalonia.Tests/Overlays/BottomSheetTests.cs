@@ -1,10 +1,13 @@
 namespace AppShell.Avalonia.Tests.Overlays;
 
+using System.Reflection;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Navigation;
 using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Tests.Platform;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Platform;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Input;
@@ -295,14 +298,98 @@ public sealed class BottomSheetTests
         sheet.IsCompleted.Should().BeFalse();
     }
 
+    [AvaloniaTheory]
+    [InlineData(120)]
+    [InlineData(220)]
+    public async Task InputPane_LeavesBottomSheetAboveKeyboardAndRestoresItsPosition(double keyboardHeight)
+    {
+        // Arrange
+        var inputPane = new TestInputPane();
+        await using var fixture = new Fixture(inputPane.Feature);
+        var editor = new TextBox { Text = "Draft" };
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor);
+        await fixture.LayoutAsync();
+        var originalBottom = DrawerBottom();
+        var keyboardTop = fixture.Window.ClientSize.Height - keyboardHeight;
+        var originalHostBounds = fixture.Host.Bounds;
+
+        // Act
+        inputPane.SetOcclusion(new Rect(0, keyboardTop, fixture.Window.ClientSize.Width, keyboardHeight));
+        await fixture.LayoutAsync();
+
+        // Assert
+        DrawerBottom().Should().BeApproximately(keyboardTop, 1);
+        fixture.Host.Bounds.Should().Be(originalHostBounds);
+        var editorTop = editor.TranslatePoint(default, fixture.Window)!.Value.Y;
+        editorTop.Should().BeGreaterThanOrEqualTo(0);
+        (editorTop + editor.Bounds.Height).Should().BeLessThanOrEqualTo(keyboardTop);
+        sheet.IsCompleted.Should().BeFalse();
+
+        // Act
+        inputPane.SetOcclusion(default);
+        await fixture.LayoutAsync();
+
+        // Assert
+        DrawerBottom().Should().BeApproximately(originalBottom, 1);
+        fixture.Window.FocusManager!.GetFocusedElement().Should().BeSameAs(editor);
+        editor.Text.Should().Be("Draft");
+        sheet.IsCompleted.Should().BeFalse();
+
+        double DrawerBottom() => fixture.Drawer.TranslatePoint(new Point(0, fixture.Drawer.Bounds.Height), fixture.Window)!.Value.Y;
+    }
+
+    private sealed class TestInputPane
+    {
+        private Rect _occlusion;
+        private EventHandler<InputPaneStateEventArgs>? _changed;
+
+        public TestInputPane()
+        {
+            Feature = PlatformFeatureProxy.Wrap<IInputPane>(Invoke);
+        }
+
+        public IInputPane Feature { get; }
+
+        private InputPaneState State => _occlusion.Height > 0 ? InputPaneState.Open : InputPaneState.Closed;
+
+        public void SetOcclusion(Rect bounds)
+        {
+            var previous = _occlusion;
+            _occlusion = bounds;
+            _changed?.Invoke(this, new InputPaneStateEventArgs(State, previous, bounds));
+        }
+
+        private object? Invoke(MethodInfo method, object?[]? args)
+        {
+            switch (method.Name)
+            {
+                case "get_" + nameof(IInputPane.State):
+                    return State;
+                case "get_" + nameof(IInputPane.OccludedRect):
+                    return _occlusion;
+                case "add_" + nameof(IInputPane.StateChanged):
+                    _changed += (EventHandler<InputPaneStateEventArgs>)args![0]!;
+                    return null;
+                case "remove_" + nameof(IInputPane.StateChanged):
+                    _changed -= (EventHandler<InputPaneStateEventArgs>)args![0]!;
+                    return null;
+                default:
+                    return null;
+            }
+        }
+    }
+
     private sealed record Filters(string Query, bool ActiveOnly);
 
     private sealed class Fixture : IAsyncDisposable
     {
-        public Fixture()
+        public Fixture(IInputPane? inputPane = null)
         {
             Host = new AppShellOverlayHost { Session = Session, Content = Opener };
-            Window = new Window { Width = 480, Height = 400, Content = Host };
+            Window = inputPane is null ? new Window() : new Window(PlatformFeatureProxy.CreateWindow(inputPane));
+            Window.Width = 480;
+            Window.Height = 400;
+            Window.Content = Host;
             Window.Styles.Add(new FluentTheme());
             var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
             Window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });

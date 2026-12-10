@@ -26,6 +26,7 @@
   <x:String x:Key="AppShell.Overlay.DialogLabel">Dialog</x:String>
 
   <themes:OverlaySurfaceBrushConverter x:Key="OverlaySurfaceBrushConverter" />
+  <themes:BottomSheetLengthConverter x:Key="BottomSheetLengthConverter" />
 
   <x:Double x:Key="AppShell.Overlay.BottomSheetLength">280</x:Double>
   <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">16,16,0,0</CornerRadius>
@@ -132,21 +133,28 @@
                               MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <DrawerPage Name="PART_BottomSheetDrawer"
-                      KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
-                      DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay" DrawerBehavior="Flyout"
-                      Background="Transparent" DrawerBackground="Transparent"
-                      DrawerLength="{DynamicResource AppShell.Overlay.BottomSheetLength}"
-                      BackdropBrush="{DynamicResource AppShell.Overlay.ScrimBrush}"
-                      IsVisible="False" IsHitTestVisible="False"
-                      DrawerTemplate="{TemplateBinding BottomSheetTemplate}">
-            <DrawerPage.Styles>
-              <Style Selector="DrawerPage#PART_BottomSheetDrawer /template/ Border#PART_TopBar,
-                               DrawerPage#PART_BottomSheetDrawer:placement-bottom /template/ Border#PART_BottomBar">
-                <Setter Property="IsVisible" Value="False" />
-              </Style>
-            </DrawerPage.Styles>
-          </DrawerPage>
+          <InputPaneAwareDecorator Behavior="Resize">
+            <DrawerPage Name="PART_BottomSheetDrawer"
+                        KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
+                        DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay" DrawerBehavior="Flyout"
+                        Background="Transparent" DrawerBackground="Transparent"
+                        BackdropBrush="{DynamicResource AppShell.Overlay.ScrimBrush}"
+                        IsVisible="False" IsHitTestVisible="False"
+                        DrawerTemplate="{TemplateBinding BottomSheetTemplate}">
+              <DrawerPage.DrawerLength>
+                <MultiBinding Converter="{StaticResource BottomSheetLengthConverter}">
+                  <DynamicResource ResourceKey="AppShell.Overlay.BottomSheetLength" />
+                  <Binding Path="Bounds.Height" RelativeSource="{RelativeSource Self}" />
+                </MultiBinding>
+              </DrawerPage.DrawerLength>
+              <DrawerPage.Styles>
+                <Style Selector="DrawerPage#PART_BottomSheetDrawer /template/ Border#PART_TopBar,
+                                 DrawerPage#PART_BottomSheetDrawer:placement-bottom /template/ Border#PART_BottomBar">
+                  <Setter Property="IsVisible" Value="False" />
+                </Style>
+              </DrawerPage.Styles>
+            </DrawerPage>
+          </InputPaneAwareDecorator>
         </Grid>
       </ControlTemplate>
     </Setter>
