@@ -6,7 +6,7 @@ using global::AppShell.Avalonia.Navigation;
 
 internal sealed class NavigationDemo
 {
-    private const string ActivityTitle = "Activity";
+    internal const string Title = "Navigation demo";
     private const string EditorTitle = "Editor";
     private const string DetailsTitle = "Details";
     private const string ReviewTitle = "Review";
@@ -29,7 +29,7 @@ internal sealed class NavigationDemo
     public ValueTask<ShellPageContent> CreateRootAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var page = CreatePage(ActivityTitle, CreateButton(OpenEditorLabel,
+        var page = CreatePage(Title, CreateButton(OpenEditorLabel,
             () => _navigation.PushAsync(new ShellPageRequest(CreateEditor()))));
         return ValueTask.FromResult(new ShellPageContent(page));
     }

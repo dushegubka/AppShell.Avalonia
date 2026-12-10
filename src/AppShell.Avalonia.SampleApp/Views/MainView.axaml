@@ -129,8 +129,7 @@
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
-            <shell:ShellSection x:Name="ActivitySection" Id="activity" Header="Activity"
-                                ResetOnReselect="True" />
+            <shell:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True" />
             <shell:ShellSection Id="reports" Header="Reports">
                 <ContentPage>
                     <TextBlock Margin="24" FontSize="26" Text="Reports" />

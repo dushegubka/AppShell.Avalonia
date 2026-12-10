@@ -50,7 +50,8 @@ public sealed partial class MainView : UserControl
         InitializeComponent();
         Session = session;
         var navigationDemo = new NavigationDemo(session.StackNavigation);
-        ActivitySection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
+        NavigationDemoSection.Header = NavigationDemo.Title;
+        NavigationDemoSection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
         Shell.Session = session;
         Layers.Session = session;
         _documents = documents;
