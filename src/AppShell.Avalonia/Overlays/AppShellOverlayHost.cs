@@ -408,17 +408,31 @@ public sealed class AppShellOverlayHost : ContentControl
 
     private void QueueOrShowToast(OverlayPresentation presentation)
     {
-        if (!_notifyingToastCollection && !_updatingVisibleToasts &&
-            _pendingToasts.Count == 0 && _toasts.Count < VisibleToastLimit &&
+        var canUpdateImmediately = !_notifyingToastCollection && !_updatingVisibleToasts;
+        var visibleLimit = VisibleToastLimit;
+        if (canUpdateImmediately && _pendingToasts.Count == 0 && _toasts.Count < visibleLimit &&
             (!presentation.IsBackDismissible || HasInteractiveToastSlot))
         {
             AddVisibleToast(presentation);
+            return;
         }
-        else
+
+        _pendingToasts.AddLast(presentation);
+        if (!canUpdateImmediately || _toastUpdateInvalidated || _toasts.Count != visibleLimit ||
+            RequiresReconciliationWhenFull(presentation))
         {
-            _pendingToasts.AddLast(presentation);
             UpdateVisibleToasts();
         }
+    }
+
+    private bool RequiresReconciliationWhenFull(OverlayPresentation incoming)
+    {
+        var policy = ToastStackPolicy;
+
+        // FIFO never displaces a toast. An ordinary arrival cannot change the
+        // interactive-first policy's choice of which interactive toast to show.
+        return !ReferenceEquals(policy, ToastStackPolicies.Fifo) &&
+            (incoming.IsBackDismissible || !ReferenceEquals(policy, ToastStackPolicies.InteractiveFirst));
     }
 
     internal void ShowToast(OverlayPresentation presentation, ToastKey key)
@@ -516,7 +530,7 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         if (_notifyingToastCollection || _updatingVisibleToasts)
         {
-            _toastUpdateInvalidated |= _updatingVisibleToasts;
+            _toastUpdateInvalidated = true;
             Dispatcher.UIThread.Post(() => UpdateVisibleToasts());
             return;
         }
@@ -841,7 +855,7 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         if (_notifyingToastCollection || _updatingVisibleToasts)
         {
-            _toastUpdateInvalidated |= _updatingVisibleToasts;
+            _toastUpdateInvalidated = true;
             if (presentation.IsBackDismissible && _toasts.Contains(presentation))
             {
                 presentation.IsBackDismissible = false;

@@ -274,11 +274,59 @@ public sealed class ToastTimingTests
             .Equal("first input", "second input", "waiting notification");
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FullStack_OrdinaryToastAllocationsDoNotGrowWithBacklog(bool useFifoPolicy)
+    {
+        // Arrange
+        await using var fixture = new Fixture(2);
+        if (useFifoPolicy)
+        {
+            fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
+        }
+
+        _ = fixture.Session.Toasts.Show("first notification");
+        _ = fixture.Session.Toasts.Show("second notification");
+        Dispatcher.UIThread.RunJobs();
+        _ = MeasureQueuedToastBurst(fixture);
+        var shortQueueBytes = MeasureQueuedToastBurst(fixture);
+
+        for (var index = 0; index < 64; index++)
+        {
+            _ = fixture.Session.Toasts.Show("queued notification");
+        }
+
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        var longQueueBytes = MeasureQueuedToastBurst(fixture);
+
+        // Assert
+        longQueueBytes.Should().BeLessThanOrEqualTo(shortQueueBytes + 2048,
+            "enqueueing five notifications should not allocate in proportion to the backlog");
+        fixture.Host.Toasts.Select(toast => toast.Content).Should()
+            .Equal("first notification", "second notification");
+    }
+
+    private static long MeasureQueuedToastBurst(Fixture fixture)
+    {
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var index = 0; index < 5; index++)
+        {
+            _ = fixture.Session.Toasts.Show("queued notification");
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        return GC.GetAllocatedBytesForCurrentThread() - before;
+    }
+
     [AvaloniaFact]
     public async Task InteractiveToast_PreemptsNewestOrdinaryToastAndPreservesItsRemainingTime()
     {
         // Arrange
         await using var fixture = new Fixture(2);
+        fixture.Host.MaxVisibleInteractiveToasts = 1;
         var duration = TimeSpan.FromSeconds(10);
         _ = fixture.Session.Toasts.Show("first notification", duration);
         var displaced = fixture.Session.Toasts.Show("second notification", duration);
@@ -288,11 +336,19 @@ public sealed class ToastTimingTests
         fixture.Clock.Advance(TimeSpan.FromSeconds(3));
 
         // Act
-        var input = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
+        string[]? visibleOnNextJob = null;
+        var input = fixture.Session.Toasts.ShowAsync<string, bool>("input", context =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                visibleOnNextJob = fixture.Host.Toasts.Select(toast => (string)toast.Content).ToArray();
+            }, DispatcherPriority.Send);
+            return context.Input;
+        });
         Dispatcher.UIThread.RunJobs();
 
         // Assert
-        fixture.Host.Toasts.Select(toast => toast.Content).Should().Equal("first notification", "input");
+        visibleOnNextJob.Should().Equal("first notification", "input");
         originalTimer.IsDisposed.Should().BeTrue();
         displaced.IsCompleted.Should().BeFalse();
 
@@ -326,6 +382,54 @@ public sealed class ToastTimingTests
         // Assert
         (await notification.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(OverlayDismissal.Dismissed);
         fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("input");
+    }
+
+    [AvaloniaFact]
+    public async Task OrdinaryArrival_WhenPolicyChangeHasDeferredReconciliation_AdmitsWaitingInputImmediately()
+    {
+        // Arrange
+        await using var fixture = new Fixture(1);
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
+        _ = fixture.Session.Toasts.Show("first notification");
+        _ = fixture.Session.Toasts.ShowAsync<string, bool>("waiting input", static context => context.Input);
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        object? visibleOnNextJob = null;
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(toasts =>
+        {
+            _ = fixture.Session.Toasts.Show("second notification");
+            Dispatcher.UIThread.Post(() =>
+            {
+                visibleOnNextJob = fixture.Host.Toasts.Single().Content;
+            });
+            fixture.Host.ToastStackPolicy = ToastStackPolicies.InteractiveFirst;
+            return toasts;
+        });
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        visibleOnNextJob.Should().Be("waiting input");
+    }
+
+    [AvaloniaFact]
+    public async Task CustomPolicy_OrdinaryArrivalCanPreemptWhenStackIsFull()
+    {
+        // Arrange
+        await using var fixture = new Fixture(1);
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+            static toasts => toasts.OrderByDescending(static toast => toast.ArrivalOrder),
+            static (_, _) => true);
+        var first = fixture.Session.Toasts.Show("first notification");
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        _ = fixture.Session.Toasts.Show("second notification");
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("second notification");
+        first.IsCompleted.Should().BeFalse();
     }
 
     [AvaloniaFact]
