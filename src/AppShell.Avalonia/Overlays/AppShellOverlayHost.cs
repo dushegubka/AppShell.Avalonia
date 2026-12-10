@@ -36,6 +36,9 @@ public sealed partial class AppShellOverlayHost : ContentControl
         AvaloniaProperty.Register<AppShellOverlayHost, bool>(nameof(ShowBottomSheetHandle));
     public static readonly StyledProperty<ControlTheme?> BottomSheetHandleThemeProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, ControlTheme?>(nameof(BottomSheetHandleTheme));
+    public static readonly StyledProperty<TimeSpan> DefaultToastDurationProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, TimeSpan>(nameof(DefaultToastDuration),
+            TimeSpan.FromSeconds(4), validate: ToastLifetime.IsValidDuration);
     public static readonly StyledProperty<int?> MaxVisibleToastsProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, int?>(nameof(MaxVisibleToasts),
             validate: static limit => limit is null or >= 0);
@@ -155,6 +158,13 @@ public sealed partial class AppShellOverlayHost : ContentControl
     {
         get => GetValue(BottomSheetHandleThemeProperty);
         set => SetValue(BottomSheetHandleThemeProperty, value);
+    }
+
+    /// <summary>Sets the time on screen for text toasts without an explicit duration.</summary>
+    public TimeSpan DefaultToastDuration
+    {
+        get => GetValue(DefaultToastDurationProperty);
+        set => SetValue(DefaultToastDurationProperty, value);
     }
 
     /// <summary>Limits visible toasts across the entire host. Null allows all toasts to be visible.</summary>

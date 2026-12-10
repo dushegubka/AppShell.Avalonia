@@ -11,6 +11,68 @@ using global::AppShell.Avalonia.Overlays;
 
 public sealed class ToastTimingTests
 {
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TextToast_UsesHostDefaultDuration(bool keyed, bool positioned)
+    {
+        // Arrange
+        await using var fixture = new Fixture(1);
+        var duration = TimeSpan.FromSeconds(9);
+        fixture.Host.DefaultToastDuration = duration;
+        var key = new ToastKey("notice");
+        var position = new Point(20, 40);
+        var toasts = fixture.Session.Toasts;
+
+        // Act
+        _ = (keyed, positioned) switch
+        {
+            (false, false) => toasts.Show("message"),
+            (false, true) => toasts.ShowAt("message", position),
+            (true, false) => toasts.Show(key, "message"),
+            (true, true) => toasts.ShowAt(key, "message", position)
+        };
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        fixture.Clock.Timers.Should().ContainSingle().Which.Delay.Should().Be(duration);
+    }
+
+    [AvaloniaFact]
+    public async Task TextToast_ExplicitDurationOverridesHostDefault()
+    {
+        // Arrange
+        await using var fixture = new Fixture(1);
+        fixture.Host.DefaultToastDuration = TimeSpan.FromSeconds(9);
+        var duration = TimeSpan.FromSeconds(2);
+
+        // Act
+        _ = fixture.Session.Toasts.Show("message", duration: duration);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        fixture.Clock.Timers.Should().ContainSingle().Which.Delay.Should().Be(duration);
+    }
+
+    [AvaloniaFact]
+    public async Task InteractiveToast_WithoutDurationDoesNotStartDefaultTimer()
+    {
+        // Arrange
+        await using var fixture = new Fixture(1);
+        fixture.Host.DefaultToastDuration = TimeSpan.FromSeconds(9);
+
+        // Act
+        var toast = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("input");
+        fixture.Clock.Timers.Should().BeEmpty();
+        toast.IsCompleted.Should().BeFalse();
+    }
+
     [AvaloniaFact]
     public async Task ReplacingToast_RestartsTimeoutUsingSessionClock()
     {

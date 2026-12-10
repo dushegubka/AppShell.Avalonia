@@ -20,6 +20,9 @@ internal sealed class ToastLifetime : IDisposable
         _expire = expire;
     }
 
+    public static bool IsValidDuration(TimeSpan duration) =>
+        duration > TimeSpan.Zero && duration.TotalMilliseconds <= int.MaxValue;
+
     public void Resume()
     {
         if (_disposed || _timer is not null || _remaining == TimeSpan.Zero)
