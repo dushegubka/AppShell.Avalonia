@@ -14,12 +14,13 @@ internal sealed class SampleComposition : IAsyncDisposable
     {
         _services = new ServiceCollection()
             .AddScoped(static services => CreateSession(services.GetRequiredService<IServiceScopeFactory>()))
-            .AddScoped<DocumentEditor>()
-            .AddScoped<RegisteredEditorPage>()
+            .AddAppShellSession(pages => pages.Map<DocumentEditor, RegisteredEditorPage>(
+                fromInstance: static editor => new RegisteredEditorPage(editor)))
             .AddScoped<IAppShellNavigation>(static services => services.GetRequiredService<AppShellSession>().Navigation)
             .AddScoped<IDialogService>(static services => services.GetRequiredService<AppShellSession>().Dialogs)
             .AddScoped(static services => new DocumentWorkflow(
-                services.GetRequiredService<IAppShellNavigation>(), services.GetRequiredService<IDialogService>()))
+                services.GetRequiredService<IAppShellNavigation>(), services.GetRequiredService<IDialogService>(),
+                services.GetRequiredService<IAppShellViewModelNavigation>()))
             .AddScoped(static services => new MainWindow(
                 services.GetRequiredService<AppShellSession>(), services.GetRequiredService<DocumentWorkflow>()))
             .BuildServiceProvider(validateScopes: true);

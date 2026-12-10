@@ -54,7 +54,8 @@ public sealed partial class MainView : UserControl
         NavigationDemoSection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
         Shell.Session = session;
         Layers.Session = session;
-        OpenDiEditorButton.IsVisible = session.PageScopeFactory is not null || session.PageServices is not null;
+        OpenDiEditorButton.IsVisible = documents.CanOpenMappedEditor;
+        OpenExistingDraftButton.IsVisible = documents.CanOpenMappedEditor;
         _documents = documents;
         _filters = new DocumentFilterDemo(session.BottomSheets);
         FilteredDocuments.ItemsSource = _filters.VisibleNames;
@@ -75,7 +76,10 @@ public sealed partial class MainView : UserControl
         await _documents.OpenAsync();
 
     private async void OpenDiEditor(object? sender, RoutedEventArgs args) =>
-        await Session.PushAsync<RegisteredEditorPage>();
+        await _documents.OpenNewEditorAsync();
+
+    private async void OpenExistingDraft(object? sender, RoutedEventArgs args) =>
+        await _documents.OpenDraftAsync();
 
     private async void EditFilters(object? sender, RoutedEventArgs args)
     {

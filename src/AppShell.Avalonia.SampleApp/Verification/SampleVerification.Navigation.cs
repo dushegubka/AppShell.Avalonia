@@ -22,6 +22,7 @@ internal static partial class SampleVerification
     private const string DiScopeError = "Each scope must inject its own window session and navigation service.";
     private const string RegisteredPageError = "Typed navigation must open the registered page with its injected view model.";
     private const string RegisteredPageLifetimeError = "The registered page must be disposed after Back closes it.";
+    private const string ExistingDraftError = "Reopening an existing draft must preserve its ViewModel and edits.";
 
     private static void VerifyNavigationSession(MainWindow window)
     {
@@ -140,15 +141,18 @@ internal static partial class SampleVerification
                 var settings = new ShellSectionId("settings");
                 Require(Complete(second.Window.Session.Navigation.SelectSectionAsync(settings)) ==
                     NavigationResult.Completed, DiScopeError);
-                first.Window.ShellControl.SelectedSection!.PageTransition = null;
-                Require(Complete(first.Window.Session.PushAsync<RegisteredEditorPage>()) == NavigationResult.Completed,
-                    RegisteredPageError);
-                var page = first.Window.ShellControl.SelectedSection.CurrentPage as RegisteredEditorPage;
+                var section = first.Window.ShellControl.SelectedSection!;
+                section.PageTransition = null;
+                Activate(VisibleButton(first.Window, "Open DI editor"));
+                WaitUntil(() => section.CurrentPage is RegisteredEditorPage);
+                var page = (RegisteredEditorPage)section.CurrentPage!;
                 Require(page is { DataContext: DocumentEditor, IsDisposed: false }, RegisteredPageError);
                 Require(Complete(first.Window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed,
                     RegisteredPageLifetimeError);
                 CompleteDisposal(new ValueTask(first.Window.Session.WhenPagesReleasedAsync()));
-                Require(page!.IsDisposed, RegisteredPageLifetimeError);
+                Require(page.IsDisposed, RegisteredPageLifetimeError);
+
+                VerifyExistingDraft(first.Window, section);
                 Activate(VisibleButton(first.Window, "Open document"));
                 WaitUntil(() => first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
                 Require(second.Window.Session.Navigation.Current.Section == settings &&
@@ -166,6 +170,25 @@ internal static partial class SampleVerification
         {
             CompleteDisposal(composition.DisposeAsync());
         }
+    }
+
+    private static void VerifyExistingDraft(MainWindow window, ShellSection section)
+    {
+        const string DraftText = "Draft edited before Back";
+        var opener = VisibleButton(window, "Open existing draft");
+        Activate(opener);
+        WaitUntil(() => section.CurrentPage is RegisteredEditorPage);
+        var page = (RegisteredEditorPage)section.CurrentPage!;
+        var draft = (DocumentEditor)page.DataContext!;
+        draft.Text = DraftText;
+        Require(Complete(window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed, ExistingDraftError);
+        CompleteDisposal(new ValueTask(window.Session.WhenPagesReleasedAsync()));
+        Require(page.IsDisposed, ExistingDraftError);
+
+        Activate(opener);
+        WaitUntil(() => section.CurrentPage is RegisteredEditorPage);
+        Require(ReferenceEquals(section.CurrentPage!.DataContext, draft) && draft.Text == DraftText, ExistingDraftError);
+        Require(Complete(window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed, ExistingDraftError);
     }
 
     private static void VerifyDefaultSessionRegistration()

@@ -17,7 +17,24 @@ public static class AppShellServiceCollectionExtensions
         {
             PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>()
         });
+        services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
+            provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
+        services.TryAddScoped(static _ => new AppShellPageNavigationContext());
+        services.TryAddScoped<IAppShellViewModelNavigation>(static provider =>
+            provider.GetRequiredService<AppShellPageNavigationContext>().Navigation ??
+            new AppShellViewModelNavigation(provider.GetRequiredService<AppShellSession>(),
+                provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>()));
 
         return services;
+    }
+
+    /// <summary>Registers shell sessions and the application's ViewModel-to-page mappings.</summary>
+    public static IServiceCollection AddAppShellSession(this IServiceCollection services,
+        Action<AppShellPageRegistration> configurePages)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configurePages);
+        configurePages(new AppShellPageRegistration(services));
+        return services.AddAppShellSession();
     }
 }

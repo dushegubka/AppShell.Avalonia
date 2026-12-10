@@ -58,7 +58,10 @@ public sealed partial class AppShellSession : IAsyncDisposable
     /// <summary>Opens a registered page in the active section.</summary>
     /// <exception cref="InvalidOperationException">Page services are unavailable or the page type is unregistered.</exception>
     public Task<NavigationResult> PushAsync<TPage>(CancellationToken cancellationToken = default)
-        where TPage : Page
+        where TPage : Page => PushRegisteredPageAsync(typeof(TPage), cancellationToken);
+
+    internal Task<NavigationResult> PushRegisteredPageAsync(Type pageType, CancellationToken cancellationToken,
+        IAppShellViewModelNavigation? windowNavigation = null)
     {
         var request = new ShellPageRequest(token =>
         {
@@ -69,8 +72,13 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 var services = scope is { } pageScope
                     ? pageScope.ServiceProvider
                     : PageServices ?? throw new InvalidOperationException(MissingPageServices);
-                var pageType = typeof(TPage);
-                if (services.GetService(pageType) is not TPage page)
+                if (scope is not null && windowNavigation is not null &&
+                    services.GetService<AppShellPageNavigationContext>() is { } context)
+                {
+                    context.Navigation = windowNavigation;
+                }
+
+                if (services.GetService(pageType) is not Page page || !pageType.IsInstanceOfType(page))
                 {
                     throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
                 }
@@ -86,6 +94,9 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
         return _navigation.PushRegisteredPageAsync(request, cancellationToken);
     }
+
+    internal Task<NavigationResult> PushMappedPageAsync(ShellPageRequest request, CancellationToken cancellationToken) =>
+        _navigation.PushMappedPageAsync(request, cancellationToken);
 
     /// <summary>Sets the time on screen for text toasts in this session without an explicit duration.</summary>
     public TimeSpan DefaultToastDuration
@@ -642,10 +653,20 @@ public sealed partial class AppShellSession : IAsyncDisposable
             OpenPageAsync(page, cancellationToken, replace: true);
 
         internal Task<NavigationResult> PushRegisteredPageAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
-            OpenPageAsync(page, cancellationToken, fromServices: true);
+            OpenPageAsync(page, cancellationToken, source: PageSource.Di);
+
+        internal Task<NavigationResult> PushMappedPageAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
+            OpenPageAsync(page, cancellationToken, source: PageSource.MappingFactory);
+
+        private enum PageSource
+        {
+            Request,
+            Di,
+            MappingFactory
+        }
 
         private Task<NavigationResult> OpenPageAsync(ShellPageRequest page, CancellationToken cancellationToken,
-            Func<ShellSection, Page, Action>? bindPage = null, bool replace = false, bool fromServices = false)
+            Func<ShellSection, Page, Action>? bindPage = null, bool replace = false, PageSource source = PageSource.Request)
         {
             ArgumentNullException.ThrowIfNull(page);
             return DispatchAsync(async host =>
@@ -703,6 +724,19 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 try
                 {
                     content = await page.CreateAsync(lifetime.Token);
+                    if (source == PageSource.MappingFactory && content.Content is Page createdPage)
+                    {
+                        if (IsPageOwned(host, createdPage))
+                        {
+                            return NavigationResult.Rejected;
+                        }
+
+                        if (PageLifetimes.GetFactoryPageLifetime(createdPage) is { } pageLifetime)
+                        {
+                            content = content with { Lifetime = pageLifetime };
+                        }
+                    }
+
                     if (attachment.IsCancellationRequested)
                     {
                         return NavigationResult.HostUnavailable;
@@ -732,13 +766,13 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
                         var onRemoved = bindPage?.Invoke(section, target);
                         tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime, onRemoved,
-                            removeOnSectionRemoval: fromServices && content.Lifetime is not null);
+                            removeOnSectionRemoval: source != PageSource.Request && content.Lifetime is not null);
                     }
                     else if (bindPage is not null || replace)
                     {
                         return NavigationResult.Rejected;
                     }
-                    else if (fromServices)
+                    else if (source == PageSource.Di)
                     {
                         return ReferenceEquals(ActivePageOf(section), target)
                             ? NavigationResult.Completed

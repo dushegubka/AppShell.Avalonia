@@ -81,6 +81,8 @@
                         <WrapPanel>
                             <Button Content="Open document" Click="OpenDocument" />
                             <Button x:Name="OpenDiEditorButton" Content="Open DI editor" Click="OpenDiEditor" IsVisible="False" />
+                            <Button x:Name="OpenExistingDraftButton" Content="Open existing draft"
+                                    Click="OpenExistingDraft" IsVisible="False" />
                             <Button Content="Filters" Click="EditFilters" />
                         </WrapPanel>
                         <ItemsControl x:Name="FilteredDocuments" />
