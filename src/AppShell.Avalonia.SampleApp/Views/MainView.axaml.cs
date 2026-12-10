@@ -101,6 +101,9 @@ public sealed partial class MainView : UserControl
             : null;
     }
 
+    private void ChangeToastLimit(object? sender, RoutedEventArgs args) =>
+        Layers.MaxVisibleToasts = sender is global::Avalonia.Controls.CheckBox { IsChecked: true } ? 2 : null;
+
     private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
 
     private async void ShowPositionedToast(object? sender, RoutedEventArgs args) =>

@@ -34,6 +34,9 @@ public sealed class AppShellOverlayHost : ContentControl
         AvaloniaProperty.Register<AppShellOverlayHost, bool>(nameof(ShowBottomSheetHandle));
     public static readonly StyledProperty<ControlTheme?> BottomSheetHandleThemeProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, ControlTheme?>(nameof(BottomSheetHandleTheme));
+    public static readonly StyledProperty<int?> MaxVisibleToastsProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, int?>(nameof(MaxVisibleToasts),
+            validate: static limit => limit is null or >= 0);
     public static readonly StyledProperty<ToastCorner> ToastCornerProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, ToastCorner>(nameof(ToastCorner));
     public static readonly StyledProperty<Point?> ToastStackPositionProperty =
@@ -77,6 +80,7 @@ public sealed class AppShellOverlayHost : ContentControl
     private readonly ObservableCollection<OverlayPresentation> _toasts = [];
     private readonly ObservableCollection<OverlayPresentation> _cornerToasts = [];
     private readonly ObservableCollection<OverlayPresentation> _positionedToasts = [];
+    private readonly LinkedList<OverlayPresentation> _pendingToasts = new();
     private readonly Dictionary<ToastKey, OverlayPresentation> _keyedToasts = [];
     private readonly List<OverlayPresentation> _modals = [];
     private OverlayServices? _services;
@@ -139,6 +143,13 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         get => GetValue(BottomSheetHandleThemeProperty);
         set => SetValue(BottomSheetHandleThemeProperty, value);
+    }
+
+    /// <summary>Limits visible toasts across the entire host. Null allows all toasts to be visible.</summary>
+    public int? MaxVisibleToasts
+    {
+        get => GetValue(MaxVisibleToastsProperty);
+        set => SetValue(MaxVisibleToastsProperty, value);
     }
 
     public ToastCorner ToastCorner
@@ -305,6 +316,10 @@ public sealed class AppShellOverlayHost : ContentControl
         {
             UpdateSafeArea();
         }
+        else if (change.Property == MaxVisibleToastsProperty)
+        {
+            UpdateVisibleToasts();
+        }
         else if (change.Property == ToastStackPositionProperty)
         {
             var position = ToastStackPosition;
@@ -353,14 +368,87 @@ public sealed class AppShellOverlayHost : ContentControl
         }
     }
 
+    private int VisibleToastLimit => MaxVisibleToasts ?? int.MaxValue;
+
     internal void ShowToast(OverlayPresentation presentation, bool isInteractive = false)
     {
         presentation.IsBackDismissible = isInteractive;
+        if (!_notifyingToastCollection && _pendingToasts.Count == 0 && _toasts.Count < VisibleToastLimit)
+        {
+            AddVisibleToast(presentation);
+        }
+        else
+        {
+            _pendingToasts.AddLast(presentation);
+            UpdateVisibleToasts();
+        }
+    }
+
+    internal void ShowToast(OverlayPresentation presentation, ToastKey key)
+    {
+        presentation.ToastKey = key;
+        if (!_keyedToasts.TryGetValue(key, out var previous))
+        {
+            _keyedToasts.Add(key, presentation);
+            ShowToast(presentation);
+            return;
+        }
+
+        _keyedToasts[key] = presentation;
+        if (_pendingToasts.Find(previous) is { } pending)
+        {
+            pending.Value = presentation;
+            previous.Dismiss(OverlayDismissal.Replaced);
+            return;
+        }
+
+        var index = _toasts.IndexOf(previous);
+        if (index < 0)
+        {
+            ShowToast(presentation);
+            return;
+        }
+
+        try
+        {
+            ChangeToasts(() =>
+            {
+                _toasts[index] = presentation;
+                var previousView = ToastViewFor(previous);
+                var currentView = ToastViewFor(presentation);
+                if (ReferenceEquals(previousView, currentView))
+                {
+                    currentView[previousView.IndexOf(previous)] = presentation;
+                }
+                else
+                {
+                    previousView.Remove(previous);
+                    var viewIndex = _toasts.Take(index).Count(toast => ReferenceEquals(ToastViewFor(toast), currentView));
+                    currentView.Insert(viewIndex, presentation);
+                }
+            });
+        }
+        finally
+        {
+            previous.Dismiss(OverlayDismissal.Replaced);
+        }
+
+        ToastBecameVisible(presentation);
+    }
+
+    private void AddVisibleToast(OverlayPresentation presentation)
+    {
         ChangeToasts(() =>
         {
             _toasts.Add(presentation);
             ToastViewFor(presentation).Add(presentation);
         });
+        ToastBecameVisible(presentation);
+    }
+
+    private void ToastBecameVisible(OverlayPresentation presentation)
+    {
+        presentation.ToastLifetime?.Resume();
         if (presentation.IsBackDismissible)
         {
             _services?.NotifyChanged();
@@ -369,42 +457,41 @@ public sealed class AppShellOverlayHost : ContentControl
         AnnounceToast(presentation);
     }
 
-    internal void ShowToast(OverlayPresentation presentation, ToastKey key)
+    private void HideVisibleToast(OverlayPresentation presentation)
     {
-        presentation.ToastKey = key;
-        if (_keyedToasts.TryGetValue(key, out var previous))
+        presentation.ToastLifetime?.Pause();
+        ChangeToasts(() =>
         {
-            var index = _toasts.IndexOf(previous);
-            _keyedToasts[key] = presentation;
-            try
-            {
-                ChangeToasts(() =>
-                {
-                    _toasts[index] = presentation;
-                    var previousView = ToastViewFor(previous);
-                    var currentView = ToastViewFor(presentation);
-                    if (ReferenceEquals(previousView, currentView))
-                    {
-                        currentView[previousView.IndexOf(previous)] = presentation;
-                    }
-                    else
-                    {
-                        previousView.Remove(previous);
-                        var viewIndex = _toasts.Take(index).Count(toast => ReferenceEquals(ToastViewFor(toast), currentView));
-                        currentView.Insert(viewIndex, presentation);
-                    }
-                });
-            }
-            finally
-            {
-                previous.Dismiss(OverlayDismissal.Replaced);
-            }
-            AnnounceToast(presentation);
+            _toasts.Remove(presentation);
+            ToastViewFor(presentation).Remove(presentation);
+        });
+
+        if (presentation.IsBackDismissible)
+        {
+            _services?.NotifyChanged();
+        }
+    }
+
+    private void UpdateVisibleToasts()
+    {
+        if (_notifyingToastCollection)
+        {
+            Dispatcher.UIThread.Post(UpdateVisibleToasts);
             return;
         }
 
-        _keyedToasts.Add(key, presentation);
-        ShowToast(presentation);
+        while (_toasts.Count > VisibleToastLimit)
+        {
+            var last = _toasts[^1];
+            _pendingToasts.AddFirst(last);
+            HideVisibleToast(last);
+        }
+
+        while (_toasts.Count < VisibleToastLimit && _pendingToasts.First is { } next)
+        {
+            _pendingToasts.RemoveFirst();
+            AddVisibleToast(next.Value);
+        }
     }
 
     private ObservableCollection<OverlayPresentation> ToastViewFor(OverlayPresentation presentation) =>
@@ -507,32 +594,29 @@ public sealed class AppShellOverlayHost : ContentControl
 
     private void RemoveToast(OverlayPresentation presentation)
     {
-        var wasBackDismissible = presentation.IsBackDismissible;
-        presentation.IsBackDismissible = false;
         if (_notifyingToastCollection)
         {
-            Dispatcher.UIThread.Post(() => RemoveToast(presentation));
-        }
-        else
-        {
-            if (presentation.ToastKey is { } key &&
-                _keyedToasts.TryGetValue(key, out var current) && ReferenceEquals(current, presentation))
+            if (presentation.IsBackDismissible && _toasts.Contains(presentation))
             {
-                _keyedToasts.Remove(key);
+                presentation.IsBackDismissible = false;
+                _services?.NotifyChanged();
             }
 
-            ChangeToasts(() =>
-            {
-                if (_toasts.Remove(presentation))
-                {
-                    ToastViewFor(presentation).Remove(presentation);
-                }
-            });
+            Dispatcher.UIThread.Post(() => RemoveToast(presentation));
+            return;
         }
 
-        if (wasBackDismissible)
+        if (presentation.ToastKey is { } key &&
+            _keyedToasts.TryGetValue(key, out var current) && ReferenceEquals(current, presentation))
         {
-            _services?.NotifyChanged();
+            _keyedToasts.Remove(key);
+        }
+
+        _pendingToasts.Remove(presentation);
+        if (_toasts.Contains(presentation))
+        {
+            HideVisibleToast(presentation);
+            UpdateVisibleToasts();
         }
     }
 
@@ -563,6 +647,13 @@ public sealed class AppShellOverlayHost : ContentControl
         foreach (var modal in _modals.ToArray())
         {
             modal.Dismiss(OverlayDismissal.HostClosed);
+        }
+
+        var pendingToasts = _pendingToasts.ToArray();
+        _pendingToasts.Clear();
+        foreach (var toast in pendingToasts)
+        {
+            toast.Dismiss(OverlayDismissal.HostClosed);
         }
 
         foreach (var toast in _toasts.ToArray())

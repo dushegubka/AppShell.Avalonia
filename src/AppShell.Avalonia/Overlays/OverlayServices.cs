@@ -230,6 +230,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
                 {
                     if (current is not null)
                     {
+                        current.ToastLifetime?.Dispose();
                         previousHost?.RemovePresentation(current);
                     }
 
@@ -262,6 +263,12 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             {
                 presentation = new OverlayPresentation(content,
                     reason => Finish(new OverlayResult<TResult>.Closed(reason)));
+                if (duration is { } visibleFor)
+                {
+                    presentation.ToastLifetime = new ToastLifetime(_timeProvider, visibleFor,
+                        () => Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.TimedOut)));
+                }
+
                 try
                 {
                     show(host!, presentation);
@@ -276,14 +283,6 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
                     throw;
                 }
-            }
-
-            if (duration is { } visibleFor && !completion.Task.IsCompleted)
-            {
-                using var timer = new CancellationTokenSource(visibleFor, _timeProvider);
-                using var expiry = timer.Token.Register(() =>
-                    Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.TimedOut)));
-                return await completion.Task;
             }
 
             return await completion.Task;

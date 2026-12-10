@@ -122,6 +122,7 @@
                             <ComboBoxItem Content="Top left" Tag="{x:Static overlays:ToastCorner.TopLeft}" />
                         </ComboBox>
                         <CheckBox Content="Toast stack at (250, 100)" IsCheckedChanged="ChangeToastStackPosition" />
+                        <CheckBox Content="Limit to two visible toasts" IsCheckedChanged="ChangeToastLimit" />
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
