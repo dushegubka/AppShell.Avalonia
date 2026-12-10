@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
@@ -11,6 +12,7 @@ namespace AppShell.Avalonia.SampleApp.Views;
 public sealed partial class MainView : UserControl
 {
     private const string ToastText = "Document saved";
+    private const string PositionedToastText = "Toast at (24, 96)";
     private const string ConfirmText = "Continue with this action?";
     private const string ConfirmedText = "Action confirmed";
     private const string AlternateThemeKey = "AlternateShellTheme";
@@ -39,6 +41,8 @@ public sealed partial class MainView : UserControl
         _documents = documents;
         _filters = new DocumentFilterDemo(session.BottomSheets);
         FilteredDocuments.ItemsSource = _filters.VisibleNames;
+        TabPlacementChoice.SelectedIndex = 0;
+        ToastCornerChoice.SelectedIndex = 0;
     }
 
     internal AppShellSession Session { get; }
@@ -70,7 +74,37 @@ public sealed partial class MainView : UserControl
         }
     }
 
+    private void ChangeTabPlacement(object? sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: ComboBoxItem { Tag: Dock placement } })
+        {
+            Shell.TabStripPlacement = placement;
+        }
+        else
+        {
+            Shell.ClearValue(TabControl.TabStripPlacementProperty);
+        }
+    }
+
+    private void ChangeToastCorner(object? sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: ComboBoxItem { Tag: ToastCorner corner } })
+        {
+            Layers.ToastCorner = corner;
+        }
+    }
+
+    private void ChangeToastStackPosition(object? sender, RoutedEventArgs args)
+    {
+        Layers.ToastStackPosition = sender is global::Avalonia.Controls.CheckBox { IsChecked: true }
+            ? new Point(250, 100)
+            : null;
+    }
+
     private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
+
+    private async void ShowPositionedToast(object? sender, RoutedEventArgs args) =>
+        await Session.Toasts.ShowAt(PositionedToastText, new Point(24, 96));
 
     private async void ConfirmAction(object? sender, RoutedEventArgs args)
     {
@@ -116,6 +150,10 @@ public sealed partial class MainView : UserControl
 
     private async void RenameInDialog(object? sender, RoutedEventArgs args) =>
         ApplyRename(await Session.Dialogs.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor));
+
+    private async void RenameAdaptively(object? sender, RoutedEventArgs args) =>
+        ApplyRename(await Session.Modals.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor,
+            new ModalPresentation.Adaptive(700, ModalPlacement.BottomSheet, ModalPlacement.Dialog)));
 
     private async void RenameInToast(object? sender, RoutedEventArgs args) =>
         ApplyRename(await Session.Toasts.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor));

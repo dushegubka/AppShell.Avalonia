@@ -27,6 +27,7 @@
 
   <themes:OverlaySurfaceBrushConverter x:Key="OverlaySurfaceBrushConverter" />
   <themes:BottomSheetLengthConverter x:Key="BottomSheetLengthConverter" />
+  <themes:ToastStackTransformConverter x:Key="ToastStackTransformConverter" />
 
   <x:Double x:Key="AppShell.Overlay.BottomSheetLength">280</x:Double>
   <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">16,16,0,0</CornerRadius>
@@ -60,7 +61,7 @@
                 Theme="{Binding $parent[shell:AppShellOverlayHost].BottomSheetHandleTheme}"
                 Focusable="False" IsHitTestVisible="False" />
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-          <ContentControl Content="{Binding Content}" />
+          <Decorator shell:AppShellOverlayHost.PresentationContent="{Binding}" />
         </ScrollViewer>
       </Grid>
     </Border>
@@ -77,8 +78,8 @@
         </MultiBinding>
       </Border.Background>
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <ContentControl Content="{Binding Content}" VerticalAlignment="Center">
-          <ContentControl.DataTemplates>
+        <Decorator shell:AppShellOverlayHost.PresentationContent="{Binding}" VerticalAlignment="Center">
+          <Decorator.DataTemplates>
             <DataTemplate DataType="shell:ConfirmationPrompt" x:DataType="shell:ConfirmationPrompt">
               <StackPanel Spacing="12">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
@@ -88,8 +89,8 @@
                 </StackPanel>
               </StackPanel>
             </DataTemplate>
-          </ContentControl.DataTemplates>
-        </ContentControl>
+          </Decorator.DataTemplates>
+        </Decorator>
         <Button Grid.Column="1" Content="×" AutomationProperties.Name="{DynamicResource AppShell.Overlay.DismissLabel}"
                 Command="{Binding DismissCommand}" VerticalAlignment="Top" />
       </Grid>
@@ -110,16 +111,32 @@
                             ContentTemplate="{TemplateBinding ContentTemplate}"
                             HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-          <ItemsControl Name="ToastPresenter" ItemsSource="{TemplateBinding Toasts}"
+          <ItemsControl Name="ToastPresenter" ItemsSource="{TemplateBinding CornerToasts}"
                         ItemTemplate="{TemplateBinding ToastTemplate}"
                         AutomationProperties.LiveSetting="Polite"
                         Margin="{DynamicResource AppShell.Overlay.ToastMargin}"
-                        HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        RenderTransform="{TemplateBinding ToastStackPosition, Converter={StaticResource ToastStackTransformConverter}}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Spacing="{DynamicResource AppShell.Overlay.ToastSpacing}" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <ItemsControl Name="PositionedToastPresenter" ItemsSource="{TemplateBinding PositionedToasts}"
+                        ItemTemplate="{TemplateBinding ToastTemplate}" Background="{x:Null}"
+                        AutomationProperties.LiveSetting="Polite" ClipToBounds="True">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <Canvas />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerTheme>
+              <ControlTheme TargetType="ContentPresenter" x:DataType="shell:OverlayPresentation">
+                <Setter Property="Canvas.Left" Value="{Binding ToastPosition.X}" />
+                <Setter Property="Canvas.Top" Value="{Binding ToastPosition.Y}" />
+              </ControlTheme>
+            </ItemsControl.ItemContainerTheme>
           </ItemsControl>
           <Border IsVisible="{TemplateBinding HasDialog}"
                   Background="{DynamicResource AppShell.Overlay.ScrimBrush}">
@@ -158,8 +175,22 @@
         </Grid>
       </ControlTemplate>
     </Setter>
-    <Style
-      Selector="^[HasModal=True] /template/ ContentPresenter#PART_ContentPresenter, ^[HasModal=True] /template/ ItemsControl#ToastPresenter">
+    <Style Selector="^[ToastCorner=TopLeft] /template/ ItemsControl#ToastPresenter,
+                     ^[ToastCorner=TopRight] /template/ ItemsControl#ToastPresenter">
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="^[ToastCorner=TopLeft] /template/ ItemsControl#ToastPresenter,
+                     ^[ToastCorner=BottomLeft] /template/ ItemsControl#ToastPresenter">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="^:positioned-toast-stack /template/ ItemsControl#ToastPresenter">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="^[HasModal=True] /template/ ContentPresenter#PART_ContentPresenter,
+                     ^[HasModal=True] /template/ ItemsControl#ToastPresenter,
+                     ^[HasModal=True] /template/ ItemsControl#PositionedToastPresenter">
       <Setter Property="IsEnabled" Value="False" />
     </Style>
   </ControlTheme>

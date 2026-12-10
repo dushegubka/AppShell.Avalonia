@@ -1,5 +1,15 @@
 namespace AppShell.Avalonia.Overlays;
 
+using global::Avalonia;
+
+public enum ToastCorner
+{
+    BottomRight,
+    BottomLeft,
+    TopRight,
+    TopLeft
+}
+
 public enum OverlayDismissal
 {
     Cancelled,
@@ -45,6 +55,34 @@ public interface IDialogService
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken = default);
 }
 
+public enum ModalPlacement
+{
+    Dialog,
+    BottomSheet
+}
+
+public abstract record ModalPresentation
+{
+    private ModalPresentation()
+    {
+    }
+
+    public static ModalPresentation Dialog { get; } = new Fixed(ModalPlacement.Dialog);
+    public static ModalPresentation BottomSheet { get; } = new Fixed(ModalPlacement.BottomSheet);
+
+    /// <summary>Chooses a presentation on each side of a host width breakpoint.</summary>
+    public sealed record Adaptive(double WideMinWidth, ModalPlacement Narrow, ModalPlacement Wide) : ModalPresentation;
+
+    internal sealed record Fixed(ModalPlacement Placement) : ModalPresentation;
+}
+
+public interface IModalService
+{
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, ModalPresentation presentation,
+        CancellationToken cancellationToken = default);
+}
+
 public interface IBottomSheetService
 {
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
@@ -59,6 +97,17 @@ public interface IToastService
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Positions a toast from the overlay host's top-left safe-area corner in layout units.</summary>
+    Task<OverlayDismissal> ShowAt(string message, Point position, TimeSpan? duration = null,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    Task<OverlayDismissal> ShowAt(ToastKey key, string message, Point position, TimeSpan? duration = null,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    Task<OverlayResult<TResult>> ShowAtAsync<TInput, TResult>(Point position, TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration = null,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }
 
 public interface IPopupService

@@ -1,10 +1,13 @@
 namespace AppShell.Avalonia.Tests.Overlays;
 
+using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Markup.Xaml.Styling;
+using global::Avalonia.Layout;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
@@ -94,6 +97,132 @@ public sealed class OverlayThemeTests
             window.Close();
             application.Resources.MergedDictionaries.Remove(overlayTheme);
             application.Styles.Remove(fluent);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(ToastCorner.TopLeft, HorizontalAlignment.Left, VerticalAlignment.Top, 0, 0)]
+    [InlineData(ToastCorner.TopRight, HorizontalAlignment.Right, VerticalAlignment.Top, 90, 75)]
+    [InlineData(ToastCorner.BottomLeft, HorizontalAlignment.Left, VerticalAlignment.Bottom, 90, 75)]
+    [InlineData(ToastCorner.BottomRight, HorizontalAlignment.Right, VerticalAlignment.Bottom, 90, 75)]
+    public async Task ToastCorner_DoesNotMoveToastWithExplicitCoordinates(
+        ToastCorner corner, HorizontalAlignment horizontal, VerticalAlignment vertical, double x, double y)
+    {
+        // Arrange
+        await using var session = new AppShellSession();
+        var host = new AppShellOverlayHost { Session = session, ToastCorner = corner };
+        var window = new Window { Width = 480, Height = 400, Content = host };
+        window.Styles.Add(new FluentTheme());
+        var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
+        host.Theme = window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
+        window.Show();
+        try
+        {
+            // Act
+            var point = new Point(x, y);
+            _ = session.Toasts.Show("Corner toast", duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAt("Positioned toast", point, duration: TimeSpan.FromMinutes(1));
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+
+            // Assert
+            var cornerPresenter = host.GetVisualDescendants().OfType<ItemsControl>()
+                .Should().ContainSingle(control => control.Name == "ToastPresenter").Which;
+            cornerPresenter.HorizontalAlignment.Should().Be(horizontal);
+            cornerPresenter.VerticalAlignment.Should().Be(vertical);
+            cornerPresenter.Items.Should().ContainSingle().Which.Should().BeSameAs(host.Toasts[0]);
+            host.Toasts[0].HasToastPosition.Should().BeFalse();
+            host.Toasts[1].HasToastPosition.Should().BeTrue();
+            var positionContainer = host.GetVisualDescendants().OfType<ContentPresenter>()
+                .Should().ContainSingle(control => ReferenceEquals(control.Content, host.Toasts[1])).Which;
+            positionContainer.TranslatePoint(default, host).Should().Be(point);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ToastStackPosition_MovesAllDefaultToastsAndPreservesSpacing()
+    {
+        // Arrange
+        await using var session = new AppShellSession();
+        var host = new AppShellOverlayHost { Session = session };
+        var window = new Window { Width = 480, Height = 400, Content = host };
+        window.Styles.Add(new FluentTheme());
+        var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
+        host.Theme = window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
+        window.Show();
+        try
+        {
+            _ = session.Toasts.Show("First", duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.Show("Second", duration: TimeSpan.FromMinutes(1));
+            var independentPosition = new Point(260, 100);
+            _ = session.Toasts.ShowAt("Independent", independentPosition, duration: TimeSpan.FromMinutes(1));
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+            var first = FindContainer(0);
+            var second = FindContainer(1);
+            var original = first.TranslatePoint(default, host);
+
+            // Act
+            var origin = new Point(64, 48);
+            host.ToastStackPosition = origin;
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+
+            // Assert
+            FindContainer(0).Should().BeSameAs(first);
+            first.TranslatePoint(default, host).Should().Be(origin);
+            second.TranslatePoint(default, host).Should().Be(new Point(origin.X, origin.Y + first.Bounds.Height + 8));
+            FindContainer(2).TranslatePoint(default, host).Should().Be(independentPosition);
+
+            // Act
+            host.ToastStackPosition = null;
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+
+            // Assert
+            first.TranslatePoint(default, host).Should().Be(original);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        ContentPresenter FindContainer(int index) => host.GetVisualDescendants().OfType<ContentPresenter>()
+            .Should().ContainSingle(control => ReferenceEquals(control.Content, host.Toasts[index])).Which;
+    }
+
+    [AvaloniaFact]
+    public async Task PositionedToastLayer_DoesNotInheritAnItemsControlBackground()
+    {
+        // Arrange
+        await using var session = new AppShellSession();
+        var host = new AppShellOverlayHost { Session = session };
+        var window = new Window { Width = 480, Height = 400, Content = host };
+        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new Style(static selector => selector.OfType<ItemsControl>())
+        {
+            Setters = { new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent) }
+        });
+        var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
+        host.Theme = window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
+        window.Show();
+        try
+        {
+            // Act
+            _ = session.Toasts.ShowAt("Positioned", new Point(50, 50), TimeSpan.FromMinutes(1));
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+
+            // Assert
+            host.GetVisualDescendants().OfType<ItemsControl>()
+                .Should().ContainSingle(control => control.Name == "PositionedToastPresenter").Which
+                .Background.Should().BeNull();
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

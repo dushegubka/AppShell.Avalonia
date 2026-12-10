@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Tests.Controls;
 
+using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
@@ -12,6 +13,7 @@ using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Markup.Xaml.Styling;
+using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
@@ -20,6 +22,77 @@ using global::AppShell.Avalonia.Navigation;
 
 public sealed class DeclarativeShellTests
 {
+    [AvaloniaTheory]
+    [InlineData(Dock.Top)]
+    [InlineData(Dock.Bottom)]
+    [InlineData(Dock.Left)]
+    [InlineData(Dock.Right)]
+    public void TabStripPlacement_ExplicitValueSurvivesAdaptiveResize(Dock placement)
+    {
+        // Arrange
+        var shell = new AppShell { TabStripPlacement = placement };
+        shell.Items.Add(new ShellSection { Header = "Home" });
+        var viewport = new Border { Width = 480, Child = shell };
+        var window = new Window { Content = viewport, Width = 1040, Height = 400 };
+        window.Styles.Add(new FluentTheme());
+        window.Show();
+        try
+        {
+            // Assert
+            shell.TabStripPlacement.Should().Be(placement);
+
+            // Act
+            viewport.Width = 1000;
+            window.UpdateLayout();
+            shell.Bounds.Width.Should().Be(1000);
+
+            // Assert
+            shell.TabStripPlacement.Should().Be(placement);
+
+            // Act
+            shell.ClearValue(TabControl.TabStripPlacementProperty);
+
+            // Assert
+            shell.TabStripPlacement.Should().Be(Dock.Left);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TabStripPlacement_StyleSetterWinsAcrossAdaptiveResize()
+    {
+        // Arrange
+        var shell = new AppShell();
+        shell.Items.Add(new ShellSection { Header = "Home" });
+        var viewport = new Border { Width = 480, Child = shell };
+        var window = new Window { Content = viewport, Width = 1040, Height = 400 };
+        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new Style(static selector => selector.OfType<AppShell>())
+        {
+            Setters = { new Setter(TabControl.TabStripPlacementProperty, Dock.Right) }
+        });
+        window.Show();
+        try
+        {
+            // Assert
+            shell.TabStripPlacement.Should().Be(Dock.Right);
+
+            // Act
+            viewport.Width = 1000;
+            window.UpdateLayout();
+
+            // Assert
+            shell.TabStripPlacement.Should().Be(Dock.Right);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]

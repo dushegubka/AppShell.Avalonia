@@ -83,12 +83,16 @@
                             <Button Content="Filters" Click="EditFilters" />
                         </StackPanel>
                         <ItemsControl x:Name="FilteredDocuments" />
-                        <Button Content="Show toast" Click="ShowToast" />
+                        <WrapPanel>
+                            <Button Content="Show toast" Click="ShowToast" />
+                            <Button Content="Show positioned toast" Click="ShowPositionedToast" />
+                        </WrapPanel>
                         <Button Content="Confirm action" Click="ConfirmAction" />
                         <TextBlock x:Name="DocumentName" Text="Project notes" />
                         <WrapPanel>
                             <Button Content="Rename on page" Click="RenameOnPage" />
                             <Button Content="Rename in dialog" Click="RenameInDialog" />
+                            <Button Content="Rename adaptively" Click="RenameAdaptively" />
                             <Button Content="Rename in toast" Click="RenameInToast" />
                             <Button Content="Rename in popup" Click="RenameInPopup"
                                     overlays:AppShellOverlayHost.PopupAnchor="rename" />
@@ -102,6 +106,22 @@
                     <StackPanel Margin="24" Spacing="12">
                         <TextBlock Text="Settings" FontSize="26" />
                         <ToggleSwitch Content="Show notifications" />
+                        <TextBlock Text="Tab strip placement" />
+                        <ComboBox x:Name="TabPlacementChoice" SelectionChanged="ChangeTabPlacement">
+                            <ComboBoxItem Content="Automatic" />
+                            <ComboBoxItem Content="Top" Tag="{x:Static Dock.Top}" />
+                            <ComboBoxItem Content="Bottom" Tag="{x:Static Dock.Bottom}" />
+                            <ComboBoxItem Content="Left" Tag="{x:Static Dock.Left}" />
+                            <ComboBoxItem Content="Right" Tag="{x:Static Dock.Right}" />
+                        </ComboBox>
+                        <TextBlock Text="Toast corner" />
+                        <ComboBox x:Name="ToastCornerChoice" SelectionChanged="ChangeToastCorner">
+                            <ComboBoxItem Content="Bottom right" Tag="{x:Static overlays:ToastCorner.BottomRight}" />
+                            <ComboBoxItem Content="Bottom left" Tag="{x:Static overlays:ToastCorner.BottomLeft}" />
+                            <ComboBoxItem Content="Top right" Tag="{x:Static overlays:ToastCorner.TopRight}" />
+                            <ComboBoxItem Content="Top left" Tag="{x:Static overlays:ToastCorner.TopLeft}" />
+                        </ComboBox>
+                        <CheckBox Content="Toast stack at (250, 100)" IsCheckedChanged="ChangeToastStackPosition" />
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>

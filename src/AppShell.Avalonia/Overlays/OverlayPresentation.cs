@@ -1,11 +1,16 @@
 namespace AppShell.Avalonia.Overlays;
 
 using System.Windows.Input;
+using global::Avalonia;
+using global::Avalonia.Controls;
+using global::Avalonia.Controls.Templates;
 
 /// <summary>Content and dismissal action exposed to the host's data templates.</summary>
 public sealed class OverlayPresentation
 {
     private readonly Action<OverlayDismissal> _dismiss;
+    private Control? _contentView;
+    private Decorator? _contentOwner;
 
     internal OverlayPresentation(object content, Action<OverlayDismissal> dismiss)
     {
@@ -18,7 +23,51 @@ public sealed class OverlayPresentation
     internal ToastKey? ToastKey { get; set; }
     internal bool IsBackDismissible { get; set; }
     internal bool IsBottomSheet { get; set; }
+    internal ModalPresentation.Adaptive? AdaptivePresentation { get; set; }
+    internal Point? RequestedToastPosition { get; set; }
+    public bool HasToastPosition => RequestedToastPosition.HasValue;
+    public Point ToastPosition => RequestedToastPosition.GetValueOrDefault();
     public ICommand DismissCommand { get; }
+
+    internal void PresentContent(Decorator owner)
+    {
+        if (_contentOwner is { } previous && !ReferenceEquals(previous, owner))
+        {
+            previous.Child = null;
+        }
+
+        _contentOwner = owner;
+        owner.Child = _contentView ??= BuildContentView(owner);
+    }
+
+    private Control BuildContentView(Decorator owner)
+    {
+        if (AdaptivePresentation is not null)
+        {
+            if (Content is Control control)
+            {
+                return control;
+            }
+
+            // Materialize the form once. The native presenters can find and build a
+            // fresh data template when a control changes its logical parent.
+            if (owner.FindDataTemplate(Content)?.Build(Content) is { } view)
+            {
+                return new Border { Child = view, DataContext = Content };
+            }
+        }
+
+        return new ContentControl { Content = Content };
+    }
+
+    internal void ReleaseContent(Decorator owner)
+    {
+        if (ReferenceEquals(_contentOwner, owner))
+        {
+            _contentOwner = null;
+            owner.Child = null;
+        }
+    }
 
     internal void Dismiss(OverlayDismissal reason) => _dismiss(reason);
 }

@@ -55,11 +55,16 @@ public sealed class AppShell : TabControl
         AvaloniaProperty.Register<AppShell, double>(nameof(WideLayoutMinWidth), 800,
             validate: width => double.IsFinite(width) && width > 0);
 
+    private static readonly DirectProperty<AppShell, Dock> FallbackTabStripPlacementProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, Dock>(nameof(FallbackTabStripPlacement),
+            static shell => shell.FallbackTabStripPlacement);
+
     private readonly Dictionary<object, ShellSection> _sections = new(new SectionItemComparer());
     private readonly Dictionary<TabItem, IDisposable[]> _tabBindings = new();
     private readonly AppShellSession _defaultSession = new();
     private readonly SelectionCommand _selectionCommand;
     private readonly NavigationBackCommand _backCommand;
+    private Dock _fallbackTabStripPlacement = Dock.Top;
     private ShellSection? _selectedSection;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
     private AppShellSession? _attachedSession;
@@ -81,6 +86,7 @@ public sealed class AppShell : TabControl
     {
         _selectionCommand = new SelectionCommand(this);
         _backCommand = new NavigationBackCommand(this);
+        Bind(TabStripPlacementProperty, this.GetObservable(FallbackTabStripPlacementProperty), BindingPriority.Style);
         ItemsView.CollectionChanged += OnItemsChanged;
         Selection.LostSelection += OnLostSelection;
     }
@@ -604,6 +610,8 @@ public sealed class AppShell : TabControl
         _attachedSession?.UpdateSelection();
     }
 
+    private Dock FallbackTabStripPlacement => _fallbackTabStripPlacement;
+
     private void UpdatePlacement()
     {
         var placement = TabPlacement switch
@@ -613,7 +621,8 @@ public sealed class AppShell : TabControl
             TabPlacement.Right => Dock.Right,
             _ => Dock.Top
         };
-        SetCurrentValue(TabStripPlacementProperty, placement);
+        // Keep the original value source so styles and bindings applied by the app retain precedence.
+        SetAndRaise(FallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, placement);
     }
 
     private void AttachSession()
