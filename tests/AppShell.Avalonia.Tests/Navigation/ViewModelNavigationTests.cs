@@ -15,7 +15,7 @@ using global::Avalonia.VisualTree;
 public sealed class ViewModelNavigationTests
 {
     [AvaloniaFact]
-    public async Task PushFromDi_UsesTheMappedPageAndTheOriginatingWindowNavigation()
+    public async Task PushViewModelByType_UsesTheMappedPageAndTheOriginatingWindowNavigation()
     {
         await using var services = new ServiceCollection()
             .AddAppShellSession(pages => pages.Map<EditorViewModel, EditorPage>())
@@ -23,7 +23,7 @@ public sealed class ViewModelNavigationTests
         await using var window = new ShellWindow(services);
         await using var otherWindow = new ShellWindow(services);
 
-        var opened = await window.Navigation.PushFromDiAsync<EditorViewModel>();
+        var opened = await window.Navigation.PushViewModelAsync<EditorViewModel>();
 
         opened.Should().Be(NavigationResult.Completed);
         var page = window.Section.CurrentPage.Should().BeOfType<EditorPage>().Which;
@@ -135,7 +135,7 @@ public sealed class ViewModelNavigationTests
             .BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
 
-        var opened = await window.Navigation.PushFromDiAsync<SharedEditor>();
+        var opened = await window.Navigation.PushViewModelAsync<SharedEditor>();
 
         opened.Should().Be(NavigationResult.Completed);
         var page = window.Section.CurrentPage.Should().BeOfType<SharedEditorPage>().Which;
@@ -143,12 +143,12 @@ public sealed class ViewModelNavigationTests
     }
 
     [AvaloniaFact]
-    public async Task PushFromDi_ReturnsUnknownPageForAnUnmappedViewModel()
+    public async Task PushViewModelByType_ReturnsUnknownPageForAnUnmappedViewModel()
     {
         await using var services = new ServiceCollection().AddAppShellSession().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
 
-        var opened = await window.Navigation.PushFromDiAsync<EditorViewModel>();
+        var opened = await window.Navigation.PushViewModelAsync<EditorViewModel>();
 
         opened.Should().Be(NavigationResult.UnknownPage);
         window.Section.NavigationStack.Should().ContainSingle();
@@ -167,7 +167,7 @@ public sealed class ViewModelNavigationTests
         var existing = new GeneratedEditor();
 
         var opened = createEditor
-            ? await window.Navigation.PushFromDiAsync<GeneratedEditor>()
+            ? await window.Navigation.PushViewModelAsync<GeneratedEditor>()
             : await window.Navigation.PushViewModelAsync(existing);
 
         opened.Should().Be(NavigationResult.Completed);

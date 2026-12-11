@@ -11,7 +11,7 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
         _mappings = mappings;
     }
 
-    public Task<NavigationResult> PushFromDiAsync<TViewModel>(CancellationToken cancellationToken = default)
+    public Task<NavigationResult> PushViewModelAsync<TViewModel>(CancellationToken cancellationToken = default)
         where TViewModel : class
     {
         if (cancellationToken.IsCancellationRequested)

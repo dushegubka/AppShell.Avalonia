@@ -32,7 +32,7 @@ internal sealed class DocumentWorkflow
     public bool CanOpenMappedEditor => _viewModelNavigation is not null;
 
     public Task<NavigationResult> OpenNewEditorAsync() =>
-        _viewModelNavigation?.PushFromDiAsync<DocumentEditor>() ?? Task.FromResult(NavigationResult.HostUnavailable);
+        _viewModelNavigation?.PushViewModelAsync<DocumentEditor>() ?? Task.FromResult(NavigationResult.HostUnavailable);
 
     public Task<NavigationResult> OpenDraftAsync() =>
         _viewModelNavigation?.PushViewModelAsync(_draft) ?? Task.FromResult(NavigationResult.HostUnavailable);
