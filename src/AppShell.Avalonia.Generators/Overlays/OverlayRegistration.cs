@@ -1,10 +1,12 @@
-namespace AppShell.Avalonia.Generators;
+namespace AppShell.Avalonia.Generators.Overlays;
 
 using System.Collections.Immutable;
 using System.Text;
+using Analysis;
+using Emission;
 using Microsoft.CodeAnalysis;
 
-public sealed partial class AppShellPageGenerator
+internal static class OverlayRegistration
 {
     private const string OverlayAttribute = "AppShell.Avalonia.Overlays.AppShellOverlayAttribute`1";
     private const string OverlayContextType = "AppShell.Avalonia.Overlays.OverlayContext`2";
@@ -12,6 +14,7 @@ public sealed partial class AppShellPageGenerator
     private const string OverlayTargetsType = "AppShellOverlays";
     private const string OverlayTargetType = "global::AppShell.Avalonia.Overlays.ShellOverlayTarget";
     private const string OverlayMapMethod = "AddAppShellOverlay";
+    private const string Category = "AppShell";
 
     private static readonly DiagnosticDescriptor _invalidOverlay = new(
         "ASHELL007", "Invalid AppShell overlay",
@@ -28,24 +31,24 @@ public sealed partial class AppShellPageGenerator
         "The generated overlay target name '{0}' conflicts with another target or its containing type",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    private static void RegisterOverlays(IncrementalGeneratorInitializationContext context)
+    internal static void Register(IncrementalGeneratorInitializationContext context)
     {
         var overlays = context.SyntaxProvider.ForAttributeWithMetadataName(OverlayAttribute, static (_, _) => true,
-            static (target, _) =>
+            static (target, cancellationToken) =>
             {
                 var attribute = target.Attributes[0];
                 return (
                     View: (INamedTypeSymbol)target.TargetSymbol,
                     Model: attribute.AttributeClass!.TypeArguments[0],
-                    Compilation: target.SemanticModel.Compilation,
-                    Location: attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation() ??
+                    target.SemanticModel.Compilation,
+                    Location: attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ??
                               target.TargetNode.GetLocation());
             });
         context.RegisterSourceOutput(overlays.Collect(),
-            static (output, candidates) => GenerateOverlays(output, candidates));
+            static (output, candidates) => Emit(output, candidates));
     }
 
-    private static void GenerateOverlays(SourceProductionContext output,
+    private static void Emit(SourceProductionContext output,
         ImmutableArray<(INamedTypeSymbol View, ITypeSymbol Model, Compilation Compilation, Location Location)>
             candidates)
     {
@@ -62,46 +65,46 @@ public sealed partial class AppShellPageGenerator
                                        """);
         var targets = new StringBuilder();
         var targetNames = new HashSet<string>(StringComparer.Ordinal);
-        var overlays = candidates.OrderBy(candidate => TypeName(candidate.View), StringComparer.Ordinal)
+        var overlays = candidates
+            .OrderBy(candidate => GeneratorSymbols.TypeName(candidate.View), StringComparer.Ordinal)
             .GroupBy(candidate => candidate.View, SymbolEqualityComparer.Default)
             .Select(declarations => declarations.First());
 
         foreach (var candidate in overlays)
         {
-            if (!IsValidView(candidate.View, candidate.Model, candidate.Compilation, OverlayViewType))
+            if (!GeneratorSymbols.IsValidView(candidate.View, candidate.Model, candidate.Compilation, OverlayViewType))
             {
                 output.ReportDiagnostic(
-                    Diagnostic.Create(_invalidOverlay, candidate.Location, TypeName(candidate.View)));
+                    Diagnostic.Create(_invalidOverlay, candidate.Location, GeneratorSymbols.TypeName(candidate.View)));
                 continue;
             }
 
-            if (!TryGetDataContract(candidate.Model, candidate.Compilation, null, OverlayContextType,
+            if (!ViewModelDataContract.TryGet(candidate.Model, candidate.Compilation, null, OverlayContextType,
                     out var contract) ||
                 contract is null)
             {
                 output.ReportDiagnostic(Diagnostic.Create(_invalidOverlayContract, candidate.Location,
-                    TypeName(candidate.Model)));
+                    GeneratorSymbols.TypeName(candidate.Model)));
                 continue;
             }
 
-            if (!TryBuildFactory(candidate.View, candidate.Model, out var factory))
+            if (!ViewFactory.TryBuild(candidate.View, candidate.Model, out var factory))
             {
-                output.ReportDiagnostic(Diagnostic.Create(_invalidConstructor, candidate.Location,
-                    TypeName(candidate.View)));
+                output.ReportDiagnostic(Diagnostic.Create(ViewFactory.InvalidConstructor, candidate.Location,
+                    GeneratorSymbols.TypeName(candidate.View)));
                 continue;
             }
 
-            var targetName = GetTargetName(candidate.View.Name, "View");
+            var targetName = GeneratedSource.TargetName(candidate.View.Name, "View");
             if (targetName == OverlayTargetsType || !targetNames.Add(targetName))
             {
                 output.ReportDiagnostic(Diagnostic.Create(_duplicateOverlayTarget, candidate.Location, targetName));
                 continue;
             }
 
-            var modelType = TypeName(candidate.Model);
-            var viewType = TypeName(candidate.View);
-            var dataTypes = string.Join(", ",
-                contract.TypeArguments.Select(type => type.ToDisplayString(_dataTypeFormat)));
+            var modelType = GeneratorSymbols.TypeName(candidate.Model);
+            var viewType = GeneratorSymbols.TypeName(candidate.View);
+            var dataTypes = GeneratedSource.TypeArguments(contract);
 
             source.Append("global::AppShell.Avalonia.Overlays.AppShellOverlayServiceCollectionExtensions.")
                 .Append(OverlayMapMethod).Append('<').Append(modelType).Append(", ").Append(viewType).Append(", ")
@@ -114,6 +117,6 @@ public sealed partial class AppShellPageGenerator
         source.AppendLine("return collection;").AppendLine("}").AppendLine("}")
             .Append("internal static class ").AppendLine(OverlayTargetsType)
             .AppendLine("{").Append(targets).AppendLine("}");
-        FormatAndAddSource(output, source.ToString(), OverlayMapMethod, OverlayTargetsType, "AppShellOverlays.g.cs");
+        GeneratedSource.Add(output, source.ToString(), OverlayMapMethod, OverlayTargetsType, "AppShellOverlays.g.cs");
     }
 }
