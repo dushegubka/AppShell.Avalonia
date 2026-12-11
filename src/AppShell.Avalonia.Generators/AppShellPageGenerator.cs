@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 [Generator(LanguageNames.CSharp)]
-public sealed class AppShellPageGenerator : IIncrementalGenerator
+public sealed partial class AppShellPageGenerator : IIncrementalGenerator
 {
     private const string PageAttribute = "AppShell.Avalonia.Navigation.AppShellPageAttribute`1";
     private const string PageType = "Avalonia.Controls.Page";
@@ -28,9 +28,9 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
         "The annotated type '{0}' must be an accessible, concrete, non-generic Avalonia Page with an accessible ViewModel";
     private const string DuplicateTitle = "Duplicate AppShell page";
     private const string DuplicateMessage = "More than one page maps to the ViewModel '{0}'";
-    private const string ConstructorTitle = "Invalid AppShell page constructor";
+    private const string ConstructorTitle = "Invalid AppShell view constructor";
     private const string ConstructorMessage =
-        "The page '{0}' must have one accessible public constructor, or one selected with ActivatorUtilitiesConstructor, with at most one ViewModel parameter and supported DI parameters";
+        "The annotated view '{0}' must have one accessible public constructor, or one selected with ActivatorUtilitiesConstructor, with at most one ViewModel parameter and supported DI parameters";
 
     private static readonly SymbolDisplayFormat _dataTypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .WithMiscellaneousOptions(SymbolDisplayFormat.FullyQualifiedFormat.MiscellaneousOptions |
@@ -65,6 +65,7 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             });
 
         context.RegisterSourceOutput(pages.Collect(), static (output, candidates) => Generate(output, candidates));
+        RegisterOverlays(context);
     }
 
     private static void Generate(SourceProductionContext output, ImmutableArray<PageCandidate> candidates)
@@ -114,19 +115,19 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             }
 
             var candidate = group.Single();
-            if (!TryBuildFactory(candidate, out var factory))
+            if (!TryBuildFactory(candidate.Page, candidate.Model, out var factory))
             {
                 output.ReportDiagnostic(Diagnostic.Create(_invalidConstructor, candidate.Location, TypeName(candidate.Page)));
                 continue;
             }
 
-            if (!TryGetDataContract(candidate, out var contract))
+            if (!TryGetDataContract(candidate.Model, candidate.Compilation, InputContextType, ResultContextType, out var contract))
             {
                 output.ReportDiagnostic(Diagnostic.Create(_invalidDataContract, candidate.Location, TypeName(candidate.Model)));
                 continue;
             }
 
-            var targetName = contract is null ? null : GetTargetName(candidate.Page);
+            var targetName = contract is null ? null : GetTargetName(candidate.Page.Name, "Page");
             if (targetName is not null && (targetName == TargetsTypeName || !targetNames.Add(targetName)))
             {
                 output.ReportDiagnostic(Diagnostic.Create(_duplicateTarget, candidate.Location, targetName));
@@ -164,25 +165,29 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
                 .AppendLine("{").Append(targets).AppendLine("}");
         }
 
-        var formattedRoot = CSharpSyntaxTree.ParseText(source.ToString(), cancellationToken: output.CancellationToken)
+        FormatAndAddSource(output, source.ToString(), MapMethodName, TargetsTypeName, "AppShellPages.g.cs");
+    }
+
+    private static void FormatAndAddSource(SourceProductionContext output, string source, string mappingMethod,
+        string targetsTypeName, string fileName)
+    {
+        var formattedRoot = CSharpSyntaxTree.ParseText(source, cancellationToken: output.CancellationToken)
             .GetRoot(output.CancellationToken)
             .NormalizeWhitespace(indentation: Indentation, eol: LineEnding);
 
         var mappings = formattedRoot.DescendantNodes().OfType<InvocationExpressionSyntax>()
-            .Where(static call => call.Expression is MemberAccessExpressionSyntax
-            {
-                Name: GenericNameSyntax { Identifier.ValueText: MapMethodName }
-            });
+            .Where(call => call.Expression is MemberAccessExpressionSyntax { Name: GenericNameSyntax name } &&
+                name.Identifier.ValueText == mappingMethod);
         formattedRoot = formattedRoot.ReplaceNodes(mappings, static (_, call) => WrapMapping(call));
         var targetProperties = formattedRoot.DescendantNodes().OfType<PropertyDeclarationSyntax>()
-            .Where(static property => property.Parent is ClassDeclarationSyntax { Identifier.ValueText: TargetsTypeName });
+            .Where(property => property.Parent is ClassDeclarationSyntax type && type.Identifier.ValueText == targetsTypeName);
         var formattedSource = formattedRoot.ReplaceNodes(targetProperties, static (_, property) =>
         {
             var initializer = property.Initializer!;
             var equals = initializer.EqualsToken.WithTrailingTrivia(Continuation(property));
             return property.WithInitializer(initializer.WithEqualsToken(equals));
         }).ToFullString();
-        output.AddSource("AppShellPages.g.cs", formattedSource.TrimEnd('\r', '\n') + LineEnding);
+        output.AddSource(fileName, formattedSource.TrimEnd('\r', '\n') + LineEnding);
     }
 
     private static InvocationExpressionSyntax WrapMapping(InvocationExpressionSyntax call)
@@ -224,28 +229,27 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             .AddRange(node.GetLeadingTrivia().Where(static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia)))
             .Add(SyntaxFactory.Whitespace(Indentation));
 
-    private static string GetTargetName(INamedTypeSymbol page)
+    private static string GetTargetName(string name, string suffix)
     {
-        const string PageSuffix = "Page";
-        var name = page.Name;
-        if (name.Length > PageSuffix.Length && name.EndsWith(PageSuffix, StringComparison.Ordinal))
+        if (name.Length > suffix.Length && name.EndsWith(suffix, StringComparison.Ordinal))
         {
-            name = name.Substring(0, name.Length - PageSuffix.Length);
+            name = name.Substring(0, name.Length - suffix.Length);
         }
 
         return SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
     }
 
-    private static bool TryGetDataContract(PageCandidate candidate, out INamedTypeSymbol? contract)
+    private static bool TryGetDataContract(ITypeSymbol modelType, Compilation compilation, string? inputContextType,
+        string resultContextType, out INamedTypeSymbol? contract)
     {
         contract = null;
-        if (candidate.Model is not INamedTypeSymbol model)
+        if (modelType is not INamedTypeSymbol model)
         {
             return true;
         }
 
-        var input = candidate.Compilation.GetTypeByMetadataName(InputContextType);
-        var result = candidate.Compilation.GetTypeByMetadataName(ResultContextType);
+        var input = inputContextType is null ? null : compilation.GetTypeByMetadataName(inputContextType);
+        var result = compilation.GetTypeByMetadataName(resultContextType);
         var hasConstructorWithoutData = false;
         foreach (var constructor in model.InstanceConstructors.Where(static ctor =>
                      ctor.DeclaredAccessibility == Accessibility.Public))
@@ -283,17 +287,20 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             }
         }
 
-        return contract is null || (!hasConstructorWithoutData && IsAccessible(contract, candidate.Compilation));
+        return contract is null || (!hasConstructorWithoutData && IsAccessible(contract, compilation));
     }
 
-    private static bool IsValidPage(PageCandidate candidate)
+    private static bool IsValidPage(PageCandidate candidate) =>
+        IsValidView(candidate.Page, candidate.Model, candidate.Compilation, PageType);
+
+    private static bool IsValidView(INamedTypeSymbol view, ITypeSymbol model, Compilation compilation, string baseTypeName)
     {
-        if (candidate.Page.IsAbstract || !IsAccessible(candidate.Model, candidate.Compilation))
+        if (view.IsAbstract || !IsAccessible(model, compilation))
         {
             return false;
         }
 
-        for (var type = candidate.Page; type is not null; type = type.ContainingType)
+        for (var type = view; type is not null; type = type.ContainingType)
         {
             if (type.Arity != 0 ||
                 type.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal) ||
@@ -303,10 +310,10 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             }
         }
 
-        var pageBase = candidate.Compilation.GetTypeByMetadataName(PageType);
-        for (var type = candidate.Page.BaseType; type is not null; type = type.BaseType)
+        var viewBase = compilation.GetTypeByMetadataName(baseTypeName);
+        for (var type = view.BaseType; type is not null; type = type.BaseType)
         {
-            if (SymbolEqualityComparer.Default.Equals(type, pageBase))
+            if (SymbolEqualityComparer.Default.Equals(type, viewBase))
             {
                 return true;
             }
@@ -328,10 +335,10 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             named.TypeArguments.All(argument => IsAccessible(argument, compilation)));
     }
 
-    private static bool TryBuildFactory(PageCandidate candidate, out string factory)
+    private static bool TryBuildFactory(INamedTypeSymbol view, ITypeSymbol model, out string factory)
     {
         factory = string.Empty;
-        var constructors = candidate.Page.InstanceConstructors
+        var constructors = view.InstanceConstructors
             .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public).ToArray();
         var marked = constructors.Where(constructor => HasAttribute(constructor, ConstructorAttribute)).ToArray();
         var selected = marked.Length == 1
@@ -353,7 +360,7 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             }
 
             var keyed = parameter.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.ToDisplayString() == KeyAttribute);
-            if (SymbolEqualityComparer.Default.Equals(parameter.Type, candidate.Model))
+            if (SymbolEqualityComparer.Default.Equals(parameter.Type, model))
             {
                 if (++modelParameters > 1 || keyed is not null)
                 {
@@ -372,7 +379,7 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             }
         }
 
-        factory = "new " + TypeName(candidate.Page) + "(" + string.Join(", ", arguments) + ")";
+        factory = "new " + TypeName(view) + "(" + string.Join(", ", arguments) + ")";
         if (modelParameters == 0)
         {
             factory += " { DataContext = model }";

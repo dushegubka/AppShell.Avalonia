@@ -1,8 +1,10 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
 using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.SampleApp.ViewModels;
 using global::AppShell.Avalonia.SampleApp.Views;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless;
 using global::Avalonia.Input;
 using global::Avalonia.Input.Raw;
@@ -14,6 +16,35 @@ internal static partial class SampleVerification
     private const string GuardedDeliveryError = "Delivery form dismissal did not preserve the unsaved address.";
     private const string DeliveryFocusError = "Focus did not return to the unsaved delivery address.";
     private const string DeliveryClosureError = "The delivery form stayed open after the user confirmed dismissal.";
+
+    private const string GeneratedOverlayError = "The generated delivery overlay did not deliver the expected address.";
+
+    private static void VerifyGeneratedPopupAndToast(MainWindow window)
+    {
+        var popup = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Name == "DeliveryPopupButton" && button.IsEffectivelyVisible);
+        Activate(popup);
+
+        DeliveryAddressView? popupView = null;
+        WaitUntil(() =>
+        {
+            window.UpdateLayout();
+            popupView = window.GetVisualDescendants().OfType<DeliveryAddressView>()
+                .FirstOrDefault(view => view.IsEffectivelyVisible &&
+                    view.GetVisualAncestors().Any(ancestor => ancestor is FlyoutPresenter));
+            return popupView is not null;
+        }, GeneratedOverlayError);
+        ((DeliveryAddressForm)popupView!.DataContext!).Save();
+        WaitUntil(() => !popupView.IsEffectivelyVisible || !popupView.IsAttachedToVisualTree(), GeneratedOverlayError);
+
+        var toast = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Name == "DeliveryToastButton" && button.IsEffectivelyVisible);
+        Activate(toast);
+        WaitUntil(() => window.OverlayHost.Toasts.Any(item => item.Content is DeliveryAddressView), GeneratedOverlayError);
+        var view = (DeliveryAddressView)window.OverlayHost.Toasts.Single(item => item.Content is DeliveryAddressView).Content;
+        ((DeliveryAddressForm)view.DataContext!).Save();
+        WaitUntil(() => !window.OverlayHost.Toasts.Any(item => ReferenceEquals(item.Content, view)), GeneratedOverlayError);
+    }
 
     private static void VerifyGuardedDelivery(MainWindow window, bool bottomSheet)
     {

@@ -15,15 +15,22 @@ internal sealed class SampleComposition : IAsyncDisposable
         _services = new ServiceCollection()
             .AddScoped(static services => CreateSession(services.GetRequiredService<IServiceScopeFactory>()))
             .AddAppShellPages()
+            .AddAppShellOverlays()
             .AddScoped<IAppShellNavigation>(static services => services.GetRequiredService<AppShellSession>().Navigation)
             .AddScoped<IDialogService>(static services => services.GetRequiredService<AppShellSession>().Dialogs)
             .AddScoped(static services => new DocumentWorkflow(
                 services.GetRequiredService<IAppShellNavigation>(), services.GetRequiredService<IDialogService>(),
                 services.GetRequiredService<IAppShellViewModelNavigation>()))
             .AddScoped<TravelWorkflow>()
+            .AddScoped(static services =>
+            {
+                var session = services.GetRequiredService<AppShellSession>();
+                return new DeliveryAddressDemo(session.Modals, session.Popups, session.Toasts);
+            })
             .AddScoped(static services => new MainWindow(
                 services.GetRequiredService<AppShellSession>(), services.GetRequiredService<DocumentWorkflow>(),
-                travel: services.GetRequiredService<TravelWorkflow>()))
+                travel: services.GetRequiredService<TravelWorkflow>(),
+                delivery: services.GetRequiredService<DeliveryAddressDemo>()))
             .BuildServiceProvider(validateScopes: true);
     }
 

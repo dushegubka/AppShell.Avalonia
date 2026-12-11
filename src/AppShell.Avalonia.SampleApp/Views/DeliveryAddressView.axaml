@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels"
+             x:Class="AppShell.Avalonia.SampleApp.Views.DeliveryAddressView"
+             x:DataType="vm:DeliveryAddressForm">
+    <StackPanel MinWidth="250" Spacing="8">
+        <TextBlock Text="Delivery address" />
+        <TextBox Name="DeliveryAddressInput" Text="{Binding Address, Mode=TwoWay}" />
+        <WrapPanel>
+            <Button Content="Save address" Click="SaveAddress" />
+            <Button Content="Cancel address change" Click="CancelAddress" />
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

@@ -1,11 +1,13 @@
 namespace AppShell.Avalonia.Overlays;
 
+using global::AppShell.Avalonia.Navigation;
 using global::Avalonia;
 using global::Avalonia.Threading;
 
-internal sealed class OverlayServices : IDialogService, IToastService, IPopupService, IBottomSheetService, IModalService
+internal sealed partial class OverlayServices : IDialogService, IToastService, IPopupService, IBottomSheetService, IModalService
 {
     private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
+    private readonly AppShellSession _owner;
     private readonly TimeProvider _timeProvider;
     private readonly OverlayServices? _session;
     private readonly CancellationToken _pageLifetime;
@@ -13,15 +15,17 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     private AppShellOverlayHost? _host;
     private bool _closed;
 
-    public OverlayServices(TimeProvider timeProvider)
+    public OverlayServices(AppShellSession owner, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
+        _owner = owner;
         _timeProvider = timeProvider;
     }
 
     private OverlayServices(OverlayServices session, CancellationToken pageLifetime)
     {
         _session = session;
+        _owner = session._owner;
         _timeProvider = session._timeProvider;
         _pageLifetime = pageLifetime;
     }
@@ -64,7 +68,11 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
     public void Close()
     {
-        _closed = true;
+        lock (_registeredGate)
+        {
+            _closed = true;
+        }
+
         if (_host is { } host)
         {
             Detach(host);

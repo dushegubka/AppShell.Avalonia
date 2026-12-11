@@ -70,8 +70,6 @@ internal static partial class SampleVerification
             VerifyDocumentEditor(window);
             VerifyDependencyInjection();
             VerifyNavigationAndOverlayOptions(window);
-            VerifyGuardedDelivery(window, bottomSheet: false);
-            VerifyGuardedDelivery(window, bottomSheet: true);
             Console.WriteLine(SuccessMessage);
         }
         finally

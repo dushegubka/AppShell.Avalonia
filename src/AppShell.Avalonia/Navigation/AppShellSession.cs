@@ -37,7 +37,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
     public AppShellSession(TimeProvider timeProvider)
     {
         _navigation = new TaskNavigation(this);
-        Overlays = new OverlayServices(timeProvider);
+        Overlays = new OverlayServices(this, timeProvider);
         Overlays.Changed += Publish;
     }
 
@@ -227,6 +227,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
             await Volatile.Read(ref _pendingPageCreation).ConfigureAwait(false);
             await Task.WhenAll(openingRoots).ConfigureAwait(false);
             await WhenPagesReleasedAsync().ConfigureAwait(false);
+            await Overlays.WhenRegisteredOverlaysReleasedAsync().ConfigureAwait(false);
         }
     }
 

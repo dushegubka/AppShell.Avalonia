@@ -24,10 +24,10 @@ public sealed partial class MainWindow : Window
     }
 
     internal MainWindow(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null,
-        TravelWorkflow? travel = null)
+        TravelWorkflow? travel = null, DeliveryAddressDemo? delivery = null)
     {
         InitializeComponent();
-        _view = new MainView(session, documents, demoTransitions, travel);
+        _view = new MainView(session, documents, demoTransitions, travel, delivery);
         Content = _view;
     }
 

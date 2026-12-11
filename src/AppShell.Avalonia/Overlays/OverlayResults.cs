@@ -75,6 +75,9 @@ public sealed class OverlayContext<TInput, TResult>
 
 public interface IDialogService
 {
+    [OverloadResolutionPriority(-1)]
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target, TInput input,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken = default);
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken = default);
@@ -103,6 +106,9 @@ public abstract record ModalPresentation
 
 public interface IModalService
 {
+    [OverloadResolutionPriority(-1)]
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target, TInput input,
+        ModalPresentation presentation, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, ModalPresentation presentation,
         CancellationToken cancellationToken = default);
@@ -110,6 +116,9 @@ public interface IModalService
 
 public interface IBottomSheetService
 {
+    [OverloadResolutionPriority(-1)]
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target, TInput input,
+        BottomSheetDetents? detents = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken = default);
 
@@ -125,6 +134,13 @@ public interface IBottomSheetService
 
 public interface IToastService
 {
+    [OverloadResolutionPriority(-1)]
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target, TInput input,
+        TimeSpan? duration = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    [OverloadResolutionPriority(-1)]
+    Task<OverlayResult<TResult>> ShowAtAsync<TInput, TResult>(Point position, ShellOverlayTarget<TInput, TResult> target,
+        TInput input, TimeSpan? duration = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<OverlayDismissal> Show(string message, TimeSpan? duration = null, CancellationToken cancellationToken = default);
     Task<OverlayDismissal> Show(ToastKey key, string message, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
@@ -155,6 +171,9 @@ public interface IToastService
 
 public interface IPopupService
 {
+    [OverloadResolutionPriority(-1)]
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(PopupAnchorId anchor, ShellOverlayTarget<TInput, TResult> target,
+        TInput input, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(PopupAnchorId anchor, TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken = default);
 }

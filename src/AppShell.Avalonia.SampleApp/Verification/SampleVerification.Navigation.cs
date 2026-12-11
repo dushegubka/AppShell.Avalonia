@@ -155,6 +155,9 @@ internal static partial class SampleVerification
 
                 VerifyExistingDraft(first.Window, section);
                 VerifyGeneratedData(first.Window);
+                VerifyGuardedDelivery(first.Window, bottomSheet: false);
+                VerifyGuardedDelivery(first.Window, bottomSheet: true);
+                VerifyGeneratedPopupAndToast(first.Window);
                 Activate(VisibleButton(first.Window, "Open document"));
                 WaitUntil(() => first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
                 Require(second.Window.Session.Navigation.Current.Section == settings &&

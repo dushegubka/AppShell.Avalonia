@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation;
 
+using global::AppShell.Avalonia.Overlays;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,7 +23,8 @@ public static class AppShellServiceCollectionExtensions
         services.TryAddScoped(static _ => new AppShellPageNavigationContext());
         services.TryAddScoped<IAppShellViewModelNavigation>(static provider =>
             provider.GetRequiredService<AppShellPageNavigationContext>().Navigation ??
-            new AppShellViewModelNavigation(provider.GetRequiredService<AppShellSession>(),
+            new AppShellViewModelNavigation(provider.GetService<OverlayScopeContext>()?.Owner ??
+                provider.GetRequiredService<AppShellSession>(),
                 provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>()));
 
         return services;

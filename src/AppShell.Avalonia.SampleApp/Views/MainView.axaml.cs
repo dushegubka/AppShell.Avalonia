@@ -35,11 +35,12 @@ public sealed partial class MainView : UserControl
 
     private readonly DocumentWorkflow _documents;
     private readonly DocumentFilterDemo _filters;
-    private readonly DeliveryAddressDemo _delivery;
+    private readonly DeliveryAddressDemo? _delivery;
     private readonly TravelWorkflow? _travel;
     private ToastPolicyDemo? _toastPolicyDemo;
 
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
+    internal static PopupAnchorId DeliveryAnchor { get; } = new("delivery-address");
 
     public MainView() : this(SampleComposition.CreateSession())
     {
@@ -51,7 +52,7 @@ public sealed partial class MainView : UserControl
     }
 
     internal MainView(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null,
-        TravelWorkflow? travel = null)
+        TravelWorkflow? travel = null, DeliveryAddressDemo? delivery = null)
     {
         InitializeComponent();
         Session = session;
@@ -69,7 +70,8 @@ public sealed partial class MainView : UserControl
         OpenExistingDraftButton.IsVisible = documents.CanOpenMappedEditor;
         _documents = documents;
         _filters = new DocumentFilterDemo(session.BottomSheets);
-        _delivery = new DeliveryAddressDemo(session.Modals);
+        _delivery = delivery;
+        DeliveryFormButtons.IsVisible = delivery is not null;
         FilteredDocuments.ItemsSource = _filters.VisibleNames;
         TabPlacementChoice.SelectedIndex = 0;
         ToastCornerChoice.SelectedIndex = 0;
@@ -120,33 +122,23 @@ public sealed partial class MainView : UserControl
         await _documents.OpenDraftAsync();
 
     private async void EditDeliveryInDialog(object? sender, RoutedEventArgs args) =>
-        await EditDeliveryAddressAsync(ModalPresentation.Dialog);
+        await ShowDeliveryResultAsync(_delivery?.EditAsync(ModalPresentation.Dialog));
 
     private async void EditDeliveryInSheet(object? sender, RoutedEventArgs args) =>
-        await EditDeliveryAddressAsync(ModalPresentation.BottomSheet);
+        await ShowDeliveryResultAsync(_delivery?.EditAsync(ModalPresentation.BottomSheet));
 
-    private async Task EditDeliveryAddressAsync(ModalPresentation presentation)
+    private async void EditDeliveryInPopup(object? sender, RoutedEventArgs args) =>
+        await ShowDeliveryResultAsync(_delivery?.EditInPopupAsync(DeliveryAnchor));
+
+    private async void EditDeliveryInToast(object? sender, RoutedEventArgs args) =>
+        await ShowDeliveryResultAsync(_delivery?.EditInToastAsync());
+
+    private async Task ShowDeliveryResultAsync(Task<OverlayResult<string>>? pending)
     {
-        if (await _delivery.EditAsync(presentation) is OverlayResult<string>.Completed saved)
+        if (pending is not null && await pending is OverlayResult<string>.Completed saved)
         {
             DeliveryAddressStatus.Text = saved.Value;
             DeliveryAddressStatus.IsVisible = true;
-        }
-    }
-
-    private void SaveDeliveryAddress(object? sender, RoutedEventArgs args)
-    {
-        if (sender is Button { DataContext: DeliveryAddressForm form })
-        {
-            form.Save();
-        }
-    }
-
-    private void CancelDeliveryAddress(object? sender, RoutedEventArgs args)
-    {
-        if (sender is Button { DataContext: DeliveryAddressForm form })
-        {
-            form.Cancel();
         }
     }
 

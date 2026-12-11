@@ -1040,6 +1040,9 @@ public sealed partial class AppShellOverlayHost : ContentControl
             modal.Dismiss(OverlayDismissal.HostClosed);
         }
 
+        // A terminal close must release the drawer content even when the render clock has stopped.
+        ClearDrawerContent();
+
         var pendingToasts = _pendingToasts.ToArray();
         _pendingToasts.Clear();
         if (_toastPlanScheduler is { } plan)
