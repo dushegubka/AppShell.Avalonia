@@ -5,6 +5,7 @@ using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.SampleApp.Services.Meetings;
 using global::AppShell.Avalonia.SampleApp.ViewModels;
 using global::AppShell.Avalonia.SampleApp.Views;
+using global::AppShell.Avalonia.SampleApp.Views.Meetings;
 using Microsoft.Extensions.DependencyInjection;
 
 internal sealed class SampleComposition : IAsyncDisposable
@@ -18,6 +19,8 @@ internal sealed class SampleComposition : IAsyncDisposable
             .AddAppShellPages()
             .AddAppShellOverlays()
             .AddScoped<IParticipantDirectory, SampleParticipantDirectory>()
+            .AddScoped<MeetingParticipantPicker>()
+            .AddScoped<IMeetingParticipantPicker>(static services => services.GetRequiredService<MeetingParticipantPicker>())
             .AddScoped<IAppShellNavigation>(static services => services.GetRequiredService<AppShellSession>().Navigation)
             .AddScoped<IDialogService>(static services => services.GetRequiredService<AppShellSession>().Dialogs)
             .AddScoped(static services => new DocumentWorkflow(

@@ -9,27 +9,38 @@ using Microsoft.Extensions.DependencyInjection;
 [AppShellOverlay<MeetingForm>]
 public sealed partial class MeetingView : UserControl
 {
+    private readonly MeetingParticipantPicker? _participantPicker;
+
     public MeetingView()
     {
         InitializeComponent();
     }
 
     [ActivatorUtilitiesConstructor]
-    public MeetingView(MeetingForm form) : this()
+    public MeetingView(MeetingForm form, MeetingParticipantPicker participantPicker) : this()
     {
+        _participantPicker = participantPicker;
         DataContext = form;
+        UpdatePickerVisibility();
     }
-
-    private MeetingForm? Form => DataContext as MeetingForm;
 
     private async void PickParticipants(object? sender, RoutedEventArgs args)
     {
-        if (Form is { } form)
+        if (DataContext is MeetingForm form)
         {
             await form.PickParticipantsAsync();
         }
     }
 
-    private void SaveMeeting(object? sender, RoutedEventArgs args) => Form?.Save();
-    private void CancelMeeting(object? sender, RoutedEventArgs args) => Form?.Cancel();
+    private void ChangePickerVisibility(object? sender, RoutedEventArgs args) => UpdatePickerVisibility();
+
+    private void UpdatePickerVisibility()
+    {
+        if (_participantPicker is { } picker)
+        {
+            picker.ParentVisibility = KeepMeetingVisible.IsChecked == true
+                ? ParentModalVisibility.KeepVisible
+                : ParentModalVisibility.Hide;
+        }
+    }
 }
