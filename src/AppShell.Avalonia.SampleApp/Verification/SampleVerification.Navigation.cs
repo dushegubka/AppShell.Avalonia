@@ -23,6 +23,7 @@ internal static partial class SampleVerification
     private const string RegisteredPageError = "Typed navigation must open the registered page with its injected view model.";
     private const string RegisteredPageLifetimeError = "The registered page must be disposed after Back closes it.";
     private const string ExistingDraftError = "Reopening an existing draft must preserve its ViewModel and edits.";
+    private const string GeneratedDataError = "Generated navigation must deliver the flight input and return or dismiss the ticket.";
 
     private static void VerifyNavigationSession(MainWindow window)
     {
@@ -153,6 +154,7 @@ internal static partial class SampleVerification
                 Require(page.IsDisposed, RegisteredPageLifetimeError);
 
                 VerifyExistingDraft(first.Window, section);
+                VerifyGeneratedData(first.Window);
                 Activate(VisibleButton(first.Window, "Open document"));
                 WaitUntil(() => first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
                 Require(second.Window.Session.Navigation.Current.Section == settings &&
@@ -170,6 +172,40 @@ internal static partial class SampleVerification
         {
             CompleteDisposal(composition.DisposeAsync());
         }
+    }
+
+    private static void VerifyGeneratedData(MainWindow window)
+    {
+        var navigation = window.Session.Navigation;
+        var documents = navigation.Current.Section!.Value;
+        Require(Complete(navigation.SelectSectionAsync(new ShellSectionId("travel"))) == NavigationResult.Completed,
+            GeneratedDataError);
+        var travel = window.ShellControl.SelectedSection!;
+        travel.PageTransition = null;
+        window.UpdateLayout();
+
+        Activate(window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button is { Name: "TrackFlightButton", IsEffectivelyVisible: true }));
+        WaitUntil(() => travel.CurrentPage is FlightStatusPage);
+        Require(travel.CurrentPage!.DataContext is FlightStatusViewModel { Flight.Value: "TG 422" }, GeneratedDataError);
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed, GeneratedDataError);
+
+        var scan = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button is { Name: "ScanTicketButton", IsEffectivelyVisible: true });
+        Activate(scan);
+        WaitUntil(() => travel.CurrentPage is TicketScannerPage);
+        var scanner = (TicketScannerPage)travel.CurrentPage!;
+        var model = (TicketScannerViewModel)scanner.DataContext!;
+        Require(model.Format == TicketFormat.Qr, GeneratedDataError);
+        Activate(scanner.AcceptButton);
+        WaitUntil(() => window.TicketScanStatus?.Contains(model.SampleTicket.Value, StringComparison.Ordinal) == true);
+        var accepted = window.TicketScanStatus;
+
+        Activate(scan);
+        WaitUntil(() => travel.CurrentPage is TicketScannerPage);
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed, GeneratedDataError);
+        WaitUntil(() => !Equals(accepted, window.TicketScanStatus));
+        Require(Complete(navigation.SelectSectionAsync(documents)) == NavigationResult.Completed, GeneratedDataError);
     }
 
     private static void VerifyExistingDraft(MainWindow window, ShellSection section)

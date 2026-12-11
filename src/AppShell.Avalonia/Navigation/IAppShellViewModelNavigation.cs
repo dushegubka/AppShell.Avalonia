@@ -19,4 +19,19 @@ public interface IAppShellViewModelNavigation
     [OverloadResolutionPriority(-1)]
     Task<NavigationResult> PushViewModelAsync(object viewModel, ShellPageOptions options,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    /// <summary>Opens a registered page and injects its input into the page scope.</summary>
+    Task<NavigationResult> PushAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
+        ShellPageOptions? options = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    /// <summary>Opens a registered page with input and returns once the page has opened.</summary>
+    Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target, TInput input,
+        ShellPageOptions? options = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    /// <summary>Opens a registered page and waits for the result of this opening.</summary>
+    Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,
+        TInput input, ShellPageOptions? options = null, CancellationToken openingCancellationToken = default) =>
+        throw new NotSupportedException();
 }

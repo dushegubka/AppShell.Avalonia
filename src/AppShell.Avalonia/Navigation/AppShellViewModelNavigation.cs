@@ -29,9 +29,14 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
             return Task.FromCanceled<NavigationResult>(cancellationToken);
         }
 
-        return _mappings.TryGetValue(typeof(TViewModel), out var mapping)
+        if (!_mappings.TryGetValue(typeof(TViewModel), out var mapping))
+        {
+            return Task.FromResult(NavigationResult.UnknownPage);
+        }
+
+        return mapping.Target is null
             ? _session.PushRegisteredPageAsync(mapping.PageType, cancellationToken, this, options)
-            : Task.FromResult(NavigationResult.UnknownPage);
+            : Task.FromResult(NavigationResult.InputRequired);
     }
 
     public Task<NavigationResult> PushViewModelAsync(object viewModel, CancellationToken cancellationToken = default) =>
@@ -41,11 +46,66 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
     public Task<NavigationResult> PushViewModelAsync(object viewModel, ShellPageOptions options,
         CancellationToken cancellationToken = default) => PushInstanceAsync(viewModel, options, cancellationToken);
 
+    public Task<NavigationResult> PushAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
+        ShellPageOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled<NavigationResult>(cancellationToken);
+        }
+
+        return FindTarget(target.ViewModelType, target) is { } mapping
+            ? _session.PushRegisteredPageAsync(mapping.PageType, cancellationToken, this, options, new ShellPageInput<TInput>(input))
+            : Task.FromResult(NavigationResult.UnknownPage);
+    }
+
+    public async Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target, TInput input,
+        ShellPageOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (FindTarget(target.ViewModelType, target) is not { } mapping)
+        {
+            return NavigationResult.UnknownPage;
+        }
+
+        var opening = await _session.OpenRegisteredForResultAsync<TInput, TResult>(
+            mapping.PageType, input, this, options, cancellationToken).ConfigureAwait(false);
+        return opening.Status;
+    }
+
+    public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,
+        TInput input, ShellPageOptions? options = null, CancellationToken openingCancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        openingCancellationToken.ThrowIfCancellationRequested();
+
+        if (FindTarget(target.ViewModelType, target) is not { } mapping)
+        {
+            return new ShellPageResult<TResult>.NotOpened(NavigationResult.UnknownPage);
+        }
+
+        var opening = await _session.OpenRegisteredForResultAsync<TInput, TResult>(
+            mapping.PageType, input, this, options, openingCancellationToken).ConfigureAwait(false);
+        return await opening.Completion.ConfigureAwait(false);
+    }
+
+    private AppShellPageMapping? FindTarget(Type viewModelType, object target) =>
+        _mappings.TryGetValue(viewModelType, out var mapping) && ReferenceEquals(mapping.Target, target) ? mapping : null;
+
     private Task<NavigationResult> PushInstanceAsync(object viewModel, ShellPageOptions? options,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         _mappings.TryGetValue(viewModel.GetType(), out var mapping);
+        if (mapping?.RequiresResultContext == true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(NavigationResult.InputRequired);
+        }
+
         if (mapping?.FromScopedInstance is { } scopedFactory)
         {
             return _session.PushScopedMappedPageAsync(services => scopedFactory(services, viewModel), this,
@@ -69,5 +129,11 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
 
 internal sealed class AppShellPageNavigationContext
 {
+    private const string MissingData = "The page must be opened through its generated target to receive navigation data.";
+
     public IAppShellViewModelNavigation? Navigation { get; set; }
+    public object? Data { get; set; }
+
+    public TContext GetData<TContext>() where TContext : class =>
+        Data as TContext ?? throw new InvalidOperationException(MissingData);
 }

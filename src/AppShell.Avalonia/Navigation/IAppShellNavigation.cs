@@ -44,7 +44,8 @@ public enum NavigationResult
     NoHistory,
     UnknownSection,
     HostUnavailable,
-    UnknownPage
+    UnknownPage,
+    InputRequired
 }
 
 public interface IAppShellNavigation

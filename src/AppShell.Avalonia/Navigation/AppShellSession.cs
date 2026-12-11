@@ -17,6 +17,8 @@ public sealed partial class AppShellSession : IAsyncDisposable
         "Register the session with AddAppShellSession() or configure PageScopeFactory or PageServices.";
     private const string UnregisteredPage = "The session's page services did not provide a page of type '{0}'.";
     private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
+    private const string MissingDataScope = "Opening a generated page with input requires a page scope factory.";
+    private const string ReuseWithResult = "A page opened with a result context must have its own navigation entry.";
     private readonly TaskNavigation _navigation;
     private readonly PageLifetimes _pageLifetimes = new();
     private readonly CancellationTokenSource _windowLifetime = new();
@@ -67,9 +69,19 @@ public sealed partial class AppShellSession : IAsyncDisposable
         where TPage : Page => PushRegisteredPageAsync(typeof(TPage), cancellationToken, options: options);
 
     internal Task<NavigationResult> PushRegisteredPageAsync(Type pageType, CancellationToken cancellationToken,
-        IAppShellViewModelNavigation? windowNavigation = null, ShellPageOptions? options = null)
-    {
-        var request = CreatePageServiceRequest(services =>
+        IAppShellViewModelNavigation? windowNavigation = null, ShellPageOptions? options = null, object? data = null) =>
+        _navigation.PushRegisteredPageAsync(CreateRegisteredPageRequest(pageType, windowNavigation, options, data),
+            cancellationToken);
+
+    internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
+        OpenRegisteredForResultAsync<TInput, TResult>(Type pageType, TInput input,
+            IAppShellViewModelNavigation windowNavigation, ShellPageOptions? options, CancellationToken cancellationToken) =>
+        _navigation.OpenRegisteredForResultAsync<TInput, TResult>(input,
+            context => CreateRegisteredPageRequest(pageType, windowNavigation, options, context), cancellationToken);
+
+    private ShellPageRequest CreateRegisteredPageRequest(Type pageType, IAppShellViewModelNavigation? windowNavigation,
+        ShellPageOptions? options, object? data) =>
+        CreatePageServiceRequest(services =>
         {
             if (services.GetService(pageType) is not Page page || !pageType.IsInstanceOfType(page))
             {
@@ -77,27 +89,35 @@ public sealed partial class AppShellSession : IAsyncDisposable
             }
 
             return page;
-        }, windowNavigation, options);
-
-        return _navigation.PushRegisteredPageAsync(request, cancellationToken);
-    }
+        }, windowNavigation, options, data);
 
     internal Task<NavigationResult> PushScopedMappedPageAsync(Func<IServiceProvider, Page> createPage,
         IAppShellViewModelNavigation windowNavigation, CancellationToken cancellationToken, ShellPageOptions? options) =>
         _navigation.PushMappedPageAsync(CreatePageServiceRequest(createPage, windowNavigation, options), cancellationToken);
 
     private ShellPageRequest CreatePageServiceRequest(Func<IServiceProvider, Page> createPage,
-        IAppShellViewModelNavigation? windowNavigation, ShellPageOptions? options) =>
+        IAppShellViewModelNavigation? windowNavigation, ShellPageOptions? options, object? data = null) =>
         new(token =>
         {
             token.ThrowIfCancellationRequested();
             var scope = PageScopeFactory?.CreateAsyncScope();
             try
             {
+                if (data is not null && scope is null)
+                {
+                    throw new InvalidOperationException(MissingDataScope);
+                }
+
                 var services = scope is { } pageScope
                     ? pageScope.ServiceProvider
                     : PageServices ?? throw new InvalidOperationException(MissingPageServices);
-                if (scope is not null && windowNavigation is not null &&
+                if (data is not null)
+                {
+                    var context = services.GetRequiredService<AppShellPageNavigationContext>();
+                    context.Navigation = windowNavigation;
+                    context.Data = data;
+                }
+                else if (scope is not null && windowNavigation is not null &&
                     services.GetService<AppShellPageNavigationContext>() is { } context)
                 {
                     context.Navigation = windowNavigation;
@@ -511,21 +531,39 @@ public sealed partial class AppShellSession : IAsyncDisposable
             CancellationToken openingCancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(contentFactory);
+            var opening = await OpenPageForResultAsync<TInput, TResult>(input,
+                context => new ShellPageRequest(_ => ValueTask.FromResult(contentFactory(context))),
+                PageSource.Request, openingCancellationToken).ConfigureAwait(false);
+            return await opening.Completion.ConfigureAwait(false);
+        }
 
+        internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
+            OpenRegisteredForResultAsync<TInput, TResult>(TInput input,
+                Func<ShellPageContext<TInput, TResult>, ShellPageRequest> createRequest, CancellationToken cancellationToken) =>
+            OpenPageForResultAsync(input, createRequest, PageSource.Di, cancellationToken);
+
+        private async Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
+            OpenPageForResultAsync<TInput, TResult>(TInput input,
+                Func<ShellPageContext<TInput, TResult>, ShellPageRequest> createRequest, PageSource source,
+                CancellationToken openingCancellationToken)
+        {
             var completion = new TaskCompletionSource<ShellPageResult<TResult>>(TaskCreationOptions.RunContinuationsAsynchronously);
             ShellSection? owner = null;
             Page? page = null;
             var closing = false;
 
             var context = new ShellPageContext<TInput, TResult>(input, CloseAsync);
-            var request = new ShellPageRequest(_ => ValueTask.FromResult(contentFactory(context)));
-            var opened = await OpenPageAsync(request, openingCancellationToken, BindPage).ConfigureAwait(false);
-            if (opened != NavigationResult.Completed)
+            var request = createRequest(context);
+            if (request.Options is { Reuse: not ShellPageReuse.AlwaysPush })
             {
-                return new ShellPageResult<TResult>.NotOpened(opened);
+                throw new ArgumentException(ReuseWithResult, nameof(ShellPageRequest.Options));
             }
 
-            return await completion.Task.ConfigureAwait(false);
+            var opened = await OpenPageAsync(request, openingCancellationToken, BindPage, source: source).ConfigureAwait(false);
+            var result = opened == NavigationResult.Completed
+                ? completion.Task
+                : Task.FromResult<ShellPageResult<TResult>>(new ShellPageResult<TResult>.NotOpened(opened));
+            return (opened, result);
 
             Action BindPage(ShellSection section, Page target)
             {

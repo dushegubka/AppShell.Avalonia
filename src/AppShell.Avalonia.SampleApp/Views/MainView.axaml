@@ -134,6 +134,15 @@
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
+            <shell:ShellSection x:Name="TravelSection" Id="travel" Header="Travel">
+                <ContentPage>
+                    <StackPanel Margin="24" Spacing="12">
+                        <Button x:Name="TrackFlightButton" Content="Track flight" Click="TrackFlight" />
+                        <Button x:Name="ScanTicketButton" Content="Scan ticket" Click="ScanTicket" />
+                        <TextBlock x:Name="TicketScanStatus" />
+                    </StackPanel>
+                </ContentPage>
+            </shell:ShellSection>
             <shell:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True" />
             <shell:ShellSection Id="reports" Header="Reports">
                 <ContentPage>

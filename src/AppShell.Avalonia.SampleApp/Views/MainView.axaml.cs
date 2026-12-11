@@ -22,6 +22,9 @@ public sealed partial class MainView : UserControl
     private const string PageRenameConfirmed = "Rename confirmed";
     private const string PageRenameCancelled = "Rename cancelled";
     private const string PageRenameNotOpened = "Rename page unavailable";
+    private const string TicketAccepted = "Accepted ticket: {0}";
+    private const string TicketScanClosed = "Scan closed without a ticket";
+    private const string TicketScannerUnavailable = "Ticket scanner unavailable";
     private const string ToastPolicyWaiting = "The ordinary toast uses the {0:g}-second session timeout. Finish the check to show the review toast.";
     private const string ToastPolicyFinished = "Ordinary toast: {0:g} seconds (session). Review toast: {1:g} seconds (policy). The muted notice was discarded.";
     private const string ToastPolicyInterrupted = "The background check ended before a decision was applied.";
@@ -32,6 +35,7 @@ public sealed partial class MainView : UserControl
 
     private readonly DocumentWorkflow _documents;
     private readonly DocumentFilterDemo _filters;
+    private readonly TravelWorkflow? _travel;
     private ToastPolicyDemo? _toastPolicyDemo;
 
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
@@ -45,11 +49,17 @@ public sealed partial class MainView : UserControl
     {
     }
 
-    internal MainView(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null)
+    internal MainView(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null,
+        TravelWorkflow? travel = null)
     {
         InitializeComponent();
         Session = session;
         var navigationDemo = new NavigationDemo(session.StackNavigation, demoTransitions);
+        _travel = travel;
+        if (travel is null)
+        {
+            Shell.Items.Remove(TravelSection);
+        }
         NavigationDemoSection.Header = NavigationDemo.Title;
         NavigationDemoSection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
         Shell.Session = session;
@@ -64,12 +74,38 @@ public sealed partial class MainView : UserControl
     }
 
     internal AppShellSession Session { get; }
+    internal string? LastTicketScanStatus => TicketScanStatus.Text;
     internal global::AppShell.Avalonia.Controls.AppShell ShellControl => Shell;
     internal global::AppShell.Avalonia.Overlays.AppShellOverlayHost OverlayHost => Layers;
 
     private void SwitchLayout(object? sender, RoutedEventArgs args)
     {
         Shell.Theme = AlternateLayout.IsChecked == true ? (ControlTheme)Resources[AlternateThemeKey]! : null;
+    }
+
+    private async void TrackFlight(object? sender, RoutedEventArgs args)
+    {
+        if (_travel is { } travel)
+        {
+            await travel.TrackFlightAsync();
+        }
+    }
+
+    private async void ScanTicket(object? sender, RoutedEventArgs args)
+    {
+        if (_travel is not { } travel)
+        {
+            return;
+        }
+
+        var result = await travel.ScanTicketAsync();
+        TicketScanStatus.Text = result switch
+        {
+            ShellPageResult<TicketCode>.Completed accepted =>
+                string.Format(CultureInfo.CurrentCulture, TicketAccepted, accepted.Value.Value),
+            ShellPageResult<TicketCode>.Closed => TicketScanClosed,
+            _ => TicketScannerUnavailable
+        };
     }
 
     private async void OpenDocument(object? sender, RoutedEventArgs args) =>

@@ -20,8 +20,10 @@ internal sealed class SampleComposition : IAsyncDisposable
             .AddScoped(static services => new DocumentWorkflow(
                 services.GetRequiredService<IAppShellNavigation>(), services.GetRequiredService<IDialogService>(),
                 services.GetRequiredService<IAppShellViewModelNavigation>()))
+            .AddScoped<TravelWorkflow>()
             .AddScoped(static services => new MainWindow(
-                services.GetRequiredService<AppShellSession>(), services.GetRequiredService<DocumentWorkflow>()))
+                services.GetRequiredService<AppShellSession>(), services.GetRequiredService<DocumentWorkflow>(),
+                travel: services.GetRequiredService<TravelWorkflow>()))
             .BuildServiceProvider(validateScopes: true);
     }
 

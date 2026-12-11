@@ -23,10 +23,11 @@ public sealed partial class MainWindow : Window
     {
     }
 
-    internal MainWindow(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null)
+    internal MainWindow(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null,
+        TravelWorkflow? travel = null)
     {
         InitializeComponent();
-        _view = new MainView(session, documents, demoTransitions);
+        _view = new MainView(session, documents, demoTransitions, travel);
         Content = _view;
     }
 
@@ -35,4 +36,5 @@ public sealed partial class MainWindow : Window
     internal global::AppShell.Avalonia.Controls.AppShell ShellControl => _view.ShellControl;
     internal AppShellOverlayHost OverlayHost => _view.OverlayHost;
     internal Task PopupRenameOperation => _view.PopupRenameOperation;
+    internal string? TicketScanStatus => _view.LastTicketScanStatus;
 }

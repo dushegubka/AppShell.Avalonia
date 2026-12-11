@@ -10,6 +10,7 @@ using global::Avalonia.Controls;
 public sealed class AppShellPageRegistration
 {
     private const string DuplicateMapping = "A page is already mapped to the ViewModel type '{0}'.";
+    private const string MismatchedTarget = "The generated page target and page registration must use the same ViewModel type.";
     private readonly IServiceCollection _services;
 
     internal AppShellPageRegistration(IServiceCollection services)
@@ -45,10 +46,59 @@ public sealed class AppShellPageRegistration
         where TViewModel : class
         where TPage : Page
     {
+        RegisterScopedPage(createPage, target: null);
+    }
+
+    /// <summary>Registers a generated page with a typed input.</summary>
+    public void MapWithPageScope<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TViewModel, TPage, TInput>(
+        ShellPageTarget<TInput> target, Func<IServiceProvider, TViewModel, TPage> createPage)
+        where TViewModel : class
+        where TPage : Page
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        CheckTarget<TViewModel>(target.ViewModelType);
+        RegisterScopedPage(createPage, target);
+        RegisterPageContext<ShellPageInput<TInput>>();
+    }
+
+    /// <summary>Registers a generated page with typed input and a typed result.</summary>
+    public void MapWithPageScope<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TViewModel, TPage, TInput, TResult>(
+        ShellPageTarget<TInput, TResult> target, Func<IServiceProvider, TViewModel, TPage> createPage)
+        where TViewModel : class
+        where TPage : Page
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        CheckTarget<TViewModel>(target.ViewModelType);
+        RegisterScopedPage(createPage, target, requiresResultContext: true);
+        RegisterPageContext<ShellPageContext<TInput, TResult>>();
+    }
+
+    private static void CheckTarget<TViewModel>(Type viewModelType)
+    {
+        if (viewModelType != typeof(TViewModel))
+        {
+            throw new ArgumentException(MismatchedTarget, nameof(viewModelType));
+        }
+    }
+
+    private void RegisterPageContext<TContext>() where TContext : class =>
+        _services.TryAddScoped(static services =>
+            services.GetRequiredService<AppShellPageNavigationContext>().GetData<TContext>());
+
+    private void RegisterScopedPage<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TViewModel, TPage>(
+        Func<IServiceProvider, TViewModel, TPage> createPage, object? target, bool requiresResultContext = false)
+        where TViewModel : class
+        where TPage : Page
+    {
         ArgumentNullException.ThrowIfNull(createPage);
         AddMapping(new AppShellPageMapping(typeof(TViewModel), typeof(TPage), fromInstance: null)
         {
-            FromScopedInstance = (services, model) => createPage(services, (TViewModel)model)
+            FromScopedInstance = (services, model) => createPage(services, (TViewModel)model),
+            Target = target,
+            RequiresResultContext = requiresResultContext
         });
         _services.TryAddScoped<TViewModel>();
         _services.TryAddScoped<TPage>(services => createPage(services, services.GetRequiredService<TViewModel>()));
@@ -80,4 +130,6 @@ internal sealed class AppShellPageMapping
     public Type PageType { get; }
     public Func<object, Page>? FromInstance { get; }
     public Func<IServiceProvider, object, Page>? FromScopedInstance { get; init; }
+    public object? Target { get; init; }
+    public bool RequiresResultContext { get; init; }
 }
