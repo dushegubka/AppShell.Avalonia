@@ -41,6 +41,9 @@ public sealed partial class MainView : UserControl
 
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
     internal static PopupAnchorId DeliveryAnchor { get; } = new("delivery-address");
+    private static readonly ModalPresentation _adaptiveDelivery =
+        new ModalPresentation.AnchoredAdaptive(new PopupAnchorId("adaptive-delivery"), 720,
+            ModalPlacement.BottomSheet, FallbackOnAnchorLoss: true);
 
     public MainView() : this(SampleComposition.CreateSession())
     {
@@ -132,6 +135,9 @@ public sealed partial class MainView : UserControl
 
     private async void EditDeliveryInToast(object? sender, RoutedEventArgs args) =>
         await ShowDeliveryResultAsync(_delivery?.EditInToastAsync());
+
+    private async void EditDeliveryAdaptively(object? sender, RoutedEventArgs args) =>
+        await ShowDeliveryResultAsync(_delivery?.EditAsync(_adaptiveDelivery));
 
     private async Task ShowDeliveryResultAsync(Task<OverlayResult<string>>? pending)
     {

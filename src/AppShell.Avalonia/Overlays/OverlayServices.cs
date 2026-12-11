@@ -163,6 +163,21 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
                 : ((IDialogService)this).ShowAsync(input, contentFactory, cancellationToken);
         }
 
+        if (presentation is ModalPresentation.AnchoredAdaptive anchored)
+        {
+            if (string.IsNullOrWhiteSpace(anchored.Anchor.Value) || !double.IsFinite(anchored.WideMinWidth) ||
+                anchored.WideMinWidth <= 0 || !Enum.IsDefined(anchored.Fallback))
+            {
+                throw new ArgumentOutOfRangeException(nameof(presentation));
+            }
+
+            return ShowAsync(input, contentFactory, (host, overlay) =>
+            {
+                overlay.AnchoredPresentation = anchored;
+                host.ShowDialog(overlay);
+            }, null, cancellationToken, canGuardDismissal: true, canFailAfterShow: true);
+        }
+
         var adaptive = (ModalPresentation.Adaptive)presentation;
         if (!double.IsFinite(adaptive.WideMinWidth) || adaptive.WideMinWidth <= 0 ||
             !Enum.IsDefined(adaptive.Narrow) || !Enum.IsDefined(adaptive.Wide))
@@ -265,7 +280,7 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
         TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,
         Action<AppShellOverlayHost, OverlayPresentation> show,
         TimeSpan? duration, CancellationToken cancellationToken, bool useDefaultToastDuration = false,
-        bool canGuardDismissal = false)
+        bool canGuardDismissal = false, bool canFailAfterShow = false)
     {
         ArgumentNullException.ThrowIfNull(contentFactory);
         if (duration is { } timeout && !ToastLifetime.IsValidDuration(timeout))
@@ -298,11 +313,13 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
             OverlayPresentation? presentation = null;
             var finished = false;
 
-            void Finish(OverlayResult<TResult> result)
+            void Finish(OverlayResult<TResult> result) => End(result, null);
+
+            void End(OverlayResult<TResult>? result, Exception? failure)
             {
                 if (!Dispatcher.UIThread.CheckAccess())
                 {
-                    Dispatcher.UIThread.Post(() => Finish(result));
+                    Dispatcher.UIThread.Post(() => End(result, failure));
                     return;
                 }
 
@@ -334,7 +351,14 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
                         }
                     }
 
-                    completion.TrySetResult(result);
+                    if (failure is null)
+                    {
+                        completion.TrySetResult(result!);
+                    }
+                    else
+                    {
+                        completion.TrySetException(failure);
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -383,6 +407,11 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
                 var current = new OverlayPresentation(content,
                     reason => Finish(new OverlayResult<TResult>.Closed(reason)));
                 presentation = current;
+                if (canFailAfterShow)
+                {
+                    current.PresentationFailed = exception => End(null, exception);
+                }
+
                 if (canGuardDismissal && context.CanDismissAsync is { } guard)
                 {
                     current.DismissalGuard = new ModalDismissalGuard(host!, current, guard,

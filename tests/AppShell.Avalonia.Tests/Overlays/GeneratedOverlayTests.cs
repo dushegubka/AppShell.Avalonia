@@ -76,6 +76,38 @@ public sealed class GeneratedOverlayTests
     }
 
     [AvaloniaFact]
+    public async Task GeneratedAdaptivePopup_KeepsTheScopeOnResizeAndReleasesItAfterSaving()
+    {
+        await using var services = new ServiceCollection()
+            .AddSingleton<OverlayProbe>()
+            .AddScoped<PickerDependency>()
+            .AddAppShellOverlays()
+            .BuildServiceProvider(validateScopes: true);
+        await using var fixture = new Fixture(services);
+        fixture.Window.Width = 800;
+        await fixture.LayoutAsync();
+        var mode = new ModalPresentation.AnchoredAdaptive(fixture.Anchor, 650, ModalPlacement.BottomSheet);
+        var shown = fixture.Session.Modals.ShowAsync(AppShellOverlays.NumberPicker, 42, mode);
+        var model = await WaitForModelAsync(services.GetRequiredService<OverlayProbe>(), shown);
+        await fixture.LayoutAsync();
+        var view = Assert.Single(fixture.Window.GetVisualDescendants().OfType<NumberPickerView>());
+
+        fixture.Window.Width = 480;
+        await fixture.LayoutAsync();
+
+        Assert.Same(view, fixture.Host.BottomSheet!.Content);
+        Assert.Same(model, view.DataContext);
+        Assert.True(view.IsAttachedToVisualTree());
+        Assert.False(model.Dependency.IsDisposed);
+        model.Accept();
+
+        var completed = Assert.IsType<OverlayResult<string>.Completed>(await shown.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal("42", completed.Value);
+        Assert.False(view.IsAttachedToVisualTree());
+        Assert.True(model.Dependency.IsDisposed);
+    }
+
+    [AvaloniaFact]
     public async Task GeneratedTarget_ConcurrentWindowsKeepTheirInputAndScopeSeparate()
     {
         await using var services = new ServiceCollection()
@@ -230,6 +262,7 @@ public sealed class GeneratedOverlayTests
         }
 
         public AppShellOverlayHost Host { get; }
+        public Window Window => _window;
         public AppShellSession Session { get; }
         public PopupAnchorId Anchor { get; } = new("test-picker");
 

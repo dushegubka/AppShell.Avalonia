@@ -210,9 +210,9 @@
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="Margin" Value="0" />
     </Style>
-    <Style Selector="^[HasModal=True] /template/ ContentPresenter#PART_ContentPresenter,
-                     ^[HasModal=True] /template/ ItemsControl#ToastPresenter,
-                     ^[HasModal=True] /template/ ItemsControl#PositionedToastPresenter">
+    <Style Selector="^[IsContentBlocked=True] /template/ ContentPresenter#PART_ContentPresenter,
+                     ^[IsContentBlocked=True] /template/ ItemsControl#ToastPresenter,
+                     ^[IsContentBlocked=True] /template/ ItemsControl#PositionedToastPresenter">
       <Setter Property="IsEnabled" Value="False" />
     </Style>
   </ControlTheme>

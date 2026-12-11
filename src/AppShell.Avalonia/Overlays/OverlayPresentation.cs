@@ -5,6 +5,7 @@ using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
+using global::Avalonia.VisualTree;
 
 /// <summary>Content and dismissal action exposed to the host's data templates.</summary>
 public sealed class OverlayPresentation : INotifyPropertyChanged
@@ -69,6 +70,9 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     internal Control? ConfirmationOwnerFocus { get; set; }
     internal bool IsBottomSheet { get; set; }
     internal ModalPresentation.Adaptive? AdaptivePresentation { get; set; }
+    internal ModalPresentation.AnchoredAdaptive? AnchoredPresentation { get; set; }
+    internal bool AnchorWasLost { get; set; }
+    internal Action<Exception>? PresentationFailed { get; set; }
     internal Point? RequestedToastPosition { get; set; }
     public bool HasToastPosition => RequestedToastPosition.HasValue;
     public Point ToastPosition => RequestedToastPosition.GetValueOrDefault();
@@ -87,7 +91,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
     private Control BuildContentView(Decorator owner)
     {
-        if (AdaptivePresentation is not null || DismissalGuard is not null)
+        if (AdaptivePresentation is not null || AnchoredPresentation is not null || DismissalGuard is not null)
         {
             if (Content is Control control)
             {
@@ -104,6 +108,9 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
         return new ContentControl { Content = Content };
     }
+
+    internal bool ContainsContentView(Control control) =>
+        ReferenceEquals(control, _contentView) || control.GetVisualAncestors().Contains(_contentView);
 
     internal void ReleaseContent(Decorator owner)
     {

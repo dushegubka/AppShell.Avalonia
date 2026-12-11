@@ -109,6 +109,8 @@
                             <Button x:Name="DeliveryPopupButton" Content="Delivery popup" Click="EditDeliveryInPopup"
                                     overlays:AppShellOverlayHost.PopupAnchor="delivery-address" />
                             <Button x:Name="DeliveryToastButton" Content="Delivery toast" Click="EditDeliveryInToast" />
+                            <Button x:Name="AdaptiveDeliveryButton" Content="Adaptive delivery" Click="EditDeliveryAdaptively"
+                                    overlays:AppShellOverlayHost.PopupAnchor="adaptive-delivery" />
                         </WrapPanel>
                         <TextBlock x:Name="DeliveryAddressStatus" IsVisible="False" />
                     </StackPanel>

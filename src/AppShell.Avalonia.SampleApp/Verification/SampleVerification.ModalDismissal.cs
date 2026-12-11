@@ -46,6 +46,74 @@ internal static partial class SampleVerification
         WaitUntil(() => !window.OverlayHost.Toasts.Any(item => ReferenceEquals(item.Content, view)), GeneratedOverlayError);
     }
 
+    private const string AdaptiveAddress = "85 Hill Avenue";
+    private const string AdaptiveDeliverySheetError = "Adaptive delivery did not switch to a BottomSheet.";
+    private const string AdaptiveDeliveryOwnerError = "The BottomSheet does not own the original delivery form.";
+    private const string AdaptiveDeliveryAttachmentError = "The delivery field did not attach to the BottomSheet.";
+    private const string AdaptiveDeliveryDetachmentError = "The delivery form stayed attached after saving the BottomSheet.";
+    private const string AdaptiveDeliveryError = "Adaptive delivery must preserve the same form and input across a resize.";
+    private const string AdaptiveDeliveryWidthError = "The overlay host did not reach the wide layout.";
+    private const string AdaptiveDeliveryPopupError = "Adaptive delivery did not open a popup at wide layout.";
+    private const string AdaptiveDeliveryResultError = "The original adaptive delivery request did not return the saved address.";
+
+    private static void VerifyAdaptiveDelivery(MainWindow window)
+    {
+        var originalWidth = window.Width;
+        try
+        {
+            window.Width = 900;
+            WaitUntil(() => window.OverlayHost.Bounds.Width >= 720, AdaptiveDeliveryWidthError);
+            var opener = window.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Name == "AdaptiveDeliveryButton" && button.IsEffectivelyVisible);
+            Activate(opener);
+
+            DeliveryAddressView? original = null;
+            WaitUntil(() =>
+            {
+                window.UpdateLayout();
+                original = window.GetVisualDescendants().OfType<DeliveryAddressView>().FirstOrDefault(view =>
+                    view.IsEffectivelyVisible && view.GetVisualAncestors().Any(ancestor => ancestor is FlyoutPresenter));
+                return original is not null;
+            }, AdaptiveDeliveryPopupError);
+            var view = original!;
+            var field = view.GetVisualDescendants().OfType<TextBox>().Single();
+            EnterName(field, AdaptiveAddress);
+
+            window.Width = 560;
+            WaitUntil(() =>
+            {
+                window.UpdateLayout();
+                return window.OverlayHost.BottomSheet is not null;
+            }, AdaptiveDeliverySheetError);
+            Require(ReferenceEquals(window.OverlayHost.BottomSheet!.Content, view), AdaptiveDeliveryOwnerError);
+            WaitUntil(() => field.IsAttachedToVisualTree(), AdaptiveDeliveryAttachmentError);
+
+            var model = (DeliveryAddressForm)view.DataContext!;
+            Require(ReferenceEquals(view.GetVisualDescendants().OfType<TextBox>().Single(), field) &&
+                field.Text == AdaptiveAddress && model.Address == AdaptiveAddress, AdaptiveDeliveryError);
+            // This verification drives layout without the desktop animation clock.
+            var pane = window.OverlayHost.GetVisualDescendants().OfType<Panel>()
+                .Single(control => control.Name == "PART_PaneRoot" && control.TemplatedParent is SplitView);
+            pane.Transitions = null;
+            window.UpdateLayout();
+
+            model.Save();
+            WaitUntil(() =>
+            {
+                window.UpdateLayout();
+                return !window.OverlayHost.HasModal && !view.IsAttachedToVisualTree();
+            }, AdaptiveDeliveryDetachmentError);
+            WaitUntil(() => window.GetVisualDescendants().OfType<TextBlock>()
+                .Any(status => status.Name == "DeliveryAddressStatus" && status.Text == AdaptiveAddress),
+                AdaptiveDeliveryResultError);
+        }
+        finally
+        {
+            window.Width = originalWidth;
+            window.UpdateLayout();
+        }
+    }
+
     private static void VerifyGuardedDelivery(MainWindow window, bool bottomSheet)
     {
         var host = window.OverlayHost;

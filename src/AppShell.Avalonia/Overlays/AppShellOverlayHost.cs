@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Navigation;
 
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
@@ -72,6 +73,8 @@ public sealed partial class AppShellOverlayHost : ContentControl
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(nameof(BottomSheet), host => host.BottomSheet);
     public static readonly DirectProperty<AppShellOverlayHost, bool> HasModalProperty =
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(HasModal), host => host.HasModal);
+    public static readonly DirectProperty<AppShellOverlayHost, bool> IsContentBlockedProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(IsContentBlocked), host => host.IsContentBlocked);
     public static readonly DirectProperty<AppShellOverlayHost, bool> HasDialogProperty =
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(HasDialog), host => host.HasDialog);
     public static readonly DirectProperty<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>> ToastsProperty =
@@ -93,12 +96,13 @@ public sealed partial class AppShellOverlayHost : ContentControl
     private readonly List<OverlayPresentation> _modals = [];
     private OverlayServices? _services;
     private OverlayPresentation? _modal;
-    private bool _showsBottomSheet;
+    private bool _closingModals;
     private DrawerPage? _bottomSheetDrawer;
     private Panel? _closingDrawerPane;
     private bool _updatingDrawer;
     private OverlayPresentation? _popup;
     private Flyout? _flyout;
+    private Flyout? _openingFlyout;
     private Control? _anchor;
     private Visual[] _anchorTree = [];
     private PopupAnchorId _anchorId;
@@ -217,10 +221,13 @@ public sealed partial class AppShellOverlayHost : ContentControl
     }
 
     public Thickness SafeAreaPadding => _safeAreaPadding;
-    public OverlayPresentation? Dialog => _showsBottomSheet ? null : _modal;
-    public OverlayPresentation? BottomSheet => _showsBottomSheet ? _modal : null;
+    public OverlayPresentation? Dialog => _modalSurface == ModalSurface.Dialog ? _modal : null;
+    public OverlayPresentation? BottomSheet => _modalSurface == ModalSurface.BottomSheet ? _modal : null;
     public bool HasDialog => Dialog is not null;
     public bool HasModal => _modal is not null;
+
+    /// <summary>Whether the current presentation blocks input to the host content.</summary>
+    public bool IsContentBlocked => _modalSurface is ModalSurface.Dialog or ModalSurface.BottomSheet;
     internal bool HasDismissibleOverlay => TopDismissibleOverlay is not null;
     public ReadOnlyObservableCollection<OverlayPresentation> Toasts { get; }
     public ReadOnlyObservableCollection<OverlayPresentation> CornerToasts { get; }
@@ -286,9 +293,9 @@ public sealed partial class AppShellOverlayHost : ContentControl
             drawer.DetachedFromVisualTree += OnDrawerDetached;
             UpdateDrawer();
         }
-        if (_modal is { AdaptivePresentation: not null } adaptive)
+        if (_modal is { } modal && IsAdaptive(modal))
         {
-            UpdateAdaptiveModal(adaptive);
+            UpdateAdaptiveModal(modal);
         }
         else if (_bottomSheetDrawer is null && BottomSheet is { } sheet)
         {
@@ -361,9 +368,9 @@ public sealed partial class AppShellOverlayHost : ContentControl
                 position is { } point ? new TranslateTransform(point.X, point.Y) : null);
             PseudoClasses.Set(":positioned-toast-stack", ToastStackPosition.HasValue);
         }
-        else if (change.Property == BoundsProperty && _modal is { AdaptivePresentation: not null } adaptive)
+        else if (change.Property == BoundsProperty && _modal is { } modal && IsAdaptive(modal))
         {
-            UpdateAdaptiveModal(adaptive);
+            UpdateAdaptiveModal(modal);
         }
     }
 
@@ -390,7 +397,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
             return;
         }
 
-        _popup?.Dismiss(OverlayDismissal.Dismissed);
+        DismissStandalonePopup();
         presentation.ConfirmationOwner = owner;
         presentation.ConfirmationOwnerFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
         _modals.Insert(0, presentation);
@@ -411,7 +418,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
 
     private void ShowModal(OverlayPresentation presentation)
     {
-        _popup?.Dismiss(OverlayDismissal.Dismissed);
+        DismissStandalonePopup();
         _modals.Add(presentation);
         if (_modal is null)
         {
@@ -893,19 +900,48 @@ public sealed partial class AppShellOverlayHost : ContentControl
 
     internal void ShowPopup(PopupAnchorId id, OverlayPresentation presentation)
     {
-        var anchor = this.GetVisualDescendants().OfType<Control>()
-            .Where(control => control.IsEffectivelyVisible && control.IsEffectivelyEnabled &&
-                string.Equals(GetPopupAnchor(control), id.Value, StringComparison.Ordinal))
-            .Take(2).ToArray();
-        if (string.IsNullOrEmpty(id.Value) || anchor.Length != 1)
+        if (FindPopupAnchor(id) is not { } anchor)
         {
             presentation.Dismiss(OverlayDismissal.AnchorUnavailable);
             return;
         }
 
-        _popup?.Dismiss(OverlayDismissal.Dismissed);
+        if (_popup is { } current && ReferenceEquals(current, _modal))
+        {
+            presentation.Dismiss(OverlayDismissal.Replaced);
+            return;
+        }
+
+        DismissStandalonePopup();
+        if (!OpenPopup(id, anchor, presentation))
+        {
+            presentation.Dismiss(OverlayDismissal.AnchorUnavailable);
+        }
+    }
+
+    private bool OpenPopup(PopupAnchorId id, Control anchor, OverlayPresentation presentation)
+    {
+        var flyout = new Flyout();
+        if (presentation.AnchoredPresentation is not null)
+        {
+            flyout.Content = CreateAdaptivePopupContent(presentation);
+        }
+        else
+        {
+            flyout.Content = PopupTemplate is not null ? presentation : presentation.Content;
+            flyout.ContentTemplate = PopupTemplate;
+        }
+
+        if (presentation.IsClosed || _popup is not null ||
+            (presentation.AnchoredPresentation is not null && !CanOpenAdaptivePopup(presentation)) ||
+            !anchor.IsAttachedToVisualTree() || !anchor.IsEffectivelyEnabled || !anchor.IsEffectivelyVisible ||
+            !string.Equals(GetPopupAnchor(anchor), id.Value, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
         _popup = presentation;
-        _anchor = anchor[0];
+        _anchor = anchor;
         _anchorId = id;
         _anchorTree = [_anchor, .. _anchor.GetVisualAncestors()];
         foreach (var visual in _anchorTree)
@@ -914,43 +950,67 @@ public sealed partial class AppShellOverlayHost : ContentControl
         }
 
         _anchor.DetachedFromVisualTree += OnAnchorDetached;
-        var flyout = new Flyout
-        {
-            Content = PopupTemplate is null ? presentation.Content : presentation,
-            ContentTemplate = PopupTemplate
-        };
         _flyout = flyout;
+        flyout.Closing += OnPopupClosing;
         flyout.Closed += OnPopupClosed;
+        var previousOpening = _openingFlyout;
+        _openingFlyout = flyout;
         try
         {
-            flyout.ShowAt(_anchor);
+            flyout.ShowAt(anchor);
+            if (!ReferenceEquals(_flyout, flyout))
+            {
+                return false;
+            }
+
+            if (!flyout.IsOpen)
+            {
+                ClosePopup();
+                return false;
+            }
+
             _services?.NotifyChanged();
+            return true;
         }
         catch
         {
-            ClosePopup();
+            if (ReferenceEquals(_flyout, flyout))
+            {
+                ClosePopup();
+            }
+
             throw;
+        }
+        finally
+        {
+            _openingFlyout = previousOpening;
+            if (!ReferenceEquals(_flyout, flyout))
+            {
+                HidePopup(flyout);
+            }
         }
     }
 
     internal void RemovePresentation(OverlayPresentation presentation)
     {
-        if (ReferenceEquals(_popup, presentation))
+        var wasPopup = ReferenceEquals(_popup, presentation);
+        if (wasPopup)
         {
             ClosePopup();
         }
-        else if (_modals.Remove(presentation))
+
+        if (_modals.Remove(presentation))
         {
             if (ReferenceEquals(_modal, presentation))
             {
-                var next = _modals.FirstOrDefault();
+                var next = _closingModals ? null : _modals.FirstOrDefault();
                 var restoreFocus = ReferenceEquals(next, presentation.ConfirmationOwner)
                     ? presentation.ConfirmationOwnerFocus
                     : null;
                 presentation.ConfirmationOwner = null;
                 presentation.ConfirmationOwnerFocus = null;
                 SetModal(next, restoreFocus);
-                if (!HasModal && _previousFocus is { } focus)
+                if (_modal is null && _previousFocus is { } focus)
                 {
                     _previousFocus = null;
                     if (focus is Control { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } control &&
@@ -965,7 +1025,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
                 confirmation.Dismiss(OverlayDismissal.OwnerClosed);
             }
         }
-        else
+        else if (!wasPopup)
         {
             RemoveToast(presentation);
         }
@@ -1034,10 +1094,18 @@ public sealed partial class AppShellOverlayHost : ContentControl
     internal void ClosePresentations()
     {
         _previousFocus = null;
-        _popup?.Dismiss(OverlayDismissal.HostClosed);
-        foreach (var modal in _modals.ToArray())
+        _closingModals = true;
+        try
         {
-            modal.Dismiss(OverlayDismissal.HostClosed);
+            _popup?.Dismiss(OverlayDismissal.HostClosed);
+            foreach (var modal in _modals.ToArray())
+            {
+                modal.Dismiss(OverlayDismissal.HostClosed);
+            }
+        }
+        finally
+        {
+            _closingModals = false;
         }
 
         // A terminal close must release the drawer content even when the render clock has stopped.
@@ -1080,20 +1148,9 @@ public sealed partial class AppShellOverlayHost : ContentControl
         previous?.Detach(this);
     }
 
-    private bool UseBottomSheet(OverlayPresentation? modal)
-    {
-        if (modal?.AdaptivePresentation is not { } adaptive)
-        {
-            return modal?.IsBottomSheet == true;
-        }
-
-        var placement = Bounds.Width < adaptive.WideMinWidth ? adaptive.Narrow : adaptive.Wide;
-        return placement == ModalPlacement.BottomSheet && _bottomSheetDrawer is not null;
-    }
-
     private void UpdateAdaptiveModal(OverlayPresentation modal)
     {
-        if (UseBottomSheet(modal) != _showsBottomSheet)
+        if (ResolveSurface(modal) != _modalSurface)
         {
             SetModal(modal);
         }
@@ -1104,11 +1161,19 @@ public sealed partial class AppShellOverlayHost : ContentControl
         var previousDialog = Dialog;
         var previousSheet = BottomSheet;
         var hadModal = HasModal;
+        var wasContentBlocked = IsContentBlocked;
         focusedEditor ??= modal is not null && ReferenceEquals(_modal, modal)
             ? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control
             : null;
+        var surface = ResolveSurface(modal);
+        if (_popup is { } previousPopup && ReferenceEquals(previousPopup, _modal) &&
+            (!ReferenceEquals(previousPopup, modal) || surface != ModalSurface.AnchoredPopup))
+        {
+            ClosePopup();
+        }
+
         _modal = modal;
-        _showsBottomSheet = UseBottomSheet(modal);
+        _modalSurface = surface;
 
         if (!ReferenceEquals(previousDialog, Dialog))
         {
@@ -1126,13 +1191,23 @@ public sealed partial class AppShellOverlayHost : ContentControl
             UpdateDrawer();
         }
 
+        if (wasContentBlocked != IsContentBlocked)
+        {
+            RaisePropertyChanged(IsContentBlockedProperty, wasContentBlocked, IsContentBlocked);
+        }
+
         if (hadModal != HasModal)
         {
             RaisePropertyChanged(HasModalProperty, hadModal, HasModal);
             _services?.NotifyChanged();
         }
 
-        if (modal is not null)
+        if (modal is not null && surface == ModalSurface.AnchoredPopup)
+        {
+            // A native flyout can force layout. Open it after the host and anchor have finished arranging.
+            Dispatcher.UIThread.Post(() => ShowAdaptivePopup(modal, focusedEditor), DispatcherPriority.Loaded);
+        }
+        else if (modal is not null)
         {
             Dispatcher.UIThread.Post(() => FocusModal(modal, focusedEditor), DispatcherPriority.Loaded);
         }
@@ -1145,7 +1220,8 @@ public sealed partial class AppShellOverlayHost : ContentControl
             return;
         }
 
-        if (_showsBottomSheet && (_bottomSheetDrawer is not { } drawer || !drawer.IsAttachedToVisualTree()))
+        if (_modalSurface == ModalSurface.BottomSheet &&
+            (_bottomSheetDrawer is not { } drawer || !drawer.IsAttachedToVisualTree()))
         {
             modal.Dismiss(OverlayDismissal.HostClosed);
             return;
@@ -1165,7 +1241,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
         var target = presenter?.GetVisualDescendants().OfType<Control>()
             .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled && control.IsEffectivelyVisible &&
                 (control is not Thumb thumb || !GetIsBottomSheetResizeHandle(thumb)));
-        if ((target ?? presenter)?.Focus() != true && _showsBottomSheet)
+        if ((target ?? presenter)?.Focus() != true && _modalSurface == ModalSurface.BottomSheet)
         {
             _bottomSheetDrawer?.Focus();
         }
@@ -1313,8 +1389,13 @@ public sealed partial class AppShellOverlayHost : ContentControl
         }
     }
 
-    private void OnAnchorDetached(object? sender, VisualTreeAttachmentEventArgs e) =>
-        _popup?.Dismiss(OverlayDismissal.AnchorUnavailable);
+    private void OnAnchorDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (ReferenceEquals(sender, _anchor))
+        {
+            HandlePopupAnchorLoss();
+        }
+    }
 
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
@@ -1326,18 +1407,43 @@ public sealed partial class AppShellOverlayHost : ContentControl
 
     private void OnAnchorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        var hidden = e.Property == Visual.IsVisibleProperty && e.NewValue is false;
+        var hidden = e.Property == Visual.IsVisibleProperty && e.NewValue is false &&
+            sender is Visual visual && _anchorTree.Contains(visual);
         var disabled = ReferenceEquals(sender, _anchor) &&
             e.Property == IsEffectivelyEnabledProperty && e.NewValue is false;
         var renamed = e.Property == PopupAnchorProperty && sender is Control control &&
             ReferenceEquals(control, _anchor) && !string.Equals(GetPopupAnchor(control), _anchorId.Value, StringComparison.Ordinal);
         if (hidden || disabled || renamed)
         {
-            _popup?.Dismiss(OverlayDismissal.AnchorUnavailable);
+            HandlePopupAnchorLoss();
         }
     }
 
-    private void OnPopupClosed(object? sender, EventArgs e) => _popup?.Dismiss(OverlayDismissal.Dismissed);
+    private void OnPopupClosing(object? sender, CancelEventArgs args)
+    {
+        if (!args.Cancel && ReferenceEquals(sender, _flyout) && _popup is { DismissalGuard: not null } popup &&
+            ReferenceEquals(popup, _modal))
+        {
+            args.Cancel = true;
+            popup.RequestDismiss(OverlayDismissal.Dismissed);
+        }
+    }
+
+    private void OnPopupClosed(object? sender, EventArgs e)
+    {
+        if (ReferenceEquals(sender, _flyout))
+        {
+            if (_anchor is not { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } anchor ||
+                !anchor.IsAttachedToVisualTree())
+            {
+                HandlePopupAnchorLoss();
+            }
+            else
+            {
+                _popup?.Dismiss(OverlayDismissal.Dismissed);
+            }
+        }
+    }
 
     private void ClosePopup()
     {
@@ -1357,10 +1463,21 @@ public sealed partial class AppShellOverlayHost : ContentControl
         if (_flyout is { } flyout)
         {
             _flyout = null;
+            flyout.Closing -= OnPopupClosing;
             flyout.Closed -= OnPopupClosed;
-            flyout.Hide();
+            // ShowAt can attach the form before it finishes subscribing to the anchor.
+            if (!ReferenceEquals(flyout, _openingFlyout))
+            {
+                HidePopup(flyout);
+            }
         }
 
         _services?.NotifyChanged();
+    }
+
+    private static void HidePopup(Flyout flyout)
+    {
+        flyout.Hide();
+        flyout.Content = null;
     }
 }

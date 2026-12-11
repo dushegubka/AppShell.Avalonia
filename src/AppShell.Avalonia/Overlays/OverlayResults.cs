@@ -101,6 +101,13 @@ public abstract record ModalPresentation
     /// <summary>Chooses a presentation on each side of a host width breakpoint.</summary>
     public sealed record Adaptive(double WideMinWidth, ModalPlacement Narrow, ModalPlacement Wide) : ModalPresentation;
 
+    /// <summary>
+    /// Uses an anchored popup on wide hosts and the selected fallback on narrow hosts.
+    /// FallbackOnAnchorLoss also allows an unavailable anchor to move the same form to the fallback.
+    /// </summary>
+    public sealed record AnchoredAdaptive(PopupAnchorId Anchor, double WideMinWidth, ModalPlacement Fallback,
+        bool FallbackOnAnchorLoss = false) : ModalPresentation;
+
     internal sealed record Fixed(ModalPlacement Placement) : ModalPresentation;
 }
 
