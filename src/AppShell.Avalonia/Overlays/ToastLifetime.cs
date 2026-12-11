@@ -13,6 +13,7 @@ internal sealed class ToastLifetime : IDisposable
     private ITimer? _timer;
     private object? _timerRun;
     private bool _disposed;
+    private int _revision;
 
     public ToastLifetime(TimeProvider clock, TimeSpan duration, bool usePolicyDefault, Action expire)
     {
@@ -57,13 +58,31 @@ internal sealed class ToastLifetime : IDisposable
         {
             // The old timer callback may still be queued. Expiration takes effect
             // even if the toast is waiting for a visible slot by then.
+            var revision = _revision;
             Dispatcher.UIThread.Post(() =>
             {
-                if (!_disposed)
+                if (!_disposed && revision == _revision)
                 {
                     _expire();
                 }
             });
+        }
+    }
+
+    public void Reset(TimeSpan duration, bool isVisible)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _revision++;
+        StopTimer();
+        _remaining = duration;
+        _usePolicyDefault = false;
+        if (isVisible)
+        {
+            Resume(policyDefaultDuration: null);
         }
     }
 

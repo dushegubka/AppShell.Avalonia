@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Overlays"
-                    xmlns:themes="using:AppShell.Avalonia.Themes">
+                    xmlns:themes="using:AppShell.Avalonia.Themes"
+                    xmlns:converters="using:Avalonia.Data.Converters">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFFFFFF" />
@@ -31,6 +32,7 @@
   <x:Double x:Key="AppShell.Overlay.BottomSheetLength">280</x:Double>
   <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">16,16,0,0</CornerRadius>
   <x:String x:Key="AppShell.Overlay.BottomSheetLabel">Bottom sheet</x:String>
+  <x:String x:Key="AppShell.Overlay.BottomSheetResizeLabel">Resize bottom sheet</x:String>
 
   <ControlTheme x:Key="AppShell.Overlay.BottomSheetHandleTheme" TargetType="Border">
     <Setter Property="Width" Value="36" />
@@ -56,9 +58,24 @@
       </Border.Background>
       <Grid RowDefinitions="Auto,*">
         <Border Name="BottomSheetHandle"
-                IsVisible="{Binding $parent[shell:AppShellOverlayHost].ShowBottomSheetHandle, FallbackValue=False}"
                 Theme="{Binding $parent[shell:AppShellOverlayHost].BottomSheetHandleTheme}"
-                Focusable="False" IsHitTestVisible="False" />
+                Focusable="False" IsHitTestVisible="False">
+          <Border.IsVisible>
+            <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+              <Binding Path="$parent[shell:AppShellOverlayHost].ShowBottomSheetHandle" FallbackValue="False" />
+              <Binding Path="CanResizeBottomSheet" />
+            </MultiBinding>
+          </Border.IsVisible>
+        </Border>
+        <Thumb IsVisible="{Binding CanResizeBottomSheet}" Height="20" Cursor="SizeNorthSouth"
+               Focusable="True" shell:AppShellOverlayHost.IsBottomSheetResizeHandle="True"
+               AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetResizeLabel}">
+          <Thumb.Template>
+            <ControlTemplate>
+              <Border Background="Transparent" />
+            </ControlTemplate>
+          </Thumb.Template>
+        </Thumb>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <Decorator shell:AppShellOverlayHost.PresentationContent="{Binding}" />
         </ScrollViewer>
@@ -76,7 +93,7 @@
           <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
         </MultiBinding>
       </Border.Background>
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
         <Decorator shell:AppShellOverlayHost.PresentationContent="{Binding}" VerticalAlignment="Center">
           <Decorator.DataTemplates>
             <DataTemplate DataType="shell:ConfirmationPrompt" x:DataType="shell:ConfirmationPrompt">
@@ -92,6 +109,8 @@
         </Decorator>
         <Button Grid.Column="1" Content="×" AutomationProperties.Name="{DynamicResource AppShell.Overlay.DismissLabel}"
                 Command="{Binding DismissCommand}" VerticalAlignment="Top" />
+        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Maximum="1"
+                     IsVisible="{Binding HasProgress}" Value="{Binding Progress, Mode=OneWay}" />
       </Grid>
     </Border>
   </DataTemplate>
@@ -164,6 +183,10 @@
                 </MultiBinding>
               </DrawerPage.DrawerLength>
               <DrawerPage.Styles>
+                <!-- The native pane animates Height. Clamp the animated pane as soon as the keyboard reduces the viewport. -->
+                <Style Selector="DrawerPage#PART_BottomSheetDrawer /template/ SplitView /template/ Panel#PART_PaneRoot">
+                  <Setter Property="MaxHeight" Value="{Binding $parent[DrawerPage].Bounds.Height}" />
+                </Style>
                 <Style Selector="DrawerPage#PART_BottomSheetDrawer /template/ Border#PART_TopBar,
                                  DrawerPage#PART_BottomSheetDrawer:placement-bottom /template/ Border#PART_BottomBar">
                   <Setter Property="IsVisible" Value="False" />

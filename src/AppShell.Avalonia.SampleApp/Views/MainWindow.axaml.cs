@@ -14,15 +14,19 @@ public sealed partial class MainWindow : Window
     {
     }
 
-    private MainWindow(AppShellSession session)
-        : this(session, new DocumentWorkflow(session.Navigation, session.Dialogs))
+    internal MainWindow(ShellPageTransitions demoTransitions) : this(SampleComposition.CreateSession(), demoTransitions)
     {
     }
 
-    internal MainWindow(AppShellSession session, DocumentWorkflow documents)
+    private MainWindow(AppShellSession session, ShellPageTransitions? demoTransitions = null)
+        : this(session, new DocumentWorkflow(session.Navigation, session.Dialogs), demoTransitions)
+    {
+    }
+
+    internal MainWindow(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null)
     {
         InitializeComponent();
-        _view = new MainView(session, documents);
+        _view = new MainView(session, documents, demoTransitions);
         Content = _view;
     }
 

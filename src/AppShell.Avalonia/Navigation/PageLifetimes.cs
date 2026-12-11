@@ -1,4 +1,5 @@
 namespace AppShell.Avalonia.Navigation;
+using System.Runtime.CompilerServices;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Overlays;
 
@@ -13,6 +14,7 @@ internal sealed class PageLifetimes
     private readonly HashSet<Page> _pendingStackRemovals = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Page> _removingStackPages = new(ReferenceEqualityComparer.Instance);
     private Task _releaseTail = Task.CompletedTask;
+    private ConditionalWeakTable<ShellSection, DetachedPageOptions>? _detachedOptions;
 
     public event EventHandler<Exception>? CleanupFailed;
 
@@ -42,6 +44,9 @@ internal sealed class PageLifetimes
 
     public bool IsTracked(Page page) => _owned.ContainsKey(page);
 
+    public ShellPageOptions? GetOptions(Page? page) =>
+        page is not null && _owned.TryGetValue(page, out var owned) ? owned.Options : null;
+
     public bool Owns(ShellPageScope scope, Page page) =>
         _owned.TryGetValue(page, out var owned) && ReferenceEquals(scope, owned.Scope);
 
@@ -64,9 +69,10 @@ internal sealed class PageLifetimes
     }
 
     public bool Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken,
-        Action? onRemoved = null, bool removeOnSectionRemoval = false)
+        Action? onRemoved = null, bool removeOnSectionRemoval = false, ShellPageOptions? options = null)
     {
-        if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null)
+        if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null &&
+            options?.Key is null && options?.Transitions is null)
         {
             return false;
         }
@@ -88,7 +94,7 @@ internal sealed class PageLifetimes
         }
 
         _owned.Add(page, new OwnedPage(section, content.Lifetime, guard, onRemoved,
-            RemoveOnSectionRemoval: removeOnSectionRemoval));
+            RemoveOnSectionRemoval: removeOnSectionRemoval, Options: options));
         if (guard is not null)
         {
             page.Navigating += guard;
@@ -110,6 +116,7 @@ internal sealed class PageLifetimes
 
     public void Reconcile(IReadOnlyList<ShellNavigationItem> items)
     {
+        RestoreDetachedOptions(items);
         foreach (var section in _observedSections.ToArray())
         {
             if (!items.Any(item => ReferenceEquals(item.Section, section)))
@@ -119,8 +126,51 @@ internal sealed class PageLifetimes
         }
     }
 
+    private void RestoreDetachedOptions(IReadOnlyList<ShellNavigationItem> items)
+    {
+        if (_detachedOptions is not { } detached)
+        {
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            if (!detached.TryGetValue(item.Section, out var saved))
+            {
+                continue;
+            }
+
+            detached.Remove(item.Section);
+            saved.StopObserving(item.Section);
+            foreach (var page in item.Section.NavigationStack)
+            {
+                if (saved.Find(page) is { } options)
+                {
+                    _owned[page] = _owned.TryGetValue(page, out var owned)
+                        ? owned with { Options = options }
+                        : new OwnedPage(item.Section, null, null, null, Options: options);
+                    Observe(item.Section);
+                }
+            }
+        }
+
+        if (!detached.Any())
+        {
+            _detachedOptions = null;
+        }
+    }
+
     public void ReleaseAll()
     {
+        if (_detachedOptions is { } detached)
+        {
+            foreach (var (section, saved) in detached)
+            {
+                saved.StopObserving(section);
+            }
+
+            _detachedOptions = null;
+        }
         foreach (var page in _owned.Keys.ToArray())
         {
             Release(page);
@@ -196,6 +246,13 @@ internal sealed class PageLifetimes
             else
             {
                 Release(page);
+                if (owned is { Options: { } options, Lifetime: null, OnRemoved: null } &&
+                    section.NavigationStack.Contains(page))
+                {
+                    // An eager section can be reinserted with its native stack still intact.
+                    (_detachedOptions ??= new()).GetValue(section, static owner => new DetachedPageOptions(owner))
+                        .Remember(page, options);
+                }
             }
         }
     }
@@ -261,6 +318,46 @@ internal sealed class PageLifetimes
         Discard(owned.Lifetime);
     }
 
+    private sealed class DetachedPageOptions
+    {
+        private readonly ConditionalWeakTable<Page, ShellPageOptions> _pages = new();
+
+        public DetachedPageOptions(ShellSection section)
+        {
+            section.PageRemoved += OnPageRemoved;
+            section.PropertyChanged += OnSectionChanged;
+        }
+
+        public ShellPageOptions? Find(Page page) => _pages.TryGetValue(page, out var options) ? options : null;
+
+        public void Remember(Page page, ShellPageOptions options) => _pages.AddOrUpdate(page, options);
+
+        public void StopObserving(ShellSection section)
+        {
+            section.PageRemoved -= OnPageRemoved;
+            section.PropertyChanged -= OnSectionChanged;
+        }
+
+        private void OnPageRemoved(object? sender, PageRemovedEventArgs args) => _pages.Remove(args.Page);
+
+        private void OnSectionChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+        {
+            if (sender is not ShellSection { IsNavigating: false } section ||
+                args.Property != NavigationPage.IsNavigatingProperty && args.Property != NavigationPage.ContentProperty)
+            {
+                return;
+            }
+
+            foreach (var (page, _) in _pages)
+            {
+                if (!section.NavigationStack.Contains(page))
+                {
+                    _pages.Remove(page);
+                }
+            }
+        }
+    }
+
     private sealed class ScopedPageLifetime : IAsyncDisposable
     {
         private readonly IAsyncDisposable _page;
@@ -303,5 +400,5 @@ internal sealed class PageLifetimes
 
     private sealed record OwnedPage(ShellSection Section, IAsyncDisposable? Lifetime,
         Func<NavigatingFromEventArgs, Task>? Guard, Action? OnRemoved, ShellPageScope? Scope = null,
-        bool RemoveOnSectionRemoval = false);
+        bool RemoveOnSectionRemoval = false, ShellPageOptions? Options = null);
 }

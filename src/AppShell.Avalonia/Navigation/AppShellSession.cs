@@ -1,4 +1,5 @@
 namespace AppShell.Avalonia.Navigation;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 
 using global::AppShell.Avalonia.Controls;
@@ -15,6 +16,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
     private const string MissingPageServices =
         "Register the session with AddAppShellSession() or configure PageScopeFactory or PageServices.";
     private const string UnregisteredPage = "The session's page services did not provide a page of type '{0}'.";
+    private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
     private readonly TaskNavigation _navigation;
     private readonly PageLifetimes _pageLifetimes = new();
     private readonly CancellationTokenSource _windowLifetime = new();
@@ -60,8 +62,12 @@ public sealed partial class AppShellSession : IAsyncDisposable
     public Task<NavigationResult> PushAsync<TPage>(CancellationToken cancellationToken = default)
         where TPage : Page => PushRegisteredPageAsync(typeof(TPage), cancellationToken);
 
+    [OverloadResolutionPriority(-1)]
+    public Task<NavigationResult> PushAsync<TPage>(ShellPageOptions options, CancellationToken cancellationToken = default)
+        where TPage : Page => PushRegisteredPageAsync(typeof(TPage), cancellationToken, options: options);
+
     internal Task<NavigationResult> PushRegisteredPageAsync(Type pageType, CancellationToken cancellationToken,
-        IAppShellViewModelNavigation? windowNavigation = null)
+        IAppShellViewModelNavigation? windowNavigation = null, ShellPageOptions? options = null)
     {
         var request = CreatePageServiceRequest(services =>
         {
@@ -71,17 +77,17 @@ public sealed partial class AppShellSession : IAsyncDisposable
             }
 
             return page;
-        }, windowNavigation);
+        }, windowNavigation, options);
 
         return _navigation.PushRegisteredPageAsync(request, cancellationToken);
     }
 
     internal Task<NavigationResult> PushScopedMappedPageAsync(Func<IServiceProvider, Page> createPage,
-        IAppShellViewModelNavigation windowNavigation, CancellationToken cancellationToken) =>
-        _navigation.PushMappedPageAsync(CreatePageServiceRequest(createPage, windowNavigation), cancellationToken);
+        IAppShellViewModelNavigation windowNavigation, CancellationToken cancellationToken, ShellPageOptions? options) =>
+        _navigation.PushMappedPageAsync(CreatePageServiceRequest(createPage, windowNavigation, options), cancellationToken);
 
     private ShellPageRequest CreatePageServiceRequest(Func<IServiceProvider, Page> createPage,
-        IAppShellViewModelNavigation? windowNavigation) =>
+        IAppShellViewModelNavigation? windowNavigation, ShellPageOptions? options) =>
         new(token =>
         {
             token.ThrowIfCancellationRequested();
@@ -104,7 +110,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 _pageLifetimes.Discard(scope);
                 throw;
             }
-        });
+        }) { Options = options };
 
     internal Task<NavigationResult> PushMappedPageAsync(ShellPageRequest request, CancellationToken cancellationToken) =>
         _navigation.PushMappedPageAsync(request, cancellationToken);
@@ -560,7 +566,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                     closing = true;
                     try
                     {
-                        if (!ReferenceEquals(await section.PopAsync(), target))
+                        if (!ReferenceEquals(await PopPageAsync(section), target))
                         {
                             return NavigationResult.Rejected;
                         }
@@ -612,49 +618,63 @@ public sealed partial class AppShellSession : IAsyncDisposable
                     return NavigationResult.UnknownPage;
                 }
 
-                if (section.ModalStack.Count > 0)
-                {
-                    return NavigationResult.Rejected;
-                }
+                return await PopToPageAsync(host, section, page, cancellationToken, target);
+            }, cancellationToken);
+        }
 
-                var attachment = _session._attachment!.Token;
-                var origin = section.CurrentPage;
-                if (origin is null)
-                {
-                    return NavigationResult.UnknownPage;
-                }
+        private async Task<NavigationResult> PopToPageAsync(AppShell host, ShellSection section, Page page,
+            CancellationToken cancellationToken, ShellPageScope? target = null)
+        {
+            if (section.ModalStack.Count > 0)
+            {
+                return NavigationResult.Rejected;
+            }
 
-                using var guardCancellation = PageLeaveGuard.ObserveCancellation(origin, cancellationToken, attachment);
-                origin.Navigating += CancelIfUnavailable;
-                try
+            var attachment = _session._attachment!.Token;
+            var origin = section.CurrentPage;
+            if (origin is null)
+            {
+                return NavigationResult.UnknownPage;
+            }
+
+            using var guardCancellation = PageLeaveGuard.ObserveCancellation(origin, cancellationToken, attachment);
+            origin.Navigating += CancelIfUnavailable;
+            try
+            {
+                if (_session._pageLifetimes.GetOptions(origin)?.Transitions is { } transitions)
+                {
+                    await section.PopToPageAsync(page, transitions.Back);
+                }
+                else
                 {
                     await section.PopToPageAsync(page);
-                    if (ReferenceEquals(section.CurrentPage, page))
-                    {
-                        return NavigationResult.Completed;
-                    }
-
-                    cancellationToken.ThrowIfCancellationRequested();
-                    return attachment.IsCancellationRequested ? NavigationResult.HostUnavailable : NavigationResult.Rejected;
                 }
-                finally
+
+                if (ReferenceEquals(section.CurrentPage, page))
                 {
-                    origin.Navigating -= CancelIfUnavailable;
+                    return NavigationResult.Completed;
                 }
 
-                Task CancelIfUnavailable(NavigatingFromEventArgs args)
+                cancellationToken.ThrowIfCancellationRequested();
+                return attachment.IsCancellationRequested ? NavigationResult.HostUnavailable : NavigationResult.Rejected;
+            }
+            finally
+            {
+                origin.Navigating -= CancelIfUnavailable;
+            }
+
+            Task CancelIfUnavailable(NavigatingFromEventArgs args)
+            {
+                if (cancellationToken.IsCancellationRequested || attachment.IsCancellationRequested ||
+                    !ReferenceEquals(section, host.SelectedSection) || !ReferenceEquals(origin, section.CurrentPage) ||
+                    section.ModalStack.Count > 0 || target is not null && !ReferenceEquals(page, target.Page) ||
+                    !section.NavigationStack.Contains(page))
                 {
-                    if (cancellationToken.IsCancellationRequested || attachment.IsCancellationRequested ||
-                        !ReferenceEquals(section, host.SelectedSection) || !ReferenceEquals(origin, section.CurrentPage) ||
-                        section.ModalStack.Count > 0 || !ReferenceEquals(page, target.Page) ||
-                        !section.NavigationStack.Contains(page))
-                    {
-                        args.Cancel = true;
-                    }
-
-                    return Task.CompletedTask;
+                    args.Cancel = true;
                 }
-            }, cancellationToken);
+
+                return Task.CompletedTask;
+            }
         }
 
         public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
@@ -680,15 +700,44 @@ public sealed partial class AppShellSession : IAsyncDisposable
             Func<ShellSection, Page, Action>? bindPage = null, bool replace = false, PageSource source = PageSource.Request)
         {
             ArgumentNullException.ThrowIfNull(page);
+            var options = page.Options;
+            if (options is { Reuse: not ShellPageReuse.AlwaysPush } && options.Key?.Value is null)
+            {
+                throw new ArgumentException(MissingReuseKey, nameof(page));
+            }
+
             return DispatchAsync(async host =>
             {
+                ShellSection? requestedSection = null;
+                if (options?.Section is { } sectionId)
+                {
+                    if (!TryFindSection(host, sectionId, out var index, out requestedSection) ||
+                        host.ItemsView[index] is not { } item)
+                    {
+                        return NavigationResult.UnknownSection;
+                    }
+
+                    var selection = await SelectItemAsync(host, item, cancellationToken);
+                    if (selection != NavigationResult.Completed)
+                    {
+                        return selection;
+                    }
+                }
+
                 if (host.SelectedSection is not { } section)
                 {
                     return NavigationResult.UnknownSection;
                 }
 
+                if (requestedSection is not null && !ReferenceEquals(section, requestedSection))
+                {
+                    return NavigationResult.Rejected;
+                }
+
                 var currentAttachment = _session._attachment!;
-                var ready = await WaitForSelectedRootAsync(host, section, currentAttachment, cancellationToken);
+                var ready = requestedSection is null
+                    ? await WaitForSelectedRootAsync(host, section, currentAttachment, cancellationToken)
+                    : NavigationResult.Completed;
                 if (ready != NavigationResult.Completed)
                 {
                     return ready;
@@ -704,6 +753,27 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 if (replace && section.ModalStack.Count > 0)
                 {
                     return NavigationResult.Rejected;
+                }
+
+                if (bindPage is null && !replace && options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
+                {
+                    if (section.ModalStack.Count == 0 &&
+                        _session._pageLifetimes.GetOptions(section.CurrentPage)?.Key == key)
+                    {
+                        return NavigationResult.Completed;
+                    }
+
+                    if (options.Reuse == ShellPageReuse.PopToExisting)
+                    {
+                        for (var index = section.NavigationStack.Count - 1; index >= 0; index--)
+                        {
+                            var existing = section.NavigationStack[index];
+                            if (_session._pageLifetimes.GetOptions(existing)?.Key == key)
+                            {
+                                return await PopToPageAsync(host, section, existing, cancellationToken);
+                            }
+                        }
+                    }
                 }
 
                 var attachment = currentAttachment.Token;
@@ -777,7 +847,8 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
                         var onRemoved = bindPage?.Invoke(section, target);
                         tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime, onRemoved,
-                            removeOnSectionRemoval: source != PageSource.Request && content.Lifetime is not null);
+                            removeOnSectionRemoval: source != PageSource.Request && content.Lifetime is not null,
+                            options: options);
                     }
                     else if (bindPage is not null || replace)
                     {
@@ -805,7 +876,18 @@ public sealed partial class AppShellSession : IAsyncDisposable
                             return NavigationResult.Rejected;
                         }
 
-                        await section.ReplaceAsync(target);
+                        if (options?.Transitions is { } replacementTransitions)
+                        {
+                            await section.ReplaceAsync(target, replacementTransitions.Forward);
+                        }
+                        else
+                        {
+                            await section.ReplaceAsync(target);
+                        }
+                    }
+                    else if (options?.Transitions is { } pushTransitions)
+                    {
+                        await section.PushAsync(target, pushTransitions.Forward);
                     }
                     else
                     {
@@ -885,7 +967,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 }
 
                 using var guardCancellation = PageLeaveGuard.ObserveCancellation(modal ?? section.CurrentPage, cancellationToken);
-                var removed = modal is null ? await section.PopAsync() : await section.PopModalAsync();
+                var removed = modal is null ? await PopPageAsync(section) : await section.PopModalAsync();
                 if (removed is not null)
                 {
                     return NavigationResult.Completed;
@@ -899,6 +981,11 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 return NavigationResult.Rejected;
             }, cancellationToken).ConfigureAwait(false);
         }
+
+        private Task<Page?> PopPageAsync(ShellSection section) =>
+            _session._pageLifetimes.GetOptions(section.CurrentPage)?.Transitions is { } transitions
+                ? section.PopAsync(transitions.Back)
+                : section.PopAsync();
 
         public Task<NavigationResult> ResetSectionAsync(ShellSectionId section, CancellationToken cancellationToken = default) =>
             DispatchAsync(async host =>
@@ -947,7 +1034,14 @@ public sealed partial class AppShellSession : IAsyncDisposable
             }
 
             using var guardCancellation = PageLeaveGuard.ObserveCancellation(target.CurrentPage, cancellationToken, attachmentToken);
-            await target.PopToRootAsync();
+            if (_session._pageLifetimes.GetOptions(target.CurrentPage)?.Transitions is { } transitions)
+            {
+                await target.PopToRootAsync(transitions.Back);
+            }
+            else
+            {
+                await target.PopToRootAsync();
+            }
             if (target.ModalStack.Count == 0 && target.NavigationStack.Count <= 1)
             {
                 return NavigationResult.Completed;

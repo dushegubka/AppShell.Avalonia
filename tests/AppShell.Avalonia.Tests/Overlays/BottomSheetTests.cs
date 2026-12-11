@@ -8,6 +8,7 @@ using global::AppShell.Avalonia.Tests.Platform;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Platform;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Input;
@@ -207,6 +208,68 @@ public sealed class BottomSheetTests
     }
 
     [AvaloniaFact]
+    public async Task Detents_SetTheInitialHeightAndResizeTheSameSheet()
+    {
+        await using var fixture = new Fixture();
+        var editor = new TextBox { Text = "draft" };
+        var detents = new BottomSheetDetents([0.35, 0.75], 0);
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor, detents);
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.35, 1);
+        (await fixture.Session.BottomSheets.SetDetentAsync(1)).Should().BeTrue();
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.75, 1);
+        fixture.Host.BottomSheet!.Content.Should().BeSameAs(editor);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Detents_SnapAfterDraggingTheNativeThumb()
+    {
+        await using var fixture = new Fixture();
+        var detents = new BottomSheetDetents([0.35, 0.75]);
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, static _ => "filter", detents);
+        await fixture.LayoutAsync();
+        var thumb = fixture.Drawer.GetVisualDescendants().OfType<Thumb>()
+            .Should().ContainSingle(handle => AppShellOverlayHost.GetIsBottomSheetResizeHandle(handle)).Which;
+
+        thumb.RaiseEvent(new VectorEventArgs { RoutedEvent = Thumb.DragStartedEvent, Vector = new Vector(2, 10) });
+        thumb.RaiseEvent(new VectorEventArgs
+        {
+            RoutedEvent = Thumb.DragCompletedEvent,
+            Vector = new Vector(2, 10 - fixture.Drawer.Bounds.Height * 0.4)
+        });
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.75, 1);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Detents_FollowTheViewportAboveTheKeyboard()
+    {
+        var inputPane = new TestInputPane();
+        await using var fixture = new Fixture(inputPane.Feature);
+        var editor = new TextBox { Text = "draft" };
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor,
+            new BottomSheetDetents([0.35, 0.75], 1));
+        await fixture.LayoutAsync();
+        var originalHeight = fixture.Drawer.DrawerLength;
+        fixture.Window.FocusManager!.GetFocusedElement().Should().BeSameAs(editor);
+
+        var keyboardTop = fixture.Window.ClientSize.Height - 150;
+        inputPane.SetOcclusion(new Rect(0, keyboardTop, fixture.Window.ClientSize.Width, 150));
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeLessThan(originalHeight);
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.75, 1);
+        fixture.Host.BottomSheet!.Content.Should().BeSameAs(editor);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
     public async Task Handle_IsHiddenByDefaultAndRespondsToHostToggle()
     {
         // Arrange
@@ -309,6 +372,11 @@ public sealed class BottomSheetTests
         var editor = new TextBox { Text = "Draft" };
         var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor);
         await fixture.LayoutAsync();
+        var nativePane = fixture.Drawer.GetVisualDescendants().OfType<Panel>()
+            .Should().ContainSingle(panel => panel.Name == "PART_PaneRoot" && panel.TemplatedParent is SplitView).Which;
+        // The viewport assertions concern the final layout, independent of the native opening animation's clock.
+        nativePane.Transitions = null;
+        await fixture.LayoutAsync();
         var originalBottom = DrawerBottom();
         var keyboardTop = fixture.Window.ClientSize.Height - keyboardHeight;
         var originalHostBounds = fixture.Host.Bounds;
@@ -319,6 +387,7 @@ public sealed class BottomSheetTests
 
         // Assert
         DrawerBottom().Should().BeApproximately(keyboardTop, 1);
+        nativePane.MaxHeight.Should().BeApproximately(fixture.Drawer.Bounds.Height, 1);
         fixture.Host.Bounds.Should().Be(originalHostBounds);
         var editorTop = editor.TranslatePoint(default, fixture.Window)!.Value.Y;
         editorTop.Should().BeGreaterThanOrEqualTo(0);

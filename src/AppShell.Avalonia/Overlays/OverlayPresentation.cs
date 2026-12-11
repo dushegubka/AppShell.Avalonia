@@ -1,16 +1,18 @@
 namespace AppShell.Avalonia.Overlays;
 
+using System.ComponentModel;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 
 /// <summary>Content and dismissal action exposed to the host's data templates.</summary>
-public sealed class OverlayPresentation
+public sealed class OverlayPresentation : INotifyPropertyChanged
 {
     private readonly Action<OverlayDismissal> _dismiss;
     private Control? _contentView;
     private Decorator? _contentOwner;
+    private double? _progress;
 
     internal OverlayPresentation(object content, Action<OverlayDismissal> dismiss)
     {
@@ -19,7 +21,44 @@ public sealed class OverlayPresentation
         DismissCommand = new OverlayCommand(() => dismiss(OverlayDismissal.Dismissed));
     }
 
-    public object Content { get; }
+    public object Content { get; private set; }
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal BottomSheetDetents? Detents { get; set; }
+    internal int DetentIndex { get; set; }
+    public bool CanResizeBottomSheet => Detents is not null;
+
+    public bool HasProgress => _progress.HasValue;
+    public double Progress => _progress.GetValueOrDefault();
+
+    internal void UpdateToastContent(string message, double? progress)
+    {
+        var changedContent = !Equals(Content, message);
+        var changedProgress = _progress != progress;
+        var changedVisibility = HasProgress != progress.HasValue;
+        Content = message;
+        _progress = progress;
+
+        if (changedContent)
+        {
+            if (_contentView is ContentControl presenter)
+            {
+                presenter.Content = message;
+            }
+
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Content)));
+        }
+
+        if (changedProgress)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Progress)));
+        }
+
+        if (changedVisibility)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasProgress)));
+        }
+    }
     internal ToastKey? ToastKey { get; set; }
     internal long ToastArrivalOrder { get; set; }
     internal ToastLifetime? ToastLifetime { get; set; }

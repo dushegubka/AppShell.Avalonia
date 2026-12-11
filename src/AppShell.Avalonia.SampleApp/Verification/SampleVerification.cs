@@ -25,7 +25,7 @@ internal static partial class SampleVerification
 
     public static void Run()
     {
-        var window = new MainWindow();
+        var window = new MainWindow(new ShellPageTransitions(Forward: null, Back: null));
         window.Show();
         try
         {
@@ -69,6 +69,7 @@ internal static partial class SampleVerification
             VerifyNavigationSession(window);
             VerifyDocumentEditor(window);
             VerifyDependencyInjection();
+            VerifyNavigationAndOverlayOptions(window);
             Console.WriteLine(SuccessMessage);
         }
         finally
@@ -83,7 +84,7 @@ internal static partial class SampleVerification
         return task.GetAwaiter().GetResult();
     }
 
-    private static void WaitUntil(Func<bool> done)
+    private static void WaitUntil(Func<bool> done, string error = PendingError)
     {
         var timeout = Stopwatch.StartNew();
         while (!done() && timeout.Elapsed < TimeSpan.FromSeconds(5))
@@ -93,7 +94,7 @@ internal static partial class SampleVerification
             Thread.Sleep(2);
         }
 
-        Require(done(), PendingError);
+        Require(done(), error);
     }
 
     private static void Require(bool expected, string message)

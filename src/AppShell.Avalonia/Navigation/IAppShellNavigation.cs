@@ -21,6 +21,8 @@ public sealed class ShellPageRequest
         _create = create;
     }
 
+    public ShellPageOptions? Options { get; init; }
+
     internal ValueTask<ShellPageContent> CreateAsync(CancellationToken cancellationToken) => _create(cancellationToken);
 }
 

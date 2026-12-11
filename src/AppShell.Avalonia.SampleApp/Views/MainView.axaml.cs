@@ -45,11 +45,11 @@ public sealed partial class MainView : UserControl
     {
     }
 
-    internal MainView(AppShellSession session, DocumentWorkflow documents)
+    internal MainView(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null)
     {
         InitializeComponent();
         Session = session;
-        var navigationDemo = new NavigationDemo(session.StackNavigation);
+        var navigationDemo = new NavigationDemo(session.StackNavigation, demoTransitions);
         NavigationDemoSection.Header = NavigationDemo.Title;
         NavigationDemoSection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
         Shell.Session = session;
@@ -85,6 +85,30 @@ public sealed partial class MainView : UserControl
     {
         await _filters.EditAsync();
         FilteredDocuments.ItemsSource = _filters.VisibleNames;
+    }
+
+    private async void EditResizableFilters(object? sender, RoutedEventArgs args)
+    {
+        await _filters.EditAsync(resizable: true);
+        FilteredDocuments.ItemsSource = _filters.VisibleNames;
+    }
+
+    private async void ShowProgressToast(object? sender, RoutedEventArgs args)
+    {
+        if (sender is not Button button)
+        {
+            return;
+        }
+
+        button.IsEnabled = false;
+        try
+        {
+            await ToastProgressDemo.RunAsync(Session.Toasts);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
     }
 
     private async void BackFromFilters(object? sender, RoutedEventArgs args) =>

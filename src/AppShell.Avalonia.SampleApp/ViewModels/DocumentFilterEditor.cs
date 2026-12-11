@@ -30,6 +30,7 @@ internal sealed class DocumentFilterDemo
         ("Archived report", false)
     ];
 
+    private static readonly BottomSheetDetents _detents = new([0.6, 0.9]);
     private readonly IBottomSheetService _bottomSheets;
     private DocumentFilters _current = new(string.Empty, false);
 
@@ -44,10 +45,13 @@ internal sealed class DocumentFilterDemo
         .Select(document => document.Name)
         .ToArray();
 
-    public async Task EditAsync()
+    public async Task EditAsync(bool resizable = false)
     {
-        var result = await _bottomSheets.ShowAsync<DocumentFilters, DocumentFilters>(
-            _current, static context => new DocumentFilterEditor(context));
+        var result = await (resizable
+            ? _bottomSheets.ShowAsync<DocumentFilters, DocumentFilters>(
+                _current, static context => new DocumentFilterEditor(context), _detents)
+            : _bottomSheets.ShowAsync<DocumentFilters, DocumentFilters>(
+                _current, static context => new DocumentFilterEditor(context)));
 
         if (result is OverlayResult<DocumentFilters>.Completed applied)
         {

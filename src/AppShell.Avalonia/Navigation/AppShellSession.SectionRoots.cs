@@ -100,7 +100,8 @@ public sealed partial class AppShellSession
             if (result == NavigationResult.Completed && section.NavigationStack.Contains(page))
             {
                 _loadedRoots.Add(section);
-                retained = _pageLifetimes.Track(section, page, content, _windowLifetime.Token);
+                retained = _pageLifetimes.Track(section, page, content, _windowLifetime.Token,
+                    options: opening.Request.Options);
             }
             else
             {

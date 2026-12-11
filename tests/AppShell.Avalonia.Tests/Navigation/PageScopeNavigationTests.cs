@@ -19,6 +19,173 @@ public sealed class PageScopeNavigationTests
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
 
     [AvaloniaFact]
+    public async Task Push_ReusesKeyedPageBeforeCallingTheFactory()
+    {
+        await using var fixture = new Fixture();
+        var key = new ShellPageKey(42);
+        var page = new ContentPage();
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
+        {
+            Options = new ShellPageOptions { Key = key }
+        });
+
+        var reopened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(
+            _ => throw new InvalidOperationException())
+        {
+            Options = new ShellPageOptions { Key = key, Reuse = ShellPageReuse.ReuseCurrent }
+        });
+
+        reopened.Should().Be(NavigationResult.Completed);
+        fixture.Section.CurrentPage.Should().BeSameAs(page);
+        fixture.Section.NavigationStack.Should().HaveCount(2);
+    }
+
+    [AvaloniaFact]
+    public async Task Push_PopToExistingRetainsTheKeyedPageAndReleasesPagesAboveIt()
+    {
+        await using var fixture = new Fixture();
+        var key = new ShellPageKey(42);
+        var page = new ContentPage();
+        var above = new TrackingLifetime();
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
+        {
+            Options = new ShellPageOptions { Key = key }
+        });
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
+            new ShellPageContent("above", Lifetime: above))));
+
+        var reopened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(
+            _ => throw new InvalidOperationException())
+        {
+            Options = new ShellPageOptions { Key = key, Reuse = ShellPageReuse.PopToExisting }
+        });
+        await fixture.Session.WhenPagesReleasedAsync();
+
+        reopened.Should().Be(NavigationResult.Completed);
+        fixture.Section.CurrentPage.Should().BeSameAs(page);
+        fixture.Section.NavigationStack.Should().HaveCount(2);
+        above.Released.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Push_StillReusesALiveKeyedPageAfterItsSectionIsReadded()
+    {
+        await using var fixture = new Fixture();
+        var key = new ShellPageKey(42);
+        var page = new ContentPage();
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
+        {
+            Options = new ShellPageOptions { Key = key }
+        });
+
+        fixture.Shell.Items.Remove(fixture.Section);
+        fixture.Shell.Items.Add(fixture.Section);
+
+        var opened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(
+            _ => throw new InvalidOperationException())
+        {
+            Options = new ShellPageOptions
+            {
+                Section = new ShellSectionId("main"), Key = key, Reuse = ShellPageReuse.ReuseCurrent
+            }
+        });
+
+        opened.Should().Be(NavigationResult.Completed);
+        fixture.Section.CurrentPage.Should().BeSameAs(page);
+        fixture.Section.NavigationStack.Should().HaveCount(2);
+
+        (await fixture.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
+        await fixture.Section.PushAsync(page);
+        var replacement = new ContentPage();
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(replacement)
+        {
+            Options = new ShellPageOptions { Key = key, Reuse = ShellPageReuse.ReuseCurrent }
+        });
+        fixture.Section.CurrentPage.Should().BeSameAs(replacement);
+
+        fixture.Shell.Items.Remove(fixture.Section);
+        (await fixture.Section.PopAsync()).Should().BeSameAs(replacement);
+        await fixture.Section.PushAsync(replacement);
+        fixture.Shell.Items.Add(fixture.Section);
+
+        var final = new ContentPage();
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(final)
+        {
+            Options = new ShellPageOptions
+            {
+                Section = new ShellSectionId("main"), Key = key, Reuse = ShellPageReuse.ReuseCurrent
+            }
+        });
+        fixture.Section.CurrentPage.Should().BeSameAs(final);
+    }
+
+    [AvaloniaFact]
+    public async Task Push_DeclinedSectionChangeDoesNotCreateThePage()
+    {
+        await using var fixture = new Fixture();
+        await fixture.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
+            new ShellPageContent("guarded", CanLeaveAsync: static _ => ValueTask.FromResult(false)))));
+
+        var opened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(
+            _ => throw new InvalidOperationException())
+        {
+            Options = new ShellPageOptions { Section = new ShellSectionId("other") }
+        });
+
+        opened.Should().Be(NavigationResult.Rejected);
+        fixture.Shell.SelectedSection.Should().BeSameAs(fixture.Section);
+        fixture.OtherSection.NavigationStack.Should().ContainSingle();
+    }
+
+    [AvaloniaFact]
+    public async Task Push_SelectsTheSpecifiedSectionAndOpensInItsStack()
+    {
+        await using var fixture = new Fixture();
+        fixture.OtherSection.PageTransition = null;
+        var page = new ContentPage();
+
+        var opened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
+        {
+            Options = new ShellPageOptions { Section = new ShellSectionId("other") }
+        });
+
+        opened.Should().Be(NavigationResult.Completed);
+        fixture.Shell.SelectedSection.Should().BeSameAs(fixture.OtherSection);
+        fixture.OtherSection.CurrentPage.Should().BeSameAs(page);
+        fixture.Section.NavigationStack.Should().ContainSingle();
+    }
+
+    [AvaloniaFact]
+    public async Task PushAndBack_UseThePageSpecificNativeTransitions()
+    {
+        await using var fixture = new Fixture();
+        var enter = new RecordingTransition();
+        var exit = new RecordingTransition();
+
+        var opened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
+        {
+            Options = new ShellPageOptions { Transitions = new ShellPageTransitions(enter, exit) }
+        });
+
+        opened.Should().Be(NavigationResult.Completed);
+        enter.Calls.Should().Be(1);
+        exit.Calls.Should().Be(0);
+        (await fixture.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
+        exit.Calls.Should().Be(1);
+    }
+
+    private sealed class RecordingTransition : IPageTransition
+    {
+        public int Calls { get; private set; }
+
+        public Task Start(Visual? from, Visual? to, bool forward, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.CompletedTask;
+        }
+    }
+
+    [AvaloniaFact]
     public async Task RegisteredPage_OpensTheExactInstanceFromTheWindowProviderOnTheUiThread()
     {
         // Arrange

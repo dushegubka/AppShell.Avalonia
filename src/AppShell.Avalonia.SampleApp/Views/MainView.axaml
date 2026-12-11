@@ -84,10 +84,12 @@
                             <Button x:Name="OpenExistingDraftButton" Content="Open existing draft"
                                     Click="OpenExistingDraft" IsVisible="False" />
                             <Button Content="Filters" Click="EditFilters" />
+                            <Button Content="Resizable filters" Click="EditResizableFilters" />
                         </WrapPanel>
                         <ItemsControl x:Name="FilteredDocuments" />
                         <WrapPanel>
                             <Button Content="Show toast" Click="ShowToast" />
+                            <Button Content="Show progress toast" Click="ShowProgressToast" />
                             <Button Content="Show positioned toast" Click="ShowPositionedToast" />
                         </WrapPanel>
                         <Button Content="Confirm action" Click="ConfirmAction" />

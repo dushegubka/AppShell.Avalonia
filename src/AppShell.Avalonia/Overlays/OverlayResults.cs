@@ -1,5 +1,7 @@
 namespace AppShell.Avalonia.Overlays;
 
+using System.Runtime.CompilerServices;
+
 using global::Avalonia;
 
 public enum ToastCorner
@@ -90,6 +92,15 @@ public interface IBottomSheetService
 {
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken = default);
+
+    [OverloadResolutionPriority(-1)]
+    Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, BottomSheetDetents detents,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    /// <summary>Selects a configured height on the currently visible bottom sheet.</summary>
+    Task<bool> SetDetentAsync(int index, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }
 
 public interface IToastService
@@ -97,6 +108,15 @@ public interface IToastService
     Task<OverlayDismissal> Show(string message, TimeSpan? duration = null, CancellationToken cancellationToken = default);
     Task<OverlayDismissal> Show(ToastKey key, string message, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Updates a visible or queued keyed toast. A supplied duration replaces its remaining visible time.</summary>
+    /// <param name="key">The key of the toast in this session.</param>
+    /// <param name="message">The new text.</param>
+    /// <param name="duration">An optional replacement for the remaining visible time.</param>
+    /// <param name="progress">A fraction from zero to one. Null hides progress.</param>
+    /// <param name="cancellationToken">Cancels the pending update.</param>
+    Task<bool> UpdateAsync(ToastKey key, string message, TimeSpan? duration = null, double? progress = null,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);

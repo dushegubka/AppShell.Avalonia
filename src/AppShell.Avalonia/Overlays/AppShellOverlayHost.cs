@@ -123,6 +123,10 @@ public sealed partial class AppShellOverlayHost : ContentControl
         Toasts = new ReadOnlyObservableCollection<OverlayPresentation>(_toasts);
         CornerToasts = new ReadOnlyObservableCollection<OverlayPresentation>(_cornerToasts);
         PositionedToasts = new ReadOnlyObservableCollection<OverlayPresentation>(_positionedToasts);
+        AddHandler(Thumb.DragStartedEvent, OnSheetDragStarted);
+        AddHandler(Thumb.DragDeltaEvent, OnSheetDragDelta);
+        AddHandler(Thumb.DragCompletedEvent, OnSheetDragCompleted);
+        AddHandler(KeyDownEvent, OnSheetResizeKeyDown);
     }
 
     public AppShellSession? Session
@@ -457,6 +461,22 @@ public sealed partial class AppShellOverlayHost : ContentControl
         // interactive-first policy's choice of which interactive toast to show.
         return !ReferenceEquals(policy, ToastStackPolicies.Fifo) &&
             (incoming.IsBackDismissible || !ReferenceEquals(policy, ToastStackPolicies.InteractiveFirst));
+    }
+
+    internal bool UpdateToast(ToastKey key, string message, TimeSpan? duration, double? progress)
+    {
+        if (!_keyedToasts.TryGetValue(key, out var presentation) || presentation.IsClosed)
+        {
+            return false;
+        }
+
+        if (duration is { } remaining)
+        {
+            presentation.ToastLifetime?.Reset(remaining, _toasts.Contains(presentation));
+        }
+
+        presentation.UpdateToastContent(message, progress);
+        return true;
     }
 
     internal void ShowToast(OverlayPresentation presentation, ToastKey key)
@@ -1111,7 +1131,8 @@ public sealed partial class AppShellOverlayHost : ContentControl
         }
 
         var target = presenter?.GetVisualDescendants().OfType<Control>()
-            .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled && control.IsEffectivelyVisible);
+            .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled && control.IsEffectivelyVisible &&
+                (control is not Thumb thumb || !GetIsBottomSheetResizeHandle(thumb)));
         if ((target ?? presenter)?.Focus() != true && _showsBottomSheet)
         {
             _bottomSheetDrawer?.Focus();
@@ -1135,6 +1156,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
             {
                 drawer.SetCurrentValue(DrawerPage.DrawerProperty, sheet);
                 drawer.SetCurrentValue(IsVisibleProperty, true);
+                ApplySheetDetent(drawer, sheet);
             }
 
             drawer.SetCurrentValue(DrawerPage.IsOpenProperty, sheet is not null);
@@ -1166,6 +1188,11 @@ public sealed partial class AppShellOverlayHost : ContentControl
 
     private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
+        if (args.Property == BoundsProperty && sender is DrawerPage resized &&
+            ReferenceEquals(resized, _bottomSheetDrawer) && BottomSheet is { Detents: not null } active)
+        {
+            ApplySheetDetent(resized, active);
+        }
         if (_updatingDrawer || args.Property != DrawerPage.IsOpenProperty || args.NewValue is not false ||
             !ReferenceEquals(sender, _bottomSheetDrawer) || BottomSheet is not { } sheet)
         {
@@ -1210,6 +1237,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
     private void ClearDrawerContent()
     {
         StopObservingDrawerPane();
+        ClearSheetDetent();
         if (_bottomSheetDrawer is { } drawer)
         {
             drawer.SetCurrentValue(IsVisibleProperty, false);
@@ -1229,6 +1257,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
     private void DisconnectDrawer()
     {
         StopObservingDrawerPane();
+        ClearSheetDetent();
         if (_bottomSheetDrawer is { } drawer)
         {
             drawer.PropertyChanged -= OnDrawerPropertyChanged;

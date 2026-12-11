@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Examples;
 
 using global::Avalonia;
+using global::Avalonia.Animation;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation;
 
@@ -18,25 +19,59 @@ internal sealed class NavigationDemo
     private const string ReturnToEditorLabel = "Return to editor";
     private const string ReplaceEditorLabel = "Replace editor with receipt";
     private const string EditorToast = "This toast belongs to the editor";
+    private const string OpenSettingsDetailsLabel = "Open settings details in Settings";
+    private const string SettingsDetailsTitle = "Settings details";
+    private const string ReopenEditorLabel = "Reopen the same editor";
+    private const string BackWithTransitionLabel = "Back with custom transition";
+    private static readonly ShellPageKey _editorKey = new(Destination.Editor);
+    private static readonly ShellSectionId _settingsSection = new("settings");
+    private static readonly ShellPageTransitions _defaultEditorTransitions =
+        new(new CrossFade(TimeSpan.FromMilliseconds(180)), new CrossFade(TimeSpan.FromMilliseconds(120)));
+
+    private enum Destination
+    {
+        Editor
+    }
 
     private readonly IAppShellStackNavigation _navigation;
+    private readonly ShellPageTransitions _editorTransitions;
 
-    public NavigationDemo(IAppShellStackNavigation navigation)
+    public NavigationDemo(IAppShellStackNavigation navigation, ShellPageTransitions? editorTransitions = null)
     {
         _navigation = navigation;
+        _editorTransitions = editorTransitions ?? _defaultEditorTransitions;
     }
 
     public ValueTask<ShellPageContent> CreateRootAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var page = CreatePage(Title, CreateButton(OpenEditorLabel,
-            () => _navigation.PushAsync(new ShellPageRequest(CreateEditor()))));
+        var page = CreatePage(Title,
+            CreateButton(OpenEditorLabel, OpenEditorAsync),
+            CreateButton(OpenSettingsDetailsLabel, OpenSettingsDetailsAsync));
         return ValueTask.FromResult(new ShellPageContent(page));
     }
+
+    private Task OpenEditorAsync() => _navigation.PushAsync(new ShellPageRequest(_ =>
+        ValueTask.FromResult(new ShellPageContent(CreateEditor())))
+    {
+        Options = new ShellPageOptions
+        {
+            Key = _editorKey,
+            Reuse = ShellPageReuse.PopToExisting,
+            Transitions = _editorTransitions
+        }
+    });
+
+    private Task OpenSettingsDetailsAsync() => _navigation.PushAsync(new ShellPageRequest(
+        CreatePage(SettingsDetailsTitle))
+    {
+        Options = new ShellPageOptions { Section = _settingsSection }
+    });
 
     private ContentPage CreateEditor() => CreatePage(EditorTitle,
         CreateButton(ShowToastLabel, ShowEditorToastAsync),
         CreateButton(OpenDetailsLabel, OpenDetailsAsync),
+        CreateButton(BackWithTransitionLabel, () => _navigation.GoBackAsync()),
         CreateButton(ReplaceEditorLabel,
             () => _navigation.ReplaceAsync(new ShellPageRequest(CreatePage(ReceiptTitle)))));
 
@@ -59,7 +94,9 @@ internal sealed class NavigationDemo
 
     private Task OpenReviewAsync(ShellPageScope editor)
     {
-        var review = CreatePage(ReviewTitle, CreateButton(ReturnToEditorLabel, () => _navigation.PopToAsync(editor)));
+        var review = CreatePage(ReviewTitle,
+            CreateButton(ReturnToEditorLabel, () => _navigation.PopToAsync(editor)),
+            CreateButton(ReopenEditorLabel, OpenEditorAsync));
         return _navigation.PushAsync(new ShellPageRequest(review));
     }
 

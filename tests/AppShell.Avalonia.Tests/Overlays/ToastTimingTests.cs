@@ -12,6 +12,28 @@ using global::AppShell.Avalonia.Overlays;
 
 public sealed class ToastTimingTests
 {
+    [AvaloniaFact]
+    public async Task Update_KeepsTheSameToastAndChangesItsRemainingDuration()
+    {
+        await using var fixture = new Fixture(1);
+        var key = new ToastKey("export");
+        var shown = fixture.Session.Toasts.Show(key, "saving");
+        Dispatcher.UIThread.RunJobs();
+        var before = fixture.Host.Toasts.Should().ContainSingle().Which;
+        var duration = TimeSpan.FromSeconds(15);
+
+        (await fixture.Session.Toasts.UpdateAsync(key, "saving", duration, progress: 0.6)).Should().BeTrue();
+        before.HasProgress.Should().BeTrue();
+        before.Progress.Should().Be(0.6);
+        (await fixture.Session.Toasts.UpdateAsync(key, "saved")).Should().BeTrue();
+
+        fixture.Host.Toasts.Should().ContainSingle().Which.Should().BeSameAs(before);
+        before.Content.Should().Be("saved");
+        before.HasProgress.Should().BeFalse();
+        shown.IsCompleted.Should().BeFalse();
+        fixture.Clock.Timers.Last().Delay.Should().Be(duration);
+    }
+
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]

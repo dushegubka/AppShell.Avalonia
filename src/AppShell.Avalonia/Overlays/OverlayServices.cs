@@ -109,6 +109,26 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
+    async Task<bool> IToastService.UpdateAsync(ToastKey key, string message, TimeSpan? duration, double? progress,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
+        ArgumentNullException.ThrowIfNull(message);
+        if (duration is { } timeout && !ToastLifetime.IsValidDuration(timeout))
+        {
+            throw new ArgumentOutOfRangeException(nameof(duration));
+        }
+
+        if (progress is { } fraction && (!double.IsFinite(fraction) || fraction < 0 || fraction > 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(progress));
+        }
+
+        return await Dispatcher.UIThread.InvokeAsync(() => !_pageLifetime.IsCancellationRequested &&
+            (_session ?? this)._host?.UpdateToast(key, message, duration, progress) == true,
+            DispatcherPriority.Normal, cancellationToken);
+    }
+
     Task<OverlayResult<TResult>> IDialogService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         ShowAsync(input, contentFactory, static (host, presentation) => host.ShowDialog(presentation),
@@ -144,6 +164,24 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         ShowAsync(input, contentFactory, static (host, presentation) => host.ShowBottomSheet(presentation),
             null, cancellationToken);
+
+    Task<OverlayResult<TResult>> IBottomSheetService.ShowAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, BottomSheetDetents detents,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(detents);
+        return ShowAsync(input, contentFactory, (host, presentation) =>
+        {
+            presentation.Detents = detents;
+            presentation.DetentIndex = detents.InitialIndex;
+            host.ShowBottomSheet(presentation);
+        }, null, cancellationToken);
+    }
+
+    async Task<bool> IBottomSheetService.SetDetentAsync(int index, CancellationToken cancellationToken) =>
+        await Dispatcher.UIThread.InvokeAsync(() => !_pageLifetime.IsCancellationRequested &&
+            (_session ?? this)._host?.SetBottomSheetDetent(index) == true,
+            DispatcherPriority.Normal, cancellationToken);
 
     Task<OverlayResult<TResult>> IToastService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration,
