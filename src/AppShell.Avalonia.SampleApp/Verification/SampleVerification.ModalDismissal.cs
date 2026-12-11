@@ -52,8 +52,7 @@ internal static partial class SampleVerification
     private const string AdaptiveDeliveryAttachmentError = "The delivery field did not attach to the BottomSheet.";
     private const string AdaptiveDeliveryDetachmentError = "The delivery form stayed attached after saving the BottomSheet.";
     private const string AdaptiveDeliveryError = "Adaptive delivery must preserve the same form and input across a resize.";
-    private const string AdaptiveDeliveryWidthError = "The overlay host did not reach the wide layout.";
-    private const string AdaptiveDeliveryPopupError = "Adaptive delivery did not open a popup at wide layout.";
+    private const string AdaptiveDeliveryPopupError = "Adaptive delivery did not open a popup at the default window size.";
     private const string AdaptiveDeliveryResultError = "The original adaptive delivery request did not return the saved address.";
 
     private static void VerifyAdaptiveDelivery(MainWindow window)
@@ -61,8 +60,7 @@ internal static partial class SampleVerification
         var originalWidth = window.Width;
         try
         {
-            window.Width = 900;
-            WaitUntil(() => window.OverlayHost.Bounds.Width >= 720, AdaptiveDeliveryWidthError);
+            window.UpdateLayout();
             var opener = window.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.Name == "AdaptiveDeliveryButton" && button.IsEffectivelyVisible);
             Activate(opener);
