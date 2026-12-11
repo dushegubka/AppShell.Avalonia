@@ -324,6 +324,7 @@ internal sealed class NumberPickerModel
         probe.Opened.Writer.TryWrite(this);
     }
 
+    internal OverlayContext<int, string> Context => _context;
     public int Input => _context.Input;
     public PickerDependency Dependency { get; }
     public IAppShellViewModelNavigation Navigation { get; }

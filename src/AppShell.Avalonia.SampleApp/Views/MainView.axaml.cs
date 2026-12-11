@@ -8,6 +8,8 @@ using AppShell.Avalonia.Overlays;
 using AppShell.Avalonia.SampleApp.Composition;
 using AppShell.Avalonia.SampleApp.Examples;
 using AppShell.Avalonia.SampleApp.ViewModels;
+using AppShell.Avalonia.SampleApp.ViewModels.Meetings;
+using Microsoft.Extensions.DependencyInjection;
 using Button = Avalonia.Controls.Button;
 
 namespace AppShell.Avalonia.SampleApp.Views;
@@ -22,6 +24,8 @@ public sealed partial class MainView : UserControl
     private const string PageRenameConfirmed = "Rename confirmed";
     private const string PageRenameCancelled = "Rename cancelled";
     private const string PageRenameNotOpened = "Rename page unavailable";
+    private const string SampleMeetingTitle = "Project review";
+    private const string SampleMeetingTime = "18 December, 14:00";
     private const string TicketAccepted = "Accepted ticket: {0}";
     private const string TicketScanClosed = "Scan closed without a ticket";
     private const string TicketScannerUnavailable = "Ticket scanner unavailable";
@@ -75,6 +79,7 @@ public sealed partial class MainView : UserControl
         _filters = new DocumentFilterDemo(session.BottomSheets);
         _delivery = delivery;
         DeliveryFormButtons.IsVisible = delivery is not null;
+        NewMeetingButton.IsVisible = session.PageScopeFactory is not null;
         FilteredDocuments.ItemsSource = _filters.VisibleNames;
         TabPlacementChoice.SelectedIndex = 0;
         ToastCornerChoice.SelectedIndex = 0;
@@ -145,6 +150,17 @@ public sealed partial class MainView : UserControl
         {
             DeliveryAddressStatus.Text = saved.Value;
             DeliveryAddressStatus.IsVisible = true;
+        }
+    }
+
+    private async void OpenMeeting(object? sender, RoutedEventArgs args)
+    {
+        var draft = new MeetingDraft(SampleMeetingTitle, SampleMeetingTime, []);
+        var result = await Session.Modals.ShowAsync(AppShellOverlays.Meeting, draft, ModalPresentation.Dialog);
+        if (result is OverlayResult<MeetingDraft>.Completed saved)
+        {
+            SavedMeetingStatus.Text = saved.Value.Title;
+            SavedMeetingStatus.IsVisible = true;
         }
     }
 

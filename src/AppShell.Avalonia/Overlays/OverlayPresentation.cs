@@ -66,8 +66,10 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     internal bool IsBackDismissible { get; set; }
     internal bool IsClosed { get; set; }
     internal ModalDismissalGuard? DismissalGuard { get; set; }
-    internal OverlayPresentation? ConfirmationOwner { get; set; }
-    internal Control? ConfirmationOwnerFocus { get; set; }
+    internal OverlayServices? ModalServices { get; set; }
+    internal OverlayPresentation? ModalParent { get; set; }
+    internal Control? ModalParentFocus { get; set; }
+    internal ParentModalVisibility ParentVisibility { get; set; }
     internal bool IsBottomSheet { get; set; }
     internal ModalPresentation.Adaptive? AdaptivePresentation { get; set; }
     internal ModalPresentation.AnchoredAdaptive? AnchoredPresentation { get; set; }
@@ -91,7 +93,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
     private Control BuildContentView(Decorator owner)
     {
-        if (AdaptivePresentation is not null || AnchoredPresentation is not null || DismissalGuard is not null)
+        if (ModalServices is not null)
         {
             if (Content is Control control)
             {

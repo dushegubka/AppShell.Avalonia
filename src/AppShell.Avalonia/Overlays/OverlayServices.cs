@@ -102,7 +102,7 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
         CancellationToken cancellationToken)
     {
         var result = await ShowAsync<string, bool>(message, static context => new ConfirmationPrompt(context),
-            (host, presentation) => host.ShowDismissConfirmation(owner, presentation),
+            (host, presentation) => host.ShowChildModal(owner, presentation, ParentModalVisibility.Hide),
             null, cancellationToken).ConfigureAwait(false);
         return result is OverlayResult<bool>.Completed { Value: true };
     }
@@ -155,41 +155,8 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
         Func<OverlayContext<TInput, TResult>, object> contentFactory, ModalPresentation presentation,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(presentation);
-        if (presentation is ModalPresentation.Fixed fixedPresentation)
-        {
-            return fixedPresentation.Placement == ModalPlacement.BottomSheet
-                ? ((IBottomSheetService)this).ShowAsync(input, contentFactory, cancellationToken)
-                : ((IDialogService)this).ShowAsync(input, contentFactory, cancellationToken);
-        }
-
-        if (presentation is ModalPresentation.AnchoredAdaptive anchored)
-        {
-            if (string.IsNullOrWhiteSpace(anchored.Anchor.Value) || !double.IsFinite(anchored.WideMinWidth) ||
-                anchored.WideMinWidth <= 0 || !Enum.IsDefined(anchored.Fallback))
-            {
-                throw new ArgumentOutOfRangeException(nameof(presentation));
-            }
-
-            return ShowAsync(input, contentFactory, (host, overlay) =>
-            {
-                overlay.AnchoredPresentation = anchored;
-                host.ShowDialog(overlay);
-            }, null, cancellationToken, canGuardDismissal: true, canFailAfterShow: true);
-        }
-
-        var adaptive = (ModalPresentation.Adaptive)presentation;
-        if (!double.IsFinite(adaptive.WideMinWidth) || adaptive.WideMinWidth <= 0 ||
-            !Enum.IsDefined(adaptive.Narrow) || !Enum.IsDefined(adaptive.Wide))
-        {
-            throw new ArgumentOutOfRangeException(nameof(presentation));
-        }
-
-        return ShowAsync(input, contentFactory, (host, overlay) =>
-        {
-            overlay.AdaptivePresentation = adaptive;
-            host.ShowDialog(overlay);
-        }, null, cancellationToken, canGuardDismissal: true);
+        ValidateModalPresentation(presentation);
+        return ShowModalAsync(input, contentFactory, presentation, cancellationToken);
     }
 
     Task<OverlayResult<TResult>> IBottomSheetService.ShowAsync<TInput, TResult>(TInput input,
@@ -280,7 +247,7 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
         TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,
         Action<AppShellOverlayHost, OverlayPresentation> show,
         TimeSpan? duration, CancellationToken cancellationToken, bool useDefaultToastDuration = false,
-        bool canGuardDismissal = false, bool canFailAfterShow = false)
+        bool canGuardDismissal = false, bool canFailAfterShow = false, NestedModalRequest? nested = null)
     {
         ArgumentNullException.ThrowIfNull(contentFactory);
         if (duration is { } timeout && !ToastLifetime.IsValidDuration(timeout))
@@ -307,6 +274,12 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
             if (host is null)
             {
                 return new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed);
+            }
+
+            if (nested is { } child &&
+                host.GetChildModalRejection(child.Owner, child.ParentVisibility, child.IsFixedDialog) is { } rejection)
+            {
+                return new OverlayResult<TResult>.Closed(rejection);
             }
 
             var completion = new TaskCompletionSource<OverlayResult<TResult>>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -338,6 +311,7 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
                     if (current is not null)
                     {
                         current.IsClosed = true;
+                        current.ModalServices = null;
                         var guard = current.DismissalGuard;
                         current.DismissalGuard = null;
                         try
@@ -407,6 +381,12 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
                 var current = new OverlayPresentation(content,
                     reason => Finish(new OverlayResult<TResult>.Closed(reason)));
                 presentation = current;
+                if (canGuardDismissal)
+                {
+                    current.ModalServices = this;
+                    context.SetModalOwner(current);
+                }
+
                 if (canFailAfterShow)
                 {
                     current.PresentationFailed = exception => End(null, exception);
@@ -431,6 +411,7 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
                 }
                 catch
                 {
+                    context.SetModalOwner(null);
                     Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Dismissed));
                     if (completion.Task.IsFaulted)
                     {
@@ -441,7 +422,14 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
                 }
             }
 
-            return await completion.Task;
+            try
+            {
+                return await completion.Task;
+            }
+            finally
+            {
+                context.SetModalOwner(null);
+            }
         }).ConfigureAwait(false);
     }
 }

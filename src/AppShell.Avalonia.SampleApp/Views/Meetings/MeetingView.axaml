@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels.Meetings"
+             x:Class="AppShell.Avalonia.SampleApp.Views.Meetings.MeetingView"
+             x:DataType="vm:MeetingForm">
+    <StackPanel MinWidth="300" Spacing="8">
+        <TextBlock Text="New meeting" FontSize="20" FontWeight="SemiBold" />
+        <TextBox Name="MeetingTitleInput" PlaceholderText="Meeting title" Text="{Binding Title, Mode=TwoWay}" />
+        <TextBox Name="MeetingTimeInput" PlaceholderText="Meeting time" Text="{Binding StartsAt, Mode=TwoWay}" />
+        <ItemsControl ItemsSource="{Binding Participants}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Participant">
+                    <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <CheckBox Name="KeepMeetingVisible" Content="Keep meeting visible behind the picker"
+                  IsChecked="{Binding KeepMeetingVisible, Mode=TwoWay}" />
+        <Button Name="PickParticipantsButton" Content="Choose participants" Click="PickParticipants" />
+        <WrapPanel>
+            <Button Content="Save meeting" Click="SaveMeeting" />
+            <Button Content="Cancel meeting" Click="CancelMeeting" />
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

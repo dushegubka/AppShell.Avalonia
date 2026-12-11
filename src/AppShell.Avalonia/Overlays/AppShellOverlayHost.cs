@@ -285,6 +285,15 @@ public sealed partial class AppShellOverlayHost : ContentControl
     {
         DisconnectDrawer();
         base.OnApplyTemplate(e);
+        var parentPresenter = e.NameScope.Find<ContentPresenter>(ParentDialogPresenterPart);
+        _hasParentDialogPresenter = parentPresenter is not null;
+        if (parentPresenter is not null)
+        {
+            parentPresenter.SetValue(IsEnabledProperty, false);
+            parentPresenter.SetValue(IsHitTestVisibleProperty, false);
+        }
+
+        UpdateParentDialog(_modal);
         _bottomSheetDrawer = e.NameScope.Find<DrawerPage>(BottomSheetDrawerPart);
         if (_bottomSheetDrawer is { } drawer)
         {
@@ -389,22 +398,13 @@ public sealed partial class AppShellOverlayHost : ContentControl
     internal bool IsActiveModal(OverlayPresentation presentation) =>
         ReferenceEquals(_modal, presentation) && !presentation.IsClosed;
 
-    internal void ShowDismissConfirmation(OverlayPresentation owner, OverlayPresentation presentation)
+    internal void ShowBottomSheet(OverlayPresentation presentation)
     {
-        if (!IsActiveModal(owner))
-        {
-            presentation.Dismiss(OverlayDismissal.OwnerClosed);
-            return;
-        }
-
-        DismissStandalonePopup();
-        presentation.ConfirmationOwner = owner;
-        presentation.ConfirmationOwnerFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
-        _modals.Insert(0, presentation);
-        SetModal(presentation);
+        PrepareBottomSheet(presentation);
+        ShowModal(presentation);
     }
 
-    internal void ShowBottomSheet(OverlayPresentation presentation)
+    private void PrepareBottomSheet(OverlayPresentation presentation)
     {
         ApplyTemplate();
         if (_bottomSheetDrawer is not { } drawer || !drawer.IsAttachedToVisualTree())
@@ -413,7 +413,6 @@ public sealed partial class AppShellOverlayHost : ContentControl
         }
 
         presentation.IsBottomSheet = true;
-        ShowModal(presentation);
     }
 
     private void ShowModal(OverlayPresentation presentation)
@@ -999,16 +998,16 @@ public sealed partial class AppShellOverlayHost : ContentControl
             ClosePopup();
         }
 
-        if (_modals.Remove(presentation))
+        var modalIndex = _modals.IndexOf(presentation);
+        if (modalIndex >= 0)
         {
+            _modals.RemoveAt(modalIndex);
             if (ReferenceEquals(_modal, presentation))
             {
                 var next = _closingModals ? null : _modals.FirstOrDefault();
-                var restoreFocus = ReferenceEquals(next, presentation.ConfirmationOwner)
-                    ? presentation.ConfirmationOwnerFocus
+                var restoreFocus = ReferenceEquals(next, presentation.ModalParent)
+                    ? presentation.ModalParentFocus
                     : null;
-                presentation.ConfirmationOwner = null;
-                presentation.ConfirmationOwnerFocus = null;
                 SetModal(next, restoreFocus);
                 if (_modal is null && _previousFocus is { } focus)
                 {
@@ -1020,10 +1019,13 @@ public sealed partial class AppShellOverlayHost : ContentControl
                     }
                 }
             }
-            else if (_modal is { } confirmation && ReferenceEquals(confirmation.ConfirmationOwner, presentation))
+            else
             {
-                confirmation.Dismiss(OverlayDismissal.OwnerClosed);
+                CloseChildWhenOwnerCloses(modalIndex, presentation);
             }
+
+            presentation.ModalParent = null;
+            presentation.ModalParentFocus = null;
         }
         else if (!wasPopup)
         {
@@ -1175,6 +1177,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
         _modal = modal;
         _modalSurface = surface;
 
+        UpdateParentDialog(modal);
         if (!ReferenceEquals(previousDialog, Dialog))
         {
             RaisePropertyChanged(DialogProperty, previousDialog, Dialog);

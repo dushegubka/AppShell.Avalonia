@@ -19,6 +19,7 @@
   <CornerRadius x:Key="AppShell.Overlay.CornerRadius">8</CornerRadius>
   <Thickness x:Key="AppShell.Overlay.DialogMargin">16</Thickness>
   <x:Double x:Key="AppShell.Overlay.DialogMaxWidth">480</x:Double>
+  <TranslateTransform x:Key="AppShell.Overlay.ParentDialogOffset" X="-22" Y="-22" />
   <Thickness x:Key="AppShell.Overlay.ToastMargin">12</Thickness>
   <x:Double x:Key="AppShell.Overlay.ToastSpacing">8</x:Double>
   <x:String x:Key="AppShell.Overlay.DismissLabel">Dismiss</x:String>
@@ -156,6 +157,14 @@
               </ControlTheme>
             </ItemsControl.ItemContainerTheme>
           </ItemsControl>
+          <ContentPresenter Name="PART_ParentDialogPresenter" Content="{TemplateBinding ParentDialog}"
+                            IsVisible="{TemplateBinding ParentDialog, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
+                            ContentTemplate="{TemplateBinding DialogTemplate}"
+                            IsEnabled="False" IsHitTestVisible="False"
+                            Margin="{DynamicResource AppShell.Overlay.DialogMargin}"
+                            MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
+                            RenderTransform="{DynamicResource AppShell.Overlay.ParentDialogOffset}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
           <Border IsVisible="{TemplateBinding HasDialog}"
                   Background="{DynamicResource AppShell.Overlay.ScrimBrush}">
             <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}"

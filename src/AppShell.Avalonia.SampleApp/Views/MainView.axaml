@@ -113,6 +113,8 @@
                                     overlays:AppShellOverlayHost.PopupAnchor="adaptive-delivery" />
                         </WrapPanel>
                         <TextBlock x:Name="DeliveryAddressStatus" IsVisible="False" />
+                        <Button x:Name="NewMeetingButton" Content="New meeting" Click="OpenMeeting" IsVisible="False" />
+                        <TextBlock x:Name="SavedMeetingStatus" IsVisible="False" />
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>
