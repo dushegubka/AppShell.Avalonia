@@ -68,6 +68,16 @@
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="vm:DeliveryAddressForm" x:DataType="vm:DeliveryAddressForm">
+            <StackPanel MinWidth="250" Spacing="8">
+                <TextBlock Text="Delivery address" />
+                <TextBox Name="DeliveryAddressInput" Text="{Binding Address, Mode=TwoWay}" />
+                <WrapPanel>
+                    <Button Content="Save address" Click="SaveDeliveryAddress" />
+                    <Button Content="Cancel address change" Click="CancelDeliveryAddress" />
+                </WrapPanel>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.DataTemplates>
     <overlays:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True">
         <DockPanel>
@@ -103,6 +113,11 @@
                                     overlays:AppShellOverlayHost.PopupAnchor="rename" />
                         </WrapPanel>
                         <TextBlock x:Name="PageRenameStatus" IsVisible="False" />
+                        <WrapPanel>
+                            <Button x:Name="DeliveryDialogButton" Content="Delivery dialog" Click="EditDeliveryInDialog" />
+                            <Button x:Name="DeliverySheetButton" Content="Delivery sheet" Click="EditDeliveryInSheet" />
+                        </WrapPanel>
+                        <TextBlock x:Name="DeliveryAddressStatus" IsVisible="False" />
                     </StackPanel>
                 </ContentPage>
             </shell:ShellSection>

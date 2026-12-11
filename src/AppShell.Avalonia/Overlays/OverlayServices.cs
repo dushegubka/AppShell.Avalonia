@@ -90,6 +90,15 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         return result is OverlayResult<bool>.Completed { Value: true };
     }
 
+    private async Task<bool> ConfirmDismissalAsync(OverlayPresentation owner, string message,
+        CancellationToken cancellationToken)
+    {
+        var result = await ShowAsync<string, bool>(message, static context => new ConfirmationPrompt(context),
+            (host, presentation) => host.ShowDismissConfirmation(owner, presentation),
+            null, cancellationToken).ConfigureAwait(false);
+        return result is OverlayResult<bool>.Completed { Value: true };
+    }
+
     async Task<OverlayDismissal> IToastService.Show(
         string message, TimeSpan? duration, CancellationToken cancellationToken)
     {
@@ -132,7 +141,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     Task<OverlayResult<TResult>> IDialogService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         ShowAsync(input, contentFactory, static (host, presentation) => host.ShowDialog(presentation),
-            null, cancellationToken);
+            null, cancellationToken, canGuardDismissal: true);
 
     Task<OverlayResult<TResult>> IModalService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, ModalPresentation presentation,
@@ -157,13 +166,13 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         {
             overlay.AdaptivePresentation = adaptive;
             host.ShowDialog(overlay);
-        }, null, cancellationToken);
+        }, null, cancellationToken, canGuardDismissal: true);
     }
 
     Task<OverlayResult<TResult>> IBottomSheetService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         ShowAsync(input, contentFactory, static (host, presentation) => host.ShowBottomSheet(presentation),
-            null, cancellationToken);
+            null, cancellationToken, canGuardDismissal: true);
 
     Task<OverlayResult<TResult>> IBottomSheetService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, BottomSheetDetents detents,
@@ -175,7 +184,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             presentation.Detents = detents;
             presentation.DetentIndex = detents.InitialIndex;
             host.ShowBottomSheet(presentation);
-        }, null, cancellationToken);
+        }, null, cancellationToken, canGuardDismissal: true);
     }
 
     async Task<bool> IBottomSheetService.SetDetentAsync(int index, CancellationToken cancellationToken) =>
@@ -247,7 +256,8 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     private async Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(
         TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,
         Action<AppShellOverlayHost, OverlayPresentation> show,
-        TimeSpan? duration, CancellationToken cancellationToken, bool useDefaultToastDuration = false)
+        TimeSpan? duration, CancellationToken cancellationToken, bool useDefaultToastDuration = false,
+        bool canGuardDismissal = false)
     {
         ArgumentNullException.ThrowIfNull(contentFactory);
         if (duration is { } timeout && !ToastLifetime.IsValidDuration(timeout))
@@ -303,8 +313,17 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
                     if (current is not null)
                     {
                         current.IsClosed = true;
-                        current.ToastLifetime?.Dispose();
-                        previousHost?.RemovePresentation(current);
+                        var guard = current.DismissalGuard;
+                        current.DismissalGuard = null;
+                        try
+                        {
+                            guard?.Dispose();
+                        }
+                        finally
+                        {
+                            current.ToastLifetime?.Dispose();
+                            previousHost?.RemovePresentation(current);
+                        }
                     }
 
                     completion.TrySetResult(result);
@@ -324,7 +343,20 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
                 return await completion.Task;
             }
 
-            var content = contentFactory(new OverlayContext<TInput, TResult>(input, Finish));
+            void RequestCancellation()
+            {
+                if (presentation is { } current)
+                {
+                    current.RequestDismiss(OverlayDismissal.Cancelled);
+                }
+                else
+                {
+                    Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
+                }
+            }
+
+            var context = new OverlayContext<TInput, TResult>(input, Finish, canGuardDismissal ? RequestCancellation : null);
+            var content = contentFactory(context);
             if (cancellationToken.IsCancellationRequested)
             {
                 Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
@@ -340,8 +372,16 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
             if (!completion.Task.IsCompleted)
             {
-                presentation = new OverlayPresentation(content,
+                var current = new OverlayPresentation(content,
                     reason => Finish(new OverlayResult<TResult>.Closed(reason)));
+                presentation = current;
+                if (canGuardDismissal && context.CanDismissAsync is { } guard)
+                {
+                    current.DismissalGuard = new ModalDismissalGuard(host!, current, guard,
+                        (message, token) => ConfirmDismissalAsync(current, message, token),
+                        reason => Finish(new OverlayResult<TResult>.Closed(reason)));
+                }
+
                 if (toastDuration is { } visibleFor)
                 {
                     presentation.ToastLifetime = new ToastLifetime(_timeProvider, visibleFor, usePolicyDefault,

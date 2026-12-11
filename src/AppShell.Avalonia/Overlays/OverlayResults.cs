@@ -41,16 +41,36 @@ public readonly record struct ToastKey(string Value);
 public sealed class OverlayContext<TInput, TResult>
 {
     private readonly Action<OverlayResult<TResult>> _finish;
+    private readonly Action? _requestCancellation;
 
-    internal OverlayContext(TInput input, Action<OverlayResult<TResult>> finish)
+    internal OverlayContext(TInput input, Action<OverlayResult<TResult>> finish, Action? requestCancellation = null)
     {
         Input = input;
         _finish = finish;
+        _requestCancellation = requestCancellation;
     }
 
     public TInput Input { get; }
+
+    /// <summary>
+    /// Set when creating content for a dialog or BottomSheet to approve user dismissal.
+    /// Completing the form or ending its owner lifetime does not require approval.
+    /// </summary>
+    public Func<OverlayDismissRequest, ValueTask<bool>>? CanDismissAsync { get; set; }
+
     public void Complete(TResult result) => _finish(new OverlayResult<TResult>.Completed(result));
-    public void Cancel() => _finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
+
+    public void Cancel()
+    {
+        if (_requestCancellation is { } request)
+        {
+            request();
+        }
+        else
+        {
+            _finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
+        }
+    }
 }
 
 public interface IDialogService

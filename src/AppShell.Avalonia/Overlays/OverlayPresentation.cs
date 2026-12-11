@@ -18,7 +18,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     {
         Content = content;
         _dismiss = dismiss;
-        DismissCommand = new OverlayCommand(() => dismiss(OverlayDismissal.Dismissed));
+        DismissCommand = new OverlayCommand(() => RequestDismiss(OverlayDismissal.Dismissed));
     }
 
     public object Content { get; private set; }
@@ -64,6 +64,9 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     internal ToastLifetime? ToastLifetime { get; set; }
     internal bool IsBackDismissible { get; set; }
     internal bool IsClosed { get; set; }
+    internal ModalDismissalGuard? DismissalGuard { get; set; }
+    internal OverlayPresentation? ConfirmationOwner { get; set; }
+    internal Control? ConfirmationOwnerFocus { get; set; }
     internal bool IsBottomSheet { get; set; }
     internal ModalPresentation.Adaptive? AdaptivePresentation { get; set; }
     internal Point? RequestedToastPosition { get; set; }
@@ -84,7 +87,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
     private Control BuildContentView(Decorator owner)
     {
-        if (AdaptivePresentation is not null)
+        if (AdaptivePresentation is not null || DismissalGuard is not null)
         {
             if (Content is Control control)
             {
@@ -108,6 +111,18 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
         {
             _contentOwner = null;
             owner.Child = null;
+        }
+    }
+
+    internal void RequestDismiss(OverlayDismissal reason)
+    {
+        if (DismissalGuard is { } guard)
+        {
+            guard.Request(reason);
+        }
+        else
+        {
+            Dismiss(reason);
         }
     }
 

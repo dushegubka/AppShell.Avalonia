@@ -281,6 +281,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
         _bottomSheetDrawer = e.NameScope.Find<DrawerPage>(BottomSheetDrawerPart);
         if (_bottomSheetDrawer is { } drawer)
         {
+            drawer.Closing += OnDrawerClosing;
             drawer.PropertyChanged += OnDrawerPropertyChanged;
             drawer.DetachedFromVisualTree += OnDrawerDetached;
             UpdateDrawer();
@@ -377,6 +378,24 @@ public sealed partial class AppShellOverlayHost : ContentControl
     }
 
     internal void ShowDialog(OverlayPresentation presentation) => ShowModal(presentation);
+
+    internal bool IsActiveModal(OverlayPresentation presentation) =>
+        ReferenceEquals(_modal, presentation) && !presentation.IsClosed;
+
+    internal void ShowDismissConfirmation(OverlayPresentation owner, OverlayPresentation presentation)
+    {
+        if (!IsActiveModal(owner))
+        {
+            presentation.Dismiss(OverlayDismissal.OwnerClosed);
+            return;
+        }
+
+        _popup?.Dismiss(OverlayDismissal.Dismissed);
+        presentation.ConfirmationOwner = owner;
+        presentation.ConfirmationOwnerFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        _modals.Insert(0, presentation);
+        SetModal(presentation);
+    }
 
     internal void ShowBottomSheet(OverlayPresentation presentation)
     {
@@ -924,7 +943,13 @@ public sealed partial class AppShellOverlayHost : ContentControl
         {
             if (ReferenceEquals(_modal, presentation))
             {
-                SetModal(_modals.FirstOrDefault());
+                var next = _modals.FirstOrDefault();
+                var restoreFocus = ReferenceEquals(next, presentation.ConfirmationOwner)
+                    ? presentation.ConfirmationOwnerFocus
+                    : null;
+                presentation.ConfirmationOwner = null;
+                presentation.ConfirmationOwnerFocus = null;
+                SetModal(next, restoreFocus);
                 if (!HasModal && _previousFocus is { } focus)
                 {
                     _previousFocus = null;
@@ -934,6 +959,10 @@ public sealed partial class AppShellOverlayHost : ContentControl
                         focus.Focus();
                     }
                 }
+            }
+            else if (_modal is { } confirmation && ReferenceEquals(confirmation.ConfirmationOwner, presentation))
+            {
+                confirmation.Dismiss(OverlayDismissal.OwnerClosed);
             }
         }
         else
@@ -998,7 +1027,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
     internal bool TryDismissTop()
     {
         var active = TopDismissibleOverlay;
-        active?.Dismiss(OverlayDismissal.Dismissed);
+        active?.RequestDismiss(OverlayDismissal.Dismissed);
         return active is not null;
     }
 
@@ -1067,12 +1096,12 @@ public sealed partial class AppShellOverlayHost : ContentControl
         }
     }
 
-    private void SetModal(OverlayPresentation? modal)
+    private void SetModal(OverlayPresentation? modal, Control? focusedEditor = null)
     {
         var previousDialog = Dialog;
         var previousSheet = BottomSheet;
         var hadModal = HasModal;
-        var focusedEditor = modal is not null && ReferenceEquals(_modal, modal)
+        focusedEditor ??= modal is not null && ReferenceEquals(_modal, modal)
             ? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control
             : null;
         _modal = modal;
@@ -1186,6 +1215,20 @@ public sealed partial class AppShellOverlayHost : ContentControl
         }
     }
 
+    private void OnDrawerClosing(object? sender, DrawerClosingEventArgs args)
+    {
+        if (_updatingDrawer || args.Cancel || !ReferenceEquals(args.Source, _bottomSheetDrawer) ||
+            BottomSheet is not { DismissalGuard: not null } sheet)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        // Restore the requested value after Avalonia has coerced the attempted close.
+        Dispatcher.UIThread.Post(UpdateDrawer);
+        sheet.RequestDismiss(OverlayDismissal.Dismissed);
+    }
+
     private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
         if (args.Property == BoundsProperty && sender is DrawerPage resized &&
@@ -1260,6 +1303,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
         ClearSheetDetent();
         if (_bottomSheetDrawer is { } drawer)
         {
+            drawer.Closing -= OnDrawerClosing;
             drawer.PropertyChanged -= OnDrawerPropertyChanged;
             drawer.DetachedFromVisualTree -= OnDrawerDetached;
             _bottomSheetDrawer = null;

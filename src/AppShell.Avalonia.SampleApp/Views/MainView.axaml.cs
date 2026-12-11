@@ -35,6 +35,7 @@ public sealed partial class MainView : UserControl
 
     private readonly DocumentWorkflow _documents;
     private readonly DocumentFilterDemo _filters;
+    private readonly DeliveryAddressDemo _delivery;
     private readonly TravelWorkflow? _travel;
     private ToastPolicyDemo? _toastPolicyDemo;
 
@@ -68,6 +69,7 @@ public sealed partial class MainView : UserControl
         OpenExistingDraftButton.IsVisible = documents.CanOpenMappedEditor;
         _documents = documents;
         _filters = new DocumentFilterDemo(session.BottomSheets);
+        _delivery = new DeliveryAddressDemo(session.Modals);
         FilteredDocuments.ItemsSource = _filters.VisibleNames;
         TabPlacementChoice.SelectedIndex = 0;
         ToastCornerChoice.SelectedIndex = 0;
@@ -116,6 +118,37 @@ public sealed partial class MainView : UserControl
 
     private async void OpenExistingDraft(object? sender, RoutedEventArgs args) =>
         await _documents.OpenDraftAsync();
+
+    private async void EditDeliveryInDialog(object? sender, RoutedEventArgs args) =>
+        await EditDeliveryAddressAsync(ModalPresentation.Dialog);
+
+    private async void EditDeliveryInSheet(object? sender, RoutedEventArgs args) =>
+        await EditDeliveryAddressAsync(ModalPresentation.BottomSheet);
+
+    private async Task EditDeliveryAddressAsync(ModalPresentation presentation)
+    {
+        if (await _delivery.EditAsync(presentation) is OverlayResult<string>.Completed saved)
+        {
+            DeliveryAddressStatus.Text = saved.Value;
+            DeliveryAddressStatus.IsVisible = true;
+        }
+    }
+
+    private void SaveDeliveryAddress(object? sender, RoutedEventArgs args)
+    {
+        if (sender is Button { DataContext: DeliveryAddressForm form })
+        {
+            form.Save();
+        }
+    }
+
+    private void CancelDeliveryAddress(object? sender, RoutedEventArgs args)
+    {
+        if (sender is Button { DataContext: DeliveryAddressForm form })
+        {
+            form.Cancel();
+        }
+    }
 
     private async void EditFilters(object? sender, RoutedEventArgs args)
     {
