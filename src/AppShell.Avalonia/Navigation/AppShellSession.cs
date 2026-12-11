@@ -240,6 +240,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
         }
 
         _disposed = true;
+        _navigation.ClearPreviousSections();
         StopObservingTopLevel();
         try
         {
@@ -310,6 +311,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
         if (_host is { } currentHost)
         {
             ReconcileLoadedRoots(currentHost);
+            _navigation.ReconcilePreviousSections(currentHost.NavigationItems);
             _pageLifetimes.Reconcile(currentHost.NavigationItems);
             ReconcileOpeningRoots(currentHost);
         }
@@ -351,6 +353,14 @@ public sealed partial class AppShellSession : IAsyncDisposable
         }
     }
 
+    internal void OnSectionAvailabilityChanged()
+    {
+        if (_navigation.HasPreviousSections)
+        {
+            Publish();
+        }
+    }
+
     private void OnStackChanged(object? sender, EventArgs args) => Publish();
 
     private void OnSectionPropertyChanged(object? sender, global::Avalonia.AvaloniaPropertyChangedEventArgs args)
@@ -379,11 +389,12 @@ public sealed partial class AppShellSession : IAsyncDisposable
         var content = page is ContentPage contentPage ? contentPage.Content : page;
         _navigation.Publish(new NavigationSnapshot(
             section?.Id is { } id ? new ShellSectionId(id) : null, content,
-            Overlays.CanDismissTop ||
-            section is not null && (section.ModalStack.Count > 0 || section.NavigationStack.Count > 1)));
+            Overlays.CanDismissTop || section is not null &&
+            (section.ModalStack.Count > 0 || section.NavigationStack.Count > 1 ||
+                _host is { } host && _navigation.CanReturnToPreviousSection(host, section))));
     }
 
-    private sealed class TaskNavigation : IAppShellStackNavigation, IAppShellPageResults
+    private sealed partial class TaskNavigation : IAppShellStackNavigation, IAppShellPageResults
     {
         private readonly AppShellSession _session;
         private readonly SemaphoreSlim _gate = new(1, 1);
@@ -747,6 +758,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
             return DispatchAsync(async host =>
             {
                 ShellSection? requestedSection = null;
+                var previousSection = options?.Section is not null ? host.SelectedSection : null;
                 if (options?.Section is { } sectionId)
                 {
                     if (!TryFindSection(host, sectionId, out var index, out requestedSection) ||
@@ -783,6 +795,18 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
                 bool ResultNeedsRoot() => (bindPage is not null || replace) && section.NavigationStack.Count == 0;
 
+                NavigationResult FinishOpening(NavigationResult result = NavigationResult.Completed)
+                {
+                    if (result == NavigationResult.Completed && previousSection is { } from &&
+                        !ReferenceEquals(from, section) && !_session._disposed &&
+                        (_session._host is null || ReferenceEquals(host, _session._host)))
+                    {
+                        UpdatePreviousSection(host, section, from, options?.ReturnToPreviousSectionOnBack == true);
+                    }
+
+                    return result;
+                }
+
                 if (ResultNeedsRoot())
                 {
                     return NavigationResult.NoHistory;
@@ -798,7 +822,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                     if (section.ModalStack.Count == 0 &&
                         _session._pageLifetimes.GetOptions(section.CurrentPage)?.Key == key)
                     {
-                        return NavigationResult.Completed;
+                        return FinishOpening();
                     }
 
                     if (options.Reuse == ShellPageReuse.PopToExisting)
@@ -808,7 +832,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                             var existing = section.NavigationStack[index];
                             if (_session._pageLifetimes.GetOptions(existing)?.Key == key)
                             {
-                                return await PopToPageAsync(host, section, existing, cancellationToken);
+                                return FinishOpening(await PopToPageAsync(host, section, existing, cancellationToken));
                             }
                         }
                     }
@@ -895,7 +919,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                     else if (source == PageSource.Di)
                     {
                         return ReferenceEquals(ActivePageOf(section), target)
-                            ? NavigationResult.Completed
+                            ? FinishOpening()
                             : NavigationResult.Rejected;
                     }
 
@@ -943,11 +967,11 @@ public sealed partial class AppShellSession : IAsyncDisposable
                         return NavigationResult.Rejected;
                     }
 
-                    return NavigationResult.Completed;
+                    return FinishOpening();
                 }
                 catch (OperationCanceledException) when (attachment.IsCancellationRequested)
                 {
-                    return HasCommittedResultPage() ? NavigationResult.Completed : NavigationResult.HostUnavailable;
+                    return HasCommittedResultPage() ? FinishOpening() : NavigationResult.HostUnavailable;
                 }
                 finally
                 {
@@ -1001,7 +1025,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 var modal = section.ModalStack.LastOrDefault();
                 if (modal is null && !section.CanGoBack)
                 {
-                    return NavigationResult.NoHistory;
+                    return await ReturnToPreviousSectionAsync(host, section, cancellationToken);
                 }
 
                 using var guardCancellation = PageLeaveGuard.ObserveCancellation(modal ?? section.CurrentPage, cancellationToken);

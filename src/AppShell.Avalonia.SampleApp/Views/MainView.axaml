@@ -125,6 +125,7 @@
                 <ContentPage>
                     <StackPanel Margin="24" Spacing="12">
                         <TextBlock Text="Settings" FontSize="26" />
+                        <Button Content="Back from Settings" Command="{Binding #Shell.BackCommand}" />
                         <ToggleSwitch Content="Show notifications" />
                         <TextBlock Text="Tab strip placement" />
                         <ComboBox x:Name="TabPlacementChoice" SelectionChanged="ChangeTabPlacement">

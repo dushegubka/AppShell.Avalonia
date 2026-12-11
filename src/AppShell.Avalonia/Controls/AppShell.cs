@@ -751,6 +751,7 @@ public sealed class AppShell : TabControl
             if (args.Property == TabbedPage.IsTabEnabledProperty)
             {
                 Invalidate();
+                _shell._attachedSession?.OnSectionAvailabilityChanged();
             }
         }
     }

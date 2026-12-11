@@ -43,6 +43,12 @@ internal static partial class SampleVerification
                         settings.NavigationStack.Count == 2 && !settings.IsNavigating, OpeningOptionsSection);
         Require(demo.NavigationStack.Count == 1, OptionsError);
 
+        Activate(VisibleButton(window, "Back to Settings"));
+        WaitUntil(() => settings.NavigationStack.Count == 1 && session.Navigation.CanGoBack, OptionsError);
+        Require(ReferenceEquals(window.ShellControl.SelectedSection, settings), OptionsError);
+        Activate(VisibleButton(window, "Back from Settings"));
+        WaitUntil(() => ReferenceEquals(window.ShellControl.SelectedSection, demo), OptionsError);
+
         Require(Complete(session.Navigation.SelectSectionAsync(new ShellSectionId("documents"))) ==
                 NavigationResult.Completed, OptionsError);
         Activate(VisibleButton(window, "Resizable filters"));

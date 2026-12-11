@@ -21,6 +21,7 @@ internal sealed class NavigationDemo
     private const string EditorToast = "This toast belongs to the editor";
     private const string OpenSettingsDetailsLabel = "Open settings details in Settings";
     private const string SettingsDetailsTitle = "Settings details";
+    private const string BackToSettingsLabel = "Back to Settings";
     private const string ReopenEditorLabel = "Reopen the same editor";
     private const string BackWithTransitionLabel = "Back with custom transition";
     private static readonly ShellPageKey _editorKey = new(Destination.Editor);
@@ -63,9 +64,13 @@ internal sealed class NavigationDemo
     });
 
     private Task OpenSettingsDetailsAsync() => _navigation.PushAsync(new ShellPageRequest(
-        CreatePage(SettingsDetailsTitle))
+        CreatePage(SettingsDetailsTitle, CreateButton(BackToSettingsLabel, () => _navigation.GoBackAsync())))
     {
-        Options = new ShellPageOptions { Section = _settingsSection }
+        Options = new ShellPageOptions
+        {
+            Section = _settingsSection,
+            ReturnToPreviousSectionOnBack = true
+        }
     });
 
     private ContentPage CreateEditor() => CreatePage(EditorTitle,
