@@ -41,6 +41,14 @@ public sealed class AppShell : TabControl
     public static readonly AttachedProperty<ICommand?> BackHandlerProperty =
         AvaloniaProperty.RegisterAttached<AppShell, Page, ICommand?>("BackHandler");
 
+    /// <summary>Whether the shell should show its section navigation while this page is active.</summary>
+    public static readonly AttachedProperty<bool> IsNavigationVisibleProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, Page, bool>("IsNavigationVisible", true);
+
+    public static readonly DirectProperty<AppShell, bool> IsNavigationEffectivelyVisibleProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, bool>(nameof(IsNavigationEffectivelyVisible),
+            shell => shell.IsNavigationEffectivelyVisible, unsetValue: true);
+
     public static readonly DirectProperty<AppShell, ShellSection?> SelectedSectionProperty =
         AvaloniaProperty.RegisterDirect<AppShell, ShellSection?>(nameof(SelectedSection),
             shell => shell.SelectedSection);
@@ -79,12 +87,19 @@ public sealed class AppShell : TabControl
     private readonly NavigationBackCommand _backCommand;
     private Dock _fallbackTabStripPlacement = Dock.Top;
     private ShellSection? _selectedSection;
+    private Page? _visibilityPage;
+    private bool _isNavigationEffectivelyVisible = true;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
     internal AppShellSession? AttachedSession { get; private set; }
     private TopLevel? _backHost;
 
     private SectionTabs Tabs { get; }
     internal SectionSelection Sections { get; }
+
+    public static bool GetIsNavigationVisible(Page page) => page.GetValue(IsNavigationVisibleProperty);
+
+    public static void SetIsNavigationVisible(Page page, bool value) =>
+        page.SetValue(IsNavigationVisibleProperty, value);
 
     public static ICommand? GetBackHandler(Page page) => page.GetValue(BackHandlerProperty);
 
@@ -167,6 +182,9 @@ public sealed class AppShell : TabControl
         get => GetValue(HandleSystemBackProperty);
         set => SetValue(HandleSystemBackProperty, value);
     }
+
+    /// <summary>Bind the section strip or rail in a custom control template to this property.</summary>
+    public bool IsNavigationEffectivelyVisible => _isNavigationEffectivelyVisible;
 
     public ShellSection? SelectedSection => _selectedSection;
 
@@ -393,6 +411,45 @@ public sealed class AppShell : TabControl
 
         SetAndRaise(NavigationItemsProperty, ref _navigationItems, items.AsReadOnly());
         _selectionCommand.Invalidate();
+    }
+
+    internal void ObserveNavigationVisibility(Page? page)
+    {
+        if (ReferenceEquals(_visibilityPage, page))
+        {
+            return;
+        }
+
+        if (_visibilityPage is not null)
+        {
+            _visibilityPage.PropertyChanged -= OnPageVisibilityChanged;
+        }
+
+        _visibilityPage = page;
+        if (page is not null)
+        {
+            page.PropertyChanged += OnPageVisibilityChanged;
+        }
+
+        UpdateNavigationVisibility();
+    }
+
+    private void OnPageVisibilityChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (change.Property == IsNavigationVisibleProperty)
+        {
+            UpdateNavigationVisibility();
+        }
+    }
+
+    private void UpdateNavigationVisibility()
+    {
+        var visible = _visibilityPage is null || GetIsNavigationVisible(_visibilityPage);
+        SetAndRaise(IsNavigationEffectivelyVisibleProperty, ref _isNavigationEffectivelyVisible, visible);
+        if (!visible && ItemsPanelRoot is NavigationOverflowPanel overflow)
+        {
+            overflow.TryDismiss();
+        }
     }
 
     internal void UpdateSelectedSection() => UpdateSelectedSection(SelectedItem);

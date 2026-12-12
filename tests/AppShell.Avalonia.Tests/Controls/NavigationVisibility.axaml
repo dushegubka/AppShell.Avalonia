@@ -1,0 +1,81 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="avares://AppShell.Avalonia/Themes/AppShellTheme.axaml" />
+  </ResourceDictionary.MergedDictionaries>
+  <ControlTheme x:Key="{x:Type Window}" TargetType="Window">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <VisualLayerManager Name="PART_VisualLayerManager" EnableOverlayLayer="True">
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+        </VisualLayerManager>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type NavigationPage}" TargetType="NavigationPage">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <Border Name="PART_NavigationBar" DockPanel.Dock="Top">
+            <Button Name="PART_BackButton" />
+          </Border>
+          <Grid Name="PART_ContentHost">
+            <ContentPresenter Name="PART_PageBackPresenter" IsVisible="False" />
+            <ContentPresenter Name="PART_PagePresenter" />
+            <ContentPresenter Name="PART_ModalBackPresenter" IsVisible="False" />
+            <ContentPresenter Name="PART_ModalPresenter" IsVisible="False" />
+          </Grid>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type ContentPage}" TargetType="ContentPage">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <ContentPresenter DockPanel.Dock="Top" Content="{TemplateBinding Header}"
+                            IsVisible="{TemplateBinding NavigationPage.HasNavigationBar}" />
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type TabItem}" TargetType="TabItem">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" />
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Width" Value="90" />
+    <Setter Property="Height" Value="32" />
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type TabControl}" TargetType="TabControl">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                          ItemsPanel="{TemplateBinding ItemsPanel}" />
+          <ContentPresenter Name="PART_SelectedContentHost" />
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+  <DataTemplate x:Key="VisibilityPage">
+    <ContentPage Header="Reader" NavigationPage.HasNavigationBar="False"
+                 shell:AppShell.IsNavigationVisible="{Binding #ShowSections.IsChecked}">
+      <CheckBox x:Name="ShowSections" Content="Show sections" IsChecked="True" />
+    </ContentPage>
+  </DataTemplate>
+  <ControlTheme x:Key="CustomNavigation" TargetType="shell:AppShell">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <Border Name="CustomRail" DockPanel.Dock="Left" Width="80"
+                  IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}" />
+          <ContentPresenter Content="{TemplateBinding SelectedSection}" />
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

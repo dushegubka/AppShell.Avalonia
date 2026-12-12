@@ -17,7 +17,8 @@
             <Setter Property="Template">
                 <ControlTemplate>
                     <DockPanel>
-                        <StackPanel DockPanel.Dock="Left" Margin="12" Spacing="8">
+                        <StackPanel DockPanel.Dock="Left" Margin="12" Spacing="8"
+                                    IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}">
                             <Button Content="Back" Command="{TemplateBinding BackCommand}" />
                             <ItemsControl ItemsSource="{TemplateBinding NavigationItems}">
                                 <ItemsControl.ItemTemplate>

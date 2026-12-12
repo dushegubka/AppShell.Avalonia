@@ -27,6 +27,9 @@
         </StackPanel>
       </DataTemplate>
     </Setter>
+    <Style Selector="^[IsNavigationEffectivelyVisible=False] /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="^[TabStripPlacement=Top], ^[TabStripPlacement=Bottom]">
       <Setter Property="ItemsPanel">
         <ItemsPanelTemplate>

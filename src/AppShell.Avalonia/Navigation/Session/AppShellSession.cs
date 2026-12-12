@@ -213,6 +213,12 @@ public sealed class AppShellSession : IAsyncDisposable
             Roots.CancelOpeningRoots();
             CancelAndDispose(attachment);
             UpdateSelection();
+
+            // A replacement session already owns the same active page during a session swap.
+            if (AttachedShell is null && (host.AttachedSession is null || ReferenceEquals(host.AttachedSession, this)))
+            {
+                host.ObserveNavigationVisibility(null);
+            }
         }
     }
 
@@ -399,6 +405,7 @@ public sealed class AppShellSession : IAsyncDisposable
         var section = ObservedSection;
         var page = section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
         Back.ObserveBackHandler(page);
+        AttachedShell?.ObserveNavigationVisibility(page);
         var content = page is ContentPage contentPage ? contentPage.Content : page;
         Navigator.Publish(new NavigationSnapshot(
             section?.Id is { } id ? new ShellSectionId(id) : null, content,

@@ -21,6 +21,8 @@ internal static class SampleVerification
 
     private const string FocusError = "Escape must dismiss the dialog and restore focus.";
 
+    private const string PageVisibilityError = "The active page must control navigation until Back restores the root.";
+
     private const string PendingError = "The expected operation did not complete.";
 
     internal const string DocumentName = "Verification document";
@@ -76,6 +78,7 @@ internal static class SampleVerification
                 FocusError);
             OverlaysVerification.VerifyOverlays(window);
             NavigationVerification.VerifyNavigationSession(window);
+            VerifyPageVisibility(window);
             NavigationVerification.VerifyDocumentEditor(window);
             NavigationVerification.VerifyDependencyInjection();
             OptionsVerification.VerifyNavigationAndOverlayOptions(window);
@@ -85,6 +88,24 @@ internal static class SampleVerification
         {
             window.Close();
         }
+    }
+
+    private static void VerifyPageVisibility(MainWindow window)
+    {
+        var shell = window.ShellControl;
+        OverlaysVerification.Activate(NavigationVerification.VisibleButton(window, "Rename on page"));
+        WaitUntil(() => shell.SelectedSection?.CurrentPage is PageRenameView, PageVisibilityError);
+        window.UpdateLayout();
+        var page = (PageRenameView)shell.SelectedSection!.CurrentPage!;
+        page.GetVisualDescendants().OfType<CheckBox>().Single(box => box.Name == "ShowSections").IsChecked = false;
+        page.GetVisualDescendants().OfType<CheckBox>().Single(box => box.Name == "ShowHeader").IsChecked = false;
+        window.UpdateLayout();
+        Require(!shell.IsNavigationEffectivelyVisible && !NavigationPage.GetHasNavigationBar(page),
+            PageVisibilityError);
+
+        OverlaysVerification.Activate(NavigationVerification.VisibleButton(window, "Back"));
+        WaitUntil(() => shell.IsNavigationEffectivelyVisible && !window.Session.Navigation.CanGoBack,
+            PageVisibilityError);
     }
 
     internal static T Complete<T>(Task<T> task)
