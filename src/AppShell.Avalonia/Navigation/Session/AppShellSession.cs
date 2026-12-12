@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
 using System.Runtime.CompilerServices;
+using global::AppShell.Avalonia.Navigation.Links;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,29 @@ using global::AppShell.Avalonia.Overlays.Toasts;
 public sealed class AppShellSession : IAsyncDisposable
 {
     private const string AlreadyHosted = "This AppShellSession is already attached to another shell.";
+    private readonly Lock _linksLock = new();
+    private ShellDeepLinks? _links;
+
+    internal ShellDeepLinks GetLinks(IAppShellViewModelNavigation navigation,
+        IEnumerable<Action<ShellDeepLinks>> configure)
+    {
+        lock (_linksLock)
+        {
+            if (_links is not null)
+            {
+                return _links;
+            }
+
+            var links = new ShellDeepLinks(navigation, this);
+            foreach (var register in configure)
+            {
+                register(links);
+            }
+
+            return _links = links;
+        }
+    }
+
     internal ShellNavigation Navigator { get; }
     internal PageLifetimes Pages { get; } = new();
     private readonly CancellationTokenSource _windowLifetime = new();

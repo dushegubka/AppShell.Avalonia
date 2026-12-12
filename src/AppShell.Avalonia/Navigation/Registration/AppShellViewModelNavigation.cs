@@ -1,20 +1,28 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
 using System.Runtime.CompilerServices;
+using global::AppShell.Avalonia.Navigation.Links;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Navigation.Session;
 
-internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
+internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation, IDeepLinkSource
 {
     private readonly AppShellSession _session;
     private readonly IReadOnlyDictionary<Type, AppShellPageMapping> _mappings;
 
-    public AppShellViewModelNavigation(AppShellSession session, IReadOnlyDictionary<Type, AppShellPageMapping> mappings)
+    private readonly IEnumerable<Action<ShellDeepLinks>> _configureLinks;
+
+    internal AppShellSession Session => _session;
+    public ShellDeepLinks Links => _session.GetLinks(this, _configureLinks);
+
+    public AppShellViewModelNavigation(AppShellSession session, IReadOnlyDictionary<Type, AppShellPageMapping> mappings,
+        IEnumerable<Action<ShellDeepLinks>> configureLinks)
     {
         _session = session;
         _mappings = mappings;
+        _configureLinks = configureLinks;
     }
 
     public Task<NavigationResult> PushViewModelAsync<TViewModel>(CancellationToken cancellationToken = default)

@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
 using System.Diagnostics.CodeAnalysis;
+using global::AppShell.Avalonia.Navigation.Links;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -29,7 +30,10 @@ public static class AppShellServiceCollectionExtensions
             provider.GetRequiredService<AppShellPageNavigationContext>().Navigation ??
             new AppShellViewModelNavigation(provider.GetService<OverlayScopeContext>()?.Owner ??
                                             provider.GetRequiredService<AppShellSession>(),
-                provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>()));
+                provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>(),
+                provider.GetServices<Action<ShellDeepLinks>>()));
+        services.TryAddScoped(static provider =>
+            provider.GetRequiredService<IAppShellViewModelNavigation>().DeepLinks());
 
         return services;
     }

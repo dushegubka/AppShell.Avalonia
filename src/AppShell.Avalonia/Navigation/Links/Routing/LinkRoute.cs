@@ -1,0 +1,14 @@
+namespace AppShell.Avalonia.Navigation.Links.Routing;
+
+using global::AppShell.Avalonia.Navigation.Contracts;
+
+internal sealed record LinkRoute(
+    LinkPattern Pattern,
+    string? Name,
+    object Target,
+    Func<DeepLinkValues, object?>? Read,
+    Action<DeepLinkValues, object>? Write,
+    Func<object, CancellationToken, Task<NavigationResult>> Open,
+    Delegate? OpenForResult,
+    Uri? Prefix = null,
+    Func<string, CancellationToken, Task<NavigationResult>>? Direct = null);
