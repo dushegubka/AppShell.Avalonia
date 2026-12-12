@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.SampleApp.Composition;
 
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Dialogs;

@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
 using System.Globalization;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 
 internal sealed class FlightNumberConverter : IDeepLinkConverter<FlightNumber>
 {

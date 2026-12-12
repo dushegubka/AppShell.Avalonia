@@ -4,7 +4,7 @@ using global::Avalonia.Headless.XUnit;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 public sealed class DeepLinkTests

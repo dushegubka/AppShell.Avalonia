@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
 using System.Diagnostics.CodeAnalysis;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using global::AppShell.Avalonia.Navigation.Contracts;

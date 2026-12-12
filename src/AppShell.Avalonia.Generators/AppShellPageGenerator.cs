@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.Generators;
 
-using Links;
+using DeepLinks;
 using Navigation;
 using Overlays;
 using Microsoft.CodeAnalysis;

@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::Avalonia.Interactivity;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Overlays.Registration;

@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.SampleApp.ViewModels.Travel;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Groups;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Results;
 

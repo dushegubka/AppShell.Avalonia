@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
 using System.Runtime.CompilerServices;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Results;

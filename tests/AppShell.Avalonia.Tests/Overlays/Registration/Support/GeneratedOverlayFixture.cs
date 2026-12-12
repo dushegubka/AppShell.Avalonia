@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;

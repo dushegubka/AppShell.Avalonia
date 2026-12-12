@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
 using System.Runtime.CompilerServices;
-using global::AppShell.Avalonia.Navigation.Links;
+using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
