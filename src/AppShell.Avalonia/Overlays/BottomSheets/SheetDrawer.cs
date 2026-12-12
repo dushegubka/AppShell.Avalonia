@@ -17,7 +17,11 @@ internal sealed class SheetDrawer
         "Bottom sheets require a DrawerPage named PART_BottomSheetDrawer in the overlay host template.";
 
     internal DrawerPage? BottomSheetDrawer { get; private set; }
-    private SheetLayout? _layout;
+    private BottomSheetMeasure? _body;
+    private BottomSheetMeasure? _header;
+    private BottomSheetMeasure? _footer;
+    private bool _heightPending;
+    private bool _updatingTemplates;
     private Panel? _closingDrawerPane;
     private bool _updatingDrawer;
 
@@ -36,13 +40,23 @@ internal sealed class SheetDrawer
             return;
         }
 
-        _layout = new SheetLayout(_host, drawer);
         drawer.Closing += OnDrawerClosing;
         drawer.PropertyChanged += OnDrawerPropertyChanged;
         drawer.DetachedFromVisualTree += OnDrawerDetached;
         _host.Input.UpdateDismissalControls();
         UpdateDrawer();
     }
+
+    internal double HeightLimit => BottomSheetDrawer is { Bounds.Height: > 0 } drawer
+        ? Math.Min(_host.MaxBottomSheetHeight, drawer.Bounds.Height)
+        : _host.MaxBottomSheetHeight;
+
+    internal double HeaderAndFooterHeight => (_header?.MeasuredHeight ?? 0) + (_footer?.MeasuredHeight ?? 0);
+
+    private double GetSheetHeight(BottomSheetMeasure body) =>
+        Math.Min(HeightLimit, body.MeasuredHeight + HeaderAndFooterHeight);
+
+    internal void InvalidateBody() => _body?.InvalidateMeasure();
 
     internal void RefreshSheetMeasure()
     {
@@ -51,12 +65,58 @@ internal sealed class SheetDrawer
             return;
         }
 
-        if (_host.BottomSheetSizing == BottomSheetSizing.Fixed)
+        var auto = _host.BottomSheetSizing == BottomSheetSizing.Content;
+        if (!auto)
         {
             _host.Resize.ClearSheetDetent();
         }
 
-        _layout?.Refresh();
+        UpdateTemplates(auto);
+    }
+
+    private void UpdateTemplates(bool auto)
+    {
+        if (_updatingTemplates || BottomSheetDrawer is not { } drawer)
+        {
+            return;
+        }
+
+        _updatingTemplates = true;
+        try
+        {
+            BottomSheetMeasure.Update(ref _header, this, DrawerPage.DrawerHeaderTemplateProperty,
+                auto && drawer.DrawerHeader is not null);
+            BottomSheetMeasure.Update(ref _footer, this, DrawerPage.DrawerFooterTemplateProperty,
+                auto && drawer.DrawerFooter is not null);
+            BottomSheetMeasure.Update(ref _body, this, DrawerPage.DrawerTemplateProperty, auto);
+        }
+        finally
+        {
+            _updatingTemplates = false;
+        }
+    }
+
+    internal void ScheduleHeight()
+    {
+        if (_heightPending || _body is null || BottomSheetDrawer is not { } drawer ||
+            drawer.DrawerLength.Equals(GetSheetHeight(_body)))
+        {
+            return;
+        }
+
+        // Defer changes to the parent until all three slots have finished measuring.
+        _heightPending = true;
+        Dispatcher.UIThread.Post(ApplyHeight, DispatcherPriority.Loaded);
+    }
+
+    private void ApplyHeight()
+    {
+        _heightPending = false;
+        if (BottomSheetDrawer is { Bounds.Height: > 0 } drawer && _body is { IsMeasureValid: true } body &&
+            _host.BottomSheet is { Detents: null } sheet && ReferenceEquals(body.Content, sheet))
+        {
+            _host.Resize.SetSheetLength(drawer, GetSheetHeight(body));
+        }
     }
 
     internal void PrepareBottomSheet(OverlayPresentation presentation)
@@ -85,10 +145,10 @@ internal sealed class SheetDrawer
             drawer.SetCurrentValue(InputElement.IsHitTestVisibleProperty, sheet is not null);
             if (sheet is not null)
             {
+                UpdateTemplates(sheet.Detents is null && _host.BottomSheetSizing == BottomSheetSizing.Content);
                 drawer.SetCurrentValue(DrawerPage.DrawerProperty, sheet);
                 drawer.SetCurrentValue(Visual.IsVisibleProperty, true);
                 _host.Resize.ApplySheetDetent(drawer, sheet);
-                _layout?.Refresh();
             }
 
             drawer.SetCurrentValue(DrawerPage.IsOpenProperty, sheet is not null);
@@ -148,7 +208,7 @@ internal sealed class SheetDrawer
             args.Property == DrawerPage.DrawerHeaderTemplateProperty ||
             args.Property == DrawerPage.DrawerFooterTemplateProperty)
         {
-            _layout?.InstallTemplates();
+            RefreshSheetMeasure();
         }
 
         if (args.Property == Visual.BoundsProperty && sender is DrawerPage resized &&
@@ -208,12 +268,12 @@ internal sealed class SheetDrawer
     internal void ClearDrawerContent()
     {
         StopObservingDrawerPane();
-        _layout?.ClearBody();
         _host.Resize.ClearSheetDetent();
         if (BottomSheetDrawer is { } drawer)
         {
             drawer.SetCurrentValue(Visual.IsVisibleProperty, false);
             drawer.SetCurrentValue(DrawerPage.DrawerProperty, null);
+            UpdateTemplates(false);
         }
     }
 
@@ -235,8 +295,7 @@ internal sealed class SheetDrawer
             drawer.Closing -= OnDrawerClosing;
             drawer.PropertyChanged -= OnDrawerPropertyChanged;
             drawer.DetachedFromVisualTree -= OnDrawerDetached;
-            _layout?.Disconnect();
-            _layout = null;
+            UpdateTemplates(false);
             BottomSheetDrawer = null;
         }
     }
