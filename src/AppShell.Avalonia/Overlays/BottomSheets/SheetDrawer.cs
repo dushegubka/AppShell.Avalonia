@@ -22,6 +22,7 @@ internal sealed class SheetDrawer
     private BottomSheetMeasure? _footer;
     private bool _heightPending;
     private bool _updatingTemplates;
+    private EventHandler? _pendingOpen;
     private Panel? _closingDrawerPane;
     private bool _updatingDrawer;
 
@@ -98,7 +99,7 @@ internal sealed class SheetDrawer
 
     internal void ScheduleHeight()
     {
-        if (_heightPending || _body is null || BottomSheetDrawer is not { } drawer ||
+        if (_heightPending || _pendingOpen is not null || _body is null || BottomSheetDrawer is not { } drawer ||
             drawer.DrawerLength.Equals(GetSheetHeight(_body)))
         {
             return;
@@ -130,6 +131,38 @@ internal sealed class SheetDrawer
         presentation.IsBottomSheet = true;
     }
 
+    private void OpenAfterLayout(DrawerPage drawer, OverlayPresentation sheet)
+    {
+        // Start the native transition only after the closed pane has a viewport and measured content.
+        _pendingOpen = OnLayoutUpdated;
+        drawer.LayoutUpdated += _pendingOpen;
+
+        bool IsCurrent() => !sheet.IsClosed && ReferenceEquals(drawer, BottomSheetDrawer) &&
+                            ReferenceEquals(sheet, _host.BottomSheet) && ReferenceEquals(drawer.Drawer, sheet);
+
+        void OnLayoutUpdated(object? sender, EventArgs args)
+        {
+            if (!IsCurrent() || !drawer.IsArrangeValid || drawer.Bounds.Height <= 0)
+            {
+                return;
+            }
+
+            StopObservingLayout();
+            ApplyHeight();
+
+            // Finish mounting the form before starting the native animation clock.
+            Dispatcher.UIThread.Post(Open, DispatcherPriority.Render);
+        }
+
+        void Open()
+        {
+            if (IsCurrent())
+            {
+                drawer.SetCurrentValue(DrawerPage.IsOpenProperty, true);
+            }
+        }
+    }
+
     internal void UpdateDrawer()
     {
         if (_updatingDrawer || BottomSheetDrawer is not { } drawer)
@@ -137,7 +170,7 @@ internal sealed class SheetDrawer
             return;
         }
 
-        StopObservingDrawerPane();
+        StopObservingLayout();
         var sheet = _host.BottomSheet;
         _updatingDrawer = true;
         try
@@ -150,12 +183,21 @@ internal sealed class SheetDrawer
                 drawer.SetCurrentValue(Visual.IsVisibleProperty, true);
                 _host.Resize.ApplySheetDetent(drawer, sheet);
             }
-
-            drawer.SetCurrentValue(DrawerPage.IsOpenProperty, sheet is not null);
+            else
+            {
+                drawer.SetCurrentValue(DrawerPage.IsOpenProperty, false);
+            }
         }
         finally
         {
             _updatingDrawer = false;
+        }
+
+        // A form can complete synchronously while its content is being attached.
+        if (!ReferenceEquals(drawer, BottomSheetDrawer) || !ReferenceEquals(sheet, _host.BottomSheet))
+        {
+            Dispatcher.UIThread.Post(UpdateDrawer);
+            return;
         }
 
         if (sheet is null)
@@ -175,6 +217,10 @@ internal sealed class SheetDrawer
             {
                 ClearDrawerContent();
             }
+        }
+        else if (!drawer.IsOpen)
+        {
+            OpenAfterLayout(drawer, sheet);
         }
     }
 
@@ -267,7 +313,7 @@ internal sealed class SheetDrawer
 
     internal void ClearDrawerContent()
     {
-        StopObservingDrawerPane();
+        StopObservingLayout();
         _host.Resize.ClearSheetDetent();
         if (BottomSheetDrawer is { } drawer)
         {
@@ -277,8 +323,14 @@ internal sealed class SheetDrawer
         }
     }
 
-    private void StopObservingDrawerPane()
+    private void StopObservingLayout()
     {
+        if (_pendingOpen is { } handler && BottomSheetDrawer is { } drawer)
+        {
+            drawer.LayoutUpdated -= handler;
+            _pendingOpen = null;
+        }
+
         if (_closingDrawerPane is { } pane)
         {
             pane.PropertyChanged -= OnClosingDrawerPaneChanged;
@@ -288,7 +340,7 @@ internal sealed class SheetDrawer
 
     internal void DisconnectDrawer()
     {
-        StopObservingDrawerPane();
+        StopObservingLayout();
         _host.Resize.ClearSheetDetent();
         if (BottomSheetDrawer is { } drawer)
         {

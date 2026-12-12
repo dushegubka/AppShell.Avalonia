@@ -12,6 +12,7 @@ using global::AppShell.Avalonia.Overlays.Hosting;
 internal sealed class SheetResize
 {
     private IDisposable? _sheetLengthOverride;
+    private int _lengthVersion;
     private OverlayPresentation? _sheetDragPresentation;
     private double _sheetDragHeight;
     private double _sheetDragStart;
@@ -58,20 +59,32 @@ internal sealed class SheetResize
 
     internal void SetSheetLength(DrawerPage drawer, double height)
     {
-        if (_sheetLengthOverride is not null && drawer.DrawerLength == height)
+        if (_sheetLengthOverride is not null && drawer.DrawerLength.Equals(height))
         {
             return;
         }
 
-        _sheetLengthOverride?.Dispose();
-        _sheetLengthOverride = drawer.SetValue(DrawerPage.DrawerLengthProperty, height, BindingPriority.Animation);
+        // A synchronous DrawerLength notification can close this sheet or resize its successor.
+        var version = ++_lengthVersion;
+        var next = drawer.SetValue(DrawerPage.DrawerLengthProperty, height, BindingPriority.Animation);
+        if (version != _lengthVersion)
+        {
+            next?.Dispose();
+            return;
+        }
+
+        var previous = _sheetLengthOverride;
+        _sheetLengthOverride = next;
+        previous?.Dispose();
     }
 
     internal void ClearSheetDetent()
     {
         _sheetDragPresentation = null;
-        _sheetLengthOverride?.Dispose();
+        _lengthVersion++;
+        var previous = _sheetLengthOverride;
         _sheetLengthOverride = null;
+        previous?.Dispose();
     }
 
     private bool IsSheetHandle(object? source) =>
