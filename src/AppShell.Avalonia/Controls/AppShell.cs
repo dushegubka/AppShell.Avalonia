@@ -33,6 +33,14 @@ public sealed class AppShell : TabControl
     /// <summary>An optional command that can defer or reject navigation away from a page.</summary>
     public static readonly AttachedProperty<ICommand?> CanLeaveCommandProperty =
         AvaloniaProperty.RegisterAttached<AppShell, Page, ICommand?>("CanLeaveCommand");
+
+    /// <summary>Handles Back on the active page while the command can execute.</summary>
+    public static readonly AttachedProperty<ICommand?> BackHandlerProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, Page, ICommand?>("BackHandler");
+
+    public static ICommand? GetBackHandler(Page page) => page.GetValue(BackHandlerProperty);
+    public static void SetBackHandler(Page page, ICommand? value) => page.SetValue(BackHandlerProperty, value);
+
     public static readonly DirectProperty<AppShell, ShellSection?> SelectedSectionProperty =
         AvaloniaProperty.RegisterDirect<AppShell, ShellSection?>(nameof(SelectedSection), shell => shell.SelectedSection);
     public static readonly DirectProperty<AppShell, object?> ActiveItemProperty =

@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation;
 
 using global::AppShell.Avalonia.Overlays;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -27,6 +28,35 @@ public static class AppShellServiceCollectionExtensions
                 provider.GetRequiredService<AppShellSession>(),
                 provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>()));
 
+        return services;
+    }
+
+    /// <summary>Resolves T once per navigation group. Each page keeps its own scope.</summary>
+    public static IServiceCollection AddAppShellGroupState<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
+        this IServiceCollection services) where T : class
+    {
+        services.TryAddKeyedScoped<T>(typeof(ShellGroupState<T>));
+        return RegisterGroupState<T>(services);
+    }
+
+    public static IServiceCollection AddAppShellGroupState<T>(
+        this IServiceCollection services, Func<IServiceProvider, T> factory) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        services.TryAddKeyedScoped<T>(typeof(ShellGroupState<T>), (provider, _) => factory(provider));
+        return RegisterGroupState<T>(services);
+    }
+
+    private static IServiceCollection RegisterGroupState<T>(IServiceCollection services) where T : class
+    {
+        services.AddAppShellSession();
+        services.TryAddScoped(static provider =>
+        {
+            var context = provider.GetRequiredService<AppShellPageNavigationContext>();
+            var group = context.Group ?? throw new InvalidOperationException(ShellPageGroup.MissingGroup);
+            return new ShellGroupState<T>(group, group.Resolve<T>());
+        });
         return services;
     }
 

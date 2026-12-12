@@ -133,6 +133,7 @@ internal sealed class AppShellPageNavigationContext
 
     public IAppShellViewModelNavigation? Navigation { get; set; }
     public object? Data { get; set; }
+    public ShellPageGroup? Group { get; set; }
 
     public TContext GetData<TContext>() where TContext : class =>
         Data as TContext ?? throw new InvalidOperationException(MissingData);

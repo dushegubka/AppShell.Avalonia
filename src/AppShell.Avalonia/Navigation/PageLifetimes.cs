@@ -72,7 +72,7 @@ internal sealed class PageLifetimes
         Action? onRemoved = null, bool removeOnSectionRemoval = false, ShellPageOptions? options = null)
     {
         if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null &&
-            options?.Key is null && options?.Transitions is null)
+            options?.Key is null && options?.Transitions is null && options?.Group is null)
         {
             return false;
         }
@@ -82,6 +82,11 @@ internal sealed class PageLifetimes
         {
             guard = async args =>
             {
+                if (args.Cancel)
+                {
+                    return;
+                }
+
                 try
                 {
                     args.Cancel = !await canLeave(hostToken);
@@ -316,6 +321,7 @@ internal sealed class PageLifetimes
         owned.Scope?.Close();
         owned.OnRemoved?.Invoke();
         Discard(owned.Lifetime);
+        Discard(owned.Options?.Group?.Leave());
     }
 
     private sealed class DetachedPageOptions

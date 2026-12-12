@@ -71,12 +71,24 @@ public sealed partial class AppShellSession
         var result = NavigationResult.Rejected;
         ShellPageContent? content = null;
         var retained = false;
+        ShellPageGroup? group = null;
         try
         {
             result = CheckRootAvailability(host, section, opening);
             if (result != NavigationResult.Completed || HasRoot(section))
             {
                 return;
+            }
+
+            if (opening.Request.Options?.Group is { } requestedGroup)
+            {
+                if (!requestedGroup.TryJoin(this, recreatingRoot: true))
+                {
+                    result = NavigationResult.Rejected;
+                    return;
+                }
+
+                group = requestedGroup;
             }
 
             content = await opening.Request.CreateAsync(opening.Token);
@@ -100,6 +112,7 @@ public sealed partial class AppShellSession
             if (result == NavigationResult.Completed && section.NavigationStack.Contains(page))
             {
                 _loadedRoots.Add(section);
+                group?.MarkOpened();
                 retained = _pageLifetimes.Track(section, page, content, _windowLifetime.Token,
                     options: opening.Request.Options);
             }
@@ -137,6 +150,7 @@ public sealed partial class AppShellSession
             if (!retained)
             {
                 _pageLifetimes.Discard(content?.Lifetime);
+                _pageLifetimes.Discard(group?.Leave());
             }
 
             if (_openingRoots.TryGetValue(section, out var current) && ReferenceEquals(current, opening))

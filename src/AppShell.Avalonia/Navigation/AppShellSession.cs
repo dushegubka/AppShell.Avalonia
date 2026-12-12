@@ -112,16 +112,17 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 var services = scope is { } pageScope
                     ? pageScope.ServiceProvider
                     : PageServices ?? throw new InvalidOperationException(MissingPageServices);
-                if (data is not null)
+                if (data is not null || scope is not null && (windowNavigation is not null || options?.Group is not null))
                 {
-                    var context = services.GetRequiredService<AppShellPageNavigationContext>();
-                    context.Navigation = windowNavigation;
-                    context.Data = data;
-                }
-                else if (scope is not null && windowNavigation is not null &&
-                    services.GetService<AppShellPageNavigationContext>() is { } context)
-                {
-                    context.Navigation = windowNavigation;
+                    var context = data is null
+                        ? services.GetService<AppShellPageNavigationContext>()
+                        : services.GetRequiredService<AppShellPageNavigationContext>();
+                    if (context is not null)
+                    {
+                        context.Navigation = windowNavigation;
+                        context.Data = data;
+                        context.Group = options?.Group;
+                    }
                 }
 
                 return ValueTask.FromResult(new ShellPageContent(createPage(services), Lifetime: scope));
@@ -390,10 +391,11 @@ public sealed partial class AppShellSession : IAsyncDisposable
     {
         var section = _observedSection;
         var page = section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
+        ObserveBackHandler(page);
         var content = page is ContentPage contentPage ? contentPage.Content : page;
         _navigation.Publish(new NavigationSnapshot(
             section?.Id is { } id ? new ShellSectionId(id) : null, content,
-            Overlays.CanDismissTop || section is not null &&
+            Overlays.CanDismissTop || _backHandler?.CanExecute(null) == true || section is not null &&
             (section.ModalStack.Count > 0 || section.NavigationStack.Count > 1 ||
                 _host is { } host && _navigation.CanReturnToPreviousSection(host, section))));
     }
@@ -409,6 +411,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
             _session = session;
         }
 
+        internal ShellSection? ExplicitPopSection { get; private set; }
         public NavigationSnapshot Current => Volatile.Read(ref _current);
         public bool CanGoBack => Current.CanGoBack;
         public event EventHandler<NavigationSnapshot>? Changed;
@@ -692,6 +695,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
             using var guardCancellation = PageLeaveGuard.ObserveCancellation(origin, cancellationToken, attachment);
             origin.Navigating += CancelIfUnavailable;
+            ExplicitPopSection = section;
             try
             {
                 if (_session._pageLifetimes.GetOptions(origin)?.Transitions is { } transitions)
@@ -713,6 +717,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
             }
             finally
             {
+                ExplicitPopSection = null;
                 origin.Navigating -= CancelIfUnavailable;
             }
 
@@ -761,6 +766,12 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
             return DispatchAsync(async host =>
             {
+                using var reservation = options?.Group?.Reserve(_session);
+                if (reservation is { Accepted: false })
+                {
+                    return NavigationResult.Rejected;
+                }
+
                 ShellSection? requestedSection = null;
                 var previousSection = options?.Section is not null ? host.SelectedSection : null;
                 if (options?.Section is { } sectionId)
@@ -824,7 +835,8 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 if (bindPage is null && !replace && options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
                 {
                     if (section.ModalStack.Count == 0 &&
-                        _session._pageLifetimes.GetOptions(section.CurrentPage)?.Key == key)
+                        _session._pageLifetimes.GetOptions(section.CurrentPage) is { } currentOptions &&
+                        currentOptions.Key == key && ReferenceEquals(currentOptions.Group, options.Group))
                     {
                         return FinishOpening();
                     }
@@ -834,12 +846,19 @@ public sealed partial class AppShellSession : IAsyncDisposable
                         for (var index = section.NavigationStack.Count - 1; index >= 0; index--)
                         {
                             var existing = section.NavigationStack[index];
-                            if (_session._pageLifetimes.GetOptions(existing)?.Key == key)
+                            if (_session._pageLifetimes.GetOptions(existing) is { } existingOptions &&
+                                existingOptions.Key == key && ReferenceEquals(existingOptions.Group, options.Group))
                             {
                                 return FinishOpening(await PopToPageAsync(host, section, existing, cancellationToken));
                             }
                         }
                     }
+                }
+
+                var group = options?.Group;
+                if (group is not null && !group.TryJoin(_session))
+                {
+                    return NavigationResult.Rejected;
                 }
 
                 var attachment = currentAttachment.Token;
@@ -913,10 +932,10 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
                         var onRemoved = bindPage?.Invoke(section, target);
                         tracked = _session._pageLifetimes.Track(section, target, content, windowLifetime, onRemoved,
-                            removeOnSectionRemoval: source != PageSource.Request && content.Lifetime is not null,
+                            removeOnSectionRemoval: group is not null || source != PageSource.Request && content.Lifetime is not null,
                             options: options);
                     }
-                    else if (bindPage is not null || replace)
+                    else if (bindPage is not null || replace || group is not null)
                     {
                         return NavigationResult.Rejected;
                     }
@@ -989,10 +1008,15 @@ public sealed partial class AppShellSession : IAsyncDisposable
                         if (!tracked)
                         {
                             _session._pageLifetimes.Discard(content?.Lifetime);
+                            _session._pageLifetimes.Discard(group?.Leave());
                         }
                         else if (target is not null && !section.NavigationStack.Contains(target))
                         {
                             _session._pageLifetimes.Release(target);
+                        }
+                        else
+                        {
+                            group?.MarkOpened();
                         }
                     }
                     finally
@@ -1005,11 +1029,14 @@ public sealed partial class AppShellSession : IAsyncDisposable
 
         public async Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default)
         {
-            if (await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    return _session.Overlays.TryDismissTop();
-                }))
+            bool HandleCurrent()
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return _session.Overlays.TryDismissTop() ||
+                    _session._host?.SelectedSection is { } current && _session.TryHandlePageBack(current);
+            }
+
+            if (Dispatcher.UIThread.CheckAccess() ? HandleCurrent() : await Dispatcher.UIThread.InvokeAsync(HandleCurrent))
             {
                 return NavigationResult.Completed;
             }
@@ -1024,6 +1051,11 @@ public sealed partial class AppShellSession : IAsyncDisposable
                 if (host.SelectedSection is not { } section)
                 {
                     return NavigationResult.NoHistory;
+                }
+
+                if (_session.TryHandlePageBack(section))
+                {
+                    return NavigationResult.Completed;
                 }
 
                 var modal = section.ModalStack.LastOrDefault();
