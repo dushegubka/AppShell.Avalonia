@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Generators;
 
+using Links;
 using Navigation;
 using Overlays;
 using Microsoft.CodeAnalysis;
@@ -9,6 +10,7 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
+        LinkRegistration.Register(context);
         PageRegistration.Register(context);
         OverlayRegistration.Register(context);
     }

@@ -1,10 +1,12 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation.Links;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Registration;
 
+[DeepLink("/write", Section = "drafts", ReturnToPreviousSectionOnBack = true)]
 [AppShellPage<GeneratedEditor>]
 internal sealed class GeneratedEditorPage : ContentPage, IDisposable
 {

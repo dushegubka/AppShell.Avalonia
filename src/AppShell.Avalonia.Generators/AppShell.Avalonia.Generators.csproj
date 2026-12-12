@@ -11,6 +11,9 @@
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../AppShell.Avalonia/Navigation/Links/Routing/LinkPattern.cs" Link="Links/Routing/LinkPattern.cs" />
+    <Compile Include="../AppShell.Avalonia/Navigation/Links/Routing/LinkSegment.cs" Link="Links/Routing/LinkSegment.cs" />
+    <Compile Include="../AppShell.Avalonia/Navigation/Links/Routing/LinkConstraint.cs" Link="Links/Routing/LinkConstraint.cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md;AnalyzerReleases.Unshipped.md" />
   </ItemGroup>

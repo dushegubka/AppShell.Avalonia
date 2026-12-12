@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
@@ -14,7 +15,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <ProjectReference Include="../../src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
     <ProjectReference Include="../../src/AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

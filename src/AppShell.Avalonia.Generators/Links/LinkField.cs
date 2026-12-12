@@ -1,0 +1,156 @@
+namespace AppShell.Avalonia.Generators.Links;
+
+using global::AppShell.Avalonia.Navigation.Links.Routing;
+using Analysis;
+using Emission;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+internal sealed class LinkField
+{
+    private const string Links = "AppShell.Avalonia.Navigation.Links.";
+    private readonly ITypeSymbol _type;
+    private readonly ITypeSymbol _element;
+    private readonly ITypeSymbol? _converter;
+    private readonly string? _defaultValue;
+    private readonly string? _property;
+
+    internal LinkField(ITypeSymbol type, string key, IParameterSymbol? parameter = null,
+        IPropertySymbol? property = null)
+    {
+        _type = type;
+        _property = property?.Name;
+        var attributes = (parameter?.GetAttributes() ?? []).Concat(property?.GetAttributes() ?? []).ToArray();
+        Key = attributes
+            .FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == Links + "DeepLinkParameterAttribute")
+            ?.ConstructorArguments[0].Value as string ?? key;
+        _converter = attributes.Select(a => a.AttributeClass).FirstOrDefault(t =>
+                t?.MetadataName == "DeepLinkConverterAttribute`1" &&
+                t.ContainingNamespace.ToDisplayString() + "." == Links)
+            ?.TypeArguments[0];
+        if (type is IArrayTypeSymbol { Rank: 1 } array)
+        {
+            IsList = true;
+            _element = array.ElementType;
+        }
+        else if (type is INamedTypeSymbol { Arity: 1 } named &&
+                 named.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.IReadOnlyList<T>"
+                     or "System.Collections.Generic.IEnumerable<T>"
+                     or "System.Collections.Generic.IReadOnlyCollection<T>"
+                     or "System.Collections.Generic.List<T>" or "System.Collections.Generic.IList<T>"
+                     or "System.Collections.Generic.ICollection<T>")
+        {
+            IsList = true;
+            IsMutable = named.Name is "List" or "IList" or "ICollection";
+            _element = named.TypeArguments[0];
+        }
+        else
+        {
+            _element = Unwrap(type);
+        }
+
+        if (parameter?.HasExplicitDefaultValue == true)
+        {
+            _defaultValue = ConstantExpression.Format(type, parameter.ExplicitDefaultValue);
+        }
+        else if (type.NullableAnnotation == NullableAnnotation.Annotated ||
+                 !SymbolEqualityComparer.Default.Equals(type, Unwrap(type)))
+        {
+            _defaultValue = "default";
+        }
+    }
+
+    internal string Key { get; }
+    internal bool IsList { get; }
+    private bool IsMutable { get; }
+    internal bool Optional => _defaultValue is not null;
+
+    internal static ITypeSymbol Unwrap(ITypeSymbol type) =>
+        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : type;
+
+    private static bool IsUri(ITypeSymbol type) => GeneratorSymbols.TypeName(type) == "global::System.Uri";
+
+    internal static bool IsScalar(ITypeSymbol type) =>
+        IsUri(type) ||
+        type.TypeKind == TypeKind.Enum || type.AllInterfaces.Any(i =>
+            i.MetadataName == "IParsable`1" && i.ContainingNamespace.ToDisplayString() == "System" &&
+            SymbolEqualityComparer.Default.Equals(i.TypeArguments[0], type));
+
+    internal bool CanConvert() => _converter is null
+        ? IsScalar(_element)
+        : _converter.AllInterfaces.Any(i => i.MetadataName == "IDeepLinkConverter`1" &&
+                                            i.ContainingNamespace.ToDisplayString() + "." == Links &&
+                                            SymbolEqualityComparer.Default.Equals(i.TypeArguments[0], _element));
+
+    internal bool Accepts(LinkSegment segment)
+    {
+        if (IsList || segment.Tail && _element.SpecialType != SpecialType.System_String)
+        {
+            return false;
+        }
+
+        return segment.Constraint switch
+        {
+            LinkConstraint.None => true,
+            LinkConstraint.Int => _element.SpecialType == SpecialType.System_Int32,
+            LinkConstraint.Long => _element.SpecialType == SpecialType.System_Int64,
+            LinkConstraint.Bool => _element.SpecialType == SpecialType.System_Boolean,
+            LinkConstraint.Decimal => _element.SpecialType == SpecialType.System_Decimal,
+            LinkConstraint.Guid => _element.ToDisplayString() == "System.Guid",
+            LinkConstraint.Date => _element.ToDisplayString() == "System.DateOnly",
+            _ => false
+        };
+    }
+
+    private string Literal => SymbolDisplay.FormatLiteral(Key, true);
+
+    private string TypeArguments => GeneratorSymbols.TypeName(_element) +
+                                    (_converter is null ? "" : ", " + GeneratorSymbols.TypeName(_converter));
+
+    internal string Read(int index)
+    {
+        var method = _element.TypeKind == TypeKind.Enum && _converter is null ? "GetEnum" : "Get";
+        var expression = $"values.{method}{(IsList ? "Array" : "")}<{TypeArguments}>({Literal})";
+        if (IsUri(_element) && _converter is null)
+        {
+            expression = $"values.GetUri{(IsList ? "Array" : "")}({Literal})";
+        }
+
+        if (IsMutable)
+        {
+            expression =
+                $"new global::System.Collections.Generic.List<{GeneratorSymbols.TypeName(_element)}>({expression})";
+        }
+
+        if (_defaultValue is not null)
+        {
+            expression = $"values.Has({Literal}) ? {expression} : {_defaultValue}";
+        }
+
+        var type = _type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat
+            .WithMiscellaneousOptions(SymbolDisplayFormat.FullyQualifiedFormat.MiscellaneousOptions |
+                                      SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
+        return $"{type} p{index} = {expression};";
+    }
+
+    internal string Write(int index, bool requiredPath, string? next)
+    {
+        var member = _property is null ? "input" : "input.@" + _property;
+        var variable = "v" + index;
+        var value = IsList ? "item" : variable;
+        var statement = $"values.Set<{TypeArguments}>({Literal}, {value});";
+        if (IsList)
+        {
+            statement = $"bool any = false; foreach (var item in {variable}) {{ any = true; {statement} }}" +
+                        $"if (!any) {{ values.SetEmptyList({Literal}); }}";
+        }
+
+        var keep = next is null ? string.Empty : $"values.Has({SymbolDisplay.FormatLiteral(next, true)}) || ";
+        var condition = requiredPath || _defaultValue is null || IsList
+            ? ""
+            : $" && ({keep}!global::System.Collections.Generic.EqualityComparer<{GeneratorSymbols.TypeName(_type)}>.Default.Equals({member}, {_defaultValue}))";
+        return $"if ({member} is {{ }} {variable}{condition}) {{ {statement} }}";
+    }
+}

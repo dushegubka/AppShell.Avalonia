@@ -10,3 +10,11 @@ ASHELL006 | AppShell | Error | Conflicting generated target names
 ASHELL007 | AppShell | Error | Invalid annotated overlay view
 ASHELL008 | AppShell | Error | Invalid overlay data contract
 ASHELL009 | AppShell | Error | Conflicting generated overlay target names
+ASHELL010 | AppShell | Error | Invalid deep link pattern
+ASHELL011 | AppShell | Error | Duplicate or ambiguous deep link
+ASHELL012 | AppShell | Error | Missing or incompatible optional path parameter
+ASHELL013 | AppShell | Error | Incompatible path constraint or fragment
+ASHELL014 | AppShell | Error | Unsupported input constructor or reverse mapping
+ASHELL015 | AppShell | Error | Missing or incompatible deep link converter
+ASHELL016 | AppShell | Error | Duplicate input parameter name
+ASHELL017 | AppShell | Error | Invalid deep link target or navigation options

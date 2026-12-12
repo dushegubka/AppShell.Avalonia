@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation.Links;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
@@ -43,6 +44,7 @@ internal sealed class GeneratedOverlayFixture : IAsyncDisposable
         _window.UpdateLayout();
     }
 
+    public ShellDeepLinks Links => _scope.ServiceProvider.GetRequiredService<ShellDeepLinks>();
     public AppShellOverlayHost Host { get; }
     public Window Window => _window;
     public AppShellSession Session { get; }
