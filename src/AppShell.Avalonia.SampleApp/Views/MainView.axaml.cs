@@ -103,6 +103,16 @@ public sealed partial class MainView : UserControl
         }
     }
 
+    private static readonly Uri _flightLink = new("travel://flights/501");
+
+    private async void OpenFlightLink(object? sender, RoutedEventArgs args)
+    {
+        if (_travel is { } travel)
+        {
+            await travel.OpenLinkAsync(_flightLink);
+        }
+    }
+
     private async void ScanTicket(object? sender, RoutedEventArgs args)
     {
         if (_travel is not { } travel)

@@ -69,7 +69,9 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.DataTemplates>
-    <overlays:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True">
+    <overlays:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True" ToastSwipeDirection="Auto"
+                                   BottomSheetSizing="Content" MaxBottomSheetHeight="480"
+                                   BottomSheetScrollMode="ExpandFirst">
         <DockPanel>
             <ToggleButton x:Name="AlternateLayout" DockPanel.Dock="Top" Margin="12"
                           Content="Use alternate layout" Click="SwitchLayout" />
@@ -165,6 +167,7 @@
                     <StackPanel Margin="24" Spacing="12">
                         <Button x:Name="TrackFlightButton" Content="Track flight" Click="TrackFlight" />
                         <Button x:Name="ScanTicketButton" Content="Scan ticket" Click="ScanTicket" />
+                        <Button Content="Open travel://flights/501" Click="OpenFlightLink" />
                         <TextBlock x:Name="TicketScanStatus" />
                     </StackPanel>
                 </ContentPage>

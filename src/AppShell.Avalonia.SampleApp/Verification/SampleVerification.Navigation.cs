@@ -195,6 +195,23 @@ internal static partial class SampleVerification
         Require(travel.CurrentPage!.DataContext is FlightStatusViewModel { Flight.Value: "TG 422" }, GeneratedDataError);
         Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed, GeneratedDataError);
 
+        Activate(VisibleButton(window, "Open travel://flights/501"));
+        WaitUntil(() => travel.CurrentPage is FlightStatusPage && !travel.IsNavigating, GeneratedDataError);
+        var firstLeg = (FlightStatusPage)travel.CurrentPage!;
+        Require(firstLeg.DataContext is FlightStatusViewModel { Flight.Value: "TG 501" }, GeneratedDataError);
+        Activate(VisibleButton(window, "Add connection"));
+        WaitUntil(() => travel.CurrentPage is FlightStatusPage && !ReferenceEquals(firstLeg, travel.CurrentPage) &&
+            !travel.IsNavigating, GeneratedDataError);
+        var secondLeg = (FlightStatusPage)travel.CurrentPage!;
+        var list = secondLeg.GetVisualDescendants().OfType<ListBox>().Single();
+        Require(list.ItemCount == 2, GeneratedDataError);
+        list.SelectedIndex = 0;
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed &&
+            list.SelectedIndex == -1 && ReferenceEquals(travel.CurrentPage, secondLeg), GeneratedDataError);
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed &&
+            ReferenceEquals(travel.CurrentPage, firstLeg), GeneratedDataError);
+        Require(Complete(navigation.GoBackAsync()) == NavigationResult.Completed, GeneratedDataError);
+
         var scan = window.GetVisualDescendants().OfType<Button>()
             .Single(button => button is { Name: "ScanTicketButton", IsEffectivelyVisible: true });
         Activate(scan);

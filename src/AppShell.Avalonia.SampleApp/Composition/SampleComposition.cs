@@ -17,6 +17,7 @@ internal sealed class SampleComposition : IAsyncDisposable
         _services = new ServiceCollection()
             .AddScoped(static services => CreateSession(services.GetRequiredService<IServiceScopeFactory>()))
             .AddAppShellPages()
+            .AddAppShellGroupState<Itinerary>()
             .AddAppShellOverlays()
             .AddScoped<IParticipantDirectory, SampleParticipantDirectory>()
             .AddScoped<MeetingParticipantPicker>()
