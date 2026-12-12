@@ -1,4 +1,6 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Dismissal;
+
+using global::AppShell.Avalonia.Overlays.Results;
 
 /// <summary>A pending request to dismiss a dialog or BottomSheet.</summary>
 public sealed class OverlayDismissRequest

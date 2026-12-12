@@ -1,11 +1,15 @@
 namespace AppShell.Avalonia.Overlays.Hosting;
 
-using global::AppShell.Avalonia.Overlays.Modals;
-using global::AppShell.Avalonia.Overlays.Registration;
-using global::AppShell.Avalonia.Overlays.Toasts;
-using global::AppShell.Avalonia.Navigation;
 using global::Avalonia;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Registration;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
 
 internal sealed class OverlayServices : IDialogService, IToastService, IPopupService, IBottomSheetService, IModalService
 {

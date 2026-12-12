@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Contracts;
 
 internal sealed class EditorViewModel : IAsyncDisposable
 {

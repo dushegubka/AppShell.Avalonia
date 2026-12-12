@@ -1,12 +1,15 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
+using global::Avalonia.Controls;
+using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Navigation.Lifetimes;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Navigation.Sections;
-using global::AppShell.Avalonia.Controls;
-using global::Avalonia.Controls;
-using global::Avalonia.Threading;
 
 internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageResults
 {

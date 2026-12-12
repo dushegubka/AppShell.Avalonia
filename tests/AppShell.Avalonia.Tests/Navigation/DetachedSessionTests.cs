@@ -1,8 +1,10 @@
 namespace AppShell.Avalonia.Tests.Navigation;
 
 using global::Avalonia.Headless.XUnit;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public sealed class DetachedSessionTests
 {

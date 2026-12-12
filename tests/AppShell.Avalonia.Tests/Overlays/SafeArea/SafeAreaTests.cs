@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Tests.Overlays.SafeArea;
 
-using global::AppShell.Avalonia.Tests.Overlays.SafeArea.Support;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
@@ -8,7 +7,8 @@ using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.VisualTree;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Tests.Overlays.SafeArea.Support;
 using global::AppShell.Avalonia.Tests.Platform;
 
 public sealed class SafeAreaTests

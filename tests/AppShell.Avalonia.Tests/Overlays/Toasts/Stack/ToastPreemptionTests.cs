@@ -1,10 +1,11 @@
 namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack;
 
-using global::AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
-using AwesomeAssertions;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Threading;
-using global::AppShell.Avalonia.Overlays;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
+using global::AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
 
 public sealed class ToastPreemptionTests
 {

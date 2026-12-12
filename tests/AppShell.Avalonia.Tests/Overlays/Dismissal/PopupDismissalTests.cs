@@ -1,13 +1,16 @@
 namespace AppShell.Avalonia.Tests.Overlays.Dismissal;
 
-using global::AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
 
 public sealed class PopupDismissalTests
 {

@@ -1,11 +1,13 @@
 namespace AppShell.Avalonia.Tests.Controls.Sections;
 
-using global::AppShell.Avalonia.Tests.Controls.Sections.Support;
-using AwesomeAssertions;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Tests.Controls.Sections.Support;
 
 public sealed class SectionReactivationTests
 {
@@ -64,7 +66,7 @@ public sealed class SectionReactivationTests
         section.ModalStack.Should().BeEmpty();
         fixture.Session.Navigation.Current.CurrentContent.Should().Be("lazy root");
         (await modalOwner.Toasts.Show("late toast").WaitAsync(SectionActivationFixture.Timeout)).Should()
-            .Be(global::AppShell.Avalonia.Overlays.OverlayDismissal.OwnerClosed);
+            .Be(global::AppShell.Avalonia.Overlays.Results.OverlayDismissal.OwnerClosed);
     }
 
     [AvaloniaFact]

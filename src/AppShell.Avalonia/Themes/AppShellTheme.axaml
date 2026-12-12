@@ -1,13 +1,15 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:shell="using:AppShell.Avalonia.Controls">
+                    xmlns:shell="using:AppShell.Avalonia.Controls"
+                    xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
+                    xmlns:overflow="using:AppShell.Avalonia.Controls.Overflow">
   <x:Double x:Key="AppShell.NavigationItemSpacing">6</x:Double>
   <x:String x:Key="AppShell.NavigationOverflowLabel">More</x:String>
 
   <ControlTheme x:Key="{x:Type shell:AppShell}" TargetType="shell:AppShell"
                 BasedOn="{StaticResource {x:Type TabControl}}">
     <Setter Property="NavigationItemTemplate">
-      <DataTemplate x:DataType="shell:ShellNavigationItem">
+      <DataTemplate x:DataType="sections:ShellNavigationItem">
         <StackPanel Name="NavigationHeader" Orientation="Horizontal"
                     Spacing="{DynamicResource AppShell.NavigationItemSpacing}">
           <StackPanel.Styles>
@@ -16,11 +18,11 @@
             </Style>
           </StackPanel.Styles>
           <ContentPresenter
-            Content="{Binding #NavigationHeader.((shell:ShellNavigationItem)DataContext).Section.Header}"
+            Content="{Binding #NavigationHeader.((sections:ShellNavigationItem)DataContext).Section.Header}"
             RecognizesAccessKey="True"
             VerticalAlignment="Center" />
           <ContentPresenter
-            Content="{Binding #NavigationHeader.((shell:ShellNavigationItem)DataContext).Section.Badge}"
+            Content="{Binding #NavigationHeader.((sections:ShellNavigationItem)DataContext).Section.Badge}"
             VerticalAlignment="Center" />
         </StackPanel>
       </DataTemplate>
@@ -28,14 +30,14 @@
     <Style Selector="^[TabStripPlacement=Top], ^[TabStripPlacement=Bottom]">
       <Setter Property="ItemsPanel">
         <ItemsPanelTemplate>
-          <shell:NavigationOverflowPanel Orientation="Horizontal"
+          <overflow:NavigationOverflowPanel Orientation="Horizontal"
                                          OverflowLabel="{DynamicResource AppShell.NavigationOverflowLabel}">
-            <shell:NavigationOverflowPanel.Styles>
+            <overflow:NavigationOverflowPanel.Styles>
               <Style Selector="Button#PART_OverflowButton.active-section">
                 <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundAccentBrush}" />
               </Style>
-            </shell:NavigationOverflowPanel.Styles>
-          </shell:NavigationOverflowPanel>
+            </overflow:NavigationOverflowPanel.Styles>
+          </overflow:NavigationOverflowPanel>
         </ItemsPanelTemplate>
       </Setter>
     </Style>

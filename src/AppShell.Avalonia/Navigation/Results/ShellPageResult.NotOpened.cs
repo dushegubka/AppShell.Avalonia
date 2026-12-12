@@ -1,4 +1,6 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Results;
+
+using global::AppShell.Avalonia.Navigation.Contracts;
 
 public abstract partial record ShellPageResult<TResult>
 {

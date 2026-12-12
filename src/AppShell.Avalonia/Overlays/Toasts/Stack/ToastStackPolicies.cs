@@ -1,8 +1,6 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Toasts.Stack;
 
-using global::AppShell.Avalonia.Overlays.Toasts;
 using global::AppShell.Avalonia.Overlays.Toasts.Plans;
-using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
 public static class ToastStackPolicies
 {

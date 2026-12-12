@@ -1,8 +1,9 @@
 namespace AppShell.Avalonia.Overlays.Toasts.Stack;
 
-using global::AppShell.Avalonia.Overlays.Toasts.Plans;
 using global::Avalonia.Logging;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Toasts.Plans;
 
 internal sealed class ToastOrdering
 {

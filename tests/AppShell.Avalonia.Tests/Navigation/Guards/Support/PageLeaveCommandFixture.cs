@@ -1,12 +1,13 @@
 namespace AppShell.Avalonia.Tests.Navigation.Guards.Support;
 
 using System.Windows.Input;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageLeaveCommandFixture : IAsyncDisposable
 {

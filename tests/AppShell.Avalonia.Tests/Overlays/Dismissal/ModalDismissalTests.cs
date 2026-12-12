@@ -1,8 +1,5 @@
 namespace AppShell.Avalonia.Tests.Overlays.Dismissal;
 
-using global::AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
@@ -13,6 +10,10 @@ using global::Avalonia.Layout;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
 
 public sealed class ModalDismissalTests
 {

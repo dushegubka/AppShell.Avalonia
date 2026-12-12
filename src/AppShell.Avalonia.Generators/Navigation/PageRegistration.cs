@@ -8,12 +8,12 @@ using Microsoft.CodeAnalysis;
 
 internal static class PageRegistration
 {
-    private const string PageAttribute = "AppShell.Avalonia.Navigation.AppShellPageAttribute`1";
+    private const string PageAttribute = "AppShell.Avalonia.Navigation.Registration.AppShellPageAttribute`1";
     private const string PageType = "Avalonia.Controls.Page";
-    private const string InputContextType = "AppShell.Avalonia.Navigation.ShellPageInput`1";
-    private const string ResultContextType = "AppShell.Avalonia.Navigation.ShellPageContext`2";
+    private const string InputContextType = "AppShell.Avalonia.Navigation.Registration.ShellPageInput`1";
+    private const string ResultContextType = "AppShell.Avalonia.Navigation.Results.ShellPageContext`2";
     private const string TargetsTypeName = "AppShellPages";
-    private const string TargetType = "global::AppShell.Avalonia.Navigation.ShellPageTarget";
+    private const string TargetType = "global::AppShell.Avalonia.Navigation.Registration.ShellPageTarget";
     private const string Category = "AppShell";
     private const string MapMethodName = "MapWithPageScope";
     private const string InvalidPageTitle = "Invalid AppShell page";
@@ -67,7 +67,7 @@ internal static class PageRegistration
                                        {
                                        internal static IServiceCollection AddAppShellPages(this IServiceCollection services)
                                        {
-                                       return global::AppShell.Avalonia.Navigation.AppShellServiceCollectionExtensions.AddAppShellSession(
+                                       return global::AppShell.Avalonia.Navigation.Registration.AppShellServiceCollectionExtensions.AddAppShellSession(
                                        services, static pages =>
                                        {
 

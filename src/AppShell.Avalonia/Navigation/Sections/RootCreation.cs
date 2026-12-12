@@ -1,5 +1,8 @@
 namespace AppShell.Avalonia.Navigation.Sections;
 
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+
 internal sealed class RootCreation
 {
     public RootCreation(ShellPageRequest request, CancellationTokenSource attachment)

@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Dismissal;
 
 using System.Windows.Input;
 using global::Avalonia;

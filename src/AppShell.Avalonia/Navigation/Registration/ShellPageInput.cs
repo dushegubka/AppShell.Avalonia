@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Registration;
 
 /// <summary>The input value for this particular opening of a page.</summary>
 public sealed class ShellPageInput<TInput>

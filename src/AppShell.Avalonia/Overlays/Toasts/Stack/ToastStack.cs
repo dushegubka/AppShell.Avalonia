@@ -1,12 +1,14 @@
 namespace AppShell.Avalonia.Overlays.Toasts.Stack;
 
-using global::AppShell.Avalonia.Overlays.Toasts.Plans;
 using System.Collections.ObjectModel;
 using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts.Plans;
 
 internal sealed class ToastStack
 {

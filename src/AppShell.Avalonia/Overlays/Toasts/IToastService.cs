@@ -1,7 +1,9 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Toasts;
 
 using System.Runtime.CompilerServices;
 using global::Avalonia;
+using global::AppShell.Avalonia.Overlays.Registration;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public interface IToastService
 {

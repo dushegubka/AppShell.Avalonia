@@ -1,9 +1,9 @@
 namespace AppShell.Avalonia.Controls.Sections;
 
-using global::AppShell.Avalonia.Navigation;
 using System.Collections.Specialized;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class SectionSelection
 {

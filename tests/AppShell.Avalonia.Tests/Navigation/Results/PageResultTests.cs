@@ -1,10 +1,13 @@
 namespace AppShell.Avalonia.Tests.Navigation.Results;
 
-using global::AppShell.Avalonia.Tests.Navigation.Results.Support;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
 using global::Avalonia.Headless.XUnit;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Results;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Tests.Navigation.Results.Support;
 
 public sealed class PageResultTests
 {

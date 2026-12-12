@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.Tests.Navigation.Pages.Support;
 
 using System.Windows.Input;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Guards;
 
 internal sealed class SectionLeaveCommand : ICommand
 {

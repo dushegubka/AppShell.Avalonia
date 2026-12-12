@@ -1,8 +1,5 @@
 namespace AppShell.Avalonia.Tests.Overlays.Registration;
 
-using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia;
 using global::Avalonia.Animation;
 using global::Avalonia.Controls;
@@ -11,6 +8,10 @@ using global::Avalonia.Layout;
 using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
 public sealed class GeneratedOverlayTests
 {

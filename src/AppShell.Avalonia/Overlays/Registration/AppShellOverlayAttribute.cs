@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Registration;
 
 /// <summary>Includes the annotated view in the generated registration for interactive overlays.</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]

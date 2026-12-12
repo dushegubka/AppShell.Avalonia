@@ -1,11 +1,13 @@
 namespace AppShell.Avalonia.Navigation.Back;
 
-using global::AppShell.Avalonia.Navigation.Guards;
-using global::AppShell.Avalonia.Controls;
+using System.Windows.Input;
+using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
-using global::Avalonia;
-using System.Windows.Input;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageBackHandler
 {

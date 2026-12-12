@@ -1,12 +1,14 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using global::Avalonia.Controls;
+using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Meetings;
 using global::AppShell.Avalonia.SampleApp.Views;
 using global::AppShell.Avalonia.SampleApp.Views.Meetings;
-using global::Avalonia.Controls;
-using global::Avalonia.VisualTree;
 
 internal static class NestedModalsVerification
 {

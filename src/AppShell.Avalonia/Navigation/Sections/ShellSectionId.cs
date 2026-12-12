@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Sections;
 
 public readonly record struct ShellSectionId(string Value)
 {

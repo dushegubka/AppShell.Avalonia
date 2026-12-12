@@ -1,8 +1,9 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Modals;
 
 using global::Avalonia;
 using global::Avalonia.Collections;
 using global::Avalonia.Input;
+using global::AppShell.Avalonia.Overlays.Dismissal;
 
 /// <summary>Dismissal defaults for one presentation type on one shell.</summary>
 public sealed class ModalOptions : AvaloniaObject

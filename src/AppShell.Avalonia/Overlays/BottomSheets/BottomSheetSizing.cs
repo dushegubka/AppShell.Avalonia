@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.BottomSheets;
 
 public enum BottomSheetSizing
 {

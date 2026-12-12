@@ -1,9 +1,10 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.BottomSheets;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Overlays.Hosting;
 
 /// <summary>Measures the complete sheet, including template chrome, independently of its animated height.</summary>
 public sealed class BottomSheetMeasure : Decorator

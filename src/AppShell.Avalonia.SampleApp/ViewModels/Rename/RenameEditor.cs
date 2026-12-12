@@ -1,8 +1,7 @@
-namespace AppShell.Avalonia.SampleApp.ViewModels;
+namespace AppShell.Avalonia.SampleApp.ViewModels.Rename;
 
-using global::AppShell.Avalonia.SampleApp.ViewModels.Rename;
 using System.Windows.Input;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public sealed class RenameEditor
 {

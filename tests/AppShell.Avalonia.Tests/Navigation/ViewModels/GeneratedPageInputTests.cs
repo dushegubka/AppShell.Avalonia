@@ -1,11 +1,13 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels;
 
-using global::AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
-using AwesomeAssertions;
-using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Navigation;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Results;
+using global::AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 public sealed class GeneratedPageInputTests
 {

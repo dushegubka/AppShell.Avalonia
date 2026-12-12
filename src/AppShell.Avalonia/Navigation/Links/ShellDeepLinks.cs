@@ -1,6 +1,9 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Links;
 
 using System.Globalization;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Registration;
 
 /// <summary>Maps absolute URIs with one final path parameter to typed destinations in one window.</summary>
 public sealed class ShellDeepLinks

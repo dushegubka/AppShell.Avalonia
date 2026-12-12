@@ -3,7 +3,10 @@ namespace AppShell.Avalonia.SampleApp.Examples;
 using global::Avalonia;
 using global::Avalonia.Animation;
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Lifetimes;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
 
 internal sealed class NavigationDemo
 {

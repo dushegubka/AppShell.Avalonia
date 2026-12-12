@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Rename;
 
 using System.Windows.Input;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Guards;
 
 internal sealed class LeavePageCommand : ICommand
 {

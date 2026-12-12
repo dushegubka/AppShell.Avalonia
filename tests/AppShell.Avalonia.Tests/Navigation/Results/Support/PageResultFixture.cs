@@ -1,11 +1,14 @@
 namespace AppShell.Avalonia.Tests.Navigation.Results.Support;
 
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Results;
+using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageResultFixture : IAsyncDisposable
 {

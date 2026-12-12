@@ -4,8 +4,10 @@ using global::Avalonia.Controls;
 using global::Avalonia.Headless;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
-using global::AppShell.Avalonia.Overlays;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Rename;
 using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class OverlaysVerification

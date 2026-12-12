@@ -1,5 +1,8 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Groups;
+
 internal sealed class AppShellPageNavigationContext
 {
     private const string MissingData =

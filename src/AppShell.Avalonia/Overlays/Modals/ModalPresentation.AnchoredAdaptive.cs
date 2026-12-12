@@ -1,4 +1,6 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Modals;
+
+using global::AppShell.Avalonia.Overlays.Popups;
 
 public abstract partial record ModalPresentation
 {

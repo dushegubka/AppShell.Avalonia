@@ -8,11 +8,11 @@ using Microsoft.CodeAnalysis;
 
 internal static class OverlayRegistration
 {
-    private const string OverlayAttribute = "AppShell.Avalonia.Overlays.AppShellOverlayAttribute`1";
-    private const string OverlayContextType = "AppShell.Avalonia.Overlays.OverlayContext`2";
+    private const string OverlayAttribute = "AppShell.Avalonia.Overlays.Registration.AppShellOverlayAttribute`1";
+    private const string OverlayContextType = "AppShell.Avalonia.Overlays.Results.OverlayContext`2";
     private const string OverlayViewType = "Avalonia.Controls.Control";
     private const string OverlayTargetsType = "AppShellOverlays";
-    private const string OverlayTargetType = "global::AppShell.Avalonia.Overlays.ShellOverlayTarget";
+    private const string OverlayTargetType = "global::AppShell.Avalonia.Overlays.Registration.ShellOverlayTarget";
     private const string OverlayMapMethod = "AddAppShellOverlay";
     private const string Category = "AppShell";
 
@@ -60,7 +60,7 @@ internal static class OverlayRegistration
                                        {
                                        internal static IServiceCollection AddAppShellOverlays(this IServiceCollection collection)
                                        {
-                                       global::AppShell.Avalonia.Navigation.AppShellServiceCollectionExtensions.AddAppShellSession(collection);
+                                       global::AppShell.Avalonia.Navigation.Registration.AppShellServiceCollectionExtensions.AddAppShellSession(collection);
 
                                        """);
         var targets = new StringBuilder();
@@ -106,7 +106,7 @@ internal static class OverlayRegistration
             var viewType = GeneratorSymbols.TypeName(candidate.View);
             var dataTypes = GeneratedSource.TypeArguments(contract);
 
-            source.Append("global::AppShell.Avalonia.Overlays.AppShellOverlayServiceCollectionExtensions.")
+            source.Append("global::AppShell.Avalonia.Overlays.Registration.AppShellOverlayServiceCollectionExtensions.")
                 .Append(OverlayMapMethod).Append('<').Append(modelType).Append(", ").Append(viewType).Append(", ")
                 .Append(dataTypes).Append(">(collection, static (services, model) => ").Append(factory)
                 .AppendLine(");");

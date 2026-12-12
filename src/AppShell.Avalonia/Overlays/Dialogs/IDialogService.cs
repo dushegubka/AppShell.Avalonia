@@ -1,6 +1,8 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Dialogs;
 
 using System.Runtime.CompilerServices;
+using global::AppShell.Avalonia.Overlays.Registration;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public interface IDialogService
 {

@@ -1,6 +1,8 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Groups;
+using global::AppShell.Avalonia.Navigation.Registration;
 
 internal sealed class FlightStatusViewModel
 {

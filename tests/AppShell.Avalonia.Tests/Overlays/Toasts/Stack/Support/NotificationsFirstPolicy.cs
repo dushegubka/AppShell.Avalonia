@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
 
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
 internal sealed class NotificationsFirstPolicy : IToastStackPolicy
 {

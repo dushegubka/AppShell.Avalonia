@@ -1,6 +1,6 @@
-namespace AppShell.Avalonia.SampleApp.ViewModels;
+namespace AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public sealed class DocumentFilterEditor
 {

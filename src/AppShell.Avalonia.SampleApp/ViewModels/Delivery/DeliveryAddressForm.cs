@@ -1,6 +1,7 @@
-namespace AppShell.Avalonia.SampleApp.ViewModels;
+namespace AppShell.Avalonia.SampleApp.ViewModels.Delivery;
 
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public sealed class DeliveryAddressForm
 {

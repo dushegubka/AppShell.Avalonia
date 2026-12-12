@@ -1,12 +1,13 @@
 namespace AppShell.Avalonia.Overlays.Registration;
 
-using global::AppShell.Avalonia.Overlays.Hosting;
 using global::Avalonia;
-using global::Avalonia.Threading;
 using global::Avalonia.Controls;
 using global::Avalonia.Logging;
+using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
 
 internal static class RegisteredOverlay
 {

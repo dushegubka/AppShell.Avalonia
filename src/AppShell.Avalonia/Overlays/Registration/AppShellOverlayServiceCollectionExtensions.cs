@@ -1,10 +1,10 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Registration;
 
-using global::AppShell.Avalonia.Overlays.Registration;
 using System.Diagnostics.CodeAnalysis;
 using global::Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using global::AppShell.Avalonia.Overlays.Results;
 
 /// <summary>Registers a generated interactive overlay and its typed scoped dependencies.</summary>
 public static class AppShellOverlayServiceCollectionExtensions

@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Tests.Controls.ActiveItem;
 
-using global::AppShell.Avalonia.Tests.Controls.ActiveItem.Support;
 using System.Collections.ObjectModel;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
@@ -12,7 +11,10 @@ using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Tests.Controls.ActiveItem.Support;
 
 public sealed class ActiveItemTests
 {

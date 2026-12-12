@@ -1,13 +1,14 @@
 using Avalonia.Controls;
-using AppShell.Avalonia.Navigation;
-using AppShell.Avalonia.Overlays;
+using AppShell.Avalonia.Navigation.Pages;
+using AppShell.Avalonia.Navigation.Session;
+using AppShell.Avalonia.Overlays.Hosting;
+using AppShell.Avalonia.Overlays.Popups;
 using AppShell.Avalonia.SampleApp.Composition;
+using AppShell.Avalonia.SampleApp.ViewModels.Delivery;
+using AppShell.Avalonia.SampleApp.ViewModels.Documents;
+using AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
 namespace AppShell.Avalonia.SampleApp.Views;
-
-using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
-using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
-using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
 public sealed partial class MainWindow : Window
 {

@@ -1,9 +1,9 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
+using global::Avalonia.Controls;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Navigation;
-using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation.Registration;
 
 [AppShellPage<GeneratedEditor>]
 internal sealed class GeneratedEditorPage : ContentPage, IDisposable

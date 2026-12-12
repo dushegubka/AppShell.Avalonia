@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Toasts.Stack;
 
 /// <summary>Controls scheduling and displacement within the host's limits.</summary>
 public interface IToastStackPolicy

@@ -1,10 +1,10 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
-using global::AppShell.Avalonia.Overlays;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
 using global::Avalonia.Controls;
 using global::Avalonia.Interactivity;
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Overlays.Registration;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
 
 [AppShellOverlay<DeliveryAddressForm>]
 public sealed partial class DeliveryAddressView : UserControl

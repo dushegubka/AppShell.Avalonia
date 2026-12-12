@@ -1,14 +1,17 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Hosting;
 
-using global::AppShell.Avalonia.Overlays.Dismissal;
-using global::AppShell.Avalonia.Overlays.Hosting;
-using global::AppShell.Avalonia.Overlays.Toasts;
 using System.ComponentModel;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Content and dismissal action exposed to the host's data templates.</summary>
 public sealed class OverlayPresentation : INotifyPropertyChanged

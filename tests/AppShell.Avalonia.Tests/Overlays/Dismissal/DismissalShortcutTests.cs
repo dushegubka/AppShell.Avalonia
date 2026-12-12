@@ -1,10 +1,11 @@
 namespace AppShell.Avalonia.Tests.Overlays.Dismissal;
 
-using global::AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
 
 public sealed class DismissalShortcutTests
 {

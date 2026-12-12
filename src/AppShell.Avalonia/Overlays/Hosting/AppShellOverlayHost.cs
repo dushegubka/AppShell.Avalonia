@@ -1,14 +1,5 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Hosting;
 
-using global::AppShell.Avalonia.Overlays.BottomSheets;
-using global::AppShell.Avalonia.Overlays.Dismissal;
-using global::AppShell.Avalonia.Overlays.Hosting;
-using global::AppShell.Avalonia.Overlays.Modals;
-using global::AppShell.Avalonia.Overlays.Popups;
-using global::AppShell.Avalonia.Overlays.Toasts;
-using global::AppShell.Avalonia.Overlays.Toasts.Plans;
-using global::AppShell.Avalonia.Overlays.Toasts.Stack;
-using global::AppShell.Avalonia.Navigation;
 using System.Collections.ObjectModel;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -22,6 +13,15 @@ using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
+using global::AppShell.Avalonia.Overlays.Toasts.Plans;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
 /// <summary>Hosts independent overlay presentations for one shell session.</summary>
 public sealed class AppShellOverlayHost : ContentControl

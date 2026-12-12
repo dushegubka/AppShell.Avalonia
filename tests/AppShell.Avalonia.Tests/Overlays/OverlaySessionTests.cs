@@ -3,8 +3,9 @@ namespace AppShell.Avalonia.Tests.Overlays;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Themes.Fluent;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public sealed class OverlaySessionTests
 {

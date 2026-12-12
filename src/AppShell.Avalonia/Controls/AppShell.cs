@@ -1,11 +1,5 @@
 namespace AppShell.Avalonia.Controls;
 
-using global::AppShell.Avalonia.Controls.Automation;
-using global::AppShell.Avalonia.Controls.Commands;
-using global::AppShell.Avalonia.Controls.Sections;
-using global::AppShell.Avalonia.Navigation.Guards;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Automation.Peers;
@@ -14,6 +8,14 @@ using global::Avalonia.Controls.Templates;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::AppShell.Avalonia.Controls.Automation;
+using global::AppShell.Avalonia.Controls.Commands;
+using global::AppShell.Avalonia.Controls.Overflow;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Modals;
 
 /// <summary>Hosts top-level pages and adapts tab placement to the width of the shell.</summary>
 public sealed class AppShell : TabControl

@@ -1,11 +1,13 @@
 namespace AppShell.Avalonia.Tests.Controls.Sections;
 
-using global::AppShell.Avalonia.Tests.Controls.Sections.Support;
-using AwesomeAssertions;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Threading;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Tests.Controls.Sections.Support;
 
 public sealed class SectionCancellationTests
 {

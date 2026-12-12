@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Results;
 
 internal sealed class TicketScannerViewModel
 {

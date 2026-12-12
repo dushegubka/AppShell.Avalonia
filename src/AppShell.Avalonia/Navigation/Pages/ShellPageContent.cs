@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Pages;
 
 public sealed record ShellPageContent(
     object Content,

@@ -1,16 +1,17 @@
 namespace AppShell.Avalonia.Tests.Overlays.Nesting;
 
-using global::AppShell.Avalonia.Tests.Overlays.Nesting.Support;
-using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
-using Microsoft.Extensions.DependencyInjection;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Tests.Overlays.Nesting.Support;
+using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
 public sealed class NestedModalTests
 {

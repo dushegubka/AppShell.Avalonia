@@ -1,4 +1,7 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Pages;
+
+using global::AppShell.Avalonia.Navigation.Groups;
+using global::AppShell.Avalonia.Navigation.Sections;
 
 public sealed class ShellPageOptions
 {

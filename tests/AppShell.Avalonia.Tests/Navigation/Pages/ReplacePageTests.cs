@@ -1,10 +1,11 @@
 namespace AppShell.Avalonia.Tests.Navigation.Pages;
 
-using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
-using AwesomeAssertions;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
-using global::AppShell.Avalonia.Navigation;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 
 public sealed class ReplacePageTests
 {

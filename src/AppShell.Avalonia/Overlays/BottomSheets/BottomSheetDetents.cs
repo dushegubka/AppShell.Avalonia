@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.BottomSheets;
 
 /// <summary>Ordered fractions of the available sheet viewport, with an initial selection.</summary>
 public sealed class BottomSheetDetents

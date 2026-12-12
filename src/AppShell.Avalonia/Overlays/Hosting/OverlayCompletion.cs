@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Overlays.Hosting;
 
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Overlays.Results;
 
 internal sealed class OverlayCompletion<TResult>
 {

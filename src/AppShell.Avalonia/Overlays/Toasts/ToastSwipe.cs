@@ -3,8 +3,11 @@ namespace AppShell.Avalonia.Overlays.Toasts;
 using global::Avalonia;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Input;
-using global::Avalonia.VisualTree;
 using global::Avalonia.Input.GestureRecognizers;
+using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
 
 internal static class ToastSwipe
 {

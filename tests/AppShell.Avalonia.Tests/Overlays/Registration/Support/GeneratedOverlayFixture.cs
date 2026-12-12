@@ -1,14 +1,16 @@
 namespace AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia.Controls;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Popups;
 
 internal sealed class GeneratedOverlayFixture : IAsyncDisposable
 {

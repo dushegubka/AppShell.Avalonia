@@ -1,6 +1,9 @@
 namespace AppShell.Avalonia.SampleApp.Examples;
 
-using AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
+using global::AppShell.Avalonia.Overlays.Toasts.Plans;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
 internal sealed class ToastPolicyDemo
 {

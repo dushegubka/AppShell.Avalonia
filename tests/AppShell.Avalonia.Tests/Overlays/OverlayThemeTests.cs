@@ -1,21 +1,23 @@
 namespace AppShell.Avalonia.Tests.Overlays;
 
-using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
-using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Layout;
+using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
 
 public sealed class OverlayThemeTests
 {

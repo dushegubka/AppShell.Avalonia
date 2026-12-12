@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Meetings;
 
 using System.Collections.ObjectModel;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.SampleApp.Services.Meetings;
 
 public sealed class ParticipantPickerForm

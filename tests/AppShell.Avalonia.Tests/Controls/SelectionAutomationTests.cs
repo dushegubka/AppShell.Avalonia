@@ -8,6 +8,7 @@ using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
 
 public sealed class SelectionAutomationTests
 {

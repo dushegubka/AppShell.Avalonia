@@ -1,7 +1,8 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Dialogs;
 
-using global::AppShell.Avalonia.Overlays.Hosting;
 using System.Windows.Input;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
 
 public sealed class ConfirmationPrompt
 {

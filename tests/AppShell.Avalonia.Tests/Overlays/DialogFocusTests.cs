@@ -7,8 +7,8 @@ using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Hosting;
 
 public sealed class DialogFocusTests
 {

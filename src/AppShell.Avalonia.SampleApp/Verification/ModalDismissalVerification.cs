@@ -1,12 +1,13 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
-using global::AppShell.Avalonia.Overlays;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
-using global::AppShell.Avalonia.SampleApp.Views;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
+using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class ModalDismissalVerification
 {

@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.SampleApp.Examples;
 
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Toasts;
 
 internal static class ToastProgressDemo
 {

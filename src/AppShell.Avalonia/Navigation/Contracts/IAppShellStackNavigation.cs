@@ -1,4 +1,7 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Contracts;
+
+using global::AppShell.Avalonia.Navigation.Lifetimes;
+using global::AppShell.Avalonia.Navigation.Pages;
 
 /// <summary>Works with individual page instances in the selected section.</summary>
 public interface IAppShellStackNavigation : IAppShellNavigation

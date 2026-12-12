@@ -1,17 +1,24 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Session;
 
-using global::AppShell.Avalonia.Navigation.Back;
-using global::AppShell.Avalonia.Navigation.Lifetimes;
-using global::AppShell.Avalonia.Navigation.Registration;
-using global::AppShell.Avalonia.Navigation.Sections;
-using global::AppShell.Avalonia.Navigation.Session;
-using global::AppShell.Avalonia.Overlays.Hosting;
 using System.Runtime.CompilerServices;
-using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Back;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Lifetimes;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Results;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Exposes navigation for one shell to view models and composition roots.</summary>
 public sealed class AppShellSession : IAsyncDisposable

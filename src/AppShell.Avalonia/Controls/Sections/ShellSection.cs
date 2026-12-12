@@ -1,9 +1,9 @@
-namespace AppShell.Avalonia.Controls;
+namespace AppShell.Avalonia.Controls.Sections;
 
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Pages;
 
 /// <summary>A top-level destination with its own native navigation stack.</summary>
 public sealed class ShellSection : NavigationPage

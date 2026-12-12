@@ -1,9 +1,5 @@
 namespace AppShell.Avalonia.Tests.Overlays.Sheets.Support;
 
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
-using global::AppShell.Avalonia.Tests.Platform;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Platform;
 using global::Avalonia.Markup.Xaml.Styling;
@@ -11,6 +7,10 @@ using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Tests.Platform;
 
 internal sealed class BottomSheetFixture : IAsyncDisposable
 {

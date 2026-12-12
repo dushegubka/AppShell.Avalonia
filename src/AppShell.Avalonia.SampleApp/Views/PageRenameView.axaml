@@ -1,9 +1,9 @@
 <ContentPage xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:AppShell.Avalonia.Controls"
-             xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels"
+             xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
              x:Class="AppShell.Avalonia.SampleApp.Views.PageRenameView"
-             x:DataType="vm:PageRenameEditor"
+             x:DataType="rename:PageRenameEditor"
              Header="Rename document"
              shell:AppShell.CanLeaveCommand="{Binding CanLeaveCommand}">
     <StackPanel Margin="24" Spacing="8">

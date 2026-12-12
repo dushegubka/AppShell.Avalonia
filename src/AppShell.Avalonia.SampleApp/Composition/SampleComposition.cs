@@ -1,14 +1,16 @@
 namespace AppShell.Avalonia.SampleApp.Composition;
 
+using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.SampleApp.Services.Meetings;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
-using global::AppShell.Avalonia.SampleApp.Services.Meetings;
 using global::AppShell.Avalonia.SampleApp.Views;
 using global::AppShell.Avalonia.SampleApp.Views.Meetings;
-using Microsoft.Extensions.DependencyInjection;
 
 internal sealed class SampleComposition : IAsyncDisposable
 {

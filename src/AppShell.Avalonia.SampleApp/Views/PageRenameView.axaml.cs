@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using AppShell.Avalonia.SampleApp.ViewModels;
+using AppShell.Avalonia.SampleApp.ViewModels.Rename;
 
 namespace AppShell.Avalonia.SampleApp.Views;
 

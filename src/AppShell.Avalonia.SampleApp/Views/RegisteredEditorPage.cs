@@ -1,8 +1,8 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
+using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
 [AppShellPage<DocumentEditor>]
 internal sealed class RegisteredEditorPage : ContentPage, IAsyncDisposable

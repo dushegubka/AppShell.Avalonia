@@ -1,12 +1,12 @@
-namespace AppShell.Avalonia.Controls;
+namespace AppShell.Avalonia.Controls.Overflow;
 
-using global::AppShell.Avalonia.Controls.Sections;
 using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Controls;
 using global::Avalonia.Input;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Controls.Sections;
 
 internal sealed class NavigationOverflowPanel : StackPanel
 {

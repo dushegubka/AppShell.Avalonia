@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Overlays.Registration;
 
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Results;
 
 internal sealed class OverlayScopeContext
 {

@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Groups;
 
 /// <summary>Per-page access to a service owned and disposed by the group.</summary>
 public sealed class ShellGroupState<T> where T : class

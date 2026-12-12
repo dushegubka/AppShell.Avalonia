@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Tests.Controls.SectionSource;
 
-using global::AppShell.Avalonia.Tests.Controls.SectionSource.Support;
 using System.Collections.ObjectModel;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -11,7 +10,11 @@ using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Tests.Controls.SectionSource.Support;
 
 public sealed class SectionSourceTests
 {

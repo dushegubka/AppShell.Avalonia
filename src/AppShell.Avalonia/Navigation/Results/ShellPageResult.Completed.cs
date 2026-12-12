@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Results;
 
 public abstract partial record ShellPageResult<TResult>
 {

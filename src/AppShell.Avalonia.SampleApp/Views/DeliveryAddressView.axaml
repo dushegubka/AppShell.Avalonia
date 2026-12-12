@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels"
+             xmlns:delivery="using:AppShell.Avalonia.SampleApp.ViewModels.Delivery"
              x:Class="AppShell.Avalonia.SampleApp.Views.DeliveryAddressView"
-             x:DataType="vm:DeliveryAddressForm">
+             x:DataType="delivery:DeliveryAddressForm">
     <StackPanel MinWidth="250" Spacing="8">
         <TextBlock Text="Delivery address" />
         <TextBox Name="DeliveryAddressInput" Text="{Binding Address, Mode=TwoWay}" />

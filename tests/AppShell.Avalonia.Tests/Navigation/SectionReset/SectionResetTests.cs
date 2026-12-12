@@ -1,12 +1,16 @@
 namespace AppShell.Avalonia.Tests.Navigation.SectionReset;
 
-using global::AppShell.Avalonia.Tests.Navigation.SectionReset.Support;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Tests.Navigation.SectionReset.Support;
 
 public sealed class SectionResetTests
 {

@@ -1,15 +1,19 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
-using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
-using Microsoft.Extensions.DependencyInjection;
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.SampleApp.Composition;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class NavigationVerification

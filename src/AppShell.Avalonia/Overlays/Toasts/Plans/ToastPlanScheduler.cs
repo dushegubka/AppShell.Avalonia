@@ -3,6 +3,9 @@ namespace AppShell.Avalonia.Overlays.Toasts.Plans;
 using global::Avalonia;
 using global::Avalonia.Logging;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
 /// <summary>Tracks the policy's scope and commits decisions for the latest scoped snapshot.</summary>
 internal sealed class ToastPlanScheduler

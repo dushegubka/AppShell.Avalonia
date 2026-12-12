@@ -1,7 +1,8 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Overlays.Dialogs;
 
 internal sealed class DocumentWorkflow
 {

@@ -1,5 +1,7 @@
 namespace AppShell.Avalonia.Overlays.Toasts.Plans;
 
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
+
 internal sealed class ToastStackPlanPolicy : IToastStackPolicy
 {
     private readonly Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> _decide;

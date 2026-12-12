@@ -1,4 +1,4 @@
-namespace AppShell.Avalonia.Overlays;
+namespace AppShell.Avalonia.Overlays.Results;
 
 public abstract partial record OverlayResult<TResult>
 {

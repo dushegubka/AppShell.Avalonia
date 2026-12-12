@@ -1,14 +1,18 @@
 namespace AppShell.Avalonia.Tests.Overlays.Sheets;
 
-using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
 
 public sealed class AdaptivePopupTests
 {

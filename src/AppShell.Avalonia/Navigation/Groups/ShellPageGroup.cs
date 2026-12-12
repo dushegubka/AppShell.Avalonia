@@ -1,7 +1,7 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Groups;
 
-using global::AppShell.Avalonia.Navigation.Groups;
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Navigation.Session;
 
 /// <summary>A single use group. Its resources are released when the last page leaves the stack.</summary>
 public sealed class ShellPageGroup

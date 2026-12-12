@@ -1,9 +1,10 @@
 namespace AppShell.Avalonia.Navigation.Lifetimes;
 
 using System.Runtime.CompilerServices;
-using global::AppShell.Avalonia.Controls;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Pages;
 
 internal sealed class DetachedPageOptions
 {

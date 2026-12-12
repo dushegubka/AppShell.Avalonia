@@ -1,8 +1,10 @@
 namespace AppShell.Avalonia.Navigation.Results;
 
-using global::AppShell.Avalonia.Navigation.Pages;
-using global::AppShell.Avalonia.Controls;
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageResults
 {

@@ -1,16 +1,16 @@
 namespace AppShell.Avalonia.Tests.Overlays.Sheets;
 
-using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
-using AwesomeAssertions;
-using global::AppShell.Avalonia.Overlays;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Headless;
-using global::Avalonia.Input;
 using global::Avalonia.Headless.XUnit;
+using global::Avalonia.Input;
 using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
 
 public sealed class BottomSheetTests
 {

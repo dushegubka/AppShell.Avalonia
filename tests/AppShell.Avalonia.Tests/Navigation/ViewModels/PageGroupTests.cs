@@ -1,11 +1,15 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels;
 
-using global::AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
+using global::Avalonia.Headless.XUnit;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
-using global::Avalonia.Headless.XUnit;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Groups;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 public sealed class PageGroupTests
 {

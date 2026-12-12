@@ -1,6 +1,9 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Contracts;
 
 using System.Runtime.CompilerServices;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Results;
 
 /// <summary>Opens pages by ViewModel type or from an existing ViewModel.</summary>
 public interface IAppShellViewModelNavigation

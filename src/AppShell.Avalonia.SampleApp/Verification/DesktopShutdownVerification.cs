@@ -4,7 +4,8 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless;
 using global::Avalonia.Threading;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class DesktopShutdownVerification

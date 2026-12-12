@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Tests.Navigation.Back;
 
-using global::AppShell.Avalonia.Tests.Navigation.Back.Support;
 using System.Collections.Specialized;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
@@ -9,8 +8,13 @@ using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Tests.Navigation.Back.Support;
 using global::AppShell.Avalonia.Tests.Platform;
 
 public sealed class SystemBackTests

@@ -1,6 +1,4 @@
-namespace AppShell.Avalonia.Navigation;
-
-using global::AppShell.Avalonia.Navigation.Guards;
+namespace AppShell.Avalonia.Navigation.Guards;
 
 /// <summary>Receives the decision from an AppShell CanLeaveCommand invocation.</summary>
 public sealed class PageLeaveRequest

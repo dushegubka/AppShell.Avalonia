@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Guards.Support;
 
 using System.Windows.Input;
 using AwesomeAssertions;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Navigation.Guards;
 
 internal sealed class DeferredCommand : ICommand
 {

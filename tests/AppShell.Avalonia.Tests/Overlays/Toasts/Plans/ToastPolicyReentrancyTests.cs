@@ -1,11 +1,13 @@
 namespace AppShell.Avalonia.Tests.Overlays.Toasts.Plans;
 
-using global::AppShell.Avalonia.Tests.Overlays.Toasts.Plans.Support;
 using System.Collections.Specialized;
-using AwesomeAssertions;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Threading;
-using global::AppShell.Avalonia.Overlays;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
+using global::AppShell.Avalonia.Tests.Overlays.Toasts.Plans.Support;
 
 public sealed class ToastPolicyReentrancyTests
 {

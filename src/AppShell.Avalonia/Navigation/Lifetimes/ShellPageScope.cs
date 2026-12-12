@@ -1,8 +1,12 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Lifetimes;
 
-using global::AppShell.Avalonia.Overlays.Hosting;
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Identifies one page instance and provides overlays owned by that page.</summary>
 public sealed class ShellPageScope

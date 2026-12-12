@@ -2,8 +2,8 @@ namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
 
 using global::Avalonia.Controls;
 using global::Avalonia.Themes.Fluent;
-using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays.Hosting;
 
 internal sealed class ToastTimingFixture : IAsyncDisposable
 {

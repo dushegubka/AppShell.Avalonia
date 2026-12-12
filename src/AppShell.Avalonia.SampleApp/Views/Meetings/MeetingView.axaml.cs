@@ -1,10 +1,11 @@
 namespace AppShell.Avalonia.SampleApp.Views.Meetings;
 
-using global::AppShell.Avalonia.Overlays;
-using global::AppShell.Avalonia.SampleApp.ViewModels.Meetings;
 using global::Avalonia.Controls;
 using global::Avalonia.Interactivity;
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Registration;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Meetings;
 
 [AppShellOverlay<MeetingForm>]
 public sealed partial class MeetingView : UserControl

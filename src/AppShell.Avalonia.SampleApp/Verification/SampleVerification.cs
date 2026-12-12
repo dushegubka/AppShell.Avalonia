@@ -8,9 +8,10 @@ using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
-using AppShell.Avalonia.Controls;
-using AppShell.Avalonia.Navigation;
-using AppShell.Avalonia.SampleApp.Views;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class SampleVerification
 {

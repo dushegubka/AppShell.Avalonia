@@ -1,11 +1,12 @@
 namespace AppShell.Avalonia.Navigation.Lifetimes;
 
-using global::AppShell.Avalonia.Navigation.Guards;
-using global::AppShell.Avalonia.Overlays.Hosting;
 using System.Runtime.CompilerServices;
-using global::AppShell.Avalonia.Controls;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Overlays.Hosting;
 
 /// <summary>Tracks factory-owned resources against the actual native navigation stacks.</summary>
 internal sealed class PageLifetimes

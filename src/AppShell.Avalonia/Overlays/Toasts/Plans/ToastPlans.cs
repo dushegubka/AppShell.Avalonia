@@ -1,7 +1,9 @@
 namespace AppShell.Avalonia.Overlays.Toasts.Plans;
 
-using global::AppShell.Avalonia.Overlays.Hosting;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
 internal sealed class ToastPlans
 {

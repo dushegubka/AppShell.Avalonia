@@ -1,8 +1,11 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:shell="using:AppShell.Avalonia.Overlays"
                     xmlns:themes="using:AppShell.Avalonia.Themes"
-                    xmlns:converters="using:Avalonia.Data.Converters">
+                    xmlns:converters="using:Avalonia.Data.Converters"
+                    xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
+                    xmlns:bottomSheets="using:AppShell.Avalonia.Overlays.BottomSheets"
+                    xmlns:dismissal="using:AppShell.Avalonia.Overlays.Dismissal"
+                    xmlns:dialogs="using:AppShell.Avalonia.Overlays.Dialogs">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFFFFFF" />
@@ -45,9 +48,9 @@
   </ControlTheme>
 
   <DataTemplate x:Key="AppShell.Overlay.BottomSheetSurfaceTemplate"
-                DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
-    <shell:BottomSheetMeasure>
-      <Border shell:Modal.IsSurface="True"
+                DataType="hosting:OverlayPresentation" x:DataType="hosting:OverlayPresentation">
+    <bottomSheets:BottomSheetMeasure>
+      <Border dismissal:Modal.IsSurface="True"
               CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
               Padding="{DynamicResource AppShell.Overlay.Padding}"
               AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetLabel}"
@@ -61,17 +64,17 @@
         </Border.Background>
         <Grid RowDefinitions="Auto,*">
           <Border Name="BottomSheetHandle"
-                  Theme="{Binding $parent[shell:AppShellOverlayHost].BottomSheetHandleTheme}"
+                  Theme="{Binding $parent[hosting:AppShellOverlayHost].BottomSheetHandleTheme}"
                   Focusable="False" IsHitTestVisible="False">
             <Border.IsVisible>
               <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
-                <Binding Path="$parent[shell:AppShellOverlayHost].ShowBottomSheetHandle" FallbackValue="False" />
+                <Binding Path="$parent[hosting:AppShellOverlayHost].ShowBottomSheetHandle" FallbackValue="False" />
                 <Binding Path="CanResizeBottomSheet" />
               </MultiBinding>
             </Border.IsVisible>
           </Border>
           <Thumb IsVisible="{Binding CanResizeBottomSheet}" Height="20" Cursor="SizeNorthSouth"
-                 Focusable="True" shell:AppShellOverlayHost.IsBottomSheetResizeHandle="True"
+                 Focusable="True" hosting:AppShellOverlayHost.IsBottomSheetResizeHandle="True"
                  AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetResizeLabel}">
             <Thumb.Template>
               <ControlTemplate>
@@ -80,16 +83,16 @@
             </Thumb.Template>
           </Thumb>
           <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                        shell:AppShellOverlayHost.IsSheetScroll="True">
-            <Decorator shell:AppShellOverlayHost.PresentationContent="{Binding}" />
+                        hosting:AppShellOverlayHost.IsSheetScroll="True">
+            <Decorator hosting:AppShellOverlayHost.PresentationContent="{Binding}" />
           </ScrollViewer>
         </Grid>
       </Border>
-    </shell:BottomSheetMeasure>
+    </bottomSheets:BottomSheetMeasure>
   </DataTemplate>
 
   <DataTemplate x:Key="AppShell.Overlay.SurfaceTemplate"
-                DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
+                DataType="hosting:OverlayPresentation" x:DataType="hosting:OverlayPresentation">
     <Border CornerRadius="{DynamicResource AppShell.Overlay.CornerRadius}"
             Padding="{DynamicResource AppShell.Overlay.Padding}">
       <Border.Background>
@@ -99,9 +102,9 @@
         </MultiBinding>
       </Border.Background>
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-        <Decorator shell:AppShellOverlayHost.PresentationContent="{Binding}" VerticalAlignment="Center">
+        <Decorator hosting:AppShellOverlayHost.PresentationContent="{Binding}" VerticalAlignment="Center">
           <Decorator.DataTemplates>
-            <DataTemplate DataType="shell:ConfirmationPrompt" x:DataType="shell:ConfirmationPrompt">
+            <DataTemplate DataType="dialogs:ConfirmationPrompt" x:DataType="dialogs:ConfirmationPrompt">
               <StackPanel Spacing="12">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -121,7 +124,7 @@
     </Border>
   </DataTemplate>
 
-  <ControlTheme x:Key="{x:Type shell:AppShellOverlayHost}" TargetType="shell:AppShellOverlayHost">
+  <ControlTheme x:Key="{x:Type hosting:AppShellOverlayHost}" TargetType="hosting:AppShellOverlayHost">
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="DialogTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
@@ -143,8 +146,8 @@
                         RenderTransform="{TemplateBinding ToastStackTransform}">
             <ItemsControl.ItemContainerTheme>
               <ControlTheme TargetType="ContentPresenter">
-                <Setter Property="shell:AppShellOverlayHost.ToastSwipeDirection"
-                        Value="{Binding $parent[shell:AppShellOverlayHost].ToastSwipeDirection}" />
+                <Setter Property="hosting:AppShellOverlayHost.ToastSwipeDirection"
+                        Value="{Binding $parent[hosting:AppShellOverlayHost].ToastSwipeDirection}" />
               </ControlTheme>
             </ItemsControl.ItemContainerTheme>
             <ItemsControl.ItemsPanel>
@@ -162,9 +165,9 @@
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemContainerTheme>
-              <ControlTheme TargetType="ContentPresenter" x:DataType="shell:OverlayPresentation">
-                <Setter Property="shell:AppShellOverlayHost.ToastSwipeDirection"
-                        Value="{Binding $parent[shell:AppShellOverlayHost].ToastSwipeDirection}" />
+              <ControlTheme TargetType="ContentPresenter" x:DataType="hosting:OverlayPresentation">
+                <Setter Property="hosting:AppShellOverlayHost.ToastSwipeDirection"
+                        Value="{Binding $parent[hosting:AppShellOverlayHost].ToastSwipeDirection}" />
                 <Setter Property="Canvas.Left" Value="{Binding ToastPosition.X}" />
                 <Setter Property="Canvas.Top" Value="{Binding ToastPosition.Y}" />
               </ControlTheme>
@@ -178,9 +181,9 @@
                             MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
                             RenderTransform="{DynamicResource AppShell.Overlay.ParentDialogOffset}"
                             HorizontalAlignment="Center" VerticalAlignment="Center" />
-          <Border IsVisible="{TemplateBinding HasDialog}" shell:Modal.IsBackdrop="True"
+          <Border IsVisible="{TemplateBinding HasDialog}" dismissal:Modal.IsBackdrop="True"
                   Background="{DynamicResource AppShell.Overlay.ScrimBrush}">
-            <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}" shell:Modal.IsSurface="True"
+            <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}" dismissal:Modal.IsSurface="True"
                               ContentTemplate="{TemplateBinding DialogTemplate}"
                               KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
                               AutomationProperties.Name="{DynamicResource AppShell.Overlay.DialogLabel}"
@@ -191,7 +194,7 @@
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <InputPaneAwareDecorator Behavior="Resize">
-            <DrawerPage Name="PART_BottomSheetDrawer" shell:Modal.IsBackdrop="True"
+            <DrawerPage Name="PART_BottomSheetDrawer" dismissal:Modal.IsBackdrop="True"
                         KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
                         DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay" DrawerBehavior="Flyout"
                         Background="Transparent" DrawerBackground="Transparent"

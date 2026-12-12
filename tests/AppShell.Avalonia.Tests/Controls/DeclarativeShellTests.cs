@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Tests.Controls;
 
-using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
@@ -17,8 +16,12 @@ using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using AwesomeAssertions;
 using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
 
 public sealed class DeclarativeShellTests
 {

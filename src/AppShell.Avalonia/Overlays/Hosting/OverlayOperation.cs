@@ -1,9 +1,10 @@
 namespace AppShell.Avalonia.Overlays.Hosting;
 
+using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Overlays.Toasts;
-using global::Avalonia.Threading;
 
 internal static class OverlayOperation
 {

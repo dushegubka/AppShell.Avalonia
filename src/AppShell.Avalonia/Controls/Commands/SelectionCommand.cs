@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Controls.Commands;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
 
 internal sealed class SelectionCommand : ICommand
 {

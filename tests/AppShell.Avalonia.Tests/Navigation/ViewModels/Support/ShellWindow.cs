@@ -1,12 +1,14 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
-using AwesomeAssertions;
-using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation;
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
 using global::Avalonia.Themes.Fluent;
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class ShellWindow : IAsyncDisposable
 {

@@ -3,20 +3,25 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
-using AppShell.Avalonia.Navigation;
-using AppShell.Avalonia.Overlays;
+using Microsoft.Extensions.DependencyInjection;
+using AppShell.Avalonia.Navigation.Pages;
+using AppShell.Avalonia.Navigation.Results;
+using AppShell.Avalonia.Navigation.Session;
+using AppShell.Avalonia.Overlays.Modals;
+using AppShell.Avalonia.Overlays.Popups;
+using AppShell.Avalonia.Overlays.Results;
+using AppShell.Avalonia.Overlays.Toasts;
+using AppShell.Avalonia.Overlays.Toasts.Stack;
 using AppShell.Avalonia.SampleApp.Composition;
 using AppShell.Avalonia.SampleApp.Examples;
-using AppShell.Avalonia.SampleApp.ViewModels;
+using AppShell.Avalonia.SampleApp.ViewModels.Delivery;
+using AppShell.Avalonia.SampleApp.ViewModels.Documents;
 using AppShell.Avalonia.SampleApp.ViewModels.Meetings;
-using Microsoft.Extensions.DependencyInjection;
+using AppShell.Avalonia.SampleApp.ViewModels.Rename;
+using AppShell.Avalonia.SampleApp.ViewModels.Travel;
 using Button = Avalonia.Controls.Button;
 
 namespace AppShell.Avalonia.SampleApp.Views;
-
-using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
-using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
-using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
 public sealed partial class MainView : UserControl
 {
@@ -100,7 +105,7 @@ public sealed partial class MainView : UserControl
     internal AppShellSession Session { get; }
     internal string? LastTicketScanStatus => TicketScanStatus.Text;
     internal global::AppShell.Avalonia.Controls.AppShell ShellControl => Shell;
-    internal global::AppShell.Avalonia.Overlays.AppShellOverlayHost OverlayHost => Layers;
+    internal global::AppShell.Avalonia.Overlays.Hosting.AppShellOverlayHost OverlayHost => Layers;
 
     private void SwitchLayout(object? sender, RoutedEventArgs args)
     {

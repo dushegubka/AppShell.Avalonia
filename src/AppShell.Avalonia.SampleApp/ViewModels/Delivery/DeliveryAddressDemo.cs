@@ -1,7 +1,10 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Delivery;
 
 using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
 
 internal sealed class DeliveryAddressDemo
 {

@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
-using global::AppShell.Avalonia.Overlays;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Results;
 
 internal sealed class DocumentFilterDemo
 {

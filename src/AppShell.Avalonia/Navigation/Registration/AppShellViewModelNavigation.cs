@@ -1,6 +1,10 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
 using System.Runtime.CompilerServices;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Results;
+using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
 {

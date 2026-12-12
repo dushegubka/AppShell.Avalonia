@@ -1,10 +1,10 @@
-namespace AppShell.Avalonia.Navigation;
+namespace AppShell.Avalonia.Navigation.Registration;
 
-using global::AppShell.Avalonia.Navigation.Registration;
 using System.Diagnostics.CodeAnalysis;
+using global::Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation.Results;
 
 /// <summary>Registers which page to open for a ViewModel type.</summary>
 public sealed class AppShellPageRegistration
