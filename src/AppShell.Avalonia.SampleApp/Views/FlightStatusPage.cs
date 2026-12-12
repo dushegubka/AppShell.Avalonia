@@ -1,9 +1,8 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
-using System.Windows.Input;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
 using global::Avalonia;
 using global::Avalonia.Controls;
 
@@ -20,7 +19,7 @@ internal sealed class FlightStatusPage : ContentPage
         Header = PageTitle;
         NavigatedTo += (_, _) => model.Visit();
         var flights = new ListBox { ItemsSource = model.Flights, SelectionMode = SelectionMode.Multiple };
-        AppShell.SetBackHandler(this, new ClearSelection(flights));
+        AppShell.SetBackHandler(this, new ClearSelectionCommand(flights));
         var connection = new Button { Content = AddConnection, IsVisible = model.Flights.Count == 0 };
         connection.Click += async (_, _) => await model.AddConnectionAsync();
         Content = new StackPanel
@@ -35,20 +34,5 @@ internal sealed class FlightStatusPage : ContentPage
                 connection
             }
         };
-    }
-
-    private sealed class ClearSelection : ICommand
-    {
-        private readonly ListBox _list;
-
-        public ClearSelection(ListBox list)
-        {
-            _list = list;
-            list.SelectionChanged += (_, _) => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        public event EventHandler? CanExecuteChanged;
-        public bool CanExecute(object? parameter) => _list.SelectedIndex >= 0;
-        public void Execute(object? parameter) => _list.UnselectAll();
     }
 }

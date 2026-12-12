@@ -1,9 +1,11 @@
 namespace AppShell.Avalonia.SampleApp.Composition;
 
+using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 using global::AppShell.Avalonia.Navigation;
 using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.SampleApp.Services.Meetings;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
 using global::AppShell.Avalonia.SampleApp.Views;
 using global::AppShell.Avalonia.SampleApp.Views.Meetings;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,8 +23,10 @@ internal sealed class SampleComposition : IAsyncDisposable
             .AddAppShellOverlays()
             .AddScoped<IParticipantDirectory, SampleParticipantDirectory>()
             .AddScoped<MeetingParticipantPicker>()
-            .AddScoped<IMeetingParticipantPicker>(static services => services.GetRequiredService<MeetingParticipantPicker>())
-            .AddScoped<IAppShellNavigation>(static services => services.GetRequiredService<AppShellSession>().Navigation)
+            .AddScoped<IMeetingParticipantPicker>(static services =>
+                services.GetRequiredService<MeetingParticipantPicker>())
+            .AddScoped<IAppShellNavigation>(static services =>
+                services.GetRequiredService<AppShellSession>().Navigation)
             .AddScoped<IDialogService>(static services => services.GetRequiredService<AppShellSession>().Dialogs)
             .AddScoped(static services => new DocumentWorkflow(
                 services.GetRequiredService<IAppShellNavigation>(), services.GetRequiredService<IDialogService>(),
@@ -53,18 +57,4 @@ internal sealed class SampleComposition : IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => _services.DisposeAsync();
-}
-
-internal sealed class SampleWindowScope : IAsyncDisposable
-{
-    private readonly AsyncServiceScope _scope;
-
-    public SampleWindowScope(AsyncServiceScope scope, MainWindow window)
-    {
-        _scope = scope;
-        Window = window;
-    }
-
-    public MainWindow Window { get; }
-    public ValueTask DisposeAsync() => _scope.DisposeAsync();
 }

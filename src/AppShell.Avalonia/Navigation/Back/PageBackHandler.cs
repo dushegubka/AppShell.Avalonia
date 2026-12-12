@@ -1,0 +1,115 @@
+namespace AppShell.Avalonia.Navigation.Back;
+
+using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Controls;
+using global::Avalonia.Controls;
+using global::Avalonia.Threading;
+using global::Avalonia;
+using System.Windows.Input;
+
+internal sealed class PageBackHandler
+{
+    private Page? _backPage;
+    private ICommand? _backHandler;
+
+    internal bool CanHandle => _backHandler?.CanExecute(null) == true;
+
+    private readonly AppShellSession _session;
+
+    internal PageBackHandler(AppShellSession session)
+    {
+        _session = session;
+    }
+
+    internal void ObserveBackHandler(Page? page)
+    {
+        if (!ReferenceEquals(_backPage, page))
+        {
+            if (_backPage is not null)
+            {
+                _backPage.PropertyChanged -= OnBackPageChanged;
+                _backPage.Navigating -= OnNativeBackAsync;
+            }
+
+            _backPage = page;
+            if (page is not null)
+            {
+                page.PropertyChanged += OnBackPageChanged;
+                page.Navigating += OnNativeBackAsync;
+                // The native toolbar, Alt+Left and the edge gesture all call NavigationPage.PopAsync.
+                // Keep the contextual action ahead of both kinds of leave guard.
+                if (_session.Pages.FindGuard(page) is { } guard)
+                {
+                    page.Navigating -= guard;
+                    page.Navigating += guard;
+                }
+
+                PageLeaveGuard.MoveAfterFactoryGuard(page);
+            }
+        }
+
+        var command = page is null ? null : AppShell.GetBackHandler(page);
+        if (ReferenceEquals(command, _backHandler))
+        {
+            return;
+        }
+
+        if (_backHandler is not null)
+        {
+            _backHandler.CanExecuteChanged -= OnBackAvailabilityChanged;
+        }
+
+        _backHandler = command;
+        if (command is not null)
+        {
+            command.CanExecuteChanged += OnBackAvailabilityChanged;
+        }
+    }
+
+    private void OnBackPageChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == AppShell.BackHandlerProperty)
+        {
+            _session.Publish();
+        }
+    }
+
+    private void OnBackAvailabilityChanged(object? sender, EventArgs args)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            _session.Publish();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(_session.Publish);
+        }
+    }
+
+    private Task OnNativeBackAsync(NavigatingFromEventArgs args)
+    {
+        if (!args.Cancel && args.NavigationType == NavigationType.Pop &&
+            _session.ObservedSection is { } section &&
+            !ReferenceEquals(_session.Navigator.ExplicitPopSection, section) &&
+            section.NavigationStack.Count > 1 &&
+            ReferenceEquals(args.DestinationPage, section.NavigationStack[^2]))
+        {
+            args.Cancel = _session.Overlays.TryDismissTop() || TryHandlePageBack(section);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    internal bool TryHandlePageBack(ShellSection section)
+    {
+        if (AppShellSession.ActivePageOf(section) is not { } page ||
+            AppShell.GetBackHandler(page) is not { } command || !command.CanExecute(null))
+        {
+            return false;
+        }
+
+        command.Execute(null);
+        _session.Publish();
+        return true;
+    }
+}

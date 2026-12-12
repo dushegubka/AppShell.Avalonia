@@ -1,0 +1,336 @@
+namespace AppShell.Avalonia.Navigation.Pages;
+
+using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Navigation.Lifetimes;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Controls;
+using global::Avalonia.Controls;
+
+internal sealed class PageOpening
+{
+    private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
+    private readonly AppShellSession _session;
+    private readonly ShellPageRequest _page;
+    private readonly ShellPageOptions? _options;
+    private readonly CancellationToken _cancellationToken;
+    private readonly Func<ShellSection, Page, Action>? _bindPage;
+    private readonly bool _replace;
+    private readonly PageSource _source;
+    private ShellSection? _previousSection;
+
+    private PageOpening(AppShellSession session, ShellPageRequest page, CancellationToken cancellationToken,
+        Func<ShellSection, Page, Action>? bindPage, bool replace, PageSource source)
+    {
+        _session = session;
+        _page = page;
+        _options = page.Options;
+        _cancellationToken = cancellationToken;
+        _bindPage = bindPage;
+        _replace = replace;
+        _source = source;
+    }
+
+    internal static Task<NavigationResult> OpenAsync(AppShellSession session, ShellPageRequest page,
+        CancellationToken cancellationToken,
+        Func<ShellSection, Page, Action>? bindPage = null, bool replace = false, PageSource source = PageSource.Request)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        var options = page.Options;
+        if (options is { Reuse: not ShellPageReuse.AlwaysPush } && options.Key?.Value is null)
+        {
+            throw new ArgumentException(MissingReuseKey, nameof(page));
+        }
+
+        var opening = new PageOpening(session, page, cancellationToken, bindPage, replace, source);
+        return session.Navigator.DispatchAsync(opening.OpenOnUiThreadAsync, cancellationToken);
+    }
+
+    private async Task<NavigationResult> OpenOnUiThreadAsync(AppShell host)
+    {
+        using var reservation = _options?.Group?.Reserve(_session);
+        if (reservation is { Accepted: false })
+        {
+            return NavigationResult.Rejected;
+        }
+
+        ShellSection? requestedSection = null;
+        _previousSection = _options?.Section is not null ? host.SelectedSection : null;
+        if (_options?.Section is { } sectionId)
+        {
+            if (!SectionNavigation.TryFindSection(host, sectionId, out var index, out requestedSection) ||
+                host.ItemsView[index] is not { } item)
+            {
+                return NavigationResult.UnknownSection;
+            }
+
+            var selection = await _session.Navigator.Sections.SelectItemAsync(host, item, _cancellationToken);
+            if (selection != NavigationResult.Completed)
+            {
+                return selection;
+            }
+        }
+
+        if (host.SelectedSection is not { } section)
+        {
+            return NavigationResult.UnknownSection;
+        }
+
+        if (requestedSection is not null && !ReferenceEquals(section, requestedSection))
+        {
+            return NavigationResult.Rejected;
+        }
+
+        var currentAttachment = _session.Attachment!;
+        var ready = requestedSection is null
+            ? await _session.Navigator.Sections.WaitForSelectedRootAsync(host, section, currentAttachment,
+                _cancellationToken)
+            : NavigationResult.Completed;
+        if (ready != NavigationResult.Completed)
+        {
+            return ready;
+        }
+
+        if (ResultNeedsRoot(section))
+        {
+            return NavigationResult.NoHistory;
+        }
+
+        if (_replace && section.ModalStack.Count > 0)
+        {
+            return NavigationResult.Rejected;
+        }
+
+        if (_bindPage is null && !_replace && _options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
+        {
+            if (section.ModalStack.Count == 0 && MatchesKey(section.CurrentPage, key))
+            {
+                return FinishOpening(host, section);
+            }
+
+            if (_options.Reuse == ShellPageReuse.PopToExisting && FindExistingPage(section, key) is { } existing)
+            {
+                var result = await _session.Navigator.PopToPageAsync(host, section, existing, _cancellationToken);
+                return FinishOpening(host, section, result);
+            }
+        }
+
+        return await CreateAndNavigateAsync(host, section, currentAttachment.Token);
+    }
+
+    private bool MatchesKey(Page? page, ShellPageKey key) =>
+        _session.Pages.GetOptions(page) is { } options && options.Key == key &&
+        ReferenceEquals(options.Group, _options?.Group);
+
+    private Page? FindExistingPage(ShellSection section, ShellPageKey key)
+    {
+        for (var index = section.NavigationStack.Count - 1; index >= 0; index--)
+        {
+            var candidate = section.NavigationStack[index];
+            if (MatchesKey(candidate, key))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private bool ResultNeedsRoot(ShellSection section) =>
+        (_bindPage is not null || _replace) && section.NavigationStack.Count == 0;
+
+    private NavigationResult FinishOpening(AppShell host, ShellSection section,
+        NavigationResult result = NavigationResult.Completed)
+    {
+        if (result == NavigationResult.Completed && _previousSection is { } from &&
+            !ReferenceEquals(from, section) && !_session.IsDisposed &&
+            (_session.AttachedShell is null || ReferenceEquals(host, _session.AttachedShell)))
+        {
+            _session.Navigator.Sections.UpdatePreviousSection(host, section, from,
+                _options?.ReturnToPreviousSectionOnBack == true);
+        }
+
+        return result;
+    }
+
+    private async Task<NavigationResult> CreateAndNavigateAsync(AppShell host, ShellSection section,
+        CancellationToken attachment)
+    {
+        var group = _options?.Group;
+        if (group is not null && !group.TryJoin(_session))
+        {
+            return NavigationResult.Rejected;
+        }
+
+        var windowLifetime = _session.WindowToken;
+        using var linkedLifetime = CancellationTokenSource.CreateLinkedTokenSource(attachment, _cancellationToken);
+        var lifetime = linkedLifetime.Token;
+        ShellPageContent? content = null;
+        Page? target = null;
+        var tracked = false;
+        Page? origin = null;
+        var pendingCreation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _session.TrackPendingCreation(pendingCreation.Task);
+
+        bool HasCommittedResultPage() =>
+            _bindPage is not null && target is not null && section.NavigationStack.Contains(target);
+
+        Task CancelIfDetached(NavigatingFromEventArgs args)
+        {
+            if (lifetime.IsCancellationRequested || !ReferenceEquals(host.SelectedSection, section) ||
+                (tracked && !_session.Pages.IsTracked(target!)) || ResultNeedsRoot(section) ||
+                content?.Content is Page suppliedPage && !section.NavigationStack.Contains(suppliedPage) &&
+                AppShellSession.IsPageOwned(host, suppliedPage))
+            {
+                args.Cancel = true;
+            }
+
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            content = await _page.CreateAsync(lifetime);
+            if (_source == PageSource.MappingFactory && content.Content is Page createdPage)
+            {
+                if (AppShellSession.IsPageOwned(host, createdPage))
+                {
+                    return NavigationResult.Rejected;
+                }
+
+                if (PageLifetimes.GetFactoryPageLifetime(createdPage, content.Lifetime) is { } pageLifetime)
+                {
+                    content = content with { Lifetime = pageLifetime };
+                }
+            }
+
+            if (attachment.IsCancellationRequested)
+            {
+                return NavigationResult.HostUnavailable;
+            }
+
+            _cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(section, host.SelectedSection))
+            {
+                return NavigationResult.Rejected;
+            }
+
+            if (ResultNeedsRoot(section))
+            {
+                return NavigationResult.NoHistory;
+            }
+
+            ArgumentNullException.ThrowIfNull(content);
+            ArgumentNullException.ThrowIfNull(content.Content);
+            target = content.Content as Page ??
+                     new ContentPage { Content = content.Content, Header = content.Title };
+            if (!section.NavigationStack.Contains(target))
+            {
+                if (content.Content is Page suppliedPage && AppShellSession.IsPageOwned(host, suppliedPage))
+                {
+                    return NavigationResult.Rejected;
+                }
+
+                var onRemoved = _bindPage?.Invoke(section, target);
+                tracked = _session.Pages.Track(section, target, content, windowLifetime, onRemoved,
+                    removeOnSectionRemoval: group is not null ||
+                                            _source != PageSource.Request && content.Lifetime is not null,
+                    options: _options);
+            }
+            else if (_bindPage is not null || _replace || group is not null)
+            {
+                return NavigationResult.Rejected;
+            }
+            else if (_source == PageSource.Di)
+            {
+                return ReferenceEquals(AppShellSession.ActivePageOf(section), target)
+                    ? FinishOpening(host, section)
+                    : NavigationResult.Rejected;
+            }
+
+            pendingCreation.TrySetResult();
+            origin = section.CurrentPage;
+            if (origin is not null)
+            {
+                origin.Navigating += CancelIfDetached;
+            }
+
+            return await NavigateAsync(host, section, target, lifetime, attachment);
+        }
+        catch (OperationCanceledException) when (attachment.IsCancellationRequested)
+        {
+            return HasCommittedResultPage() ? FinishOpening(host, section) : NavigationResult.HostUnavailable;
+        }
+        finally
+        {
+            try
+            {
+                if (origin is not null)
+                {
+                    origin.Navigating -= CancelIfDetached;
+                }
+
+                if (!tracked)
+                {
+                    _session.Pages.Discard(content?.Lifetime);
+                    _session.Pages.Discard(group?.Leave());
+                }
+                else if (target is not null && !section.NavigationStack.Contains(target))
+                {
+                    _session.Pages.Release(target);
+                }
+                else
+                {
+                    group?.MarkOpened();
+                }
+            }
+            finally
+            {
+                pendingCreation.TrySetResult();
+            }
+        }
+    }
+
+    private async Task<NavigationResult> NavigateAsync(AppShell host, ShellSection section, Page target,
+        CancellationToken lifetime, CancellationToken attachment)
+    {
+        using var guardCancellation = PageLeaveGuard.ObserveCancellation(section.CurrentPage, lifetime);
+        if (_replace)
+        {
+            if (section.ModalStack.Count > 0)
+            {
+                return NavigationResult.Rejected;
+            }
+
+            if (_options?.Transitions is { } replacementTransitions)
+            {
+                await section.ReplaceAsync(target, replacementTransitions.Forward);
+            }
+            else
+            {
+                await section.ReplaceAsync(target);
+            }
+        }
+        else if (_options?.Transitions is { } pushTransitions)
+        {
+            await section.PushAsync(target, pushTransitions.Forward);
+        }
+        else
+        {
+            await section.PushAsync(target);
+        }
+
+        // The native stack is updated before its transition finishes. Keep an already-open result page on reattach.
+        if (attachment.IsCancellationRequested && (_bindPage is null || !section.NavigationStack.Contains(target)))
+        {
+            return NavigationResult.HostUnavailable;
+        }
+
+        if (!section.NavigationStack.Contains(target))
+        {
+            _cancellationToken.ThrowIfCancellationRequested();
+            return NavigationResult.Rejected;
+        }
+
+        return FinishOpening(host, section);
+    }
+}

@@ -14,6 +14,10 @@ using Button = Avalonia.Controls.Button;
 
 namespace AppShell.Avalonia.SampleApp.Views;
 
+using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
+
 public sealed partial class MainView : UserControl
 {
     private const string ToastText = "Document saved";
@@ -29,9 +33,15 @@ public sealed partial class MainView : UserControl
     private const string TicketAccepted = "Accepted ticket: {0}";
     private const string TicketScanClosed = "Scan closed without a ticket";
     private const string TicketScannerUnavailable = "Ticket scanner unavailable";
-    private const string ToastPolicyWaiting = "The ordinary toast uses the {0:g}-second session timeout. Finish the check to show the review toast.";
-    private const string ToastPolicyFinished = "Ordinary toast: {0:g} seconds (session). Review toast: {1:g} seconds (policy). The muted notice was discarded.";
+
+    private const string ToastPolicyWaiting =
+        "The ordinary toast uses the {0:g}-second session timeout. Finish the check to show the review toast.";
+
+    private const string ToastPolicyFinished =
+        "Ordinary toast: {0:g} seconds (session). Review toast: {1:g} seconds (policy). The muted notice was discarded.";
+
     private const string ToastPolicyInterrupted = "The background check ended before a decision was applied.";
+
     private static readonly IToastStackPolicy _newestInputFirst = ToastStackPolicies.Create(
         static toasts => toasts.OrderByDescending(static toast => toast.IsInteractive)
             .ThenByDescending(static toast => toast.ArrivalOrder),
@@ -45,6 +55,7 @@ public sealed partial class MainView : UserControl
 
     internal static PopupAnchorId RenameAnchor { get; } = new("rename");
     internal static PopupAnchorId DeliveryAnchor { get; } = new("delivery-address");
+
     private static readonly ModalPresentation _adaptiveDelivery =
         new ModalPresentation.AnchoredAdaptive(new PopupAnchorId("adaptive-delivery"), 720,
             ModalPlacement.BottomSheet, FallbackOnAnchorLoss: true);
@@ -69,6 +80,7 @@ public sealed partial class MainView : UserControl
         {
             Shell.Items.Remove(TravelSection);
         }
+
         NavigationDemoSection.Header = NavigationDemo.Title;
         NavigationDemoSection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
         Shell.Session = session;
@@ -246,7 +258,8 @@ public sealed partial class MainView : UserControl
         Layers.MaxVisibleToasts = sender is global::Avalonia.Controls.CheckBox { IsChecked: true } ? 2 : null;
 
     private void ChangeInteractiveToastLimit(object? sender, RoutedEventArgs args) =>
-        Layers.MaxVisibleInteractiveToasts = sender is global::Avalonia.Controls.CheckBox { IsChecked: true } ? 1 : null;
+        Layers.MaxVisibleInteractiveToasts =
+            sender is global::Avalonia.Controls.CheckBox { IsChecked: true } ? 1 : null;
 
     private void ChangeToastStackPolicy(object? sender, RoutedEventArgs args) =>
         Layers.ToastStackPolicy = sender is global::Avalonia.Controls.CheckBox { IsChecked: true }
@@ -318,7 +331,8 @@ public sealed partial class MainView : UserControl
         }
         else
         {
-            PageRenameStatus.Text = result is ShellPageResult<string>.Closed ? PageRenameCancelled : PageRenameNotOpened;
+            PageRenameStatus.Text =
+                result is ShellPageResult<string>.Closed ? PageRenameCancelled : PageRenameNotOpened;
         }
 
         PageRenameStatus.IsVisible = true;
@@ -359,7 +373,8 @@ public sealed partial class MainView : UserControl
     }
 
     private async Task RenameInPopupAsync() =>
-        ApplyRename(await Session.Popups.ShowAsync<string, string>(RenameAnchor, DocumentName.Text!, CreateRenameEditor));
+        ApplyRename(
+            await Session.Popups.ShowAsync<string, string>(RenameAnchor, DocumentName.Text!, CreateRenameEditor));
 
     private static RenameEditor CreateRenameEditor(OverlayContext<string, string> context) => new(context);
 

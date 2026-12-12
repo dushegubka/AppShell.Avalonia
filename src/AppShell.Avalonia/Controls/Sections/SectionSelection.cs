@@ -1,0 +1,263 @@
+namespace AppShell.Avalonia.Controls.Sections;
+
+using global::AppShell.Avalonia.Navigation;
+using System.Collections.Specialized;
+using global::Avalonia.Controls;
+using global::Avalonia.Threading;
+
+internal sealed class SectionSelection
+{
+    private const string InvalidSectionTemplate = "SectionTemplate must build a ShellSection.";
+    private readonly Dictionary<object, ShellSection> _sections = new(new SectionItemComparer());
+    internal object? CommittedItem { get; private set; }
+    private object? _pendingActiveItem;
+    private bool _acceptingSelection;
+    private bool _restoringSelection;
+    internal bool UpdatingItemsSource;
+
+    private readonly AppShell _shell;
+
+    internal SectionSelection(AppShell shell)
+    {
+        _shell = shell;
+    }
+
+    internal void ClearPendingItem() => _pendingActiveItem = null;
+
+    internal void RequestActiveItem(object? value)
+    {
+        _pendingActiveItem = _sections.Comparer.Equals(CommittedItem, value) ? null : value;
+        ApplyPendingActiveItem();
+    }
+
+    internal void OnSelectedItemChanged()
+    {
+        if (_restoringSelection || UpdatingItemsSource)
+        {
+            return;
+        }
+
+        var requested = _shell.SelectedItem;
+        if (!_acceptingSelection && requested is not null && CommittedItem is { } previous &&
+            IndexOfSectionItem(previous) >= 0 && _shell.AttachedSession is { } session &&
+            session.HasSectionGuard(_shell.SelectedSection) && !_sections.Comparer.Equals(requested, previous))
+        {
+            Dispatcher.UIThread.Post(() => RestoreAndRequestSelection(session, previous, requested),
+                DispatcherPriority.Send);
+            return;
+        }
+
+        PublishActiveItem(requested);
+        _shell.UpdateSelectedSection();
+    }
+
+    private void RestoreAndRequestSelection(AppShellSession session, object previous, object requested)
+    {
+        if (!ReferenceEquals(_shell.AttachedSession, session) ||
+            !_sections.Comparer.Equals(_shell.SelectedItem, requested))
+        {
+            return;
+        }
+
+        var previousIndex = IndexOfSectionItem(previous);
+        if (previousIndex < 0)
+        {
+            PublishActiveItem(_shell.SelectedItem);
+            _shell.UpdateSelectedSection();
+            return;
+        }
+
+        _restoringSelection = true;
+        try
+        {
+            _shell.SetCurrentValue(TabControl.SelectedIndexProperty, previousIndex);
+        }
+        finally
+        {
+            _restoringSelection = false;
+        }
+
+        RequestSelection(session, requested);
+    }
+
+    internal void CommitSelection(object item)
+    {
+        var index = IndexOfSectionItem(item);
+        if (index < 0)
+        {
+            return;
+        }
+
+        _pendingActiveItem = null;
+        _acceptingSelection = true;
+        try
+        {
+            _shell.SetCurrentValue(TabControl.SelectedIndexProperty, index);
+        }
+        finally
+        {
+            _acceptingSelection = false;
+        }
+
+        PublishActiveItem(_shell.SelectedItem);
+        _shell.UpdateSelectedSection();
+    }
+
+    private void PublishActiveItem(object? item)
+    {
+        var previous = CommittedItem;
+        if (!_sections.Comparer.Equals(previous, item))
+        {
+            CommittedItem = item;
+            _shell.NotifyActiveItemChanged(previous, item);
+        }
+    }
+
+    internal async void RequestSelection(AppShellSession session, object item, bool reselect = false)
+    {
+        try
+        {
+            await session.SelectItemAsync(item, reselect);
+        }
+        catch (Exception exception)
+        {
+            _shell.ReportNavigationFailure(exception);
+        }
+    }
+
+    internal void SelectRequestedItem(object item, bool reselect = false)
+    {
+        if (ResolveSection(item) is not { } target || !TabbedPage.GetIsTabEnabled(target))
+        {
+            return;
+        }
+
+        if (_shell.AttachedSession is { } session &&
+            (session.HasSectionGuard(_shell.SelectedSection) || reselect &&
+                ReferenceEquals(target, _shell.SelectedSection) &&
+                (target.HasReselectAction || NeedsSectionRoot(target))))
+        {
+            RequestSelection(session, item, reselect);
+        }
+        else
+        {
+            CommitSelection(item);
+        }
+    }
+
+    internal static bool NeedsSectionRoot(ShellSection section) =>
+        section.RootPageRequest is not null && section.Content is null && section.NavigationStack.Count == 0;
+
+    internal void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (UpdatingItemsSource)
+        {
+            return;
+        }
+
+        RefreshSectionItems();
+        var index = IndexOfSectionItem(CommittedItem);
+        _shell.UpdateSelectedSection(index >= 0 ? _shell.ItemsView[index] : _shell.SelectedItem);
+        ApplyPendingActiveItem();
+    }
+
+    internal void RefreshSectionItems()
+    {
+        if (_sections.Count > 0)
+        {
+            var retained = _shell.ItemsView.OfType<object>().ToHashSet(_sections.Comparer);
+            foreach (var item in _sections.Keys.Where(item => !retained.Contains(item)).ToArray())
+            {
+                _sections.Remove(item);
+            }
+        }
+
+        _shell.RefreshNavigationItems();
+    }
+
+    internal void OnLostSelection(object? sender, EventArgs e)
+    {
+        // A collection change can drop the native index before it finishes updating the selection.
+        if (!UpdatingItemsSource && _shell.SelectedIndex < 0)
+        {
+            RestoreRetainedSelection();
+        }
+    }
+
+    internal void RestoreRetainedSelection(bool usePendingItem = false)
+    {
+        var index = IndexOfSectionItem(CommittedItem);
+        if (index < 0 && usePendingItem)
+        {
+            var pendingIndex = IndexOfSectionItem(_pendingActiveItem);
+            if (pendingIndex >= 0 && ResolveSection(_shell.ItemsView[pendingIndex]) is { } section &&
+                TabbedPage.GetIsTabEnabled(section))
+            {
+                index = pendingIndex;
+                _pendingActiveItem = null;
+            }
+        }
+
+        if (index >= 0 && index != _shell.SelectedIndex)
+        {
+            _shell.SetCurrentValue(TabControl.SelectedIndexProperty, index);
+        }
+    }
+
+    internal int IndexOfSectionItem(object? item)
+    {
+        if (item is not null)
+        {
+            for (var index = 0; index < _shell.ItemsView.Count; index++)
+            {
+                if (_sections.Comparer.Equals(_shell.ItemsView[index], item))
+                {
+                    return index;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    internal void ApplyPendingActiveItem()
+    {
+        if (UpdatingItemsSource || _pendingActiveItem is not { } item ||
+            IndexOfSectionItem(item) < 0 || ResolveSection(item) is null)
+        {
+            return;
+        }
+
+        _pendingActiveItem = null;
+        SelectRequestedItem(item);
+    }
+
+    internal ShellSection? ResolveSection(object? item)
+    {
+        if (item is ShellSection section)
+        {
+            return section;
+        }
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        if (_sections.TryGetValue(item, out var cached))
+        {
+            return cached;
+        }
+
+        if (_shell.SectionTemplate is not { } template || !template.Match(item))
+        {
+            return null;
+        }
+
+        var created = template.Build(item) as ShellSection ??
+                      throw new InvalidOperationException(InvalidSectionTemplate);
+        created.DataContext = item;
+        _sections.Add(item, created);
+        return created;
+    }
+}

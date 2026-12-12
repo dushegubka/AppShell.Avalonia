@@ -2,7 +2,6 @@ namespace AppShell.Avalonia.SampleApp.Verification;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.ApplicationLifetimes;
 using global::Avalonia.Headless;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation;
@@ -10,7 +9,9 @@ using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class DesktopShutdownVerification
 {
-    private const string VerificationFailed = "The desktop lifetime exited before the page scope finished asynchronous disposal.";
+    private const string VerificationFailed =
+        "The desktop lifetime exited before the page scope finished asynchronous disposal.";
+
     private const string PageContent = "Shutdown verification";
     private const string SuccessMessage = "AppShell SampleApp: desktop shutdown waited for page scope disposal.";
 
@@ -83,19 +84,5 @@ internal static class DesktopShutdownVerification
 
         Console.WriteLine(SuccessMessage);
         return exitCode;
-    }
-
-    private sealed class DeferredPageScope : IAsyncDisposable
-    {
-        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public bool Released { get; private set; }
-        public void AllowRelease() => _release.TrySetResult();
-
-        public async ValueTask DisposeAsync()
-        {
-            await _release.Task;
-            Released = true;
-        }
     }
 }

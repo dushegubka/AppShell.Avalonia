@@ -1,6 +1,5 @@
 using global::Avalonia;
 using global::Avalonia.Headless;
-using global::Avalonia.Headless.XUnit;
 
 [assembly: AvaloniaTestApplication(typeof(AppShell.Avalonia.Tests.HeadlessAppBuilder))]
 

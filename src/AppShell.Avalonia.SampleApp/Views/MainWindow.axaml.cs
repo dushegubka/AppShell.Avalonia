@@ -2,9 +2,12 @@ using Avalonia.Controls;
 using AppShell.Avalonia.Navigation;
 using AppShell.Avalonia.Overlays;
 using AppShell.Avalonia.SampleApp.Composition;
-using AppShell.Avalonia.SampleApp.ViewModels;
 
 namespace AppShell.Avalonia.SampleApp.Views;
+
+using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
 public sealed partial class MainWindow : Window
 {
@@ -23,7 +26,8 @@ public sealed partial class MainWindow : Window
     {
     }
 
-    internal MainWindow(AppShellSession session, DocumentWorkflow documents, ShellPageTransitions? demoTransitions = null,
+    internal MainWindow(AppShellSession session, DocumentWorkflow documents,
+        ShellPageTransitions? demoTransitions = null,
         TravelWorkflow? travel = null, DeliveryAddressDemo? delivery = null)
     {
         InitializeComponent();

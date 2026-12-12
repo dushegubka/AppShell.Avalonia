@@ -1,0 +1,77 @@
+namespace AppShell.Avalonia.Tests.Overlays.Sheets;
+
+using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays;
+using global::Avalonia;
+using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Input;
+using global::Avalonia.Headless.XUnit;
+using global::Avalonia.Styling;
+using global::Avalonia.VisualTree;
+
+public sealed class BottomSheetDetentTests
+{
+    [AvaloniaFact]
+    public async Task Detents_SetTheInitialHeightAndResizeTheSameSheet()
+    {
+        await using var fixture = new BottomSheetFixture();
+        var editor = new TextBox { Text = "draft" };
+        var detents = new BottomSheetDetents([0.35, 0.75], 0);
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor, detents);
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.35, 1);
+        (await fixture.Session.BottomSheets.SetDetentAsync(1)).Should().BeTrue();
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.75, 1);
+        fixture.Host.BottomSheet!.Content.Should().BeSameAs(editor);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Detents_SnapAfterDraggingTheNativeThumb()
+    {
+        await using var fixture = new BottomSheetFixture();
+        var detents = new BottomSheetDetents([0.35, 0.75]);
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, static _ => "filter", detents);
+        await fixture.LayoutAsync();
+        var thumb = fixture.Drawer.GetVisualDescendants().OfType<Thumb>()
+            .Should().ContainSingle(handle => AppShellOverlayHost.GetIsBottomSheetResizeHandle(handle)).Which;
+
+        thumb.RaiseEvent(new VectorEventArgs { RoutedEvent = Thumb.DragStartedEvent, Vector = new Vector(2, 10) });
+        thumb.RaiseEvent(new VectorEventArgs
+        {
+            RoutedEvent = Thumb.DragCompletedEvent,
+            Vector = new Vector(2, 10 - fixture.Drawer.Bounds.Height * 0.4)
+        });
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.75, 1);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Detents_FollowTheViewportAboveTheKeyboard()
+    {
+        var inputPane = new TestInputPane();
+        await using var fixture = new BottomSheetFixture(inputPane.Feature);
+        var editor = new TextBox { Text = "draft" };
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor,
+            new BottomSheetDetents([0.35, 0.75], 1));
+        await fixture.LayoutAsync();
+        var originalHeight = fixture.Drawer.DrawerLength;
+        fixture.Window.FocusManager!.GetFocusedElement().Should().BeSameAs(editor);
+
+        var keyboardTop = fixture.Window.ClientSize.Height - 150;
+        inputPane.SetOcclusion(new Rect(0, keyboardTop, fixture.Window.ClientSize.Width, 150));
+        await fixture.LayoutAsync();
+
+        fixture.Drawer.DrawerLength.Should().BeLessThan(originalHeight);
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.75, 1);
+        fixture.Host.BottomSheet!.Content.Should().BeSameAs(editor);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+}

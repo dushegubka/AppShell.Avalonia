@@ -165,20 +165,4 @@ internal static class PageRegistration
 
     private static bool IsValidPage(PageCandidate candidate) =>
         GeneratorSymbols.IsValidView(candidate.Page, candidate.Model, candidate.Compilation, PageType);
-
-    private sealed class PageCandidate
-    {
-        public PageCandidate(INamedTypeSymbol page, ITypeSymbol model, Compilation compilation, Location location)
-        {
-            Page = page;
-            Model = model;
-            Compilation = compilation;
-            Location = location;
-        }
-
-        public INamedTypeSymbol Page { get; }
-        public ITypeSymbol Model { get; }
-        public Compilation Compilation { get; }
-        public Location Location { get; }
-    }
 }

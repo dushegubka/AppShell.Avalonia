@@ -1,0 +1,558 @@
+namespace AppShell.Avalonia.Overlays;
+
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Dismissal;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Toasts;
+using global::AppShell.Avalonia.Overlays.Toasts.Plans;
+using global::AppShell.Avalonia.Overlays.Toasts.Stack;
+using global::AppShell.Avalonia.Navigation;
+using System.Collections.ObjectModel;
+using global::Avalonia;
+using global::Avalonia.Controls;
+using global::Avalonia.Controls.Platform;
+using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Controls.Templates;
+using global::Avalonia.Input;
+using global::Avalonia.Interactivity;
+using global::Avalonia.Media;
+using global::Avalonia.Styling;
+using global::Avalonia.Threading;
+using global::Avalonia.VisualTree;
+
+/// <summary>Hosts independent overlay presentations for one shell session.</summary>
+public sealed class AppShellOverlayHost : ContentControl
+{
+    private const string BottomSheetDrawerPart = "PART_BottomSheetDrawer";
+    private const string ParentDialogPresenterPart = "PART_ParentDialogPresenter";
+
+    public static readonly StyledProperty<AppShellSession?> SessionProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, AppShellSession?>(nameof(Session));
+
+    public static readonly StyledProperty<IDataTemplate?> DialogTemplateProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(DialogTemplate));
+
+    public static readonly StyledProperty<IDataTemplate?> BottomSheetTemplateProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(BottomSheetTemplate));
+
+    public static readonly StyledProperty<bool> ShowBottomSheetHandleProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, bool>(nameof(ShowBottomSheetHandle));
+
+    public static readonly StyledProperty<ControlTheme?> BottomSheetHandleThemeProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, ControlTheme?>(nameof(BottomSheetHandleTheme));
+
+    public static readonly StyledProperty<int?> MaxVisibleToastsProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, int?>(nameof(MaxVisibleToasts),
+            validate: static limit => limit is null or >= 0);
+
+    public static readonly StyledProperty<int?> MaxVisibleInteractiveToastsProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, int?>(nameof(MaxVisibleInteractiveToasts),
+            validate: static limit => limit is null or >= 0);
+
+    public static readonly StyledProperty<IToastStackPolicy> ToastStackPolicyProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, IToastStackPolicy>(nameof(ToastStackPolicy),
+            ToastStackPolicies.InteractiveFirst, validate: static policy => policy is not null);
+
+    public static readonly StyledProperty<ToastCorner> ToastCornerProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, ToastCorner>(nameof(ToastCorner));
+
+    public static readonly StyledProperty<Point?> ToastStackPositionProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, Point?>(nameof(ToastStackPosition),
+            validate: static position =>
+                position is not { } point || double.IsFinite(point.X) && double.IsFinite(point.Y));
+
+    public static readonly DirectProperty<AppShellOverlayHost, ITransform?> ToastStackTransformProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, ITransform?>(nameof(ToastStackTransform),
+            host => host.ToastStackTransform);
+
+    public static readonly StyledProperty<IDataTemplate?> ToastTemplateProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(ToastTemplate));
+
+    public static readonly StyledProperty<IDataTemplate?> PopupTemplateProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(PopupTemplate));
+
+    public static readonly StyledProperty<bool> ApplySafeAreaPaddingProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, bool>(nameof(ApplySafeAreaPadding));
+
+    public static readonly DirectProperty<AppShellOverlayHost, Thickness> SafeAreaPaddingProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, Thickness>(nameof(SafeAreaPadding),
+            host => host.SafeAreaPadding);
+
+    public static readonly AttachedProperty<OverlayPresentation?> PresentationContentProperty =
+        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Decorator, OverlayPresentation?>("PresentationContent");
+
+    public static readonly AttachedProperty<string?> PopupAnchorProperty =
+        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, string?>("PopupAnchor");
+
+    public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> DialogProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(nameof(Dialog), host => host.Dialog);
+
+    public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> BottomSheetProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(nameof(BottomSheet),
+            host => host.BottomSheet);
+
+    public static readonly DirectProperty<AppShellOverlayHost, bool> HasModalProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(HasModal), host => host.HasModal);
+
+    public static readonly DirectProperty<AppShellOverlayHost, bool> IsContentBlockedProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(IsContentBlocked),
+            host => host.IsContentBlocked);
+
+    public static readonly DirectProperty<AppShellOverlayHost, bool> HasDialogProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, bool>(nameof(HasDialog), host => host.HasDialog);
+
+    public static readonly DirectProperty<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>>
+        ToastsProperty =
+            AvaloniaProperty.RegisterDirect<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>>(
+                nameof(Toasts), host => host.Toasts);
+
+    public static readonly DirectProperty<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>>
+        CornerToastsProperty =
+            AvaloniaProperty.RegisterDirect<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>>(
+                nameof(CornerToasts), host => host.CornerToasts);
+
+    public static readonly DirectProperty<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>>
+        PositionedToastsProperty =
+            AvaloniaProperty.RegisterDirect<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>>(
+                nameof(PositionedToasts), host => host.PositionedToasts);
+
+    public static readonly AttachedProperty<ToastSwipeDirection> ToastSwipeDirectionProperty =
+        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, ToastSwipeDirection>(
+            nameof(ToastSwipeDirection));
+
+    public static readonly StyledProperty<BottomSheetSizing> BottomSheetSizingProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, BottomSheetSizing>(nameof(BottomSheetSizing));
+
+    public static readonly StyledProperty<double> MaxBottomSheetHeightProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, double>(nameof(MaxBottomSheetHeight), double.PositiveInfinity,
+            validate: static height => height > 0);
+
+    public static readonly AttachedProperty<bool> IsBottomSheetResizeHandleProperty =
+        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Thumb, bool>("IsBottomSheetResizeHandle");
+
+    public static readonly StyledProperty<BottomSheetScrollMode> BottomSheetScrollModeProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, BottomSheetScrollMode>(nameof(BottomSheetScrollMode));
+
+    public static readonly AttachedProperty<bool> IsSheetScrollProperty =
+        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, ScrollViewer, bool>("IsSheetScroll", inherits: true);
+
+    public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> ParentDialogProperty =
+        AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(
+            nameof(ParentDialog), host => host.ParentDialog);
+
+    private TopLevel? _backHost;
+    private IInsetsManager? _insets;
+    private Thickness _safeAreaPadding;
+    private ITransform? _toastStackTransform;
+    private OverlayPresentation? _parentDialog;
+
+    internal OverlayServices? Services { get; private set; }
+    internal bool HasParentDialogPresenter { get; private set; }
+    internal ModalStack Modals { get; }
+    internal PopupController Popups { get; }
+    internal SheetDrawer Drawer { get; }
+    internal SheetResize Resize { get; }
+    internal ModalInput Input { get; }
+    internal ToastStack Stack { get; }
+    internal ToastOrdering Ordering { get; }
+    internal ToastPlans Plans { get; }
+
+    static AppShellOverlayHost()
+    {
+        PresentationContentProperty.Changed.AddClassHandler<Decorator>(PresentationMount.OnPresentationContentChanged);
+        SwipeGestureEvent.AddClassHandler<DrawerPage>(ModalInput.OnModalSwipe);
+        ScrollGestureEvent.AddClassHandler<ScrollContentPresenter>(SheetResize.OnSheetScroll);
+        ToastSwipeDirectionProperty.Changed.AddClassHandler<ContentPresenter>(ToastSwipe.UpdateToastSwipe);
+    }
+
+    public AppShellOverlayHost()
+    {
+        Modals = new ModalStack(this);
+        Popups = new PopupController(this);
+        Drawer = new SheetDrawer(this);
+        Resize = new SheetResize(this);
+        Input = new ModalInput(this);
+        Stack = new ToastStack(this);
+        Ordering = new ToastOrdering(this);
+        Plans = new ToastPlans(this);
+
+        AddHandler(Thumb.DragStartedEvent, Resize.OnSheetDragStarted);
+        AddHandler(Thumb.DragDeltaEvent, Resize.OnSheetDragDelta);
+        AddHandler(Thumb.DragCompletedEvent, Resize.OnSheetDragCompleted);
+        AddHandler(KeyDownEvent, Resize.OnSheetResizeKeyDown);
+        AddHandler(KeyDownEvent, Input.OnDrawerKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, Input.OnModalPointerPressed, RoutingStrategies.Tunnel);
+        AddHandler(PointerReleasedEvent, Input.OnModalPointerReleased, RoutingStrategies.Tunnel);
+        AddHandler(TappedEvent, Input.OnModalTapped, RoutingStrategies.Bubble);
+    }
+
+    public AppShellSession? Session
+    {
+        get => GetValue(SessionProperty);
+        set => SetValue(SessionProperty, value);
+    }
+
+    public IDataTemplate? DialogTemplate
+    {
+        get => GetValue(DialogTemplateProperty);
+        set => SetValue(DialogTemplateProperty, value);
+    }
+
+    public IDataTemplate? BottomSheetTemplate
+    {
+        get => GetValue(BottomSheetTemplateProperty);
+        set => SetValue(BottomSheetTemplateProperty, value);
+    }
+
+    /// <summary>Shows the visual handle in the default bottom sheet template.</summary>
+    public bool ShowBottomSheetHandle
+    {
+        get => GetValue(ShowBottomSheetHandleProperty);
+        set => SetValue(ShowBottomSheetHandleProperty, value);
+    }
+
+    /// <summary>Styles the border used as the default bottom sheet handle.</summary>
+    public ControlTheme? BottomSheetHandleTheme
+    {
+        get => GetValue(BottomSheetHandleThemeProperty);
+        set => SetValue(BottomSheetHandleThemeProperty, value);
+    }
+
+    /// <summary>Limits visible toasts across the entire host. Null allows all toasts to be visible.</summary>
+    public int? MaxVisibleToasts
+    {
+        get => GetValue(MaxVisibleToastsProperty);
+        set => SetValue(MaxVisibleToastsProperty, value);
+    }
+
+    /// <summary>Limits interactive toasts within the total visible limit. Null applies only the total limit.</summary>
+    public int? MaxVisibleInteractiveToasts
+    {
+        get => GetValue(MaxVisibleInteractiveToastsProperty);
+        set => SetValue(MaxVisibleInteractiveToastsProperty, value);
+    }
+
+    public IToastStackPolicy ToastStackPolicy
+    {
+        get => GetValue(ToastStackPolicyProperty);
+        set => SetValue(ToastStackPolicyProperty, value);
+    }
+
+    public ToastCorner ToastCorner
+    {
+        get => GetValue(ToastCornerProperty);
+        set => SetValue(ToastCornerProperty, value);
+    }
+
+    /// <summary>Overrides the corner with a position relative to the host's top-left safe-area corner.</summary>
+    public Point? ToastStackPosition
+    {
+        get => GetValue(ToastStackPositionProperty);
+        set => SetValue(ToastStackPositionProperty, value);
+    }
+
+    /// <summary>The translation applied to the toast stack for its custom position.</summary>
+    public ITransform? ToastStackTransform => _toastStackTransform;
+
+    public IDataTemplate? ToastTemplate
+    {
+        get => GetValue(ToastTemplateProperty);
+        set => SetValue(ToastTemplateProperty, value);
+    }
+
+    public IDataTemplate? PopupTemplate
+    {
+        get => GetValue(PopupTemplateProperty);
+        set => SetValue(PopupTemplateProperty, value);
+    }
+
+    /// <summary>Applies platform insets when the application manages safe areas itself.</summary>
+    public bool ApplySafeAreaPadding
+    {
+        get => GetValue(ApplySafeAreaPaddingProperty);
+        set => SetValue(ApplySafeAreaPaddingProperty, value);
+    }
+
+    public Thickness SafeAreaPadding => _safeAreaPadding;
+
+    public OverlayPresentation? Dialog => Modals.Surface == ModalSurface.Dialog ? Modals.Current : null;
+
+    public OverlayPresentation? BottomSheet => Modals.Surface == ModalSurface.BottomSheet ? Modals.Current : null;
+
+    public bool HasDialog => Dialog is not null;
+
+    public bool HasModal => Modals.Current is not null;
+
+    /// <summary>Whether the current presentation blocks input to the host content.</summary>
+    public bool IsContentBlocked => Modals.Surface is ModalSurface.Dialog or ModalSurface.BottomSheet;
+
+    internal bool HasDismissibleOverlay => TopDismissibleOverlay is not null;
+
+    public ReadOnlyObservableCollection<OverlayPresentation> Toasts => Stack.Toasts;
+
+    public ReadOnlyObservableCollection<OverlayPresentation> CornerToasts => Stack.CornerToasts;
+
+    public ReadOnlyObservableCollection<OverlayPresentation> PositionedToasts => Stack.PositionedToasts;
+
+    public ToastSwipeDirection ToastSwipeDirection
+    {
+        get => GetValue(ToastSwipeDirectionProperty);
+        set => SetValue(ToastSwipeDirectionProperty, value);
+    }
+
+    public static ToastSwipeDirection GetToastSwipeDirection(Control control) =>
+        control.GetValue(ToastSwipeDirectionProperty);
+
+    public static void SetToastSwipeDirection(Control control, ToastSwipeDirection direction) =>
+        control.SetValue(ToastSwipeDirectionProperty, direction);
+
+    /// <summary>Recalculates the display plan when application state used by the policy changes.</summary>
+    public void RefreshToastStackPolicy()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        Plans.Scheduler?.Refresh();
+    }
+
+    public BottomSheetSizing BottomSheetSizing
+    {
+        get => GetValue(BottomSheetSizingProperty);
+        set => SetValue(BottomSheetSizingProperty, value);
+    }
+
+    public double MaxBottomSheetHeight
+    {
+        get => GetValue(MaxBottomSheetHeightProperty);
+        set => SetValue(MaxBottomSheetHeightProperty, value);
+    }
+
+    public static bool GetIsBottomSheetResizeHandle(Thumb thumb) => thumb.GetValue(IsBottomSheetResizeHandleProperty);
+
+    public static void SetIsBottomSheetResizeHandle(Thumb thumb, bool value) =>
+        thumb.SetValue(IsBottomSheetResizeHandleProperty, value);
+
+    public BottomSheetScrollMode BottomSheetScrollMode
+    {
+        get => GetValue(BottomSheetScrollModeProperty);
+        set => SetValue(BottomSheetScrollModeProperty, value);
+    }
+
+    public static bool GetIsSheetScroll(ScrollViewer viewer) => viewer.GetValue(IsSheetScrollProperty);
+
+    public static void SetIsSheetScroll(ScrollViewer viewer, bool value) =>
+        viewer.SetValue(IsSheetScrollProperty, value);
+
+    /// <summary>The inactive parent dialog to render behind the current modal.</summary>
+    public OverlayPresentation? ParentDialog => _parentDialog;
+
+    private OverlayPresentation? TopDismissibleOverlay =>
+        Popups.Current ?? Modals.Current ?? Stack.Toasts.LastOrDefault(static toast => toast.IsBackDismissible);
+
+    /// <summary>Gets the presentation mounted in a decorator that can move with an adaptive dialog.</summary>
+    public static OverlayPresentation? GetPresentationContent(Decorator owner) =>
+        owner.GetValue(PresentationContentProperty);
+
+    public static void SetPresentationContent(Decorator owner, OverlayPresentation? presentation) =>
+        owner.SetValue(PresentationContentProperty, presentation);
+
+    public static string? GetPopupAnchor(Control control) => control.GetValue(PopupAnchorProperty);
+
+    public static void SetPopupAnchor(Control control, string? id) => control.SetValue(PopupAnchorProperty, id);
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        Drawer.DisconnectDrawer();
+        base.OnApplyTemplate(e);
+        var parentPresenter = e.NameScope.Find<ContentPresenter>(ParentDialogPresenterPart);
+        HasParentDialogPresenter = parentPresenter is not null;
+        if (parentPresenter is not null)
+        {
+            parentPresenter.SetValue(IsEnabledProperty, false);
+            parentPresenter.SetValue(IsHitTestVisibleProperty, false);
+        }
+
+        UpdateParentDialog(Modals.Current);
+        Drawer.Connect(e.NameScope.Find<DrawerPage>(BottomSheetDrawerPart));
+
+        if (Modals.Current is { } modal && ModalStack.IsAdaptive(modal))
+        {
+            Modals.UpdateAdaptiveModal(modal);
+        }
+        else if (Drawer.BottomSheetDrawer is null && BottomSheet is { } sheet)
+        {
+            sheet.Dismiss(OverlayDismissal.HostClosed);
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Connect(Session?.Overlays);
+        _backHost = TopLevel.GetTopLevel(this);
+        if (_backHost is { } topLevel)
+        {
+            topLevel.BackRequested += OnBackRequested;
+        }
+
+        _insets = _backHost?.InsetsManager;
+        if (_insets is { } insets)
+        {
+            insets.SafeAreaChanged += OnSafeAreaChanged;
+        }
+
+        UpdateSafeArea();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_insets is { } insets)
+        {
+            insets.SafeAreaChanged -= OnSafeAreaChanged;
+            _insets = null;
+        }
+
+        UpdateSafeArea();
+        if (_backHost is { } topLevel)
+        {
+            topLevel.BackRequested -= OnBackRequested;
+            _backHost = null;
+        }
+
+        Connect(null);
+        Drawer.ClearDrawerContent();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SessionProperty && this.IsAttachedToVisualTree())
+        {
+            Connect(Session?.Overlays);
+        }
+        else if (change.Property == ApplySafeAreaPaddingProperty)
+        {
+            UpdateSafeArea();
+        }
+        else if (change.Property == BottomSheetSizingProperty || change.Property == MaxBottomSheetHeightProperty)
+        {
+            Resize.RefreshSheetMeasure();
+        }
+        else if (change.Property == ToastStackPolicyProperty)
+        {
+            Plans.ChangeToastPolicy();
+        }
+        else if (change.Property == MaxVisibleToastsProperty || change.Property == MaxVisibleInteractiveToastsProperty)
+        {
+            Ordering.UpdateVisibleToasts();
+        }
+        else if (change.Property == ToastStackPositionProperty)
+        {
+            var position = ToastStackPosition;
+            SetAndRaise(ToastStackTransformProperty, ref _toastStackTransform,
+                position is { } point ? new TranslateTransform(point.X, point.Y) : null);
+            PseudoClasses.Set(":positioned-toast-stack", ToastStackPosition.HasValue);
+        }
+        else if (change.Property == BoundsProperty && Modals.Current is { } modal && ModalStack.IsAdaptive(modal))
+        {
+            Modals.UpdateAdaptiveModal(modal);
+        }
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (Input.DismissTarget is not null)
+        {
+            Input.OnModalKeyDown(this, e);
+        }
+        else if (!e.Handled && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && TryDismissTop())
+        {
+            e.Handled = true;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => UpdateSafeArea();
+
+    private void UpdateSafeArea() =>
+        SetAndRaise(SafeAreaPaddingProperty, ref _safeAreaPadding,
+            ApplySafeAreaPadding ? _insets?.SafeAreaPadding ?? default : default);
+
+    internal bool TryDismissTop()
+    {
+        var active = TopDismissibleOverlay;
+        if (active is not null && (ReferenceEquals(active, Popups.Current) || ReferenceEquals(active, Modals.Current)))
+        {
+            Input.RequestUserDismissal(active, ModalDismissal.Back, ModalDismissTrigger.Back);
+        }
+        else
+        {
+            active?.RequestDismiss(OverlayDismissal.Dismissed);
+        }
+
+        return active is not null;
+    }
+
+    private void Connect(OverlayServices? services)
+    {
+        var previous = Services;
+        if (ReferenceEquals(previous, services))
+        {
+            return;
+        }
+
+        services?.Attach(this);
+        Services = services;
+        previous?.Detach(this);
+    }
+
+    internal void NotifyModalChanged(OverlayPresentation? previousDialog, OverlayPresentation? previousSheet,
+        bool wasContentBlocked, bool hadModal)
+    {
+        if (!ReferenceEquals(previousDialog, Dialog))
+        {
+            RaisePropertyChanged(DialogProperty, previousDialog, Dialog);
+            var hadDialog = previousDialog is not null;
+            if (hadDialog != HasDialog)
+            {
+                RaisePropertyChanged(HasDialogProperty, hadDialog, HasDialog);
+            }
+        }
+
+        if (!ReferenceEquals(previousSheet, BottomSheet))
+        {
+            RaisePropertyChanged(BottomSheetProperty, previousSheet, BottomSheet);
+            Drawer.UpdateDrawer();
+        }
+
+        if (wasContentBlocked != IsContentBlocked)
+        {
+            RaisePropertyChanged(IsContentBlockedProperty, wasContentBlocked, IsContentBlocked);
+        }
+
+        if (hadModal != HasModal)
+        {
+            RaisePropertyChanged(HasModalProperty, hadModal, HasModal);
+            Services?.NotifyChanged();
+        }
+    }
+
+    private void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (!e.Handled && TryDismissTop())
+        {
+            e.Handled = true;
+        }
+    }
+
+    internal void UpdateParentDialog(OverlayPresentation? modal)
+    {
+        var parent = HasParentDialogPresenter && modal?.ParentVisibility == ParentModalVisibility.KeepVisible
+            ? modal.ModalParent
+            : null;
+        SetAndRaise(ParentDialogProperty, ref _parentDialog, parent);
+    }
+}

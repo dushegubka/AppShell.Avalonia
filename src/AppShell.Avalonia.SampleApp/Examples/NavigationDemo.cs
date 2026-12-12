@@ -24,15 +24,11 @@ internal sealed class NavigationDemo
     private const string BackToSettingsLabel = "Back to Settings";
     private const string ReopenEditorLabel = "Reopen the same editor";
     private const string BackWithTransitionLabel = "Back with custom transition";
-    private static readonly ShellPageKey _editorKey = new(Destination.Editor);
+    private static readonly ShellPageKey _editorKey = new(DemoDestination.Editor);
     private static readonly ShellSectionId _settingsSection = new("settings");
+
     private static readonly ShellPageTransitions _defaultEditorTransitions =
         new(new CrossFade(TimeSpan.FromMilliseconds(180)), new CrossFade(TimeSpan.FromMilliseconds(120)));
-
-    private enum Destination
-    {
-        Editor
-    }
 
     private readonly IAppShellStackNavigation _navigation;
     private readonly ShellPageTransitions _editorTransitions;

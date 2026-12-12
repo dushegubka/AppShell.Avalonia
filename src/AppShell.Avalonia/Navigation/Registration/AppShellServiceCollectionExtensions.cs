@@ -1,0 +1,74 @@
+namespace AppShell.Avalonia.Navigation;
+
+using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Overlays.Registration;
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+/// <summary>Registers shell sessions with DI-managed page scopes.</summary>
+public static class AppShellServiceCollectionExtensions
+{
+    /// <summary>Registers an AppShell session per DI scope, typically one scope per window.</summary>
+    /// <remarks>
+    /// In Microsoft DI, the scopes created for pages resolve their own scoped services.
+    /// Pass dependencies specific to the current window separately when a page needs them.
+    /// </remarks>
+    public static IServiceCollection AddAppShellSession(this IServiceCollection services)
+    {
+        services.TryAddScoped(static provider => new AppShellSession
+        {
+            PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>()
+        });
+        services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
+            provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
+        services.TryAddScoped(static _ => new AppShellPageNavigationContext());
+        services.TryAddScoped<IAppShellViewModelNavigation>(static provider =>
+            provider.GetRequiredService<AppShellPageNavigationContext>().Navigation ??
+            new AppShellViewModelNavigation(provider.GetService<OverlayScopeContext>()?.Owner ??
+                                            provider.GetRequiredService<AppShellSession>(),
+                provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>()));
+
+        return services;
+    }
+
+    /// <summary>Resolves T once per navigation group. Each page keeps its own scope.</summary>
+    public static IServiceCollection AddAppShellGroupState<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+        T>(
+        this IServiceCollection services) where T : class
+    {
+        services.TryAddKeyedScoped<T>(typeof(ShellGroupState<T>));
+        return RegisterGroupState<T>(services);
+    }
+
+    public static IServiceCollection AddAppShellGroupState<T>(
+        this IServiceCollection services, Func<IServiceProvider, T> factory) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        services.TryAddKeyedScoped<T>(typeof(ShellGroupState<T>), (provider, _) => factory(provider));
+        return RegisterGroupState<T>(services);
+    }
+
+    private static IServiceCollection RegisterGroupState<T>(IServiceCollection services) where T : class
+    {
+        services.AddAppShellSession();
+        services.TryAddScoped(static provider =>
+        {
+            var context = provider.GetRequiredService<AppShellPageNavigationContext>();
+            var group = context.Group ?? throw new InvalidOperationException(ShellPageGroup.MissingGroup);
+            return new ShellGroupState<T>(group, group.Resolve<T>());
+        });
+        return services;
+    }
+
+    /// <summary>Registers shell sessions and the application's ViewModel-to-page mappings.</summary>
+    public static IServiceCollection AddAppShellSession(this IServiceCollection services,
+        Action<AppShellPageRegistration> configurePages)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configurePages);
+        configurePages(new AppShellPageRegistration(services));
+        return services.AddAppShellSession();
+    }
+}

@@ -1,0 +1,11 @@
+namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
+
+using global::AppShell.Avalonia.Overlays;
+
+internal sealed class PositionPriorityPolicy : IToastStackPolicy
+{
+    public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts) =>
+        toasts.OrderByDescending(toast => toast.Position?.X ?? 0).ThenBy(toast => toast.ArrivalOrder);
+
+    public bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) => !visible.IsInteractive;
+}

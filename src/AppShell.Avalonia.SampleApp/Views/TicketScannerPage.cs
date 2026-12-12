@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
+using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 using global::AppShell.Avalonia.Navigation;
-using global::AppShell.Avalonia.SampleApp.ViewModels;
 using global::Avalonia;
 using global::Avalonia.Controls;
 

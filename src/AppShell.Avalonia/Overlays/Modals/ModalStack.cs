@@ -1,0 +1,319 @@
+namespace AppShell.Avalonia.Overlays.Modals;
+
+using global::Avalonia.Controls;
+using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Input;
+using global::Avalonia.Styling;
+using global::Avalonia.Threading;
+using global::Avalonia.VisualTree;
+
+internal sealed class ModalStack
+{
+    private readonly List<OverlayPresentation> _modals = [];
+    internal OverlayPresentation? Current { get; private set; }
+    private bool _closingModals;
+    private IInputElement? _previousFocus;
+    internal ModalSurface Surface { get; private set; }
+
+    private readonly AppShellOverlayHost _host;
+
+    internal ModalStack(AppShellOverlayHost host)
+    {
+        _host = host;
+    }
+
+    internal void ShowDialog(OverlayPresentation presentation) => ShowModal(presentation);
+
+    internal bool IsActiveModal(OverlayPresentation presentation) =>
+        ReferenceEquals(_host.Popups.Current ?? Current, presentation) && !presentation.IsClosed;
+
+    internal void ShowBottomSheet(OverlayPresentation presentation)
+    {
+        _host.Drawer.PrepareBottomSheet(presentation);
+        ShowModal(presentation);
+    }
+
+    private void ShowModal(OverlayPresentation presentation)
+    {
+        _host.Popups.DismissStandalonePopup();
+        _modals.Add(presentation);
+        if (Current is null)
+        {
+            _previousFocus = TopLevel.GetTopLevel(_host)?.FocusManager?.GetFocusedElement();
+            SetModal(presentation);
+        }
+    }
+
+    internal bool TryRemove(OverlayPresentation presentation)
+    {
+        var wasPopup = ReferenceEquals(_host.Popups.Current, presentation);
+        if (wasPopup)
+        {
+            _host.Popups.ClosePopup();
+        }
+
+        var modalIndex = _modals.IndexOf(presentation);
+        if (modalIndex >= 0)
+        {
+            _modals.RemoveAt(modalIndex);
+            if (ReferenceEquals(Current, presentation))
+            {
+                var next = _closingModals ? null : _modals.FirstOrDefault();
+                var restoreFocus = ReferenceEquals(next, presentation.ModalParent)
+                    ? presentation.ModalParentFocus
+                    : null;
+                SetModal(next, restoreFocus);
+                if (Current is null && _previousFocus is { } focus)
+                {
+                    _previousFocus = null;
+                    if (focus is Control { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } control &&
+                        ReferenceEquals(TopLevel.GetTopLevel(control), TopLevel.GetTopLevel(_host)))
+                    {
+                        focus.Focus();
+                    }
+                }
+            }
+            else
+            {
+                CloseChildWhenOwnerCloses(modalIndex, presentation);
+            }
+
+            presentation.ModalParent = null;
+            presentation.ModalParentFocus = null;
+        }
+
+        return modalIndex >= 0 || wasPopup;
+    }
+
+    internal void ClosePresentations()
+    {
+        _previousFocus = null;
+        _closingModals = true;
+        try
+        {
+            _host.Popups.Current?.Dismiss(OverlayDismissal.HostClosed);
+            foreach (var modal in _modals.ToArray())
+            {
+                modal.Dismiss(OverlayDismissal.HostClosed);
+            }
+        }
+        finally
+        {
+            _closingModals = false;
+        }
+
+        // A terminal close must release the drawer content even when the render clock has stopped.
+        _host.Drawer.ClearDrawerContent();
+    }
+
+    internal void UpdateAdaptiveModal(OverlayPresentation modal)
+    {
+        if (ResolveSurface(modal) != Surface)
+        {
+            SetModal(modal);
+        }
+    }
+
+    internal void SetModal(OverlayPresentation? modal, Control? focusedEditor = null)
+    {
+        var previousDialog = _host.Dialog;
+        var previousSheet = _host.BottomSheet;
+        var hadModal = _host.HasModal;
+        var wasContentBlocked = _host.IsContentBlocked;
+        focusedEditor ??= modal is not null && ReferenceEquals(Current, modal)
+            ? TopLevel.GetTopLevel(_host)?.FocusManager?.GetFocusedElement() as Control
+            : null;
+        var surface = ResolveSurface(modal);
+        if (_host.Popups.Current is { } previousPopup && ReferenceEquals(previousPopup, Current) &&
+            (!ReferenceEquals(previousPopup, modal) || surface != ModalSurface.AnchoredPopup))
+        {
+            _host.Popups.ClosePopup();
+        }
+
+        Current = modal;
+        Surface = surface;
+        _host.Input.ObserveDismissal(modal, surface);
+
+        _host.UpdateParentDialog(modal);
+        _host.NotifyModalChanged(previousDialog, previousSheet, wasContentBlocked, hadModal);
+
+        if (modal is not null && surface == ModalSurface.AnchoredPopup)
+        {
+            // A native flyout can force layout. Open it after the host and anchor have finished arranging.
+            Dispatcher.UIThread.Post(() => _host.Popups.ShowAdaptivePopup(modal, focusedEditor),
+                DispatcherPriority.Loaded);
+        }
+        else if (modal is not null)
+        {
+            Dispatcher.UIThread.Post(() => FocusModal(modal, focusedEditor), DispatcherPriority.Loaded);
+        }
+    }
+
+    private void FocusModal(OverlayPresentation modal, Control? focusedEditor)
+    {
+        if (!ReferenceEquals(Current, modal))
+        {
+            return;
+        }
+
+        if (Surface == ModalSurface.BottomSheet &&
+            (_host.Drawer.BottomSheetDrawer is not { } drawer || !drawer.IsAttachedToVisualTree()))
+        {
+            modal.Dismiss(OverlayDismissal.HostClosed);
+            return;
+        }
+
+        var visible = _host.GetVisualDescendants().OfType<Control>()
+            .Where(control => control.IsEffectivelyVisible && control.IsEffectivelyEnabled);
+        var presenter = visible.OfType<ContentPresenter>()
+                            .FirstOrDefault(control => ReferenceEquals(control.Content, modal)) ??
+                        visible.FirstOrDefault(control => control.Name == "DialogPresenter");
+        if (presenter is not null && focusedEditor is { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } &&
+            focusedEditor.GetVisualAncestors().Contains(presenter) && focusedEditor.Focus())
+        {
+            return;
+        }
+
+        var target = presenter?.GetVisualDescendants().OfType<Control>()
+            .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled &&
+                                       control.IsEffectivelyVisible &&
+                                       (control is not Thumb thumb ||
+                                        !AppShellOverlayHost.GetIsBottomSheetResizeHandle(thumb)));
+        if ((target ?? presenter)?.Focus() != true && Surface == ModalSurface.BottomSheet)
+        {
+            _host.Drawer.BottomSheetDrawer?.Focus();
+        }
+    }
+
+    internal OverlayDismissal? GetChildModalRejection(
+        OverlayPresentation owner, ParentModalVisibility parentVisibility, bool childIsFixedDialog)
+    {
+        if (_closingModals)
+        {
+            return OverlayDismissal.HostClosed;
+        }
+
+        if (owner.IsClosed)
+        {
+            return OverlayDismissal.OwnerClosed;
+        }
+
+        if (!IsActiveModal(owner))
+        {
+            return OverlayDismissal.OwnerInactive;
+        }
+
+        if (parentVisibility == ParentModalVisibility.KeepVisible &&
+            (!_host.HasParentDialogPresenter || !ReferenceEquals(owner, _host.Dialog) || !IsFixedDialog(owner) ||
+             !childIsFixedDialog))
+        {
+            return OverlayDismissal.UnsupportedPresentation;
+        }
+
+        return null;
+    }
+
+    internal void ShowChildModal(OverlayPresentation owner, OverlayPresentation child,
+        ParentModalVisibility parentVisibility, bool isBottomSheet = false)
+    {
+        if (isBottomSheet)
+        {
+            _host.Drawer.PrepareBottomSheet(child);
+        }
+
+        if (GetChildModalRejection(owner, parentVisibility, IsFixedDialog(child)) is { } rejection)
+        {
+            child.Dismiss(rejection);
+            return;
+        }
+
+        var focused = TopLevel.GetTopLevel(_host)?.FocusManager.GetFocusedElement() as Control;
+        if (ReferenceEquals(owner, _host.Popups.Current) && !ReferenceEquals(owner, Current))
+        {
+            // Keep the owner in the queue while only the child is presented.
+            owner.SuspendedAnchor = _host.Popups.AnchorId;
+            _host.Popups.ClosePopup(notify: false);
+            if (owner.IsClosed || _closingModals)
+            {
+                child.Dismiss(OverlayDismissal.OwnerClosed);
+                return;
+            }
+
+            _modals.Insert(0, owner);
+        }
+        else
+        {
+            _host.Popups.DismissStandalonePopup();
+            if (GetChildModalRejection(owner, parentVisibility, IsFixedDialog(child)) is { } afterPopup)
+            {
+                child.Dismiss(afterPopup);
+                return;
+            }
+        }
+
+        child.ModalParent = owner;
+        child.ParentVisibility = parentVisibility;
+        child.ModalParentFocus = focused;
+        _modals.Insert(0, child);
+        SetModal(child);
+    }
+
+    private static bool IsFixedDialog(OverlayPresentation modal) =>
+        !modal.IsBottomSheet && modal.AdaptivePresentation is null && modal.AnchoredPresentation is null;
+
+    private void CloseChildWhenOwnerCloses(int ownerIndex, OverlayPresentation owner)
+    {
+        if (_closingModals || ownerIndex == 0)
+        {
+            return;
+        }
+
+        var child = _modals[ownerIndex - 1];
+        if (ReferenceEquals(child.ModalParent, owner))
+        {
+            // If several ancestors close together, return focus to the first one that survives.
+            child.ModalParent = owner.ModalParent;
+            child.ModalParentFocus = owner.ModalParentFocus;
+            child.Dismiss(OverlayDismissal.OwnerClosed);
+        }
+    }
+
+    internal static bool IsAdaptive(OverlayPresentation modal) =>
+        modal.AdaptivePresentation is not null || modal.AnchoredPresentation is not null;
+
+    private ModalSurface ResolveSurface(OverlayPresentation? modal)
+    {
+        if (modal is null)
+        {
+            return ModalSurface.None;
+        }
+
+        if (modal.SuspendedAnchor is not null)
+        {
+            return ModalSurface.AnchoredPopup;
+        }
+
+        if (modal.AnchoredPresentation is { } anchored)
+        {
+            if (!modal.AnchorWasLost && _host.Bounds.Width >= anchored.WideMinWidth)
+            {
+                return ModalSurface.AnchoredPopup;
+            }
+
+            return ResolveModalPlacement(anchored.Fallback);
+        }
+
+        if (modal.AdaptivePresentation is { } adaptive)
+        {
+            return ResolveModalPlacement(_host.Bounds.Width < adaptive.WideMinWidth ? adaptive.Narrow : adaptive.Wide);
+        }
+
+        return modal.IsBottomSheet ? ModalSurface.BottomSheet : ModalSurface.Dialog;
+    }
+
+    private ModalSurface ResolveModalPlacement(ModalPlacement placement) =>
+        placement == ModalPlacement.BottomSheet && _host.Drawer.BottomSheetDrawer is not null
+            ? ModalSurface.BottomSheet
+            : ModalSurface.Dialog;
+}

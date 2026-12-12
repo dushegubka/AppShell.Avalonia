@@ -1,0 +1,245 @@
+namespace AppShell.Avalonia.Overlays.Toasts.Stack;
+
+using global::AppShell.Avalonia.Overlays.Toasts.Plans;
+using global::Avalonia.Logging;
+using global::Avalonia.Threading;
+
+internal sealed class ToastOrdering
+{
+    internal const string InvalidToastOrder = "A toast policy must return each supplied toast exactly once.";
+    private IToastStackPolicy _lastValidToastStackPolicy = ToastStackPolicies.InteractiveFirst;
+
+    private readonly AppShellOverlayHost _host;
+
+    internal ToastOrdering(AppShellOverlayHost host)
+    {
+        _host = host;
+    }
+
+    internal bool IsUpdating { get; private set; }
+    internal bool IsInvalidated { get; private set; }
+
+    internal void Invalidate() => IsInvalidated = true;
+
+    internal void UpdateVisibleToasts(bool throwOnInvalidOrder = false)
+    {
+        if (_host.Stack.NotifyingToastCollection || IsUpdating)
+        {
+            IsInvalidated = true;
+            Dispatcher.UIThread.Post(() => UpdateVisibleToasts());
+            return;
+        }
+
+        IsUpdating = true;
+        IsInvalidated = false;
+        try
+        {
+            ReconcileVisibleToasts();
+            if (!IsInvalidated)
+            {
+                _host.Plans.ReconcilePlannedToasts();
+            }
+        }
+        catch (InvalidToastOrderException) when (!throwOnInvalidOrder)
+        {
+            Logger.TryGet(LogEventLevel.Error, LogArea.Control)?.Log(_host, InvalidToastOrder);
+        }
+        finally
+        {
+            IsUpdating = false;
+        }
+    }
+
+    internal void ReconcileVisibleToasts()
+    {
+        var excessInteractive = _host.MaxVisibleInteractiveToasts is { } limit
+            ? _host.Stack.Toasts.Count(static toast => toast.IsBackDismissible) - limit
+            : 0;
+        if (excessInteractive <= 0 && _host.Stack.Toasts.Count <= _host.Stack.VisibleToastLimit &&
+            (_host.Stack.Pending.Count == 0 || _host.Stack.VisibleToastLimit == 0))
+        {
+            return;
+        }
+
+        var policy = _host.Plans.LegacyToastStackPolicy;
+        OrderedToast[]? ordered;
+        try
+        {
+            ordered = OrderToastStack(policy);
+        }
+        catch (InvalidToastOrderException)
+        {
+            _host.SetCurrentValue(AppShellOverlayHost.ToastStackPolicyProperty, _lastValidToastStackPolicy);
+            throw;
+        }
+
+        if (ordered is null)
+        {
+            return;
+        }
+
+        _lastValidToastStackPolicy = _host.ToastStackPolicy;
+        TrimVisibleToasts(ordered, excessInteractive, interactiveOnly: true);
+        TrimVisibleToasts(ordered, _host.Stack.Toasts.Count - _host.Stack.VisibleToastLimit, interactiveOnly: false);
+
+        while (!IsInvalidated && _host.Stack.Pending.Count > 0 && _host.Stack.VisibleToastLimit > 0)
+        {
+            var next = FindNextPendingToast(ordered, policy, out var displaced);
+            if (next < 0 || IsInvalidated)
+            {
+                return;
+            }
+
+            if (displaced >= 0)
+            {
+                RequeueVisibleToast(ordered, displaced);
+            }
+
+            var pending = ordered[next].PendingNode!;
+            if (IsInvalidated || !_host.Stack.TryDequeue(pending))
+            {
+                return;
+            }
+
+            ordered[next].PendingNode = null;
+            ordered[next].IsVisible = true;
+            _host.Stack.AddVisibleToast(pending.Value);
+        }
+    }
+
+    private OrderedToast[]? OrderToastStack(IToastStackPolicy policy)
+    {
+        var count = _host.Stack.Toasts.Count + _host.Stack.Pending.Count;
+        var byArrival = new Dictionary<long, OrderedToast>(count);
+        var items = new ToastStackItem[count];
+        var index = 0;
+        foreach (var toast in _host.Stack.Toasts)
+        {
+            Capture(toast, null);
+        }
+
+        for (var pending = _host.Stack.FirstPending; pending is not null; pending = pending.Next)
+        {
+            Capture(pending.Value, pending);
+        }
+
+        var policyOrder = policy.Order(Array.AsReadOnly(items));
+        if (IsInvalidated)
+        {
+            return null;
+        }
+
+        if (policyOrder is null)
+        {
+            throw new InvalidToastOrderException();
+        }
+
+        var ordered = new OrderedToast[count];
+        index = 0;
+        foreach (var item in policyOrder)
+        {
+            if (IsInvalidated)
+            {
+                return null;
+            }
+
+            if (!byArrival.Remove(item.ArrivalOrder, out var original))
+            {
+                throw new InvalidToastOrderException();
+            }
+
+            ordered[index++] = original;
+        }
+
+        if (IsInvalidated)
+        {
+            return null;
+        }
+
+        if (index != count)
+        {
+            throw new InvalidToastOrderException();
+        }
+
+        return ordered;
+
+        void Capture(OverlayPresentation presentation, LinkedListNode<OverlayPresentation>? pending)
+        {
+            var item = ToastPlanScheduler.Describe(presentation);
+            items[index++] = item;
+            byArrival.Add(item.ArrivalOrder, new OrderedToast(presentation, item, pending, pending is null));
+        }
+    }
+
+    private void TrimVisibleToasts(OrderedToast[] ordered, int excess, bool interactiveOnly)
+    {
+        for (var index = ordered.Length - 1; index >= 0 && excess > 0 && !IsInvalidated; index--)
+        {
+            var toast = ordered[index];
+            if (toast.IsVisible && (!interactiveOnly || toast.Item.IsInteractive))
+            {
+                RequeueVisibleToast(ordered, index);
+                excess--;
+            }
+        }
+    }
+
+    private void RequeueVisibleToast(OrderedToast[] ordered, int index)
+    {
+        var presentation = ordered[index].Presentation;
+        ordered[index].IsVisible = false;
+        if (_host.Plans.Scheduler?.Contains(presentation) != true)
+        {
+            ordered[index].PendingNode = _host.Stack.Enqueue(presentation);
+        }
+
+        _host.Stack.HideVisibleToast(presentation);
+    }
+
+    private int FindNextPendingToast(OrderedToast[] ordered, IToastStackPolicy policy, out int displaced)
+    {
+        var hasSlot = _host.Stack.Toasts.Count < _host.Stack.VisibleToastLimit;
+        var hasInteractiveSlot = _host.Stack.HasInteractiveToastSlot;
+
+        for (var index = 0; index < ordered.Length && !IsInvalidated; index++)
+        {
+            var candidate = ordered[index];
+            if (candidate.PendingNode is null)
+            {
+                continue;
+            }
+
+            var needsInteractiveSlot = candidate.Item.IsInteractive && !hasInteractiveSlot;
+            if (hasSlot && !needsInteractiveSlot)
+            {
+                displaced = -1;
+                return index;
+            }
+
+            displaced = FindPreemptableToast(ordered, policy, index, needsInteractiveSlot);
+            if (displaced >= 0)
+            {
+                return index;
+            }
+        }
+
+        displaced = -1;
+        return -1;
+    }
+
+    private int FindPreemptableToast(OrderedToast[] ordered, IToastStackPolicy policy, int incoming,
+        bool interactiveOnly)
+    {
+        for (var index = ordered.Length - 1; index > incoming && !IsInvalidated; index--)
+        {
+            var visible = ordered[index];
+            if (visible.IsVisible && (!interactiveOnly || visible.Item.IsInteractive) &&
+                policy.CanPreempt(ordered[incoming].Item, visible.Item))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+}

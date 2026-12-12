@@ -1,0 +1,27 @@
+namespace AppShell.Avalonia.SampleApp.ViewModels;
+
+using global::AppShell.Avalonia.Overlays;
+
+public sealed class DeliveryAddressForm
+{
+    private const string DiscardPrompt = "Discard the unsaved delivery address?";
+    private readonly OverlayContext<string, string> _context;
+
+    public DeliveryAddressForm(OverlayContext<string, string> context)
+    {
+        _context = context;
+        Address = context.Input;
+        context.CanDismissAsync = CanDismissAsync;
+    }
+
+    public string? Address { get; set; }
+
+    internal void Save() => _context.Complete(Address ?? string.Empty);
+
+    internal void Cancel() => _context.Cancel();
+
+    private ValueTask<bool> CanDismissAsync(OverlayDismissRequest request) =>
+        string.Equals(Address, _context.Input, StringComparison.Ordinal)
+            ? ValueTask.FromResult(true)
+            : new ValueTask<bool>(request.ConfirmAsync(DiscardPrompt));
+}

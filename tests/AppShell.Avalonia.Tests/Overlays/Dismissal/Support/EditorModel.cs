@@ -1,0 +1,3 @@
+namespace AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
+
+internal sealed class EditorModel;
