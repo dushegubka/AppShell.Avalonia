@@ -71,7 +71,7 @@ public sealed class ShellPageGroup
     internal bool TryJoin(AppShellSession session, bool recreatingRoot = false)
     {
         // A declarative root request can be used again after its section is reattached.
-        if (recreatingRoot && _closed)
+        if (recreatingRoot && _closed && _owner is null)
         {
             _closed = false;
             _opened = false;
