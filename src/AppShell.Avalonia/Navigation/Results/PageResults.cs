@@ -17,7 +17,7 @@ internal sealed class PageResults
 
     private const string ReuseWithResult = "A page opened with a result context must have its own navigation entry.";
 
-    internal async Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
+    internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
         OpenPageForResultAsync<TInput, TResult>(TInput input,
             Func<ShellPageContext<TInput, TResult>, ShellPageRequest> createRequest, PageSource source,
             CancellationToken openingCancellationToken)
@@ -35,12 +35,25 @@ internal sealed class PageResults
             throw new ArgumentException(ReuseWithResult, nameof(ShellPageRequest.Options));
         }
 
-        var opened = await PageOpening.OpenAsync(_session, request, openingCancellationToken, BindPage, source: source)
-            .ConfigureAwait(false);
-        var result = opened == NavigationResult.Completed
-            ? completion.Task
-            : Task.FromResult<ShellPageResult<TResult>>(new ShellPageResult<TResult>.NotOpened(opened));
-        return (opened, result);
+        if (request.Options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
+        {
+            // No page belongs to a skipped caller. Only Join shares the original result task.
+            return _session.Navigator.PendingOpenings.RunAsync(_session, request, false, OpenWithResultAsync,
+                static status => (status, Task.FromResult<ShellPageResult<TResult>>(
+                    new ShellPageResult<TResult>.NotOpened(NavigationResult.Rejected))), openingCancellationToken);
+        }
+
+        return OpenWithResultAsync();
+
+        async Task<(NavigationResult, Task<ShellPageResult<TResult>>)> OpenWithResultAsync()
+        {
+            var status = await PageOpening
+                .OpenAsync(_session, request, openingCancellationToken, BindPage, source: source)
+                .ConfigureAwait(false);
+            return (status, status == NavigationResult.Completed
+                ? completion.Task
+                : Task.FromResult<ShellPageResult<TResult>>(new ShellPageResult<TResult>.NotOpened(status)));
+        }
 
         Action BindPage(ShellSection section, Page target)
         {

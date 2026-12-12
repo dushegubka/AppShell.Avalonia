@@ -18,6 +18,9 @@ public sealed class DeepLinkDiagnosticTests
     ];
 
     [Theory]
+    [InlineData(
+        "[DeepLink(\"/orders\", DuplicatePolicy = (AppShell.Avalonia.Navigation.Pages.ShellPageDuplicatePolicy)999)]",
+        "record Input(int Id);", "ASHELL017")]
     [InlineData("[DeepLink(\"/orders/{id\")]", "record Input(int Id);", "ASHELL010")]
     [InlineData("[DeepLink(\"/orders/{id}\")][DeepLink(\"/orders/{id}\")]", "record Input(int Id);", "ASHELL011")]
     [InlineData("[DeepLink(\"/orders/{id:int}\")][DeepLink(\"/orders/{id:long}\")]", "record Input(int Id);",

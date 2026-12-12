@@ -13,6 +13,13 @@ internal sealed class TravelWorkflow
     private const string FlightPattern = "travel://flights/{number}";
     private const string NumberParameter = "number";
     private static readonly FlightNumber _connection = new("TG 730");
+
+    private static readonly ShellPageOptions _scanOptions = new()
+    {
+        Key = new ShellPageKey(TicketFormat.Qr),
+        DuplicatePolicy = ShellPageDuplicatePolicy.Join
+    };
+
     private readonly IAppShellViewModelNavigation _navigation;
 
     public TravelWorkflow(IAppShellViewModelNavigation navigation)
@@ -41,5 +48,5 @@ internal sealed class TravelWorkflow
         _navigation.PushAsync(AppShellPages.FlightStatus, flight, new ShellPageOptions { Group = group }, token);
 
     public Task<ShellPageResult<TicketCode>> ScanTicketAsync() =>
-        _navigation.PushForResultAsync(AppShellPages.TicketScanner, TicketFormat.Qr);
+        _navigation.PushForResultAsync(AppShellPages.TicketScanner, TicketFormat.Qr, _scanOptions);
 }

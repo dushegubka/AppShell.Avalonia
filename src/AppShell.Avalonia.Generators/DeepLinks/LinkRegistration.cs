@@ -85,6 +85,7 @@ internal static class LinkRegistration
 
                 if (Named(attribute, "Reuse") is int reuse &&
                     (reuse < 0 || reuse > 2 || reuse != 0 && contract?.Arity == 2) ||
+                    Named(attribute, "DuplicatePolicy") is int policy && policy is < 0 or > 3 ||
                     Named(attribute, "Section") is string section && string.IsNullOrWhiteSpace(section))
                 {
                     output.ReportDiagnostic(Diagnostic.Create(LinkDiagnostics.Target, location, view.Name));
@@ -164,12 +165,19 @@ internal static class LinkRegistration
             fields.Add("ReturnToPreviousSectionOnBack = true");
         }
 
-        if (Named(attribute, "Reuse") is int reuse && reuse != 0)
+        var reuse = Named(attribute, "Reuse") as int? ?? 0;
+        var duplicates = Named(attribute, "DuplicatePolicy") as int? ?? 0;
+        if (duplicates != 0)
         {
+            fields.Add($"DuplicatePolicy = ({Pages}ShellPageDuplicatePolicy){duplicates}");
+        }
+
+        if (reuse != 0)
+        {
+            fields.Add($"Reuse = ({Pages}ShellPageReuse){reuse}");
             var key = noInput
                 ? Quote((string)attribute.ConstructorArguments[0].Value!)
                 : "(" + Quote((string)attribute.ConstructorArguments[0].Value!) + ", input)";
-            fields.Add($"Reuse = ({Pages}ShellPageReuse){reuse}");
             fields.Add($"Key = new {Pages}ShellPageKey({key})");
         }
 

@@ -338,6 +338,12 @@ public sealed class AppShellSession : IAsyncDisposable
                 previous.ModalPopped -= OnStackChanged;
             }
 
+            // Direct tab changes bypass the navigation queue, including tabs without an Id.
+            if (!Navigator.Sections.IsCommittingSelection)
+            {
+                Navigator.BeginSelection();
+            }
+
             ObservedSection = section;
             if (section is not null)
             {

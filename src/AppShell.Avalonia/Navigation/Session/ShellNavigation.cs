@@ -20,6 +20,10 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
+    private PendingPageOpenings? _pendingOpenings;
+
+    internal PendingPageOpenings PendingOpenings => LazyInitializer.EnsureInitialized(ref _pendingOpenings);
+
     private NavigationSnapshot _current = new(null, null, false);
 
     public ShellNavigation(AppShellSession session)
@@ -28,6 +32,8 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
         Sections = new SectionNavigation(session);
         _results = new PageResults(session);
     }
+
+    internal void BeginSelection() => _pendingOpenings?.BeginSelection();
 
     internal ShellSection? ExplicitPopSection { get; private set; }
 
@@ -48,11 +54,11 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             }
 
             return await Sections.SelectItemAsync(host, item, cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken, changesSection: true);
 
     internal Task<NavigationResult> SelectItemAsync(object item, bool reselect) =>
         DispatchAsync(host => Sections.SelectItemAsync(host, item, CancellationToken.None, reselect),
-            CancellationToken.None);
+            CancellationToken.None, changesSection: true);
 
     public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(TInput input,
         Func<ShellPageContext<TInput, TResult>, ShellPageContent> contentFactory,
@@ -217,7 +223,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             }
 
             return NavigationResult.Rejected;
-        }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken, changesSection: true).ConfigureAwait(false);
     }
 
     internal Task<Page?> PopPageAsync(ShellSection section) =>
@@ -248,8 +254,13 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
     }
 
     internal async Task<NavigationResult> DispatchAsync(Func<AppShell, Task<NavigationResult>> operation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool changesSection = false)
     {
+        if (changesSection && !cancellationToken.IsCancellationRequested)
+        {
+            BeginSelection();
+        }
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

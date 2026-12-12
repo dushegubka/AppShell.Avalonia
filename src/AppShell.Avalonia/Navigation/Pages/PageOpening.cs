@@ -45,8 +45,19 @@ internal sealed class PageOpening
         }
 
         var opening = new PageOpening(session, page, cancellationToken, bindPage, replace, source);
-        return session.Navigator.DispatchAsync(opening.OpenOnUiThreadAsync, cancellationToken);
+        // Result openings reserve the key together with their result task in PageResults.
+        if (bindPage is null && options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
+        {
+            return session.Navigator.PendingOpenings.RunAsync(session, page, replace,
+                opening.DispatchAsync, static status => status, cancellationToken);
+        }
+
+        return opening.DispatchAsync();
     }
+
+    private Task<NavigationResult> DispatchAsync() =>
+        _session.Navigator.DispatchAsync(OpenOnUiThreadAsync, _cancellationToken,
+            changesSection: _options?.Section is not null);
 
     private async Task<NavigationResult> OpenOnUiThreadAsync(AppShell host)
     {

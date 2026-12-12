@@ -15,5 +15,14 @@ public sealed class ShellPageOptions
 
     public ShellPageKey? Key { get; init; }
     public ShellPageReuse Reuse { get; init; }
+
+    /// <summary>
+    /// Controls overlapping openings with the same Key. Non-default policies require a stable key
+    /// identifying the destination and its input. Reuse applies separately once the request runs.
+    /// </summary>
+    public ShellPageDuplicatePolicy DuplicatePolicy { get; init; }
+
     public ShellPageTransitions? Transitions { get; init; }
+
+    internal ShellPageKey? LinkRequestKey { get; init; }
 }

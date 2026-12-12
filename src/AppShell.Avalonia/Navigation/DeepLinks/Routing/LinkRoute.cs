@@ -8,7 +8,7 @@ internal sealed record LinkRoute(
     object Target,
     Func<DeepLinkValues, object?>? Read,
     Action<DeepLinkValues, object>? Write,
-    Func<object, CancellationToken, Task<NavigationResult>> Open,
+    Func<DeepLinkMatch, CancellationToken, Task<NavigationResult>> Open,
     Delegate? OpenForResult,
     Uri? Prefix = null,
     Func<string, CancellationToken, Task<NavigationResult>>? Direct = null);

@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Navigation.DeepLinks;
 
-using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.DeepLinks.Routing;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Registration;
@@ -13,7 +12,8 @@ public static class DeepLinkTargets
     {
         var navigation = links.Navigation;
         return links.Register(pattern, target, binding,
-            (input, token) => navigation.PushAsync(target, input, options?.Invoke(input), token), null, name);
+            (match, token) => navigation.PushAsync(target, (T)match.Input!,
+                ForLink(match, options?.Invoke((T)match.Input!)), token), null, name);
     }
 
     public static ShellDeepLinks MapPage<T, TResult>(this ShellDeepLinks links, string pattern,
@@ -21,10 +21,12 @@ public static class DeepLinkTargets
         Func<T, ShellPageOptions?>? options = null, string? name = null)
     {
         var navigation = links.Navigation;
-        Func<object, CancellationToken, Task<DeepLinkResult<TResult>>> result = (input, token) =>
-            LinkDispatch.Page(navigation.PushForResultAsync(target, (T)input, options?.Invoke((T)input), token));
+        Func<DeepLinkMatch, CancellationToken, Task<DeepLinkResult<TResult>>> result = (match, token) =>
+            LinkDispatch.Page(navigation.PushForResultAsync(target, (T)match.Input!,
+                ForLink(match, options?.Invoke((T)match.Input!)), token));
         return links.Register(pattern, target, binding,
-            (input, token) => navigation.PushAsync(target, input, options?.Invoke(input), token), result, name);
+            (match, token) => navigation.PushAsync(target, (T)match.Input!,
+                ForLink(match, options?.Invoke((T)match.Input!)), token), result, name);
     }
 
     public static ShellDeepLinks MapViewModel<T>(this ShellDeepLinks links, string pattern,
@@ -32,19 +34,41 @@ public static class DeepLinkTargets
     {
         var navigation = links.Navigation;
         return links.Register(pattern, typeof(T), new DeepLinkBinding<object?>(static _ => null, static (_, _) => { }),
-            (_, token) => options is null
+            (match, token) => options is null
                 ? navigation.PushViewModelAsync<T>(token)
-                : navigation.PushViewModelAsync<T>(options, token), null, name);
+                : navigation.PushViewModelAsync<T>(ForLink(match, options)!, token), null, name);
+    }
+
+    private static ShellPageOptions? ForLink(DeepLinkMatch match, ShellPageOptions? options)
+    {
+        if (options is not { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow } ||
+            options.Key is not null && options.Reuse == ShellPageReuse.AlwaysPush)
+        {
+            return options;
+        }
+
+        // Two parses can create distinct arrays or reference-type inputs for the exact same URI.
+        return new ShellPageOptions
+        {
+            LinkRequestKey = new ShellPageKey((match.Pattern, match.Uri.OriginalString)),
+            Key = options.Key,
+            DuplicatePolicy = options.DuplicatePolicy,
+            Section = options.Section,
+            Group = options.Group,
+            ReturnToPreviousSectionOnBack = options.ReturnToPreviousSectionOnBack,
+            Reuse = options.Reuse,
+            Transitions = options.Transitions
+        };
     }
 
     public static ShellDeepLinks MapForm<T, TResult>(this ShellDeepLinks links, string pattern,
         ShellOverlayTarget<T, TResult> target, DeepLinkBinding<T> binding, string? name = null)
     {
-        Func<object, CancellationToken, Task<DeepLinkResult<TResult>>> result = (input, token) =>
-            links.ShowAsync(target, (T)input, token);
+        Func<DeepLinkMatch, CancellationToken, Task<DeepLinkResult<TResult>>> result = (match, token) =>
+            links.ShowAsync(target, (T)match.Input!, token);
         return links.Register(pattern, target, binding,
-            async (input, token) =>
-                (await links.ShowAsync(target, input, token).ConfigureAwait(false)).Opening.Navigation,
+            async (match, token) =>
+                (await links.ShowAsync(target, (T)match.Input!, token).ConfigureAwait(false)).Opening.Navigation,
             result, name);
     }
 }

@@ -25,10 +25,11 @@ internal static class PageRequestFactory
             }
 
             return page;
-        }, windowNavigation, options, data);
+        }, windowNavigation, options, data, pageType);
 
     internal static ShellPageRequest Mapped(AppShellSession session, Func<IServiceProvider, Page> createPage,
-        IAppShellViewModelNavigation? windowNavigation, ShellPageOptions? options, object? data = null) =>
+        IAppShellViewModelNavigation? windowNavigation, ShellPageOptions? options, object? data = null,
+        Type? pageType = null) =>
         new(token =>
         {
             token.ThrowIfCancellationRequested();
@@ -64,5 +65,5 @@ internal static class PageRequestFactory
                 session.Pages.Discard(scope);
                 throw;
             }
-        }) { Options = options };
+        }) { Options = options, RegisteredPageType = pageType };
 }

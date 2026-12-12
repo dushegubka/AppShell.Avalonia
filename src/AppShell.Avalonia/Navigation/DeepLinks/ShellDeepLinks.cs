@@ -71,8 +71,8 @@ public sealed class ShellDeepLinks
     {
         ArgumentNullException.ThrowIfNull(target);
         var navigation = Navigation;
-        Func<object, CancellationToken, Task<DeepLinkResult<TResult>>> result = (input, token) =>
-            LinkDispatch.Page(navigation.PushForResultAsync(target, (TInput)input, options, token));
+        Func<DeepLinkMatch, CancellationToken, Task<DeepLinkResult<TResult>>> result = (match, token) =>
+            LinkDispatch.Page(navigation.PushForResultAsync(target, (TInput)match.Input!, options, token));
         _table.Add(SingleParameterLink.Create<TInput>(pattern, target,
             (input, token) => navigation.PushAsync(target, input, options, token), result));
         return this;
@@ -104,23 +104,26 @@ public sealed class ShellDeepLinks
     {
         ArgumentNullException.ThrowIfNull(open);
         _table.Add(new LinkRoute(LinkTable.Parse(pattern), null, open, null, null,
-            (values, token) => open((DeepLinkValues)values, token), null));
+            (match, token) => open(match.Values, token), null));
         return this;
     }
 
     public ShellDeepLinks MapRoute<T>(string pattern, DeepLinkBinding<T> binding,
-        Func<T, CancellationToken, Task<NavigationResult>> open) =>
-        Register(pattern, open, binding, open, null, null);
+        Func<T, CancellationToken, Task<NavigationResult>> open)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        return Register(pattern, open, binding, (match, token) => open((T)match.Input!, token), null, null);
+    }
 
     internal ShellDeepLinks Register<T>(string pattern, object target, DeepLinkBinding<T> binding,
-        Func<T, CancellationToken, Task<NavigationResult>> open, Delegate? result, string? name)
+        Func<DeepLinkMatch, CancellationToken, Task<NavigationResult>> open, Delegate? result, string? name)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(binding);
         ArgumentNullException.ThrowIfNull(open);
         _table.Add(new LinkRoute(LinkTable.Parse(pattern), name, target, values => binding.Read(values),
             binding.Write is { } write ? (values, input) => write(values, (T)input) : null,
-            (value, token) => open((T)value, token), result));
+            open, result));
         return this;
     }
 
@@ -192,7 +195,7 @@ public sealed class ShellDeepLinks
         var (_, route, match) = _table.Resolve(link);
         return route is null
             ? Task.FromResult(NavigationResult.UnknownPage)
-            : route.Open(match!.Input!, cancellationToken);
+            : route.Open(match!, cancellationToken);
     }
 
     private async Task<NavigationResult> OpenRouteAsync(Uri link, CancellationToken token) =>
@@ -200,34 +203,34 @@ public sealed class ShellDeepLinks
 
     public async Task<DeepLinkResult> OpenDetailedAsync(Uri link, CancellationToken cancellationToken = default)
     {
-        var (status, route, input) = await PrepareAsync(link, cancellationToken);
+        var (status, route, match) = await PrepareAsync(link, cancellationToken);
         if (route is null)
         {
             return status;
         }
 
-        return LinkDispatch.From(await route.Open(input!, cancellationToken).ConfigureAwait(false));
+        return LinkDispatch.From(await route.Open(match!, cancellationToken).ConfigureAwait(false));
     }
 
     public async Task<DeepLinkResult<TResult>> OpenForResultAsync<TResult>(Uri link,
         CancellationToken cancellationToken = default)
     {
-        var (status, route, input) = await PrepareAsync(link, cancellationToken);
+        var (status, route, match) = await PrepareAsync(link, cancellationToken);
         if (route is null)
         {
             return new DeepLinkResult<TResult>(status);
         }
 
-        if (route.OpenForResult is not Func<object, CancellationToken, Task<DeepLinkResult<TResult>>> open)
+        if (route.OpenForResult is not Func<DeepLinkMatch, CancellationToken, Task<DeepLinkResult<TResult>>> open)
         {
             return new DeepLinkResult<TResult>(new DeepLinkResult(DeepLinkStatus.ResultTypeMismatch,
                 NavigationResult.Rejected));
         }
 
-        return await open(input!, cancellationToken).ConfigureAwait(false);
+        return await open(match!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async ValueTask<(DeepLinkResult Status, LinkRoute? Route, object? Input)> PrepareAsync(
+    private async ValueTask<(DeepLinkResult Status, LinkRoute? Route, DeepLinkMatch? Match)> PrepareAsync(
         Uri link, CancellationToken token)
     {
         for (var redirects = 0; redirects <= MaxRedirects; redirects++)
@@ -255,7 +258,7 @@ public sealed class ShellDeepLinks
                 }
             }
 
-            return (LinkDispatch.From(NavigationResult.Completed), route, match.Input);
+            return (LinkDispatch.From(NavigationResult.Completed), route, match);
         }
 
         return (new DeepLinkResult(DeepLinkStatus.RedirectLoop, NavigationResult.Rejected), null, null);

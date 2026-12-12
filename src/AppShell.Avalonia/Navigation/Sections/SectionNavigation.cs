@@ -16,6 +16,8 @@ internal sealed class SectionNavigation
         _session = session;
     }
 
+    internal bool IsCommittingSelection { get; private set; }
+
     internal async Task<NavigationResult> SelectItemAsync(AppShell host, object item,
         CancellationToken cancellationToken,
         bool reselect = false)
@@ -80,7 +82,16 @@ internal sealed class SectionNavigation
             }
         }
 
-        host.CommitSelection(item);
+        IsCommittingSelection = true;
+        try
+        {
+            host.CommitSelection(item);
+        }
+        finally
+        {
+            IsCommittingSelection = false;
+        }
+
         return ReferenceEquals(host.SelectedSection, target)
             ? await WaitForSelectedRootAsync(host, target, attachment, cancellationToken)
             : NavigationResult.Rejected;

@@ -31,7 +31,7 @@ internal static class SingleParameterLink
         var parsed = new LinkPattern(pattern, prefix.GetLeftPart(UriPartial.Authority), segments, null);
         return new LinkRoute(parsed, null, target, values => values.Get<TInput>(key),
             (values, input) => values.Set(key, (TInput)input),
-            (input, token) => open((TInput)input, token), result, prefix,
+            (match, token) => open((TInput)match.Input!, token), result, prefix,
             (segment, token) => TInput.TryParse(segment, CultureInfo.InvariantCulture, out var value)
                 ? open(value, token)
                 : Task.FromResult(NavigationResult.UnknownPage));
