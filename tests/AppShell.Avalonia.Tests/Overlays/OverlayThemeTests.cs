@@ -5,6 +5,7 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Layout;
@@ -18,6 +19,54 @@ using global::AppShell.Avalonia.Overlays;
 
 public sealed class OverlayThemeTests
 {
+    [AvaloniaTheory]
+    [InlineData(false, ToastSwipeDirection.Auto, 80)]
+    [InlineData(true, ToastSwipeDirection.Left, -80)]
+    public async Task Swipe_DismissesOnlyTheTouchedToast(bool positioned, ToastSwipeDirection direction, int distance)
+    {
+        // Arrange
+        await using var session = new AppShellSession();
+        var host = new AppShellOverlayHost { Session = session, ToastSwipeDirection = direction };
+        var window = new Window { Width = 600, Height = 450, Content = host };
+        window.Styles.Add(new FluentTheme());
+        var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
+        host.Theme = (ControlTheme)window.FindResource(typeof(AppShellOverlayHost))!;
+        window.Show();
+        try
+        {
+            var another = session.Toasts.Show("Other", TimeSpan.FromMinutes(1));
+            var selected = positioned
+                ? session.Toasts.ShowAt("Selected notification", new Point(180, 90), TimeSpan.FromMinutes(1))
+                : session.Toasts.Show("Selected notification", TimeSpan.FromMinutes(1));
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+            var label = host.GetVisualDescendants().OfType<TextBlock>().Single(item => item.Text == "Selected notification");
+            var point = label.TranslatePoint(new Point(42, 8), window)!.Value;
+
+            // Act
+            Swipe(-distance);
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
+            selected.IsCompleted.Should().BeFalse();
+            Swipe(distance);
+
+            // Assert
+            (await selected.WaitAsync(TimeSpan.FromSeconds(3))).Should().Be(OverlayDismissal.Dismissed);
+            another.IsCompleted.Should().BeFalse();
+            host.Toasts.Should().ContainSingle().Which.Content.Should().Be("Other");
+
+            void Swipe(int delta)
+            {
+                using var pointer = window.TouchBegin(point);
+                window.TouchMove(pointer, point + new Vector(delta, 0));
+                window.TouchEnd(pointer, point + new Vector(delta, 0));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]

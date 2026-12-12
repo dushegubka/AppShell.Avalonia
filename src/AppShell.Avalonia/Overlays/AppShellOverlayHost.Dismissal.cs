@@ -159,7 +159,7 @@ public sealed partial class AppShellOverlayHost
 
     private static void OnModalSwipe(DrawerPage drawer, SwipeGestureEventArgs args)
     {
-        if (args.SwipeDirection != SwipeDirection.Down || !ReferenceEquals(args.Source, drawer) ||
+        if (args.SwipeDirection is not (SwipeDirection.Up or SwipeDirection.Down) || !ReferenceEquals(args.Source, drawer) ||
             drawer.FindAncestorOfType<AppShellOverlayHost>() is not { } host ||
             !ReferenceEquals(host._bottomSheetDrawer, drawer) || host.BottomSheet is not { } sheet)
         {
@@ -171,7 +171,22 @@ public sealed partial class AppShellOverlayHost
         if (host._sheetPointer is not null)
         {
             host._sheetPointer = null;
-            host.RequestUserDismissal(sheet, ModalDismissal.Swipe, ModalDismissTrigger.Swipe);
+            if (sheet.Detents is not null && host.BottomSheetScrollMode == BottomSheetScrollMode.HandleOnly)
+            {
+                return;
+            }
+
+            var upward = args.SwipeDirection == SwipeDirection.Up;
+            if (host.BottomSheetScrollMode != BottomSheetScrollMode.Default &&
+                host.SetBottomSheetDetent(sheet.DetentIndex + (upward ? 1 : -1)))
+            {
+                return;
+            }
+
+            if (!upward)
+            {
+                host.RequestUserDismissal(sheet, ModalDismissal.Swipe, ModalDismissTrigger.Swipe);
+            }
         }
     }
 

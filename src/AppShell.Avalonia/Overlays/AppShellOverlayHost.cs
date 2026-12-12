@@ -121,6 +121,8 @@ public sealed partial class AppShellOverlayHost : ContentControl
     {
         PresentationContentProperty.Changed.AddClassHandler<Decorator>(OnPresentationContentChanged);
         SwipeGestureEvent.AddClassHandler<DrawerPage>(OnModalSwipe);
+        ScrollGestureEvent.AddClassHandler<ScrollContentPresenter>(OnSheetScroll);
+        ToastSwipeDirectionProperty.Changed.AddClassHandler<ContentPresenter>(UpdateToastSwipe);
     }
 
     public AppShellOverlayHost()
@@ -367,6 +369,10 @@ public sealed partial class AppShellOverlayHost : ContentControl
         else if (change.Property == ApplySafeAreaPaddingProperty)
         {
             UpdateSafeArea();
+        }
+        else if (change.Property == BottomSheetSizingProperty || change.Property == MaxBottomSheetHeightProperty)
+        {
+            RefreshSheetMeasure();
         }
         else if (change.Property == ToastStackPolicyProperty)
         {
@@ -1334,9 +1340,16 @@ public sealed partial class AppShellOverlayHost : ContentControl
     private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
         if (args.Property == BoundsProperty && sender is DrawerPage resized &&
-            ReferenceEquals(resized, _bottomSheetDrawer) && BottomSheet is { Detents: not null } active)
+            ReferenceEquals(resized, _bottomSheetDrawer) && BottomSheet is { } active)
         {
-            ApplySheetDetent(resized, active);
+            if (active.Detents is not null)
+            {
+                ApplySheetDetent(resized, active);
+            }
+            else
+            {
+                RefreshSheetMeasure();
+            }
         }
         if (_updatingDrawer || args.Property != DrawerPage.IsOpenProperty || args.NewValue is not false ||
             !ReferenceEquals(sender, _bottomSheetDrawer) || BottomSheet is not { } sheet)
