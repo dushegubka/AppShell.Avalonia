@@ -11,25 +11,28 @@ internal sealed class TravelWorkflow
 {
     private static readonly FlightNumber _sampleFlight = new("TG 422");
     private const string FlightPattern = "travel://flights/{number}";
-    private const string FlightFormat = "TG {0}";
+    private const string NumberParameter = "number";
     private static readonly FlightNumber _connection = new("TG 730");
     private readonly IAppShellViewModelNavigation _navigation;
-    private readonly ShellDeepLinks _links;
 
     public TravelWorkflow(IAppShellViewModelNavigation navigation)
     {
         _navigation = navigation;
-        _links = new ShellDeepLinks().Map<int>(FlightPattern, (number, token) =>
-            number is > 0 and <= 9999
-                ? OpenFlightAsync(new FlightNumber(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    FlightFormat, number)), new ShellPageGroup(), token)
-                : Task.FromResult(NavigationResult.UnknownPage));
     }
+
+    internal static void RegisterLinks(ShellDeepLinks links) =>
+        links.MapPage(FlightPattern, AppShellPages.FlightStatus,
+            new DeepLinkBinding<FlightNumber>(
+                static values => values.Get<FlightNumber, FlightNumberConverter>(NumberParameter),
+                static (values, flight) => values.Set<FlightNumber, FlightNumberConverter>(NumberParameter, flight)),
+            static _ => new ShellPageOptions { Group = new ShellPageGroup() });
+
+    internal ShellDeepLinks Links => _navigation.DeepLinks();
 
     public Task<NavigationResult> TrackFlightAsync() =>
         OpenFlightAsync(_sampleFlight, new ShellPageGroup());
 
-    public Task<NavigationResult> OpenLinkAsync(Uri link) => _links.OpenAsync(link);
+    public Task<NavigationResult> OpenLinkAsync(Uri link) => _navigation.OpenAsync(link);
 
     public Task<NavigationResult> AddConnectionAsync(ShellPageGroup group) => OpenFlightAsync(_connection, group);
 

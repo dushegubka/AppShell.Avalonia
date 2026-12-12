@@ -173,6 +173,9 @@
                         <Button x:Name="TrackFlightButton" Content="Track flight" Click="TrackFlight" />
                         <Button x:Name="ScanTicketButton" Content="Scan ticket" Click="ScanTicket" />
                         <Button Content="Open travel://flights/501" Click="OpenFlightLink" />
+                        <Button Content="Open travel://scan/Aztec" Click="ScanLinkedTicket" />
+                        <Button Content="Open delivery link" Click="OpenDeliveryLink" />
+                        <TextBlock x:Name="LinkedAddress" TextWrapping="Wrap" />
                         <TextBlock x:Name="TicketScanStatus" />
                     </StackPanel>
                 </ContentPage>

@@ -12,6 +12,7 @@ using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Sections;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.SampleApp.Composition;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 using global::AppShell.Avalonia.SampleApp.Views;
@@ -207,6 +208,12 @@ internal static class NavigationVerification
         }
     }
 
+    private const string FlightLinkError = "The generated flight target did not open from the registered route.";
+    private const string ScannerLinkError = "The scanner link did not open.";
+    private const string ScannerReturnError = "The scanner did not return its linked result.";
+    private const string DeliveryLinkError = "The delivery link did not attach its address form.";
+    private const string DeliveryCloseError = "The delivery form did not detach after cancellation.";
+
     private static void VerifyGeneratedData(MainWindow window)
     {
         var navigation = window.Session.Navigation;
@@ -229,7 +236,7 @@ internal static class NavigationVerification
 
         OverlaysVerification.Activate(VisibleButton(window, "Open travel://flights/501"));
         SampleVerification.WaitUntil(() => travel.CurrentPage is FlightStatusPage && !travel.IsNavigating,
-            GeneratedDataError);
+            FlightLinkError);
         var firstLeg = (FlightStatusPage)travel.CurrentPage!;
         SampleVerification.Require(firstLeg.DataContext is FlightStatusViewModel { Flight.Value: "TG 501" },
             GeneratedDataError);
@@ -267,6 +274,39 @@ internal static class NavigationVerification
         SampleVerification.Require(SampleVerification.Complete(navigation.GoBackAsync()) == NavigationResult.Completed,
             GeneratedDataError);
         SampleVerification.WaitUntil(() => !Equals(accepted, window.TicketScanStatus));
+
+        OverlaysVerification.Activate(VisibleButton(window, "Open travel://scan/Aztec"));
+        SampleVerification.WaitUntil(() => travel.CurrentPage is TicketScannerPage && !travel.IsNavigating,
+            ScannerLinkError);
+        var linkedScanner = (TicketScannerPage)travel.CurrentPage!;
+        SampleVerification.Require(linkedScanner.DataContext is TicketScannerViewModel { Format: TicketFormat.Aztec },
+            GeneratedDataError);
+        OverlaysVerification.Activate(linkedScanner.AcceptButton);
+        SampleVerification.WaitUntil(() => Equals(accepted, window.TicketScanStatus), ScannerReturnError);
+
+        OverlaysVerification.Activate(VisibleButton(window, "Open delivery link"));
+        SampleVerification.WaitUntil(() =>
+        {
+            window.UpdateLayout();
+            return window.OverlayHost.BottomSheet?.Content is DeliveryAddressView view &&
+                   view.IsAttachedToVisualTree() && view.Bounds.Height > 0;
+        }, DeliveryLinkError);
+        var delivery = (DeliveryAddressView)window.OverlayHost.BottomSheet!.Content;
+        SampleVerification.Require(delivery.DataContext is DeliveryAddressForm { Address: "42 Market Street" },
+            GeneratedDataError);
+        // Headless verifies the form and its lifetime independently of the Fluent animation clock.
+        var pane = delivery.GetVisualAncestors().OfType<Panel>()
+            .Single(panel => panel.Name == "PART_PaneRoot" && panel.TemplatedParent is SplitView);
+        pane.Transitions = null;
+        window.UpdateLayout();
+        ((DeliveryAddressForm)delivery.DataContext!).Cancel();
+        SampleVerification.WaitUntil(() =>
+        {
+            window.UpdateLayout();
+            return window.OverlayHost.BottomSheet is null && !delivery.IsAttachedToVisualTree();
+        }, DeliveryCloseError);
+        pane.ClearValue(Panel.TransitionsProperty);
+
         SampleVerification.Require(
             SampleVerification.Complete(navigation.SelectSectionAsync(documents)) == NavigationResult.Completed,
             GeneratedDataError);

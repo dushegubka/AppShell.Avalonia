@@ -2,9 +2,11 @@ namespace AppShell.Avalonia.SampleApp.Views;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation.Links;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
+[DeepLink("travel://scan/{format}")]
 [AppShellPage<TicketScannerViewModel>]
 internal sealed class TicketScannerPage : ContentPage
 {

@@ -120,6 +120,7 @@ public sealed partial class MainView : UserControl
         }
     }
 
+    private static readonly Uri _deliveryLink = new("shop://delivery/42%20Market%20Street");
     private static readonly Uri _flightLink = new("travel://flights/501");
 
     private async void OpenFlightLink(object? sender, RoutedEventArgs args)
@@ -130,6 +131,29 @@ public sealed partial class MainView : UserControl
         }
     }
 
+    private async void ScanLinkedTicket(object? sender, RoutedEventArgs args)
+    {
+        if (_travel is { } travel)
+        {
+            var uri = travel.Links.CreateUri(AppShellPages.TicketScanner, TicketFormat.Aztec);
+            var result = await travel.Links.OpenForResultAsync<TicketCode>(uri);
+            ShowScanResult(result.Page);
+        }
+    }
+
+    private async void OpenDeliveryLink(object? sender, RoutedEventArgs args)
+    {
+        if (_travel is { } travel)
+        {
+            var links = travel.Links.Present(AppShellOverlays.DeliveryAddress, ModalPresentation.BottomSheet);
+            var result = await links.OpenForResultAsync<string>(_deliveryLink);
+            if (result.Form is OverlayResult<string>.Completed saved)
+            {
+                LinkedAddress.Text = saved.Value;
+            }
+        }
+    }
+
     private async void ScanTicket(object? sender, RoutedEventArgs args)
     {
         if (_travel is not { } travel)
@@ -137,7 +161,11 @@ public sealed partial class MainView : UserControl
             return;
         }
 
-        var result = await travel.ScanTicketAsync();
+        ShowScanResult(await travel.ScanTicketAsync());
+    }
+
+    private void ShowScanResult(ShellPageResult<TicketCode>? result)
+    {
         TicketScanStatus.Text = result switch
         {
             ShellPageResult<TicketCode>.Completed accepted =>

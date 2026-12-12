@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.SampleApp.Composition;
 
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Links;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Dialogs;
@@ -23,6 +24,7 @@ internal sealed class SampleComposition : IAsyncDisposable
             .AddAppShellPages()
             .AddAppShellGroupState<Itinerary>()
             .AddAppShellOverlays()
+            .AddAppShellLinks(TravelWorkflow.RegisterLinks)
             .AddScoped<IParticipantDirectory, SampleParticipantDirectory>()
             .AddScoped<MeetingParticipantPicker>()
             .AddScoped<IMeetingParticipantPicker>(static services =>
