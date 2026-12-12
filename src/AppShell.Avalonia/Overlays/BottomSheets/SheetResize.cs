@@ -6,7 +6,6 @@ using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
-using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays.Hosting;
 
@@ -25,32 +24,6 @@ internal sealed class SheetResize
     internal SheetResize(AppShellOverlayHost host)
     {
         _host = host;
-    }
-
-    internal void RefreshSheetMeasure()
-    {
-        if (_host.Drawer.BottomSheetDrawer is not { } drawer || _host.BottomSheet is not { Detents: null })
-        {
-            return;
-        }
-
-        if (_host.BottomSheetSizing == BottomSheetSizing.Fixed)
-        {
-            ClearSheetDetent();
-        }
-
-        drawer.GetVisualDescendants().OfType<BottomSheetMeasure>().FirstOrDefault()?.InvalidateMeasure();
-    }
-
-    internal void ApplyMeasuredHeight(DrawerPage drawer, OverlayPresentation sheet, double height)
-    {
-        if (_host.BottomSheetSizing == BottomSheetSizing.Content &&
-            ReferenceEquals(drawer, _host.Drawer.BottomSheetDrawer) &&
-            ReferenceEquals(sheet, _host.BottomSheet) && sheet.Detents is null && height > 0 &&
-            drawer.Bounds.Height > 0)
-        {
-            SetSheetLength(drawer, Math.Min(height, Math.Min(_host.MaxBottomSheetHeight, drawer.Bounds.Height)));
-        }
     }
 
     internal bool SetBottomSheetDetent(int index)
@@ -83,7 +56,7 @@ internal sealed class SheetResize
         SetSheetLength(drawer, drawer.Bounds.Height * detents.Fractions[sheet.DetentIndex]);
     }
 
-    private void SetSheetLength(DrawerPage drawer, double height)
+    internal void SetSheetLength(DrawerPage drawer, double height)
     {
         if (_sheetLengthOverride is not null && drawer.DrawerLength == height)
         {

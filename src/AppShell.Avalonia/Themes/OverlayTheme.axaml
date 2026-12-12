@@ -3,7 +3,6 @@
                     xmlns:themes="using:AppShell.Avalonia.Themes"
                     xmlns:converters="using:Avalonia.Data.Converters"
                     xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
-                    xmlns:bottomSheets="using:AppShell.Avalonia.Overlays.BottomSheets"
                     xmlns:dismissal="using:AppShell.Avalonia.Overlays.Dismissal"
                     xmlns:dialogs="using:AppShell.Avalonia.Overlays.Dialogs">
   <ResourceDictionary.ThemeDictionaries>
@@ -49,46 +48,44 @@
 
   <DataTemplate x:Key="AppShell.Overlay.BottomSheetSurfaceTemplate"
                 DataType="hosting:OverlayPresentation" x:DataType="hosting:OverlayPresentation">
-    <bottomSheets:BottomSheetMeasure>
-      <Border dismissal:Modal.IsSurface="True"
-              CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
-              Padding="{DynamicResource AppShell.Overlay.Padding}"
-              AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetLabel}"
-              AutomationProperties.IsControlElementOverride="True"
-              AutomationProperties.ControlTypeOverride="Pane">
-        <Border.Background>
-          <MultiBinding Converter="{StaticResource OverlaySurfaceBrushConverter}">
-            <DynamicResource ResourceKey="AppShell.Overlay.BottomSheetSurfaceBrush" />
-            <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
-          </MultiBinding>
-        </Border.Background>
-        <Grid RowDefinitions="Auto,*">
-          <Border Name="BottomSheetHandle"
-                  Theme="{Binding $parent[hosting:AppShellOverlayHost].BottomSheetHandleTheme}"
-                  Focusable="False" IsHitTestVisible="False">
-            <Border.IsVisible>
-              <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
-                <Binding Path="$parent[hosting:AppShellOverlayHost].ShowBottomSheetHandle" FallbackValue="False" />
-                <Binding Path="CanResizeBottomSheet" />
-              </MultiBinding>
-            </Border.IsVisible>
-          </Border>
-          <Thumb IsVisible="{Binding CanResizeBottomSheet}" Height="20" Cursor="SizeNorthSouth"
-                 Focusable="True" hosting:AppShellOverlayHost.IsBottomSheetResizeHandle="True"
-                 AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetResizeLabel}">
-            <Thumb.Template>
-              <ControlTemplate>
-                <Border Background="Transparent" />
-              </ControlTemplate>
-            </Thumb.Template>
-          </Thumb>
-          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                        hosting:AppShellOverlayHost.IsSheetScroll="True">
-            <Decorator hosting:AppShellOverlayHost.PresentationContent="{Binding}" />
-          </ScrollViewer>
-        </Grid>
-      </Border>
-    </bottomSheets:BottomSheetMeasure>
+    <Border dismissal:Modal.IsSurface="True"
+            CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
+            Padding="{DynamicResource AppShell.Overlay.Padding}"
+            AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetLabel}"
+            AutomationProperties.IsControlElementOverride="True"
+            AutomationProperties.ControlTypeOverride="Pane">
+      <Border.Background>
+        <MultiBinding Converter="{StaticResource OverlaySurfaceBrushConverter}">
+          <DynamicResource ResourceKey="AppShell.Overlay.BottomSheetSurfaceBrush" />
+          <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
+        </MultiBinding>
+      </Border.Background>
+      <Grid RowDefinitions="Auto,*">
+        <Border Name="BottomSheetHandle"
+                Theme="{Binding $parent[hosting:AppShellOverlayHost].BottomSheetHandleTheme}"
+                Focusable="False" IsHitTestVisible="False">
+          <Border.IsVisible>
+            <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+              <Binding Path="$parent[hosting:AppShellOverlayHost].ShowBottomSheetHandle" FallbackValue="False" />
+              <Binding Path="CanResizeBottomSheet" />
+            </MultiBinding>
+          </Border.IsVisible>
+        </Border>
+        <Thumb IsVisible="{Binding CanResizeBottomSheet}" Height="20" Cursor="SizeNorthSouth"
+               Focusable="True" hosting:AppShellOverlayHost.IsBottomSheetResizeHandle="True"
+               AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetResizeLabel}">
+          <Thumb.Template>
+            <ControlTemplate>
+              <Border Background="Transparent" />
+            </ControlTemplate>
+          </Thumb.Template>
+        </Thumb>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                      hosting:AppShellOverlayHost.IsSheetScroll="True">
+          <Decorator hosting:AppShellOverlayHost.PresentationContent="{Binding}" />
+        </ScrollViewer>
+      </Grid>
+    </Border>
   </DataTemplate>
 
   <DataTemplate x:Key="AppShell.Overlay.SurfaceTemplate"

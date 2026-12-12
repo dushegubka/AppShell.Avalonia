@@ -438,7 +438,7 @@ public sealed class AppShellOverlayHost : ContentControl
         }
         else if (change.Property == BottomSheetSizingProperty || change.Property == MaxBottomSheetHeightProperty)
         {
-            Resize.RefreshSheetMeasure();
+            Drawer.RefreshSheetMeasure();
         }
         else if (change.Property == ToastStackPolicyProperty)
         {

@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Overlays.BottomSheets;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Styling;
+using global::Avalonia.Input;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays.Dismissal;
@@ -17,6 +17,7 @@ internal sealed class SheetDrawer
         "Bottom sheets require a DrawerPage named PART_BottomSheetDrawer in the overlay host template.";
 
     internal DrawerPage? BottomSheetDrawer { get; private set; }
+    private SheetLayout? _layout;
     private Panel? _closingDrawerPane;
     private bool _updatingDrawer;
 
@@ -35,11 +36,27 @@ internal sealed class SheetDrawer
             return;
         }
 
+        _layout = new SheetLayout(_host, drawer);
         drawer.Closing += OnDrawerClosing;
         drawer.PropertyChanged += OnDrawerPropertyChanged;
         drawer.DetachedFromVisualTree += OnDrawerDetached;
         _host.Input.UpdateDismissalControls();
         UpdateDrawer();
+    }
+
+    internal void RefreshSheetMeasure()
+    {
+        if (_host.BottomSheet is not { Detents: null })
+        {
+            return;
+        }
+
+        if (_host.BottomSheetSizing == BottomSheetSizing.Fixed)
+        {
+            _host.Resize.ClearSheetDetent();
+        }
+
+        _layout?.Refresh();
     }
 
     internal void PrepareBottomSheet(OverlayPresentation presentation)
@@ -65,12 +82,13 @@ internal sealed class SheetDrawer
         _updatingDrawer = true;
         try
         {
-            drawer.SetCurrentValue(Control.IsHitTestVisibleProperty, sheet is not null);
+            drawer.SetCurrentValue(InputElement.IsHitTestVisibleProperty, sheet is not null);
             if (sheet is not null)
             {
                 drawer.SetCurrentValue(DrawerPage.DrawerProperty, sheet);
                 drawer.SetCurrentValue(Visual.IsVisibleProperty, true);
                 _host.Resize.ApplySheetDetent(drawer, sheet);
+                _layout?.Refresh();
             }
 
             drawer.SetCurrentValue(DrawerPage.IsOpenProperty, sheet is not null);
@@ -125,6 +143,14 @@ internal sealed class SheetDrawer
 
     private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
+        if (args.Property == DrawerPage.DrawerTemplateProperty ||
+            args.Property == DrawerPage.DrawerHeaderProperty || args.Property == DrawerPage.DrawerFooterProperty ||
+            args.Property == DrawerPage.DrawerHeaderTemplateProperty ||
+            args.Property == DrawerPage.DrawerFooterTemplateProperty)
+        {
+            _layout?.InstallTemplates();
+        }
+
         if (args.Property == Visual.BoundsProperty && sender is DrawerPage resized &&
             ReferenceEquals(resized, BottomSheetDrawer) && _host.BottomSheet is { } active)
         {
@@ -134,7 +160,7 @@ internal sealed class SheetDrawer
             }
             else
             {
-                _host.Resize.RefreshSheetMeasure();
+                RefreshSheetMeasure();
             }
         }
 
@@ -182,6 +208,7 @@ internal sealed class SheetDrawer
     internal void ClearDrawerContent()
     {
         StopObservingDrawerPane();
+        _layout?.ClearBody();
         _host.Resize.ClearSheetDetent();
         if (BottomSheetDrawer is { } drawer)
         {
@@ -208,6 +235,8 @@ internal sealed class SheetDrawer
             drawer.Closing -= OnDrawerClosing;
             drawer.PropertyChanged -= OnDrawerPropertyChanged;
             drawer.DetachedFromVisualTree -= OnDrawerDetached;
+            _layout?.Disconnect();
+            _layout = null;
             BottomSheetDrawer = null;
         }
     }
