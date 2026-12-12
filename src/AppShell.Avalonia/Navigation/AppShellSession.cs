@@ -47,6 +47,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
     public IAppShellStackNavigation StackNavigation => _navigation;
     public IAppShellPageResults PageResults => _navigation;
     internal OverlayServices Overlays { get; }
+    internal AppShell? AttachedShell => _host;
     public IDialogService Dialogs => Overlays;
     public IModalService Modals => Overlays;
     public IBottomSheetService BottomSheets => Overlays;
@@ -182,6 +183,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
         if (_host is null)
         {
             _host = host;
+            Overlays.RefreshDismissal();
             _owner ??= new WeakReference<AppShell>(host);
             _attachment = new CancellationTokenSource();
         }
@@ -203,6 +205,7 @@ public sealed partial class AppShellSession : IAsyncDisposable
         if (ReferenceEquals(_host, host))
         {
             _host = null;
+            Overlays.RefreshDismissal();
             var attachment = _attachment;
             _attachment = null;
             CancelOpeningRoots();

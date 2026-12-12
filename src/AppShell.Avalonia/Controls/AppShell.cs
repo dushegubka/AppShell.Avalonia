@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation;
+using global::AppShell.Avalonia.Overlays;
 
 using System.Collections.Specialized;
 using System.Runtime.CompilerServices;
@@ -74,6 +75,36 @@ public sealed class AppShell : TabControl
     private bool _acceptingSelection;
     private bool _restoringSelection;
     private bool _updatingItemsSource;
+
+    public ModalOptions Dialogs
+    {
+        get => field ??= new ModalOptions { DismissOn = ModalOptions.DialogDefaults };
+        set
+        {
+            field = value ?? throw new ArgumentNullException(nameof(value));
+            _attachedSession?.Overlays.RefreshDismissal();
+        }
+    }
+
+    public ModalOptions BottomSheets
+    {
+        get => field ??= new ModalOptions();
+        set
+        {
+            field = value ?? throw new ArgumentNullException(nameof(value));
+            _attachedSession?.Overlays.RefreshDismissal();
+        }
+    }
+
+    public ModalOptions Popups
+    {
+        get => field ??= new ModalOptions();
+        set
+        {
+            field = value ?? throw new ArgumentNullException(nameof(value));
+            _attachedSession?.Overlays.RefreshDismissal();
+        }
+    }
 
     public event EventHandler<Exception>? NavigationFailed;
 

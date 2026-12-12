@@ -120,6 +120,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
     static AppShellOverlayHost()
     {
         PresentationContentProperty.Changed.AddClassHandler<Decorator>(OnPresentationContentChanged);
+        SwipeGestureEvent.AddClassHandler<DrawerPage>(OnModalSwipe);
     }
 
     public AppShellOverlayHost()
@@ -131,6 +132,10 @@ public sealed partial class AppShellOverlayHost : ContentControl
         AddHandler(Thumb.DragDeltaEvent, OnSheetDragDelta);
         AddHandler(Thumb.DragCompletedEvent, OnSheetDragCompleted);
         AddHandler(KeyDownEvent, OnSheetResizeKeyDown);
+        AddHandler(KeyDownEvent, OnDrawerKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnModalPointerPressed, RoutingStrategies.Tunnel);
+        AddHandler(PointerReleasedEvent, OnModalPointerReleased, RoutingStrategies.Tunnel);
+        AddHandler(TappedEvent, OnModalTapped, RoutingStrategies.Bubble);
     }
 
     public AppShellSession? Session
@@ -300,6 +305,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
             drawer.Closing += OnDrawerClosing;
             drawer.PropertyChanged += OnDrawerPropertyChanged;
             drawer.DetachedFromVisualTree += OnDrawerDetached;
+            UpdateDismissalControls();
             UpdateDrawer();
         }
         if (_modal is { } modal && IsAdaptive(modal))
@@ -385,7 +391,11 @@ public sealed partial class AppShellOverlayHost : ContentControl
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && TryDismissTop())
+        if (_dismissTarget is not null)
+        {
+            OnModalKeyDown(this, e);
+        }
+        else if (!e.Handled && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && TryDismissTop())
         {
             e.Handled = true;
         }
@@ -396,7 +406,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
     internal void ShowDialog(OverlayPresentation presentation) => ShowModal(presentation);
 
     internal bool IsActiveModal(OverlayPresentation presentation) =>
-        ReferenceEquals(_modal, presentation) && !presentation.IsClosed;
+        ReferenceEquals(_popup ?? _modal, presentation) && !presentation.IsClosed;
 
     internal void ShowBottomSheet(OverlayPresentation presentation)
     {
@@ -921,15 +931,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
     private bool OpenPopup(PopupAnchorId id, Control anchor, OverlayPresentation presentation)
     {
         var flyout = new Flyout();
-        if (presentation.AnchoredPresentation is not null)
-        {
-            flyout.Content = CreateAdaptivePopupContent(presentation);
-        }
-        else
-        {
-            flyout.Content = PopupTemplate is not null ? presentation : presentation.Content;
-            flyout.ContentTemplate = PopupTemplate;
-        }
+        flyout.Content = CreatePopupContent(presentation);
 
         if (presentation.IsClosed || _popup is not null ||
             (presentation.AnchoredPresentation is not null && !CanOpenAdaptivePopup(presentation)) ||
@@ -952,6 +954,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
         _flyout = flyout;
         flyout.Closing += OnPopupClosing;
         flyout.Closed += OnPopupClosed;
+        ObserveDismissal(presentation, ModalSurface.AnchoredPopup);
         var previousOpening = _openingFlyout;
         _openingFlyout = flyout;
         try
@@ -1089,7 +1092,14 @@ public sealed partial class AppShellOverlayHost : ContentControl
     internal bool TryDismissTop()
     {
         var active = TopDismissibleOverlay;
-        active?.RequestDismiss(OverlayDismissal.Dismissed);
+        if (active is not null && (ReferenceEquals(active, _popup) || ReferenceEquals(active, _modal)))
+        {
+            RequestUserDismissal(active, ModalDismissal.Back, ModalDismissTrigger.Back);
+        }
+        else
+        {
+            active?.RequestDismiss(OverlayDismissal.Dismissed);
+        }
         return active is not null;
     }
 
@@ -1176,6 +1186,7 @@ public sealed partial class AppShellOverlayHost : ContentControl
 
         _modal = modal;
         _modalSurface = surface;
+        ObserveDismissal(modal, surface);
 
         UpdateParentDialog(modal);
         if (!ReferenceEquals(previousDialog, Dialog))
@@ -1300,15 +1311,24 @@ public sealed partial class AppShellOverlayHost : ContentControl
     private void OnDrawerClosing(object? sender, DrawerClosingEventArgs args)
     {
         if (_updatingDrawer || args.Cancel || !ReferenceEquals(args.Source, _bottomSheetDrawer) ||
-            BottomSheet is not { DismissalGuard: not null } sheet)
+            BottomSheet is not { } sheet)
         {
             return;
         }
 
-        args.Cancel = true;
-        // Restore the requested value after Avalonia has coerced the attempted close.
-        Dispatcher.UIThread.Post(UpdateDrawer);
-        sheet.RequestDismiss(OverlayDismissal.Dismissed);
+        // A native close has no source. Only allow it when no input path needs to be distinguished.
+        const ModalDismissal NativeInputs = ModalDismissal.Back | ModalDismissal.Escape |
+            ModalDismissal.Swipe | ModalDismissal.Backdrop;
+        var allowNative = EffectiveDismissal.HasFlag(NativeInputs);
+        if (!allowNative || sheet.DismissalGuard is not null)
+        {
+            args.Cancel = true;
+            Dispatcher.UIThread.Post(UpdateDrawer);
+            if (allowNative)
+            {
+                sheet.RequestDismiss(OverlayDismissal.Dismissed, ModalDismissTrigger.Native);
+            }
+        }
     }
 
     private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
@@ -1424,11 +1444,15 @@ public sealed partial class AppShellOverlayHost : ContentControl
 
     private void OnPopupClosing(object? sender, CancelEventArgs args)
     {
-        if (!args.Cancel && ReferenceEquals(sender, _flyout) && _popup is { DismissalGuard: not null } popup &&
-            ReferenceEquals(popup, _modal))
+        if (args.Cancel || !ReferenceEquals(sender, _flyout) || _popup is not { } popup)
+        {
+            return;
+        }
+
+        if (!EffectiveDismissal.HasFlag(ModalDismissal.Backdrop) || popup.DismissalGuard is not null)
         {
             args.Cancel = true;
-            popup.RequestDismiss(OverlayDismissal.Dismissed);
+            RequestUserDismissal(popup, ModalDismissal.Backdrop, ModalDismissTrigger.Backdrop);
         }
     }
 
@@ -1448,9 +1472,10 @@ public sealed partial class AppShellOverlayHost : ContentControl
         }
     }
 
-    private void ClosePopup()
+    private void ClosePopup(bool notify = true)
     {
         _popup = null;
+        ObserveDismissal(_modal, _modalSurface);
         foreach (var visual in _anchorTree)
         {
             visual.PropertyChanged -= OnAnchorPropertyChanged;
@@ -1475,7 +1500,10 @@ public sealed partial class AppShellOverlayHost : ContentControl
             }
         }
 
-        _services?.NotifyChanged();
+        if (notify)
+        {
+            _services?.NotifyChanged();
+        }
     }
 
     private static void HidePopup(Flyout flyout)

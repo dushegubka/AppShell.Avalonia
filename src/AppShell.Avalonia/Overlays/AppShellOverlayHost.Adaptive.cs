@@ -25,6 +25,11 @@ public sealed partial class AppShellOverlayHost
             return ModalSurface.None;
         }
 
+        if (modal.SuspendedAnchor is not null)
+        {
+            return ModalSurface.AnchoredPopup;
+        }
+
         if (modal.AnchoredPresentation is { } anchored)
         {
             if (!modal.AnchorWasLost && Bounds.Width >= anchored.WideMinWidth)
@@ -75,7 +80,7 @@ public sealed partial class AppShellOverlayHost
         return anchor;
     }
 
-    private Decorator CreateAdaptivePopupContent(OverlayPresentation presentation)
+    private Decorator CreatePopupContent(OverlayPresentation presentation)
     {
         if (PopupTemplate is { } template)
         {
@@ -97,12 +102,12 @@ public sealed partial class AppShellOverlayHost
             return;
         }
 
-        var anchored = modal.AnchoredPresentation!;
+        var anchorId = modal.SuspendedAnchor ?? modal.AnchoredPresentation!.Anchor;
         try
         {
             DismissStandalonePopup();
-            if (CanOpenAdaptivePopup(modal) && FindPopupAnchor(anchored.Anchor) is { } anchor &&
-                OpenPopup(anchored.Anchor, anchor, modal))
+            if (CanOpenAdaptivePopup(modal) && FindPopupAnchor(anchorId) is { } anchor &&
+                OpenPopup(anchorId, anchor, modal))
             {
                 if (focusedEditor is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } &&
                     modal.ContainsContentView(focusedEditor))

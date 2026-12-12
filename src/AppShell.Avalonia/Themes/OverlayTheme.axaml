@@ -46,7 +46,8 @@
 
   <DataTemplate x:Key="AppShell.Overlay.BottomSheetSurfaceTemplate"
                 DataType="shell:OverlayPresentation" x:DataType="shell:OverlayPresentation">
-    <Border CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
+    <Border shell:Modal.IsSurface="True"
+            CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
             Padding="{DynamicResource AppShell.Overlay.Padding}"
             AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetLabel}"
             AutomationProperties.IsControlElementOverride="True"
@@ -108,7 +109,8 @@
             </DataTemplate>
           </Decorator.DataTemplates>
         </Decorator>
-        <Button Grid.Column="1" Content="×" AutomationProperties.Name="{DynamicResource AppShell.Overlay.DismissLabel}"
+        <Button Grid.Column="1" Content="×" IsVisible="{Binding ShowCloseButton}"
+                AutomationProperties.Name="{DynamicResource AppShell.Overlay.DismissLabel}"
                 Command="{Binding DismissCommand}" VerticalAlignment="Top" />
         <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Maximum="1"
                      IsVisible="{Binding HasProgress}" Value="{Binding Progress, Mode=OneWay}" />
@@ -165,9 +167,9 @@
                             MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
                             RenderTransform="{DynamicResource AppShell.Overlay.ParentDialogOffset}"
                             HorizontalAlignment="Center" VerticalAlignment="Center" />
-          <Border IsVisible="{TemplateBinding HasDialog}"
+          <Border IsVisible="{TemplateBinding HasDialog}" shell:Modal.IsBackdrop="True"
                   Background="{DynamicResource AppShell.Overlay.ScrimBrush}">
-            <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}"
+            <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}" shell:Modal.IsSurface="True"
                               ContentTemplate="{TemplateBinding DialogTemplate}"
                               KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
                               AutomationProperties.Name="{DynamicResource AppShell.Overlay.DialogLabel}"
@@ -178,7 +180,7 @@
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <InputPaneAwareDecorator Behavior="Resize">
-            <DrawerPage Name="PART_BottomSheetDrawer"
+            <DrawerPage Name="PART_BottomSheetDrawer" shell:Modal.IsBackdrop="True"
                         KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
                         DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay" DrawerBehavior="Flyout"
                         Background="Transparent" DrawerBackground="Transparent"

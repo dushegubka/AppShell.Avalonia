@@ -37,7 +37,7 @@ public sealed partial class AppShellOverlayHost
         }
 
         if (parentVisibility == ParentModalVisibility.KeepVisible &&
-            (!_hasParentDialogPresenter || !IsFixedDialog(owner) || !childIsFixedDialog))
+            (!_hasParentDialogPresenter || !ReferenceEquals(owner, Dialog) || !IsFixedDialog(owner) || !childIsFixedDialog))
         {
             return OverlayDismissal.UnsupportedPresentation;
         }
@@ -59,16 +59,33 @@ public sealed partial class AppShellOverlayHost
             return;
         }
 
-        DismissStandalonePopup();
-        if (GetChildModalRejection(owner, parentVisibility, IsFixedDialog(child)) is { } afterPopup)
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager.GetFocusedElement() as Control;
+        if (ReferenceEquals(owner, _popup) && !ReferenceEquals(owner, _modal))
         {
-            child.Dismiss(afterPopup);
-            return;
+            // Keep the owner in the queue while only the child is presented.
+            owner.SuspendedAnchor = _anchorId;
+            ClosePopup(notify: false);
+            if (owner.IsClosed || _closingModals)
+            {
+                child.Dismiss(OverlayDismissal.OwnerClosed);
+                return;
+            }
+
+            _modals.Insert(0, owner);
+        }
+        else
+        {
+            DismissStandalonePopup();
+            if (GetChildModalRejection(owner, parentVisibility, IsFixedDialog(child)) is { } afterPopup)
+            {
+                child.Dismiss(afterPopup);
+                return;
+            }
         }
 
         child.ModalParent = owner;
         child.ParentVisibility = parentVisibility;
-        child.ModalParentFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+        child.ModalParentFocus = focused;
         _modals.Insert(0, child);
         SetModal(child);
     }

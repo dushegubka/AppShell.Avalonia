@@ -50,6 +50,7 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
     }
 
     public void NotifyChanged() => Changed?.Invoke();
+    internal void RefreshDismissal() => _host?.RefreshDismissal();
 
     public void Attach(AppShellOverlayHost host)
     {
@@ -241,7 +242,7 @@ internal sealed partial class OverlayServices : IDialogService, IToastService, I
     Task<OverlayResult<TResult>> IPopupService.ShowAsync<TInput, TResult>(PopupAnchorId anchor, TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         ShowAsync(input, contentFactory, (host, presentation) => host.ShowPopup(anchor, presentation),
-            null, cancellationToken);
+            null, cancellationToken, canGuardDismissal: true, canFailAfterShow: true);
 
     private async Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(
         TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,

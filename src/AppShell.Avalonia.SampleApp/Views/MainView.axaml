@@ -57,7 +57,7 @@
             </StackPanel>
         </DataTemplate>
         <DataTemplate DataType="vm:DocumentFilterEditor" x:DataType="vm:DocumentFilterEditor">
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="12" overlays:Modal.DismissOn="Back, Escape, Swipe">
                 <TextBlock Text="Filters" FontSize="26" />
                 <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Document name"
                          AutomationProperties.Name="Document name filter" />
@@ -74,6 +74,19 @@
             <ToggleButton x:Name="AlternateLayout" DockPanel.Dock="Top" Margin="12"
                           Content="Use alternate layout" Click="SwitchLayout" />
             <shell:AppShell x:Name="Shell" SelectedIndex="0">
+                <shell:AppShell.Dialogs>
+                    <overlays:ModalOptions DismissOn="Back, Escape, CloseButton, Shortcut">
+                        <overlays:ModalOptions.DismissGestures>
+                            <KeyGesture>Ctrl+W</KeyGesture>
+                        </overlays:ModalOptions.DismissGestures>
+                    </overlays:ModalOptions>
+                </shell:AppShell.Dialogs>
+                <shell:AppShell.BottomSheets>
+                    <overlays:ModalOptions DismissOn="Back, Escape, Swipe, Backdrop" />
+                </shell:AppShell.BottomSheets>
+                <shell:AppShell.Popups>
+                    <overlays:ModalOptions DismissOn="Back, Escape, Backdrop" />
+                </shell:AppShell.Popups>
             <shell:ShellSection Id="documents" Header="Documents">
                 <ContentPage>
                     <StackPanel Margin="24" Spacing="12">

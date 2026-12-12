@@ -16,6 +16,7 @@ internal static partial class SampleVerification
     private const string GuardedDeliveryError = "Delivery form dismissal did not preserve the unsaved address.";
     private const string DeliveryFocusError = "Focus did not return to the unsaved delivery address.";
     private const string DeliveryClosureError = "The delivery form stayed open after the user confirmed dismissal.";
+    private const string DeliveryShortcutError = "Ctrl+W did not close the active unmodified delivery dialog.";
 
     private const string GeneratedOverlayError = "The generated delivery overlay did not deliver the expected address.";
 
@@ -121,6 +122,15 @@ internal static partial class SampleVerification
             .Single(button => button.Name == buttonName && button.IsEffectivelyVisible);
         Activate(opener);
         WaitUntil(() => CurrentForm() is not null, GuardedDeliveryError);
+        if (!bottomSheet)
+        {
+            WaitUntil(() => FindAddress().IsFocused, DeliveryFocusError);
+            window.KeyPress(Key.W, RawInputModifiers.Control, PhysicalKey.W, null);
+            WaitUntil(() => !host.HasModal, DeliveryShortcutError);
+            Activate(opener);
+            WaitUntil(() => CurrentForm() is not null, GuardedDeliveryError);
+        }
+
         var original = CurrentForm();
         var field = FindAddress();
         EnterName(field, GuardedAddress);

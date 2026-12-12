@@ -26,11 +26,11 @@ internal sealed class ModalDismissalGuard : IDisposable
         _finish = finish;
     }
 
-    public void Request(OverlayDismissal reason)
+    public void Request(OverlayDismissal reason, ModalDismissTrigger trigger)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.Post(() => Request(reason));
+            Dispatcher.UIThread.Post(() => Request(reason, trigger));
             return;
         }
 
@@ -49,7 +49,7 @@ internal sealed class ModalDismissalGuard : IDisposable
         _attempt = attempt;
 
         // Let native Closing finish cancelling the gesture before any confirmation or approved dismissal.
-        Dispatcher.UIThread.Post(() => _ = EvaluateAsync(reason, attempt));
+        Dispatcher.UIThread.Post(() => _ = EvaluateAsync(reason, trigger, attempt));
     }
 
     public void Dispose()
@@ -61,7 +61,7 @@ internal sealed class ModalDismissalGuard : IDisposable
         }
     }
 
-    private async Task EvaluateAsync(OverlayDismissal reason, CancellationTokenSource attempt)
+    private async Task EvaluateAsync(OverlayDismissal reason, ModalDismissTrigger trigger, CancellationTokenSource attempt)
     {
         var token = attempt.Token;
         var approved = false;
@@ -72,7 +72,7 @@ internal sealed class ModalDismissalGuard : IDisposable
                 return;
             }
 
-            approved = await _canDismiss(new OverlayDismissRequest(reason, token,
+            approved = await _canDismiss(new OverlayDismissRequest(reason, trigger, token,
                 message => token.IsCancellationRequested ? Task.FromResult(false) : _confirm(message, token)));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

@@ -19,7 +19,13 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     {
         Content = content;
         _dismiss = dismiss;
-        DismissCommand = new OverlayCommand(() => RequestDismiss(OverlayDismissal.Dismissed));
+        DismissCommand = new OverlayCommand(() =>
+        {
+            if (ShowCloseButton && !IsClosed && IsDismissalActive)
+            {
+                RequestDismiss(OverlayDismissal.Dismissed, ModalDismissTrigger.CloseButton);
+            }
+        });
     }
 
     public object Content { get; private set; }
@@ -74,11 +80,33 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     internal ModalPresentation.Adaptive? AdaptivePresentation { get; set; }
     internal ModalPresentation.AnchoredAdaptive? AnchoredPresentation { get; set; }
     internal bool AnchorWasLost { get; set; }
+    internal PopupAnchorId? SuspendedAnchor { get; set; }
     internal Action<Exception>? PresentationFailed { get; set; }
     internal Point? RequestedToastPosition { get; set; }
     public bool HasToastPosition => RequestedToastPosition.HasValue;
     public Point ToastPosition => RequestedToastPosition.GetValueOrDefault();
     public ICommand DismissCommand { get; }
+    public bool ShowCloseButton { get; private set; } = true;
+    internal bool IsDismissalActive { get; set; } = true;
+
+    internal ICommand FormDismissCommand => field ??= new OverlayCommand(() =>
+    {
+        if (IsDismissalActive && !IsClosed)
+        {
+            RequestDismiss(OverlayDismissal.Dismissed, ModalDismissTrigger.Command);
+        }
+    });
+    internal Control? Form { get; private set; }
+    internal event Action? FormReady;
+
+    internal void SetCloseButtonVisible(bool visible)
+    {
+        if (ShowCloseButton != visible)
+        {
+            ShowCloseButton = visible;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowCloseButton)));
+        }
+    }
 
     internal void PresentContent(Decorator owner)
     {
@@ -89,6 +117,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
         _contentOwner = owner;
         owner.Child = _contentView ??= BuildContentView(owner);
+        FormReady?.Invoke();
     }
 
     private Control BuildContentView(Decorator owner)
@@ -97,6 +126,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
         {
             if (Content is Control control)
             {
+                Form = control;
                 return control;
             }
 
@@ -104,6 +134,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
             // fresh data template when a control changes its logical parent.
             if (owner.FindDataTemplate(Content)?.Build(Content) is { } view)
             {
+                Form = view;
                 return new Border { Child = view, DataContext = Content };
             }
         }
@@ -123,11 +154,11 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
         }
     }
 
-    internal void RequestDismiss(OverlayDismissal reason)
+    internal void RequestDismiss(OverlayDismissal reason, ModalDismissTrigger trigger = ModalDismissTrigger.Programmatic)
     {
         if (DismissalGuard is { } guard)
         {
-            guard.Request(reason);
+            guard.Request(reason, trigger);
         }
         else
         {
