@@ -214,7 +214,16 @@ public sealed class AppShellSession : IAsyncDisposable
     }
 
     /// <summary>Waits for the page resources already queued for release.</summary>
-    public Task WhenPagesReleasedAsync() => Pages.WhenReleasedAsync();
+    public Task WhenPagesReleasedAsync()
+    {
+        var pending = Pages.WhenReleasedAsync();
+        if (!pending.IsCompleted && EventRun.IsRemovingOwner && _events?.IsExecutingHandler() == true)
+        {
+            throw new InvalidOperationException(RecursivePageRelease);
+        }
+
+        return pending;
+    }
 
     internal void Attach(AppShell host)
     {
@@ -277,6 +286,11 @@ public sealed class AppShellSession : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_events?.IsExecutingHandler() == true)
+        {
+            throw new InvalidOperationException(RecursiveEventDisposal);
+        }
+
         Task[] openingRoots = [];
         try
         {
@@ -291,9 +305,19 @@ public sealed class AppShellSession : IAsyncDisposable
             await Volatile.Read(ref _pendingPageCreation).ConfigureAwait(false);
             await Task.WhenAll(openingRoots).ConfigureAwait(false);
             await WhenPagesReleasedAsync().ConfigureAwait(false);
+            if (_events is { } events)
+            {
+                await events.WhenDrainedAsync().ConfigureAwait(false);
+            }
+
             await Overlays.WhenRegisteredOverlaysReleasedAsync().ConfigureAwait(false);
         }
     }
+
+    private const string RecursiveEventDisposal =
+        "Dispose the session outside its event handler. Session shutdown waits for that handler.";
+    private const string RecursivePageRelease =
+        "Page cleanup waits for this handler. Wait for page release outside the removed owner's subscription.";
 
     private void OnTopLevelClosed(object? sender, EventArgs args) => Close();
 
