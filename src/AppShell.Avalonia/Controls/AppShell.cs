@@ -347,11 +347,19 @@ public sealed class AppShell : TabControl
                                        or PointerUpdateKind.LeftButtonReleased &&
                                    ShouldTriggerSelection(container, pointer);
             if (index == SelectedIndex && pointerSelection && SelectedSection is { } section &&
-                (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section)) &&
+                (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section) ||
+                 session.EventTracker?.ObservesReselection == true) &&
                 TabbedPage.GetIsTabEnabled(section))
             {
                 Sections.ClearPendingItem();
-                Sections.RequestSelection(session, item, reselect: true);
+                if (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section))
+                {
+                    Sections.RequestSelection(session, item, reselect: true);
+                }
+                else
+                {
+                    session.EventTracker?.Reselected(section);
+                }
                 eventArgs.Handled = true;
                 return true;
             }

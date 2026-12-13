@@ -21,6 +21,7 @@ internal sealed class PageLifetimes
     public event EventHandler<Exception>? CleanupFailed;
 
     internal event Action<Page>? Releasing;
+    internal event Action<Page, ShellPageKey, bool>? KeyReleased;
 
     internal void ObserveLifecycle(ShellSection section, Page page)
     {
@@ -253,7 +254,7 @@ internal sealed class PageLifetimes
                 }
                 else
                 {
-                    Release(page);
+                    Release(page, transitionEnded: args.Property == NavigationPage.IsNavigatingProperty);
                 }
             }
         }
@@ -317,7 +318,7 @@ internal sealed class PageLifetimes
         }
     }
 
-    public void Release(Page page)
+    public void Release(Page page, bool transitionEnded = false)
     {
         if (!_owned.Remove(page, out var owned))
         {
@@ -335,6 +336,11 @@ internal sealed class PageLifetimes
             owned.Section.PropertyChanged -= OnSectionChanged;
             owned.Section.PageRemoved -= OnPageRemoved;
             _observedSections.Remove(owned.Section);
+        }
+
+        if (owned.Options?.Key is { } key)
+        {
+            KeyReleased?.Invoke(page, key, transitionEnded);
         }
 
         Releasing?.Invoke(page);

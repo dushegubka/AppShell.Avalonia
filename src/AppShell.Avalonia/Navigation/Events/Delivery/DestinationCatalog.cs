@@ -1,0 +1,61 @@
+namespace AppShell.Avalonia.Navigation.Events.Delivery;
+
+using System.Runtime.CompilerServices;
+using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using Sections;
+using Pages;
+using Session;
+
+/// <summary>Page identity is weak and local to the session. Capture the key before the page scope is released.</summary>
+internal sealed class DestinationCatalog
+{
+    private readonly ConditionalWeakTable<Page, PageIdentity> _identities = new();
+    private readonly AppShellSession _session;
+    private long _nextId;
+
+    internal DestinationCatalog(AppShellSession session)
+    {
+        _session = session;
+    }
+
+    internal static ShellSectionId? Id(ShellSection? section) =>
+        section?.Id is { } id ? new ShellSectionId(id) : null;
+
+    internal PageDestination? Current(ShellSection? section)
+    {
+        return section is not null && AppShellSession.ActivePageOf(section) is { } page
+            ? Describe(section, page, section.ModalStack.Count != 0)
+            : null;
+    }
+
+    internal void RememberKey(Page page, ShellPageKey key) => Identity(page).Key = key;
+
+    internal void ClearReleasedKey(Page page)
+    {
+        if (_identities.TryGetValue(page, out var identity))
+        {
+            identity.Key = null;
+        }
+    }
+
+    private PageIdentity Identity(Page page)
+    {
+        if (!_identities.TryGetValue(page, out var identity))
+        {
+            identity = new PageIdentity(new ShellPageInstanceId(++_nextId));
+            _identities.Add(page, identity);
+        }
+
+        return identity;
+    }
+
+    internal PageDestination Describe(ShellSection section, Page page, bool modal = false, bool removed = false)
+    {
+        var identity = Identity(page);
+        var key = _session.Pages.GetOptions(page)?.Key ?? (removed ? identity.Key : null);
+        var content = (page as ContentPage)?.Content;
+        var model = content is Control control ? page.DataContext ?? control.DataContext : content ?? page.DataContext;
+        return new PageDestination(identity.Id, Id(section), key, model?.GetType(), modal);
+    }
+}

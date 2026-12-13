@@ -58,7 +58,10 @@ internal static class PageRequestFactory
                     }
                 }
 
-                return ValueTask.FromResult(new ShellPageContent(createPage(services), Lifetime: scope));
+                var page = scope is not null && services.GetService<NavigationEventOwners>() is { } owners
+                    ? owners.Create(services, session, createPage)
+                    : createPage(services);
+                return ValueTask.FromResult(new ShellPageContent(page, Lifetime: scope));
             }
             catch
             {

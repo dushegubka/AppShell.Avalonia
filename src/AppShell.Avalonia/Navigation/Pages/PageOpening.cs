@@ -308,6 +308,7 @@ internal sealed class PageOpening
         CancellationToken lifetime, CancellationToken attachment)
     {
         using var guardCancellation = PageLeaveGuard.ObserveCancellation(section.CurrentPage, lifetime);
+        _session.EventTracker?.Target(section, target);
         if (_replace)
         {
             if (section.ModalStack.Count > 0)

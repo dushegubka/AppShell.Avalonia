@@ -132,6 +132,15 @@ internal sealed class SectionSelection
             return;
         }
 
+        if (reselect && ReferenceEquals(target, _shell.SelectedSection) &&
+            !target.HasReselectAction && !NeedsSectionRoot(target) && _shell.AttachedSession is { } current &&
+            !current.HasSectionGuard(target))
+        {
+            CommitSelection(item);
+            current.EventTracker?.Reselected(target);
+            return;
+        }
+
         if (_shell.AttachedSession is { } session &&
             (session.HasSectionGuard(_shell.SelectedSection) || reselect &&
                 ReferenceEquals(target, _shell.SelectedSection) &&

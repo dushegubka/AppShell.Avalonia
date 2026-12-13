@@ -10,6 +10,8 @@ using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Lifecycle.Hosting;
 using global::AppShell.Avalonia.Navigation.Back;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Events;
+using global::AppShell.Avalonia.Navigation.Events.Delivery;
 using global::AppShell.Avalonia.Navigation.Lifetimes;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Registration;
@@ -28,6 +30,7 @@ public sealed class AppShellSession : IAsyncDisposable
     private const string AlreadyHosted = "This AppShellSession is already attached to another shell.";
     private readonly Lock _linksLock = new();
     private ShellDeepLinks? _links;
+    private NavigationEventSource? _events;
 
     internal ShellDeepLinks GetLinks(IAppShellViewModelNavigation navigation,
         IEnumerable<Action<ShellDeepLinks>> configure)
@@ -83,6 +86,43 @@ public sealed class AppShellSession : IAsyncDisposable
     internal CancellationToken AttachmentToken => Attachment?.Token ?? default;
 
     public IAppShellNavigation Navigation => Navigator;
+
+    /// <summary>Observes this window only. Subscriptions are released when the session closes.</summary>
+    public INavigationEvents NavigationEvents
+    {
+        get
+        {
+            if (Volatile.Read(ref _events) is { } existing)
+            {
+                return existing;
+            }
+
+            var source = new NavigationEventSource(this);
+            return Interlocked.CompareExchange(ref _events, source, null) ?? source;
+        }
+    }
+
+    internal NavigationTracker? EventTracker => _events?.Tracker;
+
+    internal NavigationResult Reject(NavigationResult result)
+    {
+        if (EventTracker is { ObservesRejections: true } tracker)
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                tracker.Reject(ObservedSection, result);
+            }
+            else
+            {
+                PostRejection(tracker, result);
+            }
+        }
+
+        return result;
+    }
+
+    private void PostRejection(NavigationTracker tracker, NavigationResult result) =>
+        Dispatcher.UIThread.Post(() => tracker.Reject(ObservedSection, result));
 
     public IAppShellStackNavigation StackNavigation => Navigator;
 
@@ -265,6 +305,7 @@ public sealed class AppShellSession : IAsyncDisposable
         }
 
         IsDisposed = true;
+        _events?.Close();
         _lifecycle?.Dispose();
         _lifecycle = null;
         Navigator.Sections.ClearPreviousSections();
@@ -345,6 +386,8 @@ public sealed class AppShellSession : IAsyncDisposable
         }
 
         var section = AttachedShell?.SelectedSection;
+        EventTracker?.UpdateSections(AttachedShell);
+        var oldSection = ObservedSection;
         var sectionChanged = !ReferenceEquals(section, ObservedSection);
         if (sectionChanged)
         {
@@ -381,6 +424,11 @@ public sealed class AppShellSession : IAsyncDisposable
         }
 
         Publish();
+        if (sectionChanged && ReferenceEquals(section, ObservedSection))
+        {
+            EventTracker?.SelectionChanged(oldSection, section);
+        }
+
         if (sectionChanged && section is not null)
         {
             _ = Roots.EnsureSectionRootAsync(section);

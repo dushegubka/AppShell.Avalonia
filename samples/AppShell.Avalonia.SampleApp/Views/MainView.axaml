@@ -81,8 +81,13 @@
                                    BottomSheetSizing="Content" MaxBottomSheetHeight="480"
                                    BottomSheetScrollMode="ExpandFirst">
         <DockPanel>
-            <ToggleButton x:Name="AlternateLayout" DockPanel.Dock="Top" Margin="12"
-                          Content="Use alternate layout" Click="SwitchLayout" />
+            <WrapPanel DockPanel.Dock="Top" Margin="12,10,12,4">
+                <ToggleButton x:Name="AlternateLayout" Margin="0,0,8,6"
+                              Content="Use alternate layout" Click="SwitchLayout" />
+                <ToggleButton x:Name="EventToggle" Margin="0,0,0,6" Content="Navigation events"
+                              IsCheckedChanged="ToggleNavigationEvents" />
+            </WrapPanel>
+            <views:NavigationEventsPanel x:Name="EventsPanel" DockPanel.Dock="Top" IsVisible="False" />
             <shell:AppShell x:Name="Shell" SelectedIndex="0">
                 <shell:AppShell.Dialogs>
                     <modals:ModalOptions DismissOn="Back, Escape, CloseButton, Shortcut">

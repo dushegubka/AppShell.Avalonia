@@ -5,6 +5,7 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Registration;
@@ -26,6 +27,12 @@ public static class AppShellServiceCollectionExtensions
         services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
             provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
         services.TryAddScoped(static _ => new AppShellPageNavigationContext());
+        services.TryAddSingleton(static _ => new NavigationEventOwners());
+        services.TryAddScoped<INavigationEvents>(static provider =>
+            (provider.GetRequiredService<NavigationEventOwners>().Find(provider) ??
+             (provider.GetRequiredService<AppShellPageNavigationContext>().Navigation as AppShellViewModelNavigation)?.Session ??
+             provider.GetService<OverlayScopeContext>()?.Owner ??
+             provider.GetRequiredService<AppShellSession>()).NavigationEvents);
         services.TryAddScoped<IAppShellViewModelNavigation>(static provider =>
             provider.GetRequiredService<AppShellPageNavigationContext>().Navigation ??
             new AppShellViewModelNavigation(provider.GetService<OverlayScopeContext>()?.Owner ??

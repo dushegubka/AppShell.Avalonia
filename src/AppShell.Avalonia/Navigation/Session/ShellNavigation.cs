@@ -269,12 +269,22 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_session.AttachedShell is not { } host)
                 {
-                    return NavigationResult.HostUnavailable;
+                    return _session.Reject(NavigationResult.HostUnavailable);
                 }
 
-                var result = await operation(host);
-                _session.UpdateSelection();
-                return result;
+                _session.EventTracker?.Begin(host.SelectedSection);
+                try
+                {
+                    var result = await operation(host);
+                    _session.UpdateSelection();
+                    _session.EventTracker?.Finish(result);
+                    return result;
+                }
+                catch (Exception error)
+                {
+                    _session.EventTracker?.Finish(NavigationResult.Rejected, error);
+                    throw;
+                }
             }).ConfigureAwait(false);
         }
         finally

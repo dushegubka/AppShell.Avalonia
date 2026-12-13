@@ -35,27 +35,35 @@ internal sealed class PendingPageOpenings
         // A factory or guard cannot wait on work queued behind its own navigation.
         if (options.DuplicatePolicy == ShellPageDuplicatePolicy.Join && _executing.Value is { IsCompleted: false })
         {
-            return Task.FromResult(skip(NavigationResult.Rejected));
+            return Task.FromResult(skip(session.Reject(NavigationResult.Rejected)));
         }
 
         var selection = options.Section is null ? Volatile.Read(ref _selectionVersion) : 0;
         var identity = new PendingPageKey(key, options.Section, selection, options.Group, page.RegisteredPageType,
             typeof(T), replace, session.Attachment);
-        TaskCompletionSource<T> owner;
+        TaskCompletionSource<T>? owner = null;
         lock (_pending)
         {
             if (_pending.TryGetValue(identity, out var existing))
             {
-                return options.DuplicatePolicy switch
+                if (options.DuplicatePolicy == ShellPageDuplicatePolicy.Join)
                 {
-                    ShellPageDuplicatePolicy.Join => ((Task<T>)existing).WaitAsync(token),
-                    ShellPageDuplicatePolicy.Ignore => Task.FromResult(skip(NavigationResult.Completed)),
-                    _ => Task.FromResult(skip(NavigationResult.Rejected))
-                };
+                    return ((Task<T>)existing).WaitAsync(token);
+                }
             }
+            else
+            {
+                owner = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _pending.Add(identity, owner.Task);
+            }
+        }
 
-            owner = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _pending.Add(identity, owner.Task);
+        if (owner is null)
+        {
+            // User callbacks must never run under the reservation lock.
+            return Task.FromResult(skip(options.DuplicatePolicy == ShellPageDuplicatePolicy.Ignore
+                ? NavigationResult.Completed
+                : session.Reject(NavigationResult.Rejected)));
         }
 
         _ = CompleteAsync(identity, owner, start);

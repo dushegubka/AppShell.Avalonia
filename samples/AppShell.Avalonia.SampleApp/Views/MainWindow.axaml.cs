@@ -38,6 +38,8 @@ public sealed partial class MainWindow : Window
 
     internal static PopupAnchorId RenameAnchor => MainView.RenameAnchor;
     internal AppShellSession Session => _view.Session;
+    internal NavigationEventsPanel EventsPanel => _view.EventsPanel;
+    internal void ShowNavigationEvents(bool show = true) => _view.EventToggle.IsChecked = show;
     internal global::AppShell.Avalonia.Controls.AppShell ShellControl => _view.ShellControl;
     internal AppShellOverlayHost OverlayHost => _view.OverlayHost;
     internal Task PopupRenameOperation => _view.PopupRenameOperation;

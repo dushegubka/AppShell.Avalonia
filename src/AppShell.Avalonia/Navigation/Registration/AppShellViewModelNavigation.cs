@@ -44,12 +44,12 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
 
         if (!_mappings.TryGetValue(typeof(TViewModel), out var mapping))
         {
-            return Task.FromResult(NavigationResult.UnknownPage);
+            return Task.FromResult(_session.Reject(NavigationResult.UnknownPage));
         }
 
         return mapping.Target is null
             ? _session.PushRegisteredPageAsync(mapping.PageType, cancellationToken, this, options)
-            : Task.FromResult(NavigationResult.InputRequired);
+            : Task.FromResult(_session.Reject(NavigationResult.InputRequired));
     }
 
     public Task<NavigationResult> PushViewModelAsync(object viewModel, CancellationToken cancellationToken = default) =>
@@ -71,7 +71,7 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
         return FindTarget(target.ViewModelType, target) is { } mapping
             ? _session.PushRegisteredPageAsync(mapping.PageType, cancellationToken, this, options,
                 new ShellPageInput<TInput>(input))
-            : Task.FromResult(NavigationResult.UnknownPage);
+            : Task.FromResult(_session.Reject(NavigationResult.UnknownPage));
     }
 
     public async Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,
@@ -83,7 +83,7 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
 
         if (FindTarget(target.ViewModelType, target) is not { } mapping)
         {
-            return NavigationResult.UnknownPage;
+            return _session.Reject(NavigationResult.UnknownPage);
         }
 
         var opening = await _session.OpenRegisteredForResultAsync<TInput, TResult>(
@@ -100,7 +100,7 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
 
         if (FindTarget(target.ViewModelType, target) is not { } mapping)
         {
-            return new ShellPageResult<TResult>.NotOpened(NavigationResult.UnknownPage);
+            return new ShellPageResult<TResult>.NotOpened(_session.Reject(NavigationResult.UnknownPage));
         }
 
         var opening = await _session.OpenRegisteredForResultAsync<TInput, TResult>(
@@ -121,7 +121,7 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
         if (mapping?.RequiresResultContext == true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(NavigationResult.InputRequired);
+            return Task.FromResult(_session.Reject(NavigationResult.InputRequired));
         }
 
         if (mapping?.FromScopedInstance is { } scopedFactory)

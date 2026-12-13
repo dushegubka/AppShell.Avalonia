@@ -131,7 +131,13 @@ internal sealed class SectionNavigation
     {
         if (section.ResetOnReselect && (section.ModalStack.Count > 0 || section.CanGoBack))
         {
-            return await ResetSectionAsync(host, section, cancellationToken);
+            var result = await ResetSectionAsync(host, section, cancellationToken);
+            if (result == NavigationResult.Completed)
+            {
+                _session.EventTracker?.Reselected(section);
+            }
+
+            return result;
         }
 
         var parameter = section.ReselectCommandParameter;
@@ -140,6 +146,7 @@ internal sealed class SectionNavigation
             command.Execute(parameter);
         }
 
+        _session.EventTracker?.Reselected(section);
         return NavigationResult.Completed;
     }
 
@@ -148,6 +155,7 @@ internal sealed class SectionNavigation
     {
         var attachment = _session.Attachment!;
         var attachmentToken = attachment.Token;
+        var modalOnly = target.ModalStack.Count > 0 && target.StackDepth <= 1;
         while (target.ModalStack.Count > 0)
         {
             using var modalCancellation = PageLeaveGuard.ObserveCancellation(target.ModalStack.LastOrDefault(),
@@ -191,6 +199,11 @@ internal sealed class SectionNavigation
 
         if (target.ModalStack.Count == 0 && target.NavigationStack.Count <= 1)
         {
+            if (modalOnly)
+            {
+                _session.EventTracker?.Reset(target);
+            }
+
             return NavigationResult.Completed;
         }
 

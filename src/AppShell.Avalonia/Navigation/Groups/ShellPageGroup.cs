@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Groups;
 
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Session;
 
 /// <summary>A single use group. Its resources are released when the last page leaves the stack.</summary>
@@ -80,7 +81,10 @@ public sealed class ShellPageGroup
         }
 
         _scope ??= factory.CreateAsyncScope();
-        return _scope.Value.ServiceProvider.GetRequiredKeyedService<T>(typeof(ShellGroupState<T>));
+        var services = _scope.Value.ServiceProvider;
+        return services.GetService<NavigationEventOwners>() is { } owners
+            ? owners.Create(services, owner, static provider => provider.GetRequiredKeyedService<T>(typeof(ShellGroupState<T>)))
+            : services.GetRequiredKeyedService<T>(typeof(ShellGroupState<T>));
     }
 
     internal IAsyncDisposable? Leave()
