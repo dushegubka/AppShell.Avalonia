@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <AppShellTargetFramework>net11.0</AppShellTargetFramework>
+    <TargetFramework>$(AppShellTargetFramework)</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+</Project>
