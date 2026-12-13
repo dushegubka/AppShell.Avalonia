@@ -10,6 +10,8 @@
         xmlns:modals="using:AppShell.Avalonia.Overlays.Modals"
         xmlns:toasts="using:AppShell.Avalonia.Overlays.Toasts"
         xmlns:documents="using:AppShell.Avalonia.SampleApp.ViewModels.Documents"
+        xmlns:search="using:AppShell.Avalonia.SampleApp.ViewModels.CitySearch"
+        xmlns:views="using:AppShell.Avalonia.SampleApp.Views"
         xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
         x:Class="AppShell.Avalonia.SampleApp.Views.MainView">
     <UserControl.Resources>
@@ -167,6 +169,14 @@
                                   IsCheckedChanged="ChangeToastStackPolicy" />
                     </StackPanel>
                 </ContentPage>
+            </sections:ShellSection>
+            <sections:ShellSection Id="lifecycle" Header="Lifecycle"
+                                   x:DataType="search:CitySearchViewModel"
+                                   shell:AppShell.Lifecycle="{Binding Section}">
+                <sections:ShellSection.DataContext>
+                    <search:CitySearchViewModel />
+                </sections:ShellSection.DataContext>
+                <views:LifecyclePage />
             </sections:ShellSection>
             <sections:ShellSection x:Name="TravelSection" Id="travel" Header="Travel">
                 <ContentPage>

@@ -81,6 +81,7 @@ internal static class SampleVerification
             VerifyPageVisibility(window);
             NavigationVerification.VerifyDocumentEditor(window);
             NavigationVerification.VerifyDependencyInjection();
+            LifecycleVerification.Run(window);
             OptionsVerification.VerifyNavigationAndOverlayOptions(window);
             Console.WriteLine(SuccessMessage);
         }

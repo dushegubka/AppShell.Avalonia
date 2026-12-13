@@ -1,0 +1,52 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:search="using:AppShell.Avalonia.SampleApp.ViewModels.CitySearch"
+             x:Class="AppShell.Avalonia.SampleApp.Views.LifecyclePage"
+             x:DataType="search:CitySearchViewModel"
+             NavigationPage.HasNavigationBar="False"
+             shell:AppShell.Lifecycle="{Binding Page}">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,16" Spacing="12" MaxWidth="580">
+            <TextBlock Text="Lifecycle" FontSize="26" FontWeight="SemiBold" />
+            <TextBlock Text="Switch tabs and return. The section loads once. The page starts again on each visit."
+                       TextWrapping="Wrap" />
+            <UniformGrid Columns="3">
+                <StackPanel>
+                    <TextBlock Text="Once" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Loads}" FontSize="22" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="WhileActive" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Visits}" FontSize="22" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="WhileCurrent" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Selections}" FontSize="22" />
+                </StackPanel>
+            </UniformGrid>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <ToggleSwitch IsChecked="{Binding Live, Mode=TwoWay}" OnContent="Live timer" OffContent="Paused" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding Seconds, StringFormat='{}{0} s'}" />
+            </StackPanel>
+            <Separator />
+            <TextBlock Text="City search" FontSize="18" FontWeight="SemiBold" />
+            <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Try Kyoto or Oslo"
+                     AutomationProperties.Name="Search for a city" />
+            <ProgressBar Height="4" IsIndeterminate="True" IsVisible="{Binding Search.IsRunning}" />
+            <TextBlock x:Name="SearchResults" Text="{Binding Results}" TextWrapping="Wrap"
+                       IsVisible="{Binding Search.IsCompleted}" />
+            <TextBlock Text="Search paused. Select Restart to continue." IsVisible="{Binding Search.IsCanceled}"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Search.Error.Message, FallbackValue=''}" IsVisible="{Binding Search.HasError}"
+                       TextWrapping="Wrap" />
+            <CheckBox Content="Fail next search" IsChecked="{Binding FailNext, Mode=TwoWay}" />
+            <WrapPanel>
+                <Button Content="Restart" Command="{Binding Search.RestartCommand}" Margin="0,0,8,4" />
+                <Button Content="Cancel" Command="{Binding Search.CancelCommand}" Margin="0,0,8,4" />
+                <Button x:Name="RetrySearch" Content="Retry" Command="{Binding Search.RetryCommand}"
+                        IsVisible="{Binding Search.HasError}" />
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</ContentPage>

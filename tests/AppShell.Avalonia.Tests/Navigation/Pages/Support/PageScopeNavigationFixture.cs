@@ -19,9 +19,13 @@ internal sealed class PageScopeNavigationFixture : IAsyncDisposable
     private readonly ShellPageScope? _root;
 
     public PageScopeNavigationFixture(IServiceProvider? pageServices = null,
-        IServiceScopeFactory? pageScopeFactory = null)
+        IServiceScopeFactory? pageScopeFactory = null, TimeProvider? timeProvider = null)
     {
-        Session = new AppShellSession { PageServices = pageServices, PageScopeFactory = pageScopeFactory };
+        Session = new AppShellSession(timeProvider ?? TimeProvider.System)
+        {
+            PageServices = pageServices,
+            PageScopeFactory = pageScopeFactory
+        };
         Section = new ShellSection
         {
             Id = "main",

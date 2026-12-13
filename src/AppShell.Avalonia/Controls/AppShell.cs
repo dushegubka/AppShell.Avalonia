@@ -14,6 +14,7 @@ using global::AppShell.Avalonia.Controls.Overflow;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Lifecycle;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Modals;
 
@@ -44,6 +45,14 @@ public sealed class AppShell : TabControl
     /// <summary>Whether the shell should show its section navigation while this page is active.</summary>
     public static readonly AttachedProperty<bool> IsNavigationVisibleProperty =
         AvaloniaProperty.RegisterAttached<AppShell, Page, bool>("IsNavigationVisible", true);
+
+    /// <summary>Opt in to lifecycle operations on this page or section through an explicit binding.</summary>
+    public static readonly AttachedProperty<ShellLifecycle?> LifecycleProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, Page, ShellLifecycle?>("Lifecycle");
+
+    public static ShellLifecycle? GetLifecycle(Page page) => page.GetValue(LifecycleProperty);
+
+    public static void SetLifecycle(Page page, ShellLifecycle? value) => page.SetValue(LifecycleProperty, value);
 
     public static readonly DirectProperty<AppShell, bool> IsNavigationEffectivelyVisibleProperty =
         AvaloniaProperty.RegisterDirect<AppShell, bool>(nameof(IsNavigationEffectivelyVisible),
@@ -91,6 +100,7 @@ public sealed class AppShell : TabControl
     private bool _isNavigationEffectivelyVisible = true;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
     internal AppShellSession? AttachedSession { get; private set; }
+    private AppShellSession? _detachedSession;
     private TopLevel? _backHost;
 
     private SectionTabs Tabs { get; }
@@ -259,6 +269,7 @@ public sealed class AppShell : TabControl
 
         _selectionCommand.ObserveSections([]);
         var previous = AttachedSession;
+        _detachedSession = previous;
         AttachedSession = null;
         if (previous is not null)
         {
@@ -422,23 +433,27 @@ public sealed class AppShell : TabControl
 
         if (_visibilityPage is not null)
         {
-            _visibilityPage.PropertyChanged -= OnPageVisibilityChanged;
+            _visibilityPage.PropertyChanged -= OnCurrentPageChanged;
         }
 
         _visibilityPage = page;
         if (page is not null)
         {
-            page.PropertyChanged += OnPageVisibilityChanged;
+            page.PropertyChanged += OnCurrentPageChanged;
         }
 
         UpdateNavigationVisibility();
     }
 
-    private void OnPageVisibilityChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    private void OnCurrentPageChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
     {
         if (change.Property == IsNavigationVisibleProperty)
         {
             UpdateNavigationVisibility();
+        }
+        else if (change.Property == LifecycleProperty)
+        {
+            AttachedSession?.RefreshLifecycle();
         }
     }
 
@@ -481,6 +496,8 @@ public sealed class AppShell : TabControl
         session.Attach(this);
         var previous = AttachedSession;
         AttachedSession = session;
+        (previous ?? _detachedSession)?.TransferLifecycleTo(session);
+        _detachedSession = null;
         if (previous is not null && !ReferenceEquals(previous, session))
         {
             previous.Navigation.Changed -= OnNavigationChanged;

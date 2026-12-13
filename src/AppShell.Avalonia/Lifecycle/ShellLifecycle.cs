@@ -1,0 +1,131 @@
+namespace AppShell.Avalonia.Lifecycle;
+
+using System.ComponentModel;
+using global::Avalonia.Threading;
+
+/// <summary>Owns independent operations for one page or section. Register on the UI thread.</summary>
+public sealed class ShellLifecycle : INotifyPropertyChanged
+{
+    private const string AlreadyBound = "A ShellLifecycle can only be bound to one owner.";
+    private readonly List<LifecycleOperation> _operations = [];
+    private bool _bound;
+    private TimeProvider _clock = TimeProvider.System;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public event EventHandler<Exception>? Failed;
+
+    internal void ReportError(Exception error, Action<Exception>? handler = null)
+    {
+        try
+        {
+            handler?.Invoke(error);
+            Failed?.Invoke(this, error);
+        }
+        catch (Exception callbackError)
+        {
+            System.Diagnostics.Trace.TraceError(callbackError.ToString());
+        }
+    }
+
+    public LifecycleState State { get; private set; }
+    public bool IsActive => State.IsActive;
+    public bool IsCurrent => State.IsCurrent;
+    public bool IsRemoved => State.IsRemoved;
+
+    public void Once(Func<CancellationToken, Task> operation) => Add(LifecycleOperation.Once(operation));
+
+    public void WhileActive(Func<CancellationToken, Task> operation) => Add(LifecycleOperation.WhileActive(operation));
+
+    public void WhileCurrent(Func<CancellationToken, Task> operation) =>
+        Add(LifecycleOperation.WhileCurrent(operation));
+
+    public void Run(Func<CancellationToken, Task> operation, LifecyclePolicy policy) =>
+        Add(LifecycleOperation.Run(operation).While(policy));
+
+    /// <summary>An eligible operation may start synchronously here. Assign the handle before calling Add.</summary>
+    public void Add(LifecycleOperation operation)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        ObjectDisposedException.ThrowIf(IsRemoved, this);
+        if (_bound)
+        {
+            Dispatcher.UIThread.VerifyAccess();
+        }
+
+        operation.Register(this);
+        _operations.Add(operation);
+        if (_bound)
+        {
+            operation.Attach(_clock);
+        }
+    }
+
+    internal void Bind(TimeProvider clock)
+    {
+        if (_bound)
+        {
+            throw new InvalidOperationException(AlreadyBound);
+        }
+
+        _clock = clock;
+        _bound = true;
+    }
+
+    internal void Update(LifecycleState value)
+    {
+        if (State == value || IsRemoved)
+        {
+            return;
+        }
+
+        var old = State;
+        State = value;
+        var count = _operations.Count;
+        for (var index = 0; index < count; index++)
+        {
+            var operation = _operations[index];
+            if (operation.IsAttached)
+            {
+                operation.Reevaluate();
+            }
+            else if (!IsRemoved)
+            {
+                operation.Attach(_clock);
+            }
+        }
+
+        Notify(nameof(State));
+        if (old.IsActive != IsActive)
+        {
+            Notify(nameof(IsActive));
+        }
+
+        if (old.IsCurrent != IsCurrent)
+        {
+            Notify(nameof(IsCurrent));
+        }
+
+        if (IsRemoved)
+        {
+            Notify(nameof(IsRemoved));
+        }
+    }
+
+    internal Task Remove()
+    {
+        Update(new LifecycleState { IsRemoved = true });
+        return Task.WhenAll(_operations.Select(static operation => operation.WhenStopped()));
+    }
+
+    private void Notify(string name)
+    {
+        try
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+        catch (Exception error)
+        {
+            ReportError(error);
+        }
+    }
+}

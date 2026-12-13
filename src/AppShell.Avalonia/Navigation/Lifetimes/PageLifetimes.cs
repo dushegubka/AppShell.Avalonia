@@ -20,6 +20,17 @@ internal sealed class PageLifetimes
 
     public event EventHandler<Exception>? CleanupFailed;
 
+    internal event Action<Page>? Releasing;
+
+    internal void ObserveLifecycle(ShellSection section, Page page)
+    {
+        if (!_owned.ContainsKey(page))
+        {
+            _owned.Add(page, new OwnedPage(section, null, null, null));
+            Observe(section);
+        }
+    }
+
     internal void ReportFailure(Exception exception) => CleanupFailed?.Invoke(this, exception);
 
     public Task WhenReleasedAsync() => Volatile.Read(ref _releaseTail);
@@ -45,6 +56,8 @@ internal sealed class PageLifetimes
         _owned.TryGetValue(page, out var owned) ? owned.Guard : null;
 
     public bool IsTracked(Page page) => _owned.ContainsKey(page);
+
+    internal bool HasLifetime(Page page) => _owned.TryGetValue(page, out var owned) && owned.Lifetime is not null;
 
     public ShellPageOptions? GetOptions(Page? page) =>
         page is not null && _owned.TryGetValue(page, out var owned) ? owned.Options : null;
@@ -100,8 +113,10 @@ internal sealed class PageLifetimes
             };
         }
 
-        _owned.Add(page, new OwnedPage(section, content.Lifetime, guard, onRemoved,
-            RemoveOnSectionRemoval: removeOnSectionRemoval, Options: options));
+        // A lazy root can become current before its factory has finished transferring ownership.
+        _owned.TryGetValue(page, out var existing);
+        _owned[page] = new OwnedPage(section, content.Lifetime, guard, onRemoved, existing?.Scope,
+            RemoveOnSectionRemoval: removeOnSectionRemoval, Options: options);
         if (guard is not null)
         {
             page.Navigating += guard;
@@ -322,6 +337,7 @@ internal sealed class PageLifetimes
             _observedSections.Remove(owned.Section);
         }
 
+        Releasing?.Invoke(page);
         owned.Scope?.Close();
         owned.OnRemoved?.Invoke();
         Discard(owned.Lifetime);
