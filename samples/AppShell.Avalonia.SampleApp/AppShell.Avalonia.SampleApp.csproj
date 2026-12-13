@@ -1,11 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(AppShellSampleAndroid)' != 'true'">
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(AppShellSampleAndroid)' == 'true'">
-    <TargetFramework>$(TauGuardTargetFramework)-android</TargetFramework>
+    <TargetFramework>$(AppShellTargetFramework)-android</TargetFramework>
     <SupportedOSPlatformVersion>34</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
     <ApplicationId>dev.appshell.sampleapp</ApplicationId>
@@ -33,8 +37,8 @@
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
-    <ProjectReference Include="../AppShell.Avalonia/AppShell.Avalonia.csproj" />
-    <ProjectReference Include="../AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
+    <ProjectReference Include="../../src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
+    <ProjectReference Include="../../src/AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

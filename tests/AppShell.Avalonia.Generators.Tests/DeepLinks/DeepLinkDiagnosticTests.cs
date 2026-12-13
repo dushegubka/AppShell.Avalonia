@@ -1,9 +1,8 @@
-namespace AppShell.Avalonia.Tests.Navigation.DeepLinks;
+namespace AppShell.Avalonia.Generators.Tests.DeepLinks;
 
 using AwesomeAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using global::AppShell.Avalonia.Generators;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
 
 public sealed class DeepLinkDiagnosticTests
