@@ -11,6 +11,53 @@ internal sealed class NavigationEventSource : INavigationEvents
     private volatile EventSubscription[] _listeners = [];
     private volatile NavigationTracker? _tracker;
     private bool _closed;
+    private HashSet<Task>? _pending;
+
+    internal void Track(Task completion)
+    {
+        var pending = _pending ??= [];
+        lock (pending)
+        {
+            pending.Add(completion);
+        }
+
+        _ = ForgetWhenCompleteAsync(pending, completion);
+    }
+
+    private static async Task ForgetWhenCompleteAsync(HashSet<Task> pending, Task completion)
+    {
+        await completion.ConfigureAwait(false);
+        lock (pending)
+        {
+            pending.Remove(completion);
+        }
+    }
+
+    internal bool IsExecutingHandler()
+    {
+        if (EventRun.CurrentSubscription is not { } current || _pending is not { } pending)
+        {
+            return false;
+        }
+
+        lock (pending)
+        {
+            return pending.Contains(current);
+        }
+    }
+
+    internal Task WhenDrainedAsync()
+    {
+        if (_pending is not { } pending)
+        {
+            return Task.CompletedTask;
+        }
+
+        lock (pending)
+        {
+            return Task.WhenAll(pending);
+        }
+    }
 
     internal NavigationEventSource(AppShellSession session)
     {
