@@ -7,6 +7,7 @@ using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Lifecycle.Hosting;
 using global::AppShell.Avalonia.Navigation.Back;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Lifetimes;
@@ -55,6 +56,7 @@ public sealed class AppShellSession : IAsyncDisposable
     internal AppShell? AttachedShell { get; private set; }
     private WeakReference<AppShell>? _owner;
     private TopLevel? _topLevel;
+    private LifecycleHost? _lifecycle;
     internal CancellationTokenSource? Attachment { get; private set; }
     private Task _pendingPageCreation = Task.CompletedTask;
     internal bool IsDisposed { get; private set; }
@@ -202,6 +204,17 @@ public sealed class AppShellSession : IAsyncDisposable
         }
     }
 
+    internal void TransferLifecycleTo(AppShellSession replacement)
+    {
+        // The shell can be reattached after a session change outside the visual tree.
+        if (!ReferenceEquals(replacement, this) && _lifecycle is { } lifecycle)
+        {
+            _lifecycle = null;
+            lifecycle.TransferTo(replacement);
+            replacement._lifecycle = lifecycle;
+        }
+    }
+
     internal void Detach(AppShell host)
     {
         if (ReferenceEquals(AttachedShell, host))
@@ -252,6 +265,8 @@ public sealed class AppShellSession : IAsyncDisposable
         }
 
         IsDisposed = true;
+        _lifecycle?.Dispose();
+        _lifecycle = null;
         Navigator.Sections.ClearPreviousSections();
         StopObservingTopLevel();
         try
@@ -324,6 +339,7 @@ public sealed class AppShellSession : IAsyncDisposable
         {
             Roots.ReconcileLoadedRoots(currentHost);
             Navigator.Sections.ReconcilePreviousSections(currentHost.NavigationItems);
+            _lifecycle?.ReconcileSections(currentHost.NavigationItems);
             Pages.Reconcile(currentHost.NavigationItems);
             Roots.ReconcileOpeningRoots(currentHost);
         }
@@ -388,7 +404,11 @@ public sealed class AppShellSession : IAsyncDisposable
             return;
         }
 
-        if (args.Property == NavigationPage.ContentProperty || args.Property == ShellSection.IdProperty ||
+        if (args.Property == AppShell.LifecycleProperty)
+        {
+            RefreshLifecycle();
+        }
+        else if (args.Property == NavigationPage.ContentProperty || args.Property == ShellSection.IdProperty ||
             args.Property == NavigationPage.IsNavigatingProperty && !section.IsNavigating)
         {
             Publish();
@@ -398,6 +418,25 @@ public sealed class AppShellSession : IAsyncDisposable
             Roots.ReconcileOpeningRoots(host);
             _ = Roots.EnsureSectionRootAsync(section);
         }
+    }
+
+    internal void RefreshLifecycle() => RefreshLifecycle(ActivePageOf(ObservedSection));
+
+    private void RefreshLifecycle(Page? current)
+    {
+        var section = ObservedSection;
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        if (_lifecycle is null && section is not null &&
+            (AppShell.GetLifecycle(section) is not null || current is not null && AppShell.GetLifecycle(current) is not null))
+        {
+            _lifecycle = new LifecycleHost(this);
+        }
+
+        _lifecycle?.Refresh();
     }
 
     internal void Publish()
@@ -412,5 +451,6 @@ public sealed class AppShellSession : IAsyncDisposable
             Overlays.CanDismissTop || Back.CanHandle || section is not null &&
             (section.ModalStack.Count > 0 || section.NavigationStack.Count > 1 ||
              AttachedShell is { } host && Navigator.Sections.CanReturnToPreviousSection(host, section))));
+        RefreshLifecycle(page);
     }
 }
