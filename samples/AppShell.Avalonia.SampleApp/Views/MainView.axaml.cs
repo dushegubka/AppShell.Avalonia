@@ -103,6 +103,10 @@ public sealed partial class MainView : UserControl
     }
 
     internal AppShellSession Session { get; }
+
+    private void ToggleNavigationEvents(object? sender, RoutedEventArgs args) =>
+        EventsPanel.Display(EventToggle.IsChecked == true ? Session.NavigationEvents : null);
+
     internal string? LastTicketScanStatus => TicketScanStatus.Text;
     internal global::AppShell.Avalonia.Controls.AppShell ShellControl => Shell;
     internal global::AppShell.Avalonia.Overlays.Hosting.AppShellOverlayHost OverlayHost => Layers;

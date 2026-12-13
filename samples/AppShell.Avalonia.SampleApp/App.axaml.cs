@@ -21,6 +21,7 @@ public partial class App : global::Avalonia.Application
         {
             var composition = new SampleComposition();
             var scope = composition.CreateWindow();
+            var comparison = new SecondWindow(composition, scope.Window);
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             desktop.MainWindow = scope.Window;
             var closing = false;
@@ -53,6 +54,7 @@ public partial class App : global::Avalonia.Application
                 try
                 {
                     await using var applicationScope = composition;
+                    await comparison.DisposeAsync();
                     await scope.DisposeAsync();
                 }
                 finally

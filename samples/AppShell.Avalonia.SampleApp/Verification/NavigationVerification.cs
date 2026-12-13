@@ -163,6 +163,7 @@ internal static class NavigationVerification
                 first.Window.Show();
                 second.Window.Show();
                 SampleVerification.Require(!ReferenceEquals(first.Window.Session, second.Window.Session), DiScopeError);
+                VerifyWindowEvents(first.Window, second.Window);
                 var settings = new ShellSectionId("settings");
                 SampleVerification.Require(
                     SampleVerification.Complete(second.Window.Session.Navigation.SelectSectionAsync(settings)) ==
@@ -213,6 +214,35 @@ internal static class NavigationVerification
     private const string ScannerReturnError = "The scanner did not return its linked result.";
     private const string DeliveryLinkError = "The delivery link did not attach its address form.";
     private const string DeliveryCloseError = "The delivery form did not detach after cancellation.";
+
+    private static void VerifyWindowEvents(MainWindow first, MainWindow second)
+    {
+        const string PanelError = "Each events panel must show only its own window's transitions.";
+        first.UpdateLayout();
+        second.UpdateLayout();
+        first.ShowNavigationEvents();
+        second.ShowNavigationEvents();
+        first.UpdateLayout();
+        second.UpdateLayout();
+
+        static string? Last(MainWindow window) => window.EventsPanel.LatestNavigation.Text;
+
+        SampleVerification.Require(first.EventsPanel.IsVisible && second.EventsPanel.IsVisible, PanelError);
+        var untouched = Last(second);
+        first.ShellControl.SelectedSection!.PageTransition = null;
+        SampleVerification.Complete(first.Session.Navigation.PushAsync(new ShellPageRequest("Example")));
+        SampleVerification.Require(Last(first)?.Contains("PagePushed", StringComparison.Ordinal) == true &&
+            Last(second) == untouched, PanelError);
+        SampleVerification.Complete(first.Session.Navigation.GoBackAsync());
+        var popped = Last(first);
+        second.ShellControl.SelectedIndex = 1;
+        SampleVerification.Require(popped?.Contains("PagePopped", StringComparison.Ordinal) == true &&
+            popped == Last(first) && Last(second)?.Contains("SectionChanged", StringComparison.Ordinal) == true,
+            PanelError);
+        second.ShellControl.SelectedIndex = 0;
+        first.ShowNavigationEvents(false);
+        second.ShowNavigationEvents(false);
+    }
 
     private static void VerifyGeneratedData(MainWindow window)
     {
