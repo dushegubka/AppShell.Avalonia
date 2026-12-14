@@ -1,13 +1,30 @@
 namespace AppShell.Avalonia.Navigation.Pages;
 
+using Registration;
+
+/// <summary>Describes a single page or an asynchronous page factory. Use the typed overload for generated targets.</summary>
 public sealed class ShellPageRequest
 {
-    private readonly Func<CancellationToken, ValueTask<ShellPageContent>> _create;
+    private const string InvalidContent =
+        "Pass a generated address to a typed navigation method and a prepared page directly to PushAsync.";
 
+    private readonly ShellPageContent? _content;
+    private readonly Func<CancellationToken, ValueTask<ShellPageContent>>? _create;
+
+    /// <summary>A supplied ShellPageContent retains its leave callback and lifetime.</summary>
     public ShellPageRequest(object content, string? title = null)
     {
         ArgumentNullException.ThrowIfNull(content);
-        _create = _ => ValueTask.FromResult(new ShellPageContent(content, title));
+        if (content is ShellPageContent supplied)
+        {
+            ValidateContent(supplied.Content);
+            _content = title is null ? supplied : supplied with { Title = title };
+        }
+        else
+        {
+            ValidateContent(content);
+            _content = new ShellPageContent(content, title);
+        }
     }
 
     public ShellPageRequest(Func<CancellationToken, ValueTask<ShellPageContent>> create)
@@ -16,9 +33,21 @@ public sealed class ShellPageRequest
         _create = create;
     }
 
-    public ShellPageOptions? Options { get; init; }
+    public static implicit operator ShellPageRequest(ShellPageContent page) => new(page);
 
+    public PageOptions? Options { get; init; }
+    internal bool IsDeferred => _create is not null;
     internal Type? RegisteredPageType { get; init; }
 
-    internal ValueTask<ShellPageContent> CreateAsync(CancellationToken cancellationToken) => _create(cancellationToken);
+    internal ValueTask<ShellPageContent> CreateAsync(CancellationToken cancellationToken) =>
+        _create is null ? ValueTask.FromResult(_content!) : _create(cancellationToken);
+
+    internal static void ValidateContent(object content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (content is IPageTarget or ShellPageContent or ShellPageRequest)
+        {
+            throw new ArgumentException(InvalidContent, nameof(content));
+        }
+    }
 }

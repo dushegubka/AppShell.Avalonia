@@ -74,7 +74,7 @@ public sealed class NavigationRegionTests
         await f.Reader.PushAsync(new ShellPageRequest("attachment")).WaitAsync(RegionFixture.Timeout);
         await other.PushAsync(new ShellPageRequest("update")
         {
-            Options = new ShellPageOptions { ActivateRegion = false }
+            Options = new PageOptions { ActivateRegion = false }
         }).WaitAsync(RegionFixture.Timeout);
 
         // Act

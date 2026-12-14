@@ -100,8 +100,8 @@ public sealed class AppShell : TabControl
     private Page? _visibilityPage;
     private bool _isNavigationEffectivelyVisible = true;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
-    internal AppShellSession? AttachedSession { get; private set; }
-    private AppShellSession? _detachedSession;
+    internal NavigationContext? AttachedSession { get; private set; }
+    private NavigationContext? _detachedSession;
     private TopLevel? _backHost;
 
     private SectionTabs Tabs { get; }
@@ -159,7 +159,9 @@ public sealed class AppShell : TabControl
     public static NavigationRegion? GetRegion(NavigationPage host) => host.GetValue(RegionProperty);
     public static void SetRegion(NavigationPage host, NavigationRegion? value) => host.SetValue(RegionProperty, value);
     public static bool GetClearRootOnBack(NavigationPage host) => host.GetValue(ClearRootOnBackProperty);
-    public static void SetClearRootOnBack(NavigationPage host, bool value) => host.SetValue(ClearRootOnBackProperty, value);
+
+    public static void SetClearRootOnBack(NavigationPage host, bool value) =>
+        host.SetValue(ClearRootOnBackProperty, value);
 
     /// <summary>Projects preceding page models into the supplied ItemsControl. Its parent provides the available width.</summary>
     /// <remarks>Reserve ItemsSource for this binding. Set ItemTemplate and ItemsPanel to customize the preview.
@@ -174,10 +176,14 @@ public sealed class AppShell : TabControl
 
     /// <summary>Maximum number of visible panes, including the active page.</summary>
     public static readonly AttachedProperty<int> MaxPanesProperty =
-        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, int>("MaxPanes", 2, validate: static count => count > 0);
+        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, int>("MaxPanes", 2,
+            validate: static count => count > 0);
 
     public static NavigationRegion? GetRegionHistory(ItemsControl host) => host.GetValue(RegionHistoryProperty);
-    public static void SetRegionHistory(ItemsControl host, NavigationRegion? value) => host.SetValue(RegionHistoryProperty, value);
+
+    public static void SetRegionHistory(ItemsControl host, NavigationRegion? value) =>
+        host.SetValue(RegionHistoryProperty, value);
+
     public static double GetPaneWidth(ItemsControl host) => host.GetValue(PaneWidthProperty);
     public static void SetPaneWidth(ItemsControl host, double value) => host.SetValue(PaneWidthProperty, value);
     public static int GetMaxPanes(ItemsControl host) => host.GetValue(MaxPanesProperty);
@@ -187,8 +193,8 @@ public sealed class AppShell : TabControl
     {
         RegionHistoryProperty.Changed.AddClassHandler<ItemsControl>(RegionHistoryBinding.Changed);
         RegionProperty.Changed.AddClassHandler<NavigationPage>(RegionBinding.Changed);
-        ClearRootOnBackProperty.Changed.AddClassHandler<NavigationPage>(
-            static (host, _) => GetRegion(host)?.Session.Publish());
+        ClearRootOnBackProperty.Changed.AddClassHandler<NavigationPage>(static (host, _) =>
+            GetRegion(host)?.Session.Publish());
         CanLeaveCommandProperty.Changed.AddClassHandler<Page>(static (page, _) => PageLeaveGuard.Update(page));
     }
 
@@ -265,7 +271,7 @@ public sealed class AppShell : TabControl
         set => SetValue(SessionProperty, value);
     }
 
-    public IAppShellNavigation ShellNavigation => (Session ?? _defaultSession).Navigation;
+    public INavigator ShellNavigation => (Session ?? _defaultSession).Navigation;
 
     public double WideLayoutMinWidth
     {
@@ -400,6 +406,7 @@ public sealed class AppShell : TabControl
                 {
                     session.EventTracker?.Reselected(section);
                 }
+
                 eventArgs.Handled = true;
                 return true;
             }
@@ -540,7 +547,7 @@ public sealed class AppShell : TabControl
 
     private void AttachSession()
     {
-        var session = Session ?? _defaultSession;
+        var session = (Session ?? _defaultSession).Context;
         session.Attach(this);
         var previous = AttachedSession;
         AttachedSession = session;

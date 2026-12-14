@@ -13,7 +13,7 @@ using global::AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 public sealed class DuplicateNavigationQueueTests
 {
-    private static ShellPageOptions Protected => new()
+    private static PageOptions Protected => new()
     {
         Key = new ShellPageKey(1),
         DuplicatePolicy = ShellPageDuplicatePolicy.Join
@@ -106,7 +106,7 @@ public sealed class DuplicateNavigationQueueTests
         await started.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
         var selection = switchByPush
             ? fixture.Session.Navigation.PushAsync(new ShellPageRequest("switch")
-                { Options = new ShellPageOptions { Section = new ShellSectionId("other") } })
+                { Options = new PageOptions { Section = new ShellSectionId("other") } })
             : fixture.Session.Navigation.SelectSectionAsync(new ShellSectionId("other"));
         var next = fixture.Session.Navigation.PushAsync(request);
         release.SetResult();
@@ -119,7 +119,7 @@ public sealed class DuplicateNavigationQueueTests
     [AvaloniaFact]
     public async Task GeneratedLink_AfterOpening_ReusesTheParsedInputInsteadOfTheUriText()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(provider);
         (await window.Navigation.OpenAsync(new Uri("store://flight/41"))).Should().Be(NavigationResult.Completed);
         var original = window.Section.CurrentPage;
@@ -133,7 +133,7 @@ public sealed class DuplicateNavigationQueueTests
     [AvaloniaFact]
     public async Task GeneratedLink_ArrayInput_UsesTheSameKeyAcrossParses()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(provider);
         var transition = new PageScopeNavigationPausedTransition();
         window.Section.PageTransition = transition;

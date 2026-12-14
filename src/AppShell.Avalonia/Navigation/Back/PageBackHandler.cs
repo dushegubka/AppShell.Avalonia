@@ -15,9 +15,9 @@ internal sealed class PageBackHandler
 
     internal bool CanHandle => _backHandler?.CanExecute(null) == true;
 
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
 
-    internal PageBackHandler(AppShellSession session)
+    internal PageBackHandler(NavigationContext session)
     {
         _session = session;
     }
@@ -108,7 +108,7 @@ internal sealed class PageBackHandler
 
     internal bool TryHandlePageBack(NavigationPage section)
     {
-        if (AppShellSession.ActivePageOf(section) is not { } page ||
+        if (NavigationContext.ActivePageOf(section) is not { } page ||
             AppShell.GetBackHandler(page) is not { } command || !command.CanExecute(null))
         {
             return false;

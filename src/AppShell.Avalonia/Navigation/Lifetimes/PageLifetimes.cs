@@ -62,7 +62,7 @@ internal sealed class PageLifetimes
 
     internal bool HasLifetime(Page page) => _owned.TryGetValue(page, out var owned) && owned.Lifetime is not null;
 
-    public ShellPageOptions? GetOptions(Page? page) =>
+    public PageOptions? GetOptions(Page? page) =>
         page is not null && _owned.TryGetValue(page, out var owned) ? owned.Options : null;
 
     public bool Owns(ShellPageScope scope, Page page) =>
@@ -87,7 +87,7 @@ internal sealed class PageLifetimes
     }
 
     public bool Track(NavigationPage section, Page page, ShellPageContent content, CancellationToken hostToken,
-        Action? onRemoved = null, bool removeOnSectionRemoval = false, ShellPageOptions? options = null)
+        Action? onRemoved = null, bool removeOnSectionRemoval = false, PageOptions? options = null)
     {
         if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null &&
             options?.Key is null && options?.Transitions is null && options?.Group is null)
@@ -111,80 +111,36 @@ internal sealed class PageLifetimes
         return true;
     }
 
-    private const string InvalidTransfer = "Reattaching a region requires an empty host and an idle stack without native modals.";
-
-    internal void Transfer(NavigationPage previous, NavigationPage next)
+    internal void StopObserving(NavigationPage previous)
     {
-        if (previous.IsNavigating || next.IsNavigating || next.StackDepth != 0 ||
-            previous.ModalStack.Count != 0 || next.ModalStack.Count != 0)
-        {
-            throw new InvalidOperationException(InvalidTransfer);
-        }
-
-        var history = previous.NavigationStack;
         if (_observedSections.Remove(previous))
         {
             previous.PageRemoved -= OnPageRemoved;
             previous.PropertyChanged -= OnSectionChanged;
         }
+    }
 
-        if (history.Count == 0)
+    internal void ReconcileTransfer(NavigationPage previous, NavigationPage next, IReadOnlyList<Page> history)
+    {
+        foreach (var page in history)
         {
-            return;
-        }
-
-        try
-        {
-            // Remove hidden pages first so the old host never presents an intermediate page.
-            foreach (var page in history)
+            if (!_owned.TryGetValue(page, out var entry))
             {
-                var depth = previous.StackDepth;
-                try
-                {
-                    previous.RemovePage(page);
-                }
-                catch (Exception error) when (previous.StackDepth == depth - 1)
-                {
-                    ReportFailure(error);
-                }
+                continue;
             }
 
-            next.Content = history[^1];
-            for (var index = 0; index < history.Count - 1; index++)
+            if (next.NavigationStack.Contains(page))
             {
-                var page = history[index];
-                try
-                {
-                    next.InsertPage(page, history[^1]);
-                }
-                catch (Exception error) when (next.NavigationStack.Contains(page))
-                {
-                    ReportFailure(error);
-                }
+                _owned[page] = entry with { Section = next };
+                Observe(next);
             }
-        }
-        finally
-        {
-            foreach (var page in history)
+            else if (previous.NavigationStack.Contains(page))
             {
-                if (!_owned.TryGetValue(page, out var entry))
-                {
-                    continue;
-                }
-
-                if (next.NavigationStack.Contains(page))
-                {
-                    _owned[page] = entry with { Section = next };
-                    Observe(next);
-                }
-                else if (previous.NavigationStack.Contains(page))
-                {
-                    Observe(previous);
-                }
-                else
-                {
-                    Release(page);
-                }
+                Observe(previous);
+            }
+            else
+            {
+                Release(page);
             }
         }
     }

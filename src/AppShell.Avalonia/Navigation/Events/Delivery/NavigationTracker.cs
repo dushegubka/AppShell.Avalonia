@@ -127,7 +127,7 @@ internal sealed class NavigationTracker : IDisposable
     internal void Begin(NavigationPage? section)
     {
         _dispatching = _events.Wants<NavigationRejected>() || _events.Wants<NavigationFailed>();
-        if (_dispatching && section is not null && Session.AppShellSession.ActivePageOf(section) is { } page)
+        if (_dispatching && section is not null && Session.NavigationContext.ActivePageOf(section) is { } page)
         {
             _from = (section, page, section.ModalStack.Count > 0);
         }

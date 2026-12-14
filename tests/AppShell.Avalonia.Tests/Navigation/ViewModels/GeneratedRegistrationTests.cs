@@ -16,7 +16,7 @@ public sealed class GeneratedRegistrationTests
     {
         await using var services = new ServiceCollection()
             .AddKeyedScoped<GeneratedEditorService>("editor")
-            .AddAppShellPages()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         var existing = new GeneratedEditor();
@@ -56,7 +56,7 @@ public sealed class GeneratedRegistrationTests
         GeneratedEditorService? dependency = null;
         await using var services = new ServiceCollection()
             .AddKeyedScoped("editor", (_, _) => dependency = new GeneratedEditorService())
-            .AddAppShellPages()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         await window.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(

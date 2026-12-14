@@ -1,7 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Lifetimes;
 
 using global::Avalonia.Controls;
-
 using global::AppShell.Avalonia.Navigation.Guards;
 using global::AppShell.Avalonia.Navigation.Pages;
 
@@ -12,4 +11,4 @@ internal sealed record OwnedPage(
     Action? OnRemoved,
     ShellPageScope? Scope = null,
     bool RemoveOnSectionRemoval = false,
-    ShellPageOptions? Options = null);
+    PageOptions? Options = null);

@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels;
 
-using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +14,7 @@ public sealed class GeneratedPageInputTests
     public async Task GeneratedInput_IsInjectedIntoTheViewModelInItsOwnScope()
     {
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
 
         var opened = await window.Navigation.PushAsync(AppShellPages.FlightStatus, 422);
@@ -37,7 +36,7 @@ public sealed class GeneratedPageInputTests
     public async Task GeneratedResults_AreAddressedToEachOpeningAndBackClosesOnlyItsOwnResult()
     {
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var first = new ShellWindow(services);
         await using var second = new ShellWindow(services);
         var firstOpening = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -65,7 +64,7 @@ public sealed class GeneratedPageInputTests
     public async Task GeneratedResultTarget_CanAlsoOpenWithoutWaitingForTheResult()
     {
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
 
         var opened = await window.Navigation.PushAsync(AppShellPages.TicketScanner, "QR");
@@ -85,7 +84,7 @@ public sealed class GeneratedPageInputTests
     public async Task GeneratedInput_ReportsMissingInputForAnUnqualifiedViewModelPush()
     {
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
 
         var opened = await window.Navigation.PushViewModelAsync<FlightStatusViewModel>();
@@ -98,7 +97,7 @@ public sealed class GeneratedPageInputTests
     public async Task GeneratedResult_ReturnsNotOpenedWhenOpeningIsRejected()
     {
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         await window.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
             new ShellPageContent("guarded", CanLeaveAsync: static _ => ValueTask.FromResult(false)))));

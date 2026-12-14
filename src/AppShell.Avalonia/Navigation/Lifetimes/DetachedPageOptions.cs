@@ -7,7 +7,7 @@ using global::AppShell.Avalonia.Navigation.Pages;
 
 internal sealed class DetachedPageOptions
 {
-    private readonly ConditionalWeakTable<Page, ShellPageOptions> _pages = new();
+    private readonly ConditionalWeakTable<Page, PageOptions> _pages = new();
 
     public DetachedPageOptions(NavigationPage section)
     {
@@ -15,9 +15,9 @@ internal sealed class DetachedPageOptions
         section.PropertyChanged += OnSectionChanged;
     }
 
-    public ShellPageOptions? Find(Page page) => _pages.TryGetValue(page, out var options) ? options : null;
+    public PageOptions? Find(Page page) => _pages.TryGetValue(page, out var options) ? options : null;
 
-    public void Remember(Page page, ShellPageOptions options) => _pages.AddOrUpdate(page, options);
+    public void Remember(Page page, PageOptions options) => _pages.AddOrUpdate(page, options);
 
     public void StopObserving(NavigationPage section)
     {

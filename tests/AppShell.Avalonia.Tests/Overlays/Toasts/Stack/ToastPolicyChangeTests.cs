@@ -16,7 +16,7 @@ public sealed class ToastPolicyChangeTests
     {
         // Arrange
         await using var fixture = new ToastTimingFixture(0);
-        _ = fixture.Session.Toasts.Show("waiting");
+        _ = fixture.Session.Toasts.ShowAsync("waiting");
         Dispatcher.UIThread.RunJobs();
         fixture.Host.ToastStackPolicy =
             new CallbackPolicy(() => fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo);
@@ -35,9 +35,9 @@ public sealed class ToastPolicyChangeTests
     {
         // Arrange
         await using var fixture = new ToastTimingFixture(0);
-        _ = fixture.Session.Toasts.Show("waiting");
+        _ = fixture.Session.Toasts.ShowAsync("waiting");
         Dispatcher.UIThread.RunJobs();
-        var invalidPolicy = ToastStackPolicies.Create(static _ => []);
+        var invalidPolicy = ToastStackPolicies.OrderBy(static _ => []);
         fixture.Host.ToastStackPolicy = new CallbackPolicy(() => fixture.Host.ToastStackPolicy = invalidPolicy);
 
         // Act
@@ -77,12 +77,12 @@ public sealed class ToastPolicyChangeTests
         await using var fixture = new ToastTimingFixture(1);
         fixture.Host.ToastStackPolicy = new PositionPriorityPolicy();
         var key = new ToastKey("progress");
-        var visible = fixture.Session.Toasts.ShowAt("visible", new Point(5, 0));
-        var pending = fixture.Session.Toasts.ShowAt(key, "pending", new Point(3, 0));
+        var visible = fixture.Session.Toasts.ShowAtAsync("visible", new Point(5, 0));
+        var pending = fixture.Session.Toasts.ShowAtAsync(key, "pending", new Point(3, 0));
         Dispatcher.UIThread.RunJobs();
 
         // Act
-        _ = fixture.Session.Toasts.ShowAt(key, "replacement", new Point(7, 0));
+        _ = fixture.Session.Toasts.ShowAtAsync(key, "replacement", new Point(7, 0));
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -98,12 +98,12 @@ public sealed class ToastPolicyChangeTests
         await using var fixture = new ToastTimingFixture(1);
         fixture.Host.ToastStackPolicy = new PositionPriorityPolicy();
         var key = new ToastKey("progress");
-        var visible = fixture.Session.Toasts.ShowAt(key, "visible", new Point(7, 0));
-        _ = fixture.Session.Toasts.ShowAt("pending", new Point(5, 0));
+        var visible = fixture.Session.Toasts.ShowAtAsync(key, "visible", new Point(7, 0));
+        _ = fixture.Session.Toasts.ShowAtAsync("pending", new Point(5, 0));
         Dispatcher.UIThread.RunJobs();
 
         // Act
-        var replacement = fixture.Session.Toasts.ShowAt(key, "replacement", new Point(3, 0));
+        var replacement = fixture.Session.Toasts.ShowAtAsync(key, "replacement", new Point(3, 0));
         Dispatcher.UIThread.RunJobs();
 
         // Assert

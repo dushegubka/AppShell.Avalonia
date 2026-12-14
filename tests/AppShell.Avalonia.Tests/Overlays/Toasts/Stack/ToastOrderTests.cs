@@ -15,10 +15,10 @@ public sealed class ToastOrderTests
         // Arrange
         await using var fixture = new ToastTimingFixture(0);
         fixture.Host.ToastStackPolicy =
-            ToastStackPolicies.Create(static toasts => toasts.OrderByDescending(toast => toast.ArrivalOrder));
-        _ = fixture.Session.Toasts.Show("first");
-        _ = fixture.Session.Toasts.Show("second");
-        _ = fixture.Session.Toasts.Show("third");
+            ToastStackPolicies.OrderBy(static toasts => toasts.OrderByDescending(toast => toast.ArrivalOrder));
+        _ = fixture.Session.Toasts.ShowAsync("first");
+        _ = fixture.Session.Toasts.ShowAsync("second");
+        _ = fixture.Session.Toasts.ShowAsync("third");
         Dispatcher.UIThread.RunJobs();
 
         // Act
@@ -39,10 +39,10 @@ public sealed class ToastOrderTests
     {
         // Arrange
         await using var fixture = new ToastTimingFixture(2);
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(NewestInputFirst,
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.OrderBy(NewestInputFirst,
             static (incoming, visible) => incoming.IsInteractive && !visible.IsInteractive);
-        var first = fixture.Session.Toasts.Show("older");
-        _ = fixture.Session.Toasts.Show("newer");
+        var first = fixture.Session.Toasts.ShowAsync("older");
+        _ = fixture.Session.Toasts.ShowAsync("newer");
         Dispatcher.UIThread.RunJobs();
 
         // Act
@@ -60,9 +60,9 @@ public sealed class ToastOrderTests
         // Arrange
         await using var fixture = new ToastTimingFixture(0);
         fixture.Host.MaxVisibleInteractiveToasts = 1;
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(NewestInputFirst);
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.OrderBy(NewestInputFirst);
         _ = fixture.Session.Toasts.ShowAsync<string, bool>("older input", static context => context.Input);
-        _ = fixture.Session.Toasts.Show("notification");
+        _ = fixture.Session.Toasts.ShowAsync("notification");
         _ = fixture.Session.Toasts.ShowAsync<string, bool>("newer input", static context => context.Input);
         Dispatcher.UIThread.RunJobs();
 
@@ -81,14 +81,14 @@ public sealed class ToastOrderTests
         // Arrange
         await using var fixture = new ToastTimingFixture(1);
         var originalPolicy = fixture.Host.ToastStackPolicy;
-        var visible = fixture.Session.Toasts.Show("visible");
-        _ = fixture.Session.Toasts.Show("waiting");
+        var visible = fixture.Session.Toasts.ShowAsync("visible");
+        _ = fixture.Session.Toasts.ShowAsync("waiting");
         Dispatcher.UIThread.RunJobs();
 
         // Act
         Action setPolicy = () =>
             fixture.Host.ToastStackPolicy =
-                ToastStackPolicies.Create(toasts => duplicate ? toasts.Append(toasts[0]) : toasts.Skip(1));
+                ToastStackPolicies.OrderBy(toasts => duplicate ? toasts.Append(toasts[0]) : toasts.Skip(1));
 
         // Assert
         setPolicy.Should().Throw<InvalidOperationException>().WithMessage("*exactly once*");

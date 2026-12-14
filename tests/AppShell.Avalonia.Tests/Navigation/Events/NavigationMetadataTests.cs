@@ -20,7 +20,7 @@ public sealed class NavigationMetadataTests
         using var sub = fixture.Session.NavigationEvents.Subscribe<PagePopped>(received.Add);
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Key = new ShellPageKey(1) }
+            Options = new PageOptions { Key = new ShellPageKey(1) }
         });
 
         // Act
@@ -47,7 +47,7 @@ public sealed class NavigationMetadataTests
         // Act
         Func<Task> open = () => navigation.PushAsync(new ShellPageRequest("target")
         {
-            Options = new ShellPageOptions { Key = key }
+            Options = new PageOptions { Key = key }
         });
 
         // Assert

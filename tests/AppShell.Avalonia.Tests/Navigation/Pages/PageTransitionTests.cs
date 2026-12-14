@@ -19,7 +19,7 @@ public sealed class PageTransitionTests
 
         var opened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Section = new ShellSectionId("other") }
+            Options = new PageOptions { Section = new ShellSectionId("other") }
         });
 
         opened.Should().Be(NavigationResult.Completed);
@@ -42,7 +42,7 @@ public sealed class PageTransitionTests
 
         var opened = await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
         {
-            Options = new ShellPageOptions { Transitions = new ShellPageTransitions(enter, exit) }
+            Options = new PageOptions { Transitions = new ShellPageTransitions(enter, exit) }
         });
 
         opened.Should().Be(NavigationResult.Completed);

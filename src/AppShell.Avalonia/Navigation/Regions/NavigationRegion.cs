@@ -1,47 +1,76 @@
 namespace AppShell.Avalonia.Navigation.Regions;
 
 using Contracts;
+using Session;
+using global::Avalonia.Controls;
+using DeepLinks;
 using Events;
+using Lifetimes;
 using Pages;
 using Registration;
 using Results;
-using Session;
+using Sections;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Popups;
+using global::AppShell.Avalonia.Overlays.Toasts;
 using global::Avalonia.Threading;
 
-/// <summary>A nested navigation stack owned by one page in one window.</summary>
-/// <remarks>
-/// Bind an instance to a single NavigationPage using AppShell.Region. A temporary detach preserves
-/// the stack. A replacement host must be empty and both hosts idle with no native modal open.
-/// A request made without a host waits for attachment, caller cancellation or disposal.
-/// The parent page owns attached regions. Dispose an unused region to finish its pending requests.
-/// </remarks>
-public sealed class NavigationRegion : IRegionNavigation
+/// <summary>A local navigator attached to one NavigationPage. The owning page controls the stack's lifetime.</summary>
+/// <remarks>Local openings wait for attachment. Pass a cancellation token when a view may never appear.
+/// A replacement host must be empty and idle. Close native modal pages before moving a stack.</remarks>
+public sealed class NavigationRegion : INavigator
 {
+    private const string NotAttached = "Use Root after the region is attached to its window.";
     private volatile TaskCompletionSource<bool>? _attached;
+    private volatile bool _stopping;
+    private RegionPages? _pages;
 
-    /// <summary>Requests made before the first attachment wait for it or for caller cancellation.</summary>
     public NavigationRegion()
     {
-        Session = new AppShellSession();
+        Session = new NavigationContext(TimeProvider.System, this);
         _attached = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    internal NavigationRegion(AppShellSession session)
+    internal NavigationRegion(NavigationContext session)
     {
         Session = session;
     }
 
-    /// <summary>Bind the local overlay host to this session to scope presentations to the region.</summary>
-    public AppShellSession Session { get; }
-
+    internal NavigationContext Session { get; }
+    internal bool IsWindow => _attached is null;
+    private RegionPages Pages => _pages ?? LazyInitializer.EnsureInitialized(ref _pages, () => new RegionPages(this));
     public NavigationRegionId Id { get; } = new(Guid.NewGuid());
 
-    internal bool IsWindow => _attached is null;
-    public IRegionNavigation? Parent => Session.Region?.Parent;
-    public IRegionNavigation Root => Session.Region?.Parent.Root ?? this;
-    public NavigationSnapshot Current => Session.Navigation.Current;
-    public bool CanGoBack => Session.Navigation.CanGoBack;
+    public INavigator? Parent => Session.Region?.Parent;
+
+    /// <summary>The owning window. Before first attachment it is unknown and access throws.</summary>
+    public INavigator Root => IsWindow ? this : Parent?.Root ?? throw new InvalidOperationException(NotAttached);
+
+    public NavigationSnapshot Current => Session.Navigator.Current;
+    public bool CanGoBack => Session.Navigator.CanGoBack;
     public INavigationEvents NavigationEvents => Session.NavigationEvents;
+    public ShellDeepLinks Links => Session.GetLinks();
+    public IDialogService Dialogs => Session.Overlays;
+    public IModalService Modals => Session.Overlays;
+    public IBottomSheetService BottomSheets => Session.Overlays;
+    public IPopupService Popups => Session.Overlays;
+    public IToastService Toasts => Session.Overlays;
+
+    public event EventHandler<NavigationSnapshot>? Changed
+    {
+        add => Session.Navigator.Changed += value;
+        remove => Session.Navigator.Changed -= value;
+    }
+
+    public event EventHandler<Exception>? PageCleanupFailed
+    {
+        add => Session.PageCleanupFailed += value;
+        remove => Session.PageCleanupFailed -= value;
+    }
+
+    public Task WhenPagesReleasedAsync() => Session.WhenPagesReleasedAsync();
 
     /// <summary>Give this visible region priority for Back without opening a page.</summary>
     public void Activate()
@@ -50,40 +79,118 @@ public sealed class NavigationRegion : IRegionNavigation
         Session.Region?.Activate();
     }
 
-    public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
-        OpenAsync(page, PageOperation.Push, cancellationToken);
+    public Task<NavigationResult> SelectSectionAsync(ShellSectionId section,
+        CancellationToken cancellationToken = default) =>
+        Session.WindowSession.Navigator.SelectSectionAsync(section, cancellationToken);
 
-    /// <inheritdoc cref="IAppShellStackNavigation.ReplaceStackAsync"/>
+    public Task<NavigationResult> ResetSectionAsync(ShellSectionId section,
+        CancellationToken cancellationToken = default) =>
+        Session.WindowSession.Navigator.ResetSectionAsync(section, cancellationToken);
+
+    public Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default) =>
+        Session.Navigator.GetCurrentPageAsync(cancellationToken);
+
+    public Task<NavigationResult> PopToAsync(ShellPageScope target, CancellationToken cancellationToken = default) =>
+        Session.Navigator.PopToAsync(target, cancellationToken);
+
+    public Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default) =>
+        Session.Navigator.GoBackAsync(cancellationToken);
+
+    public Task<NavigationResult> PushAsync(ShellPageTarget target, PageOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Pages.OpenTargetAsync(target, options, PageOperation.Push, cancellationToken);
+
+    public Task<NavigationResult> ReplaceAsync(ShellPageTarget target, PageOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Pages.OpenTargetAsync(target, options, PageOperation.Replace, cancellationToken);
+
+    public Task<NavigationResult> ReplaceStackAsync(ShellPageTarget target, PageOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Pages.OpenTargetAsync(target, options, PageOperation.ReplaceStack, cancellationToken);
+
+    public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
+        Open(page, PageOperation.Push, cancellationToken);
+
+    public Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
+        Open(page, PageOperation.Replace, cancellationToken);
+
+    /// <inheritdoc cref="INavigator.ReplaceStackAsync(ShellPageRequest,CancellationToken)"/>
     public Task<NavigationResult> ReplaceStackAsync(ShellPageRequest page,
         CancellationToken cancellationToken = default) =>
-        OpenAsync(page, PageOperation.ReplaceStack, cancellationToken);
+        Open(page, PageOperation.ReplaceStack, cancellationToken);
 
-    private RegionPages? _pages;
-    private RegionPages Pages => _pages ?? LazyInitializer.EnsureInitialized(ref _pages, () => new RegionPages(this));
+    public Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null,
+        CancellationToken cancellationToken = default)
+        where TPage : Page => Open(PageRequestFactory.Registered(Session, typeof(TPage), options, null),
+        PageOperation.Push, cancellationToken, PageSource.Di);
+
+    public Task<NavigationResult> PushViewModelAsync<TModel>(PageOptions? options = null,
+        CancellationToken cancellationToken = default) where TModel : class =>
+        Pages.OpenModelAsync(typeof(TModel), options, cancellationToken);
+
+    public Task<NavigationResult> PushViewModelAsync(object viewModel, PageOptions? options = null,
+        string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null,
+        CancellationToken cancellationToken = default) =>
+        Pages.OpenInstanceAsync(viewModel, options, title, canLeave, cancellationToken);
 
     public Task<NavigationResult> PushAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
-        ShellPageOptions? options = null, CancellationToken cancellationToken = default) =>
+        PageOptions? options = null, CancellationToken cancellationToken = default) =>
         Pages.OpenAsync(target, input, options, PageOperation.Push, cancellationToken);
 
-    /// <inheritdoc cref="IAppShellViewModelNavigation.ReplaceStackAsync{TInput}"/>
+    public Task<NavigationResult> ReplaceAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
+        PageOptions? options = null, CancellationToken cancellationToken = default) =>
+        Pages.OpenAsync(target, input, options, PageOperation.Replace, cancellationToken);
+
+    /// <inheritdoc cref="INavigator.ReplaceStackAsync{TInput}"/>
     public Task<NavigationResult> ReplaceStackAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
-        ShellPageOptions? options = null, CancellationToken cancellationToken = default) =>
+        PageOptions? options = null, CancellationToken cancellationToken = default) =>
         Pages.OpenAsync(target, input, options, PageOperation.ReplaceStack, cancellationToken);
 
-    public Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,
-        TInput input, ShellPageOptions? options = null, CancellationToken cancellationToken = default) =>
-        Pages.OpenForResultAsync(target, input, options, cancellationToken);
-
-    private async Task<NavigationResult> OpenAsync(ShellPageRequest page, PageOperation operation,
-        CancellationToken token)
+    public async Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,
+        TInput input, PageOptions? options = null, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(page);
-        if (!await WaitForHostAsync(token).ConfigureAwait(false))
+        var opening = await Pages.OpenResultAsync(target, input, options, cancellationToken).ConfigureAwait(false);
+        return opening.Status;
+    }
+
+    public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(
+        ShellPageTarget<TInput, TResult> target,
+        TInput input, PageOptions? options = null, CancellationToken openingCancellationToken = default)
+    {
+        var opening = await Pages.OpenResultAsync(target, input, options, openingCancellationToken)
+            .ConfigureAwait(false);
+        return await opening.Completion.ConfigureAwait(false);
+    }
+
+    public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(TInput input,
+        Func<PageContext<TInput, TResult>, ShellPageContent> contentFactory,
+        CancellationToken openingCancellationToken = default)
+    {
+        if (!await WaitForHostAsync(openingCancellationToken).ConfigureAwait(false))
         {
-            return NavigationResult.HostUnavailable;
+            return new ShellPageResult<TResult>.NotOpened(NavigationResult.HostUnavailable);
         }
 
-        return await PageOpening.OpenAsync(Session, page, token, operation: operation).ConfigureAwait(false);
+        return await Session.Navigator.PushForResultAsync(input, contentFactory, openingCancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private Task<NavigationResult> Open(ShellPageRequest request, PageOperation operation, CancellationToken token,
+        PageSource source = PageSource.Request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return IsWindow || !_stopping && _attached is { Task.IsCompletedSuccessfully: true } && !Session.IsDisposed
+            ? PageOpening.OpenAsync(Session, request, token, operation: operation, source: source)
+            : WaitAndOpenAsync(request, operation, token, source);
+    }
+
+    private async Task<NavigationResult> WaitAndOpenAsync(ShellPageRequest request, PageOperation operation,
+        CancellationToken token, PageSource source)
+    {
+        return await WaitForHostAsync(token).ConfigureAwait(false)
+            ? await PageOpening.OpenAsync(Session, request, token, operation: operation, source: source)
+                .ConfigureAwait(false)
+            : NavigationResult.HostUnavailable;
     }
 
     internal event Action? HistoryChanged;
@@ -93,7 +200,7 @@ public sealed class NavigationRegion : IRegionNavigation
 
     internal void Disconnected()
     {
-        if (!Session.IsDisposed && _attached is { Task.IsCompletedSuccessfully: true })
+        if (!_stopping && !Session.IsDisposed && _attached is { Task.IsCompletedSuccessfully: true })
         {
             _attached = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         }
@@ -102,18 +209,22 @@ public sealed class NavigationRegion : IRegionNavigation
     internal async ValueTask<bool> WaitForHostAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (Session.IsDisposed ||
-            _attached is { } pending && !await pending.Task.WaitAsync(token).ConfigureAwait(false))
+        if (Session.IsDisposed || _stopping)
         {
             return false;
         }
 
-        return !Session.IsDisposed && Session.AttachedShell is not null;
-    }
+        if (_attached is { } pending && !pending.Task.IsCompletedSuccessfully)
+        {
+            // A guard may be waiting for a host that only this navigation can reveal.
+            if (NavigationCallback.IsActive || !await pending.Task.WaitAsync(token).ConfigureAwait(false))
+            {
+                return false;
+            }
+        }
 
-    /// <summary>Back starts in this region. A local call returns NoHistory at an unhandled root.</summary>
-    public Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default) =>
-        Session.Navigation.GoBackAsync(cancellationToken);
+        return !_stopping && !Session.IsDisposed && (IsWindow || Session.AttachedShell is not null);
+    }
 
     /// <summary>Ends pending requests and releases this region's pages. The window root belongs to its session.</summary>
     public async ValueTask DisposeAsync()
@@ -123,6 +234,7 @@ public sealed class NavigationRegion : IRegionNavigation
             return;
         }
 
+        _stopping = true;
         _attached!.TrySetResult(false);
         if (Session.Region is { } node)
         {

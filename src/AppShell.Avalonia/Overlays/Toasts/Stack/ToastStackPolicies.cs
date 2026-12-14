@@ -4,16 +4,16 @@ using global::AppShell.Avalonia.Overlays.Toasts.Plans;
 
 public static class ToastStackPolicies
 {
-    public static IToastStackPolicy InteractiveFirst { get; } = Create(
+    public static IToastOrderPolicy InteractiveFirst { get; } = OrderBy(
         static toasts => toasts.OrderByDescending(static toast => toast.IsInteractive)
             .ThenBy(static toast => toast.ArrivalOrder),
         static (incoming, visible) => incoming.IsInteractive && !visible.IsInteractive);
 
-    public static IToastStackPolicy Fifo { get; } =
-        Create(static toasts => toasts.OrderBy(static toast => toast.ArrivalOrder));
+    public static IToastOrderPolicy Fifo { get; } =
+        OrderBy(static toasts => toasts.OrderBy(static toast => toast.ArrivalOrder));
 
     /// <summary>Creates a policy from an ordering rule and an optional displacement rule.</summary>
-    public static IToastStackPolicy Create(
+    public static IToastOrderPolicy OrderBy(
         Func<IReadOnlyList<ToastStackItem>, IEnumerable<ToastStackItem>> order,
         Func<ToastStackItem, ToastStackItem, bool>? canPreempt = null)
     {
@@ -26,7 +26,7 @@ public static class ToastStackPolicies
     /// <param name="appliesTo">A quick UI-thread predicate. Null selects every toast.</param>
     /// <param name="execution">Selects inline or background policy evaluation.</param>
     /// <param name="selectData">Optionally copies immutable application data on the UI thread for the decision.</param>
-    public static IToastStackPolicy Create(
+    public static IToastPlanPolicy Custom(
         Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
         Func<ToastStackItem, bool>? appliesTo = null,
         ToastStackExecution execution = ToastStackExecution.Inline,
@@ -39,7 +39,7 @@ public static class ToastStackPolicies
     /// <param name="appliesTo">A quick UI-thread predicate. Null selects every toast.</param>
     /// <param name="execution">Selects inline or background policy evaluation.</param>
     /// <param name="selectData">Optionally copies immutable application data on the UI thread for the decision.</param>
-    public static IToastStackPolicy Create(
+    public static IToastPlanPolicy Custom(
         TimeSpan defaultDuration,
         Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
         Func<ToastStackItem, bool>? appliesTo = null,
@@ -47,7 +47,7 @@ public static class ToastStackPolicies
         Func<ToastStackItem, object?>? selectData = null) =>
         CreatePlanPolicy(decide, appliesTo, execution, selectData, defaultDuration);
 
-    private static IToastStackPolicy CreatePlanPolicy(
+    private static IToastPlanPolicy CreatePlanPolicy(
         Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
         Func<ToastStackItem, bool>? appliesTo,
         ToastStackExecution execution,

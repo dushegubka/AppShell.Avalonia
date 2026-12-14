@@ -1,12 +1,12 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Navigation.Pages;
-using global::AppShell.Avalonia.Navigation.Results;
 
 /// <summary>A registered page that accepts input and can return a result when it closes.</summary>
-public sealed class ShellPageTarget<TInput, TResult>
+public sealed class ShellPageTarget<TInput, TResult> : IPageTarget
 {
     public ShellPageTarget(Type viewModelType)
     {
@@ -15,18 +15,19 @@ public sealed class ShellPageTarget<TInput, TResult>
     }
 
     internal Type ViewModelType { get; }
-    internal Func<NavigationRegion, ShellPageContext<TInput, TResult>, ShellPageContent>? Factory { get; private init; }
+    internal Func<NavigationRegion, PageContext<TInput, TResult>, ShellPageContent>? Factory { get; private init; }
 
     /// <summary>Creates a typed page target with a compile-time factory for regions without a container.</summary>
     public static ShellPageTarget<TInput, TResult> Create<TModel>(
-        Func<IRegionNavigation, ShellPageContext<TInput, TResult>, TModel> modelFactory,
+        Func<INavigator, PageContext<TInput, TResult>, TModel> modelFactory,
         Func<TModel, Page> pageFactory) where TModel : class
     {
         ArgumentNullException.ThrowIfNull(modelFactory);
         ArgumentNullException.ThrowIfNull(pageFactory);
         return new ShellPageTarget<TInput, TResult>(typeof(TModel))
         {
-            Factory = (region, input) => RegionPageFactory.Create(region.Session, modelFactory(region, input), pageFactory)
+            Factory = (region, input) =>
+                RegionPageFactory.Create(region.Session, modelFactory(region, input), pageFactory)
         };
     }
 }

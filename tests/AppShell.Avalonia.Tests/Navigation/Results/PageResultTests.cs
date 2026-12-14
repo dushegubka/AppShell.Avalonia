@@ -148,7 +148,7 @@ public sealed class PageResultTests
         };
 
         // Act
-        var result = await fixture.Session.PageResults.PushForResultAsync<FolderId, FolderId>(
+        var result = await fixture.Session.Navigation.PushForResultAsync<FolderId, FolderId>(
             new FolderId(8), _ => new ShellPageContent(fixture.Picker));
 
         // Assert
@@ -169,7 +169,7 @@ public sealed class PageResultTests
         empty.Pushed += (_, _) => pushed.TrySetResult();
 
         // Act
-        var result = fixture.Session.PageResults.PushForResultAsync<FolderId, FolderId>(
+        var result = fixture.Session.Navigation.PushForResultAsync<FolderId, FolderId>(
             new FolderId(8), _ => new ShellPageContent(fixture.Picker));
 
         // Assert
@@ -187,7 +187,7 @@ public sealed class PageResultTests
         fixture.Section.Pushed += (_, _) => pushed.TrySetResult();
 
         // Act
-        var result = fixture.Session.PageResults.PushForResultAsync<FolderId, FolderId>(new FolderId(8), _ =>
+        var result = fixture.Session.Navigation.PushForResultAsync<FolderId, FolderId>(new FolderId(8), _ =>
         {
             fixture.Section.RemovePage(fixture.Root);
             return new ShellPageContent(fixture.Picker);
@@ -231,12 +231,12 @@ public sealed class PageResultTests
         await using var fixture = new PageResultFixture();
         var transition = new PageResultPausedTransition();
         fixture.Section.PageTransition = transition;
-        ShellPageContext<FolderId, FolderId>? context = null;
+        PageContext<FolderId, FolderId>? context = null;
         var pushed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Section.Pushed += (_, _) => pushed.TrySetResult();
 
         // Act
-        var result = fixture.Session.PageResults.PushForResultAsync<FolderId, FolderId>(new FolderId(8), pageContext =>
+        var result = fixture.Session.Navigation.PushForResultAsync<FolderId, FolderId>(new FolderId(8), pageContext =>
         {
             context = pageContext;
             return new ShellPageContent(fixture.Picker);

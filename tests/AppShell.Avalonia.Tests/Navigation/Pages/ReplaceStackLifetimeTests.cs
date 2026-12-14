@@ -26,7 +26,7 @@ public sealed class ReplaceStackLifetimeTests
         var previewLifetime = new PageScopeNavigationTrackingLifetime();
         var opened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         editor.NavigatedTo += (_, _) => opened.TrySetResult();
-        var resultTask = fixture.Session.PageResults.PushForResultAsync<int, string>(42, _ =>
+        var resultTask = fixture.Session.Navigation.PushForResultAsync<int, string>(42, _ =>
             new ShellPageContent(editor, Lifetime: editorLifetime));
         await opened.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
         await navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
@@ -35,7 +35,7 @@ public sealed class ReplaceStackLifetimeTests
         using var sub = fixture.Session.NavigationEvents.Subscribe<ShellNavigationEvent>(events.Add);
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest("next"));
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest("next"));
         await fixture.Session.WhenPagesReleasedAsync().WaitAsync(PageScopeNavigationFixture.Timeout);
 
         // Assert
@@ -67,7 +67,7 @@ public sealed class ReplaceStackLifetimeTests
         using var cancel = new CancellationTokenSource();
 
         // Act
-        var replacing = fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest("next"), cancel.Token);
+        var replacing = fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest("next"), cancel.Token);
         try
         {
             await entered.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
@@ -97,7 +97,7 @@ public sealed class ReplaceStackLifetimeTests
             started.SetResult();
             return new ValueTask<ShellPageContent>(gate.Task);
         });
-        var replacing = fixture.Session.StackNavigation.ReplaceStackAsync(request);
+        var replacing = fixture.Session.Navigation.ReplaceStackAsync(request);
         await started.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
         var added = new ContentPage();
 

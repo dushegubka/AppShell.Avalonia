@@ -46,7 +46,7 @@
                 </StackPanel>
             </Button>
         </Grid>
-        <hosting:AppShellOverlayHost Grid.Row="2" Session="{Binding Reader.Session}">
+        <hosting:AppShellOverlayHost Grid.Row="2" Region="{Binding Reader}">
             <DockPanel>
                 <ItemsControl DockPanel.Dock="Left" shell:AppShell.RegionHistory="{Binding Reader}"
                               shell:AppShell.PaneWidth="280" shell:AppShell.MaxPanes="2">

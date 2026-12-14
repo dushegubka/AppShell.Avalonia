@@ -1,7 +1,6 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
 using global::AppShell.Avalonia.Navigation.Contracts;
-using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Overlays.Dialogs;
 
 internal sealed class DocumentWorkflow
@@ -9,32 +8,29 @@ internal sealed class DocumentWorkflow
     private const string DocumentTitle = "Project notes";
     private const string DiscardPrompt = "Leave this document with unsaved changes?";
     private const string DraftText = "Existing project draft";
-    private readonly IAppShellNavigation _navigation;
+    private readonly INavigator _navigation;
     private readonly IDialogService _dialogs;
-    private readonly IAppShellViewModelNavigation? _viewModelNavigation;
     private readonly DocumentEditor _draft = new() { Text = DraftText };
 
-    public DocumentWorkflow(IAppShellNavigation navigation, IDialogService dialogs,
-        IAppShellViewModelNavigation? viewModelNavigation = null)
+    public DocumentWorkflow(INavigator navigation, IDialogService dialogs)
     {
         _navigation = navigation;
         _dialogs = dialogs;
-        _viewModelNavigation = viewModelNavigation;
     }
 
-    public bool CanOpenMappedEditor => _viewModelNavigation is not null;
-
     public Task<NavigationResult> OpenNewEditorAsync() =>
-        _viewModelNavigation?.PushViewModelAsync<DocumentEditor>() ?? Task.FromResult(NavigationResult.HostUnavailable);
+        _navigation.PushViewModelAsync<DocumentEditor>();
 
     public Task<NavigationResult> OpenDraftAsync() =>
-        _viewModelNavigation?.PushViewModelAsync(_draft) ?? Task.FromResult(NavigationResult.HostUnavailable);
+        _navigation.PushViewModelAsync(_draft);
 
-    public Task<NavigationResult> OpenAsync() => _navigation.PushAsync(new ShellPageRequest(_ =>
+    public Task<NavigationResult> OpenAsync()
     {
         var editor = new DocumentEditor();
-        return ValueTask.FromResult(new ShellPageContent(editor, DocumentTitle,
-            CanLeaveAsync: async cancellationToken =>
-                !editor.IsDirty || await _dialogs.ConfirmAsync(DiscardPrompt, cancellationToken)));
-    }));
+        return _navigation.PushViewModelAsync(editor, title: DocumentTitle,
+            canLeave: token => new ValueTask<bool>(CanLeaveAsync(editor, token)));
+    }
+
+    private async Task<bool> CanLeaveAsync(DocumentEditor editor, CancellationToken token) =>
+        !editor.IsDirty || await _dialogs.ConfirmAsync(DiscardPrompt, token);
 }

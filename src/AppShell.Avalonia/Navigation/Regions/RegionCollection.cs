@@ -10,7 +10,7 @@ using global::Avalonia.Threading;
 internal sealed class RegionCollection
 {
     private const string AlreadyBound = "A navigation region can only belong to one page and one window.";
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
     private readonly List<RegionNode> _children = [];
     private RegionNode? _active;
     private Page? _observed;
@@ -18,10 +18,10 @@ internal sealed class RegionCollection
     internal CancellationToken NavigationToken { get; set; }
     internal IReadOnlyList<RegionNode> Children => _children;
 
-    internal RegionCollection(AppShellSession session)
+    internal RegionCollection(NavigationContext session)
     {
         _session = session;
-        Context = session.Region?.Region ?? new NavigationRegion(session);
+        Context = session.Navigation;
         session.Pages.Releasing += OnPageRemoved;
     }
 

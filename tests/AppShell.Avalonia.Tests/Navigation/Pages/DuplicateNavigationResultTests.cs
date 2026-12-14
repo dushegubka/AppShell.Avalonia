@@ -4,7 +4,6 @@ using global::Avalonia.Headless.XUnit;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
-using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
@@ -19,10 +18,10 @@ public sealed class DuplicateNavigationResultTests
     public async Task ResultPage_RepeatedDuringTransition_OnlyJoinSharesTheAnswer(ShellPageDuplicatePolicy policy)
     {
         // Arrange
-        await using var services = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var services = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(services);
         var transition = new PageScopeNavigationPausedTransition();
-        var options = new ShellPageOptions
+        var options = new PageOptions
         {
             Key = new ShellPageKey(17),
             DuplicatePolicy = policy,
@@ -69,20 +68,20 @@ public sealed class DuplicateNavigationResultTests
         var factory = new ScopeFactory(scope);
         await using var fixture = new PageScopeNavigationFixture(pageScopeFactory: factory);
         var transition = new PageScopeNavigationPausedTransition();
-        var options = new ShellPageOptions
+        var options = new PageOptions
         {
             Key = new ShellPageKey(typeof(RegisteredPage)),
             DuplicatePolicy = ShellPageDuplicatePolicy.Join,
             Transitions = new ShellPageTransitions(transition, null)
         };
-        var first = fixture.Session.PushAsync<RegisteredPage>(options);
+        var first = fixture.Session.Navigation.PushAsync<RegisteredPage>(options);
 
         // Act
         Task<NavigationResult> second;
         try
         {
             await transition.Started.WaitAsync(PageScopeNavigationFixture.Timeout);
-            second = fixture.Session.PushAsync<RegisteredPage>(options);
+            second = fixture.Session.Navigation.PushAsync<RegisteredPage>(options);
         }
         finally
         {
@@ -100,9 +99,9 @@ public sealed class DuplicateNavigationResultTests
     public async Task GeneratedLinks_RejectOnlyTheMatchingInput()
     {
         // Arrange
-        await using var services = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var services = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(services);
-        var links = window.Navigation.DeepLinks();
+        var links = window.Navigation.Links;
         var transition = new PageScopeNavigationPausedTransition();
         window.Section.PageTransition = transition;
         var qr = new Uri("travel://scanner/QR");

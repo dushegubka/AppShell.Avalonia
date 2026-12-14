@@ -1,13 +1,13 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
+using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Contracts;
-using global::AppShell.Avalonia.Navigation.Results;
 
 internal sealed class TicketScannerViewModel
 {
-    private readonly ShellPageContext<string, int> _context;
+    private readonly PageContext<string, int> _context;
 
-    public TicketScannerViewModel(ShellPageContext<string, int> context)
+    public TicketScannerViewModel(PageContext<string, int> context)
     {
         _context = context;
     }

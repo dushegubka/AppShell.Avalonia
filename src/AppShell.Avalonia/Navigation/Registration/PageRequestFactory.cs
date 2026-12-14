@@ -2,7 +2,6 @@ namespace AppShell.Avalonia.Navigation.Registration;
 
 using global::Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Session;
 
@@ -14,9 +13,8 @@ internal static class PageRequestFactory
     private const string UnregisteredPage = "The session's page services did not provide a page of type '{0}'.";
     private const string MissingDataScope = "Opening a generated page with input requires a page scope factory.";
 
-    internal static ShellPageRequest Registered(AppShellSession session, Type pageType,
-        IAppShellViewModelNavigation? windowNavigation,
-        ShellPageOptions? options, object? data) =>
+    internal static ShellPageRequest Registered(NavigationContext session, Type pageType,
+        PageOptions? options, object? data) =>
         Mapped(session, services =>
         {
             if (services.GetService(pageType) is not Page page || !pageType.IsInstanceOfType(page))
@@ -25,11 +23,11 @@ internal static class PageRequestFactory
             }
 
             return page;
-        }, windowNavigation, options, data, pageType);
+        }, options, data, pageType);
 
-    internal static ShellPageRequest Mapped(AppShellSession session, Func<IServiceProvider, Page> createPage,
-        IAppShellViewModelNavigation? windowNavigation, ShellPageOptions? options, object? data = null,
-        Type? pageType = null) =>
+    internal static ShellPageRequest Mapped(NavigationContext session, Func<IServiceProvider, Page> createPage,
+        PageOptions? options, object? data = null,
+        Type? pageType = null, string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null) =>
         new(token =>
         {
             token.ThrowIfCancellationRequested();
@@ -44,24 +42,24 @@ internal static class PageRequestFactory
                 var services = scope is { } pageScope
                     ? pageScope.ServiceProvider
                     : session.WindowSession.PageServices ?? throw new InvalidOperationException(MissingPageServices);
-                if (data is not null ||
-                    scope is not null && (windowNavigation is not null || options?.Group is not null))
+                if (scope is not null && services.GetService<AppShellPageNavigationContext>() is { } context)
                 {
-                    var context = data is null
-                        ? services.GetService<AppShellPageNavigationContext>()
-                        : services.GetRequiredService<AppShellPageNavigationContext>();
-                    if (context is not null)
-                    {
-                        context.Navigation = windowNavigation;
-                        context.Data = data;
-                        context.Group = options?.Group;
-                    }
+                    context.Owner = session;
+                    context.Data = data;
+                    context.Group = options?.Group;
+                }
+                else if (data is not null)
+                {
+                    throw new InvalidOperationException(MissingDataScope);
                 }
 
-                var page = scope is not null && services.GetService<NavigationEventOwners>() is { } owners
-                    ? owners.Create(services, session, createPage)
-                    : createPage(services);
-                return ValueTask.FromResult(new ShellPageContent(page, Lifetime: scope));
+                var page = createPage(services);
+                if (title is not null)
+                {
+                    page.Header = title;
+                }
+
+                return ValueTask.FromResult(new ShellPageContent(page, title, scope, canLeave));
             }
             catch
             {

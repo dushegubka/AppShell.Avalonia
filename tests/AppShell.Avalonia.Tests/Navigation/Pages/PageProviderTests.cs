@@ -19,7 +19,7 @@ public sealed class PageProviderTests
         await using var fixture = new PageScopeNavigationFixture(services);
 
         // Act
-        var result = await Task.Run(() => fixture.Session.PushAsync<RegisteredPage>())
+        var result = await Task.Run(() => fixture.Session.Navigation.PushAsync<RegisteredPage>())
             .WaitAsync(PageScopeNavigationFixture.Timeout);
 
         // Assert
@@ -38,7 +38,7 @@ public sealed class PageProviderTests
         await using var session = new AppShellSession { PageServices = services };
 
         // Act
-        var result = await session.PushAsync<RegisteredPage>();
+        var result = await session.Navigation.PushAsync<RegisteredPage>();
 
         // Assert
         result.Should().Be(NavigationResult.HostUnavailable);
@@ -54,7 +54,7 @@ public sealed class PageProviderTests
         await using var fixture = new PageScopeNavigationFixture(hasProvider ? new PageProvider(null) : null);
 
         // Act
-        Func<Task> open = () => fixture.Session.PushAsync<RegisteredPage>();
+        Func<Task> open = () => fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Assert
         await open.Should().ThrowAsync<InvalidOperationException>().WithMessage(message);
@@ -68,10 +68,10 @@ public sealed class PageProviderTests
         var page = new RegisteredPage(new object());
         var services = new PageProvider(page);
         await using var fixture = new PageScopeNavigationFixture(services);
-        await fixture.Session.PushAsync<RegisteredPage>();
+        await fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Act
-        var repeated = await fixture.Session.PushAsync<RegisteredPage>();
+        var repeated = await fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Assert
         repeated.Should().Be(NavigationResult.Completed);
@@ -80,7 +80,7 @@ public sealed class PageProviderTests
 
         // Act
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest("details"));
-        var buried = await fixture.Session.PushAsync<RegisteredPage>();
+        var buried = await fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Assert
         buried.Should().Be(NavigationResult.Rejected);

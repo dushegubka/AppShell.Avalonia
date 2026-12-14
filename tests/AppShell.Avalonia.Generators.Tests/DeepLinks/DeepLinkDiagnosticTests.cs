@@ -36,10 +36,12 @@ public sealed class DeepLinkDiagnosticTests
         var source = $$"""
                        using AppShell.Avalonia.Navigation.DeepLinks;
                        using AppShell.Avalonia.Navigation.Registration;
+                       using AppShell.Avalonia.Navigation.Contracts;
+                       using AppShell.Avalonia.Navigation.Pages;
                        {{input}}
                        internal sealed class Model
                        {
-                           public Model(ShellPageInput<Input> input) { }
+                           public Model(PageContext<Input> input) { }
                        }
                        [AppShellPage<Model>]
                        {{attributes}}

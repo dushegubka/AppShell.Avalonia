@@ -1,7 +1,6 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Mail;
 
 using global::AppShell.Avalonia.Navigation.Regions;
-using Microsoft.Extensions.DependencyInjection;
 
 public sealed class InboxViewModel
 {

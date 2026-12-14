@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
 
 using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
-internal sealed class CallbackPolicy : IToastStackPolicy
+internal sealed class CallbackPolicy : IToastOrderPolicy
 {
     private readonly Action _onPriority;
 

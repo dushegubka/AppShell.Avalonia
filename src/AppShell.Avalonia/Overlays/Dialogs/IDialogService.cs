@@ -8,7 +8,7 @@ public interface IDialogService
 {
     [OverloadResolutionPriority(-1)]
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target, TInput input,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        CancellationToken cancellationToken = default);
 
     Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken = default);
 

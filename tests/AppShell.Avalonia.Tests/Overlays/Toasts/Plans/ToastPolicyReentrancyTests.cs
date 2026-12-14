@@ -16,7 +16,7 @@ public sealed class ToastPolicyReentrancyTests
     {
         // Arrange
         await using var fixture = new ToastPresentationPolicyFixture();
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: _ =>
             {
                 fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
@@ -25,7 +25,7 @@ public sealed class ToastPolicyReentrancyTests
             decide: static (snapshot, _) => new([], [snapshot.Items.Single().Id]));
 
         // Act
-        _ = fixture.Session.Toasts.Show("ordinary");
+        _ = fixture.Session.Toasts.ShowAsync("ordinary");
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -38,7 +38,7 @@ public sealed class ToastPolicyReentrancyTests
         // Arrange
         await using var fixture = new ToastPresentationPolicyFixture();
         using var cancellation = new CancellationTokenSource();
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: _ =>
             {
                 cancellation.Cancel();
@@ -47,7 +47,7 @@ public sealed class ToastPolicyReentrancyTests
             decide: static (snapshot, _) => new([snapshot.Items.Single().Id], []));
 
         // Act
-        var toast = await fixture.Session.Toasts.Show("cancelled", cancellationToken: cancellation.Token)
+        var toast = await fixture.Session.Toasts.ShowAsync("cancelled", cancellationToken: cancellation.Token)
             .WaitAsync(ToastPresentationPolicyFixture.Timeout);
 
         // Assert
@@ -61,10 +61,10 @@ public sealed class ToastPolicyReentrancyTests
         // Arrange
         await using var fixture = new ToastPresentationPolicyFixture();
         var key = new ToastKey("keyed");
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: toast => toast.Key == key,
             decide: static (snapshot, _) => new([snapshot.Items.Single().Id], []));
-        var original = fixture.Session.Toasts.Show(key, "original");
+        var original = fixture.Session.Toasts.ShowAsync(key, "original");
         Dispatcher.UIThread.RunJobs();
         ((INotifyCollectionChanged)fixture.Host.Toasts).CollectionChanged += (_, args) =>
         {
@@ -75,7 +75,7 @@ public sealed class ToastPolicyReentrancyTests
         };
 
         // Act
-        var replacement = fixture.Session.Toasts.Show(key, "replacement");
+        var replacement = fixture.Session.Toasts.ShowAsync(key, "replacement");
 
         // Assert
         (await original.WaitAsync(ToastPresentationPolicyFixture.Timeout)).Should().Be(OverlayDismissal.Replaced);
@@ -89,7 +89,7 @@ public sealed class ToastPolicyReentrancyTests
         // Arrange
         await using var fixture = new ToastPresentationPolicyFixture();
         var key = new ToastKey("keyed");
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: toast => toast.Key == key,
             selectData: static toast => toast.Content,
             decide: static (snapshot, _) =>
@@ -97,7 +97,7 @@ public sealed class ToastPolicyReentrancyTests
                 var item = snapshot.Items.Single();
                 return Equals(item.PolicyData, "original") ? new([item.Id], []) : new([], [item.Id]);
             });
-        var original = fixture.Session.Toasts.Show(key, "original");
+        var original = fixture.Session.Toasts.ShowAsync(key, "original");
         Dispatcher.UIThread.RunJobs();
         ((INotifyCollectionChanged)fixture.Host.Toasts).CollectionChanged += (_, args) =>
         {
@@ -108,7 +108,7 @@ public sealed class ToastPolicyReentrancyTests
         };
 
         // Act
-        var replacement = fixture.Session.Toasts.Show(key, "replacement");
+        var replacement = fixture.Session.Toasts.ShowAsync(key, "replacement");
         Dispatcher.UIThread.RunJobs();
 
         // Assert

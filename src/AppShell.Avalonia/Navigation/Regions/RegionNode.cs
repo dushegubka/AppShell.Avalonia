@@ -38,7 +38,7 @@ internal sealed class RegionNode : IAsyncDisposable
     internal Page Owner { get; }
 
     internal bool IsConnected => Region.Session.AttachedShell is not null &&
-                                 Session.AppShellSession.ActivePageOf(Parent.Session.CurrentStack) == Owner;
+                                 Session.NavigationContext.ActivePageOf(Parent.Session.CurrentStack) == Owner;
 
     internal bool IsVisible => Host is { IsEffectivelyVisible: true } && IsConnected;
 
@@ -57,6 +57,7 @@ internal sealed class RegionNode : IAsyncDisposable
         }
 
         var previous = Host;
+        Region.Session.OnRegionAttached();
         Region.Session.Attach(shell);
         Host = host;
         try

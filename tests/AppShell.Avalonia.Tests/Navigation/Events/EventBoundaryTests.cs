@@ -60,7 +60,7 @@ public sealed class EventBoundaryTests
         using var sub = fixture.Session.NavigationEvents.Subscribe<PagePushed>(received.Add);
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Key = new ShellPageKey(1) }
+            Options = new PageOptions { Key = new ShellPageKey(1) }
         });
         await fixture.Session.Navigation.GoBackAsync();
 
@@ -102,7 +102,7 @@ public sealed class EventBoundaryTests
             pageScopeFactory: container.GetRequiredService<IServiceScopeFactory>());
 
         // Act
-        await fixture.Session.PushAsync<RegisteredPage>(new ShellPageOptions { Group = new ShellPageGroup() });
+        await fixture.Session.Navigation.PushAsync<RegisteredPage>(new PageOptions { Group = new ShellPageGroup() });
 
         // Assert
         fixture.Section.CurrentPage!.DataContext.Should().BeSameAs(fixture.Session.NavigationEvents);
@@ -115,7 +115,7 @@ public sealed class EventBoundaryTests
         await using var fixture = new PageScopeNavigationFixture();
         var events = new List<NavigationRejected>();
         using var sub = fixture.Session.NavigationEvents.Subscribe<NavigationRejected>(events.Add);
-        var options = new ShellPageOptions
+        var options = new PageOptions
         {
             Key = new ShellPageKey(7), DuplicatePolicy = ShellPageDuplicatePolicy.Reject
         };

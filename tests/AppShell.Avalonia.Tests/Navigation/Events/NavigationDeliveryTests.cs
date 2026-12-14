@@ -24,8 +24,8 @@ public sealed class NavigationDeliveryTests
         await using var b = new PageScopeNavigationFixture(pageScopeFactory: factory);
 
         // Act
-        await a.Session.PushAsync<RegisteredPage>();
-        await b.Session.PushAsync<RegisteredPage>();
+        await a.Session.Navigation.PushAsync<RegisteredPage>();
+        await b.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Assert
         a.Section.CurrentPage!.DataContext.Should().BeSameAs(a.Session.NavigationEvents);

@@ -11,7 +11,7 @@ internal static class ToastProgressDemo
 
     internal static async Task RunAsync(IToastService toasts)
     {
-        var dismissed = toasts.Show(_key, Preparing, TimeSpan.FromSeconds(10));
+        var dismissed = toasts.ShowAsync(_key, Preparing, TimeSpan.FromSeconds(10));
         for (var completed = 1; completed <= 4 && !dismissed.IsCompleted; completed++)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(400));

@@ -41,7 +41,7 @@ public sealed class SystemBackTests
                 context => new TextBox { Text = context.Input });
             var second = session.Toasts.ShowAsync<string, string>("Second draft",
                 context => new TextBox { Text = context.Input });
-            var plain = session.Toasts.Show("Saved", TimeSpan.FromMinutes(1));
+            var plain = session.Toasts.ShowAsync("Saved", TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
             Assert.Equal(3, overlays.Toasts.Count);
             Assert.True(shell.BackCommand.CanExecute(null));

@@ -13,7 +13,7 @@ internal sealed class RegionFixture : IAsyncDisposable
     internal NavigationRegion Reader { get; } = new();
     internal NavigationPage Host { get; } = new() { PageTransition = null };
     internal StackPanel Layout { get; } = new();
-    internal IAppShellStackNavigation Root => Window.Session.StackNavigation;
+    internal INavigator Root => Window.Session.Navigation;
 
     internal RegionFixture()
     {

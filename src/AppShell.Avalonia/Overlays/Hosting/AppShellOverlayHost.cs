@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Overlays.Hosting;
 
+using global::AppShell.Avalonia.Navigation.Regions;
 using System.Collections.ObjectModel;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -32,6 +33,10 @@ public sealed class AppShellOverlayHost : ContentControl
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, AppShellSession?>(nameof(Session));
 
+    /// <summary>Scope overlays to a region. Use either Region or the window Session.</summary>
+    public static readonly StyledProperty<NavigationRegion?> RegionProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, NavigationRegion?>(nameof(Region));
+
     public static readonly StyledProperty<IDataTemplate?> DialogTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(DialogTemplate));
 
@@ -54,7 +59,8 @@ public sealed class AppShellOverlayHost : ContentControl
 
     public static readonly StyledProperty<IToastStackPolicy> ToastStackPolicyProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IToastStackPolicy>(nameof(ToastStackPolicy),
-            ToastStackPolicies.InteractiveFirst, validate: static policy => policy is not null);
+            ToastStackPolicies.InteractiveFirst, validate: static policy =>
+                (policy is IToastOrderPolicy) != (policy is IToastPlanPolicy));
 
     public static readonly StyledProperty<ToastCorner> ToastCornerProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, ToastCorner>(nameof(ToastCorner));
@@ -194,6 +200,14 @@ public sealed class AppShellOverlayHost : ContentControl
         get => GetValue(SessionProperty);
         set => SetValue(SessionProperty, value);
     }
+
+    public NavigationRegion? Region
+    {
+        get => GetValue(RegionProperty);
+        set => SetValue(RegionProperty, value);
+    }
+
+    internal NavigationContext? Owner => Region?.Session ?? Session?.Context;
 
     public IDataTemplate? DialogTemplate
     {
@@ -389,7 +403,7 @@ public sealed class AppShellOverlayHost : ContentControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        Connect(Session?.Overlays);
+        Connect(Owner?.Overlays);
         _backHost = TopLevel.GetTopLevel(this);
         if (_backHost is { } topLevel)
         {
@@ -428,9 +442,9 @@ public sealed class AppShellOverlayHost : ContentControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == SessionProperty && this.IsAttachedToVisualTree())
+        if ((change.Property == SessionProperty || change.Property == RegionProperty) && this.IsAttachedToVisualTree())
         {
-            Connect(Session?.Overlays);
+            Connect(Owner?.Overlays);
         }
         else if (change.Property == ApplySafeAreaPaddingProperty)
         {

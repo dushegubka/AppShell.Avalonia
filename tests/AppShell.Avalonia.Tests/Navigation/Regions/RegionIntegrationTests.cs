@@ -12,7 +12,6 @@ using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Sections;
 using global::AppShell.Avalonia.Overlays.Hosting;
-using Microsoft.Extensions.DependencyInjection;
 
 public sealed class RegionIntegrationTests
 {
@@ -52,7 +51,7 @@ public sealed class RegionIntegrationTests
         f.Layout.Children.Remove(f.Host);
         var local = new AppShellOverlayHost
         {
-            Session = f.Reader.Session,
+            Region = f.Reader,
             Content = f.Host,
             Theme = f.Window.Host.Theme
         };
@@ -61,7 +60,7 @@ public sealed class RegionIntegrationTests
         (await f.Reader.PushAsync(new ShellPageRequest("one")).WaitAsync(RegionFixture.Timeout))
             .Should().Be(NavigationResult.Completed);
         (await f.Reader.PushAsync(new ShellPageRequest("two"))).Should().Be(NavigationResult.Completed);
-        var confirmation = f.Reader.Session.Dialogs.ConfirmAsync("Apply?");
+        var confirmation = f.Reader.Dialogs.ConfirmAsync("Apply?");
         await Dispatcher.UIThread.InvokeAsync(f.Window.Window.UpdateLayout, DispatcherPriority.Background);
         local.HasModal.Should().BeTrue();
         f.Window.Host.HasModal.Should().BeFalse();
@@ -88,11 +87,11 @@ public sealed class RegionIntegrationTests
         AppShell.SetRegion(host, reader);
         var parent = new ShellPageRequest(new Grid { Children = { host } })
         {
-            Options = new ShellPageOptions { Section = new ShellSectionId("other") }
+            Options = new PageOptions { Section = new ShellSectionId("other") }
         };
         f.Window.OtherSection.PageTransition = null;
-        var links = new ShellDeepLinks().MapRegion("mail://messages/{id:int}", reader,
-            AppShellPages.RegionMessage, f.Root, parent);
+        var links = new ShellDeepLinks().MapRegion("mail://messages/{id:int}", AppShellPages.RegionMessage,
+            f.Root, () => (reader, parent));
 
         // Act
         var result = await links.OpenAsync(new Uri("mail://messages/32")).WaitAsync(RegionFixture.Timeout);

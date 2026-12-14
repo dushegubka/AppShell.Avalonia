@@ -1,12 +1,13 @@
 namespace AppShell.Avalonia.Tests.Navigation.DeepLinks.Support;
 
-using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Pages;
+
 
 internal sealed class OrderLinkModel
 {
-    public OrderLinkModel(ShellPageInput<OrderLink> input)
+    public OrderLinkModel(PageContext<OrderLink> input)
     {
-        Input = input.Value;
+        Input = input.Input;
     }
 
     public OrderLink Input { get; }

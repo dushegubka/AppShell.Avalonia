@@ -15,8 +15,8 @@ using global::AppShell.Avalonia.Overlays.Toasts;
 internal sealed class OverlayServices : IDialogService, IToastService, IPopupService, IBottomSheetService, IModalService
 {
     private const string OtherWindow = "The overlay host and its navigation region must belong to the same window.";
-    private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
-    private readonly AppShellSession _owner;
+    private const string AlreadyHosted = "This navigation context already has an overlay host.";
+    private readonly NavigationContext _owner;
     private readonly TimeProvider _timeProvider;
     private readonly OverlayServices? _session;
     private readonly CancellationToken _pageLifetime;
@@ -26,7 +26,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     private readonly object _registeredGate = new();
     private HashSet<Task>? _registeredOperations;
 
-    public OverlayServices(AppShellSession owner, TimeProvider timeProvider)
+    public OverlayServices(NavigationContext owner, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         _owner = owner;
@@ -42,7 +42,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
     }
 
     internal OverlayServices Session => _session ?? this;
-    internal AppShellSession Owner => _owner;
+    internal NavigationContext Owner => _owner;
     internal AppShellOverlayHost? Host => _host;
     internal CancellationToken PageLifetime => _pageLifetime;
     internal TimeProvider Clock => _timeProvider;
@@ -142,7 +142,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         return result is OverlayResult<bool>.Completed { Value: true };
     }
 
-    async Task<OverlayDismissal> IToastService.Show(
+    async Task<OverlayDismissal> IToastService.ShowAsync(
         string message, TimeSpan? duration, CancellationToken cancellationToken)
     {
         var result = await OverlayOperation.ShowAsync<string, bool>(this, message, static context => context.Input,
@@ -151,7 +151,7 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
-    async Task<OverlayDismissal> IToastService.Show(
+    async Task<OverlayDismissal> IToastService.ShowAsync(
         ToastKey key, string message, TimeSpan? duration, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
@@ -228,10 +228,10 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
             static (host, presentation) => host.Stack.ShowToast(presentation, isInteractive: true),
             duration, cancellationToken);
 
-    Task<OverlayDismissal> IToastService.ShowAt(string message, Point position, TimeSpan? duration,
+    Task<OverlayDismissal> IToastService.ShowAtAsync(string message, Point position, TimeSpan? duration,
         CancellationToken cancellationToken) => ShowTextAtAsync(message, position, null, duration, cancellationToken);
 
-    Task<OverlayDismissal> IToastService.ShowAt(ToastKey key, string message, Point position, TimeSpan? duration,
+    Task<OverlayDismissal> IToastService.ShowAtAsync(ToastKey key, string message, Point position, TimeSpan? duration,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));

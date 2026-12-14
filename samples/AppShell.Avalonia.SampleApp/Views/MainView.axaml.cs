@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
-using Microsoft.Extensions.DependencyInjection;
 using AppShell.Avalonia.Navigation.Pages;
 using AppShell.Avalonia.Navigation.Results;
 using AppShell.Avalonia.Navigation.Session;
@@ -47,7 +46,7 @@ public sealed partial class MainView : UserControl
 
     private const string ToastPolicyInterrupted = "The background check ended before a decision was applied.";
 
-    private static readonly IToastStackPolicy _newestInputFirst = ToastStackPolicies.Create(
+    private static readonly IToastStackPolicy _newestInputFirst = ToastStackPolicies.OrderBy(
         static toasts => toasts.OrderByDescending(static toast => toast.IsInteractive)
             .ThenByDescending(static toast => toast.ArrivalOrder),
         static (incoming, visible) => incoming.IsInteractive && !visible.IsInteractive);
@@ -79,7 +78,7 @@ public sealed partial class MainView : UserControl
     {
         InitializeComponent();
         Session = session;
-        var navigationDemo = new NavigationDemo(session.StackNavigation, demoTransitions);
+        var navigationDemo = new NavigationDemo(session.Navigation, demoTransitions);
         _travel = travel;
         if (travel is null)
         {
@@ -90,8 +89,8 @@ public sealed partial class MainView : UserControl
         NavigationDemoSection.RootPageRequest = new ShellPageRequest(navigationDemo.CreateRootAsync);
         Shell.Session = session;
         Layers.Session = session;
-        OpenDiEditorButton.IsVisible = documents.CanOpenMappedEditor;
-        OpenExistingDraftButton.IsVisible = documents.CanOpenMappedEditor;
+        OpenDiEditorButton.IsVisible = session.PageScopeFactory is not null;
+        OpenExistingDraftButton.IsVisible = session.PageScopeFactory is not null;
         _documents = documents;
         _filters = new DocumentFilterDemo(session.BottomSheets);
         _delivery = delivery;
@@ -303,7 +302,7 @@ public sealed partial class MainView : UserControl
             ? _newestInputFirst
             : ToastStackPolicies.InteractiveFirst;
 
-    private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.Show(ToastText);
+    private async void ShowToast(object? sender, RoutedEventArgs args) => await Session.Toasts.ShowAsync(ToastText);
 
     private async void RunToastPolicyDemo(object? sender, RoutedEventArgs args)
     {
@@ -346,19 +345,19 @@ public sealed partial class MainView : UserControl
     }
 
     private async void ShowPositionedToast(object? sender, RoutedEventArgs args) =>
-        await Session.Toasts.ShowAt(PositionedToastText, new Point(24, 96));
+        await Session.Toasts.ShowAtAsync(PositionedToastText, new Point(24, 96));
 
     private async void ConfirmAction(object? sender, RoutedEventArgs args)
     {
         if (await Session.Dialogs.ConfirmAsync(ConfirmText))
         {
-            await Session.Toasts.Show(ConfirmedText);
+            await Session.Toasts.ShowAsync(ConfirmedText);
         }
     }
 
     private async void RenameOnPage(object? sender, RoutedEventArgs args)
     {
-        var result = await Session.PageResults.PushForResultAsync<string, string>(DocumentName.Text!, context =>
+        var result = await Session.Navigation.PushForResultAsync<string, string>(DocumentName.Text!, context =>
             new ShellPageContent(new PageRenameView { DataContext = new PageRenameEditor(context, Session.Dialogs) }));
 
         if (result is ShellPageResult<string>.Completed completed)

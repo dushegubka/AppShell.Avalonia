@@ -60,7 +60,7 @@ public sealed class NavigationOutcomeTests
         using var sub = fixture.Session.NavigationEvents.Subscribe<ShellNavigationEvent>(events.Add);
         var request = new ShellPageRequest("detail")
         {
-            Options = new ShellPageOptions { Key = new ShellPageKey(1), Reuse = ShellPageReuse.ReuseCurrent }
+            Options = new PageOptions { Key = new ShellPageKey(1), Reuse = ShellPageReuse.ReuseCurrent }
         };
 
         // Act
@@ -99,7 +99,7 @@ public sealed class NavigationOutcomeTests
         var key = new ShellPageKey(4);
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Key = key }
+            Options = new PageOptions { Key = key }
         });
         await fixture.Section.PushAsync(new ContentPage());
         var removed = new List<PageRemoved>();

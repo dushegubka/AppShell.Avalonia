@@ -46,6 +46,34 @@ internal sealed class LinkTable
                                                          ?? throw new ArgumentException(
                                                              string.Format(InvalidPattern, pattern), nameof(pattern));
 
+    internal void RegisterBatch(Action register)
+    {
+        lock (_gate)
+        {
+            var routes = _routes;
+            var options = _options;
+            try
+            {
+                register();
+            }
+            catch
+            {
+                _routes = routes;
+                _options = options;
+                _simple.Clear();
+                foreach (var route in routes)
+                {
+                    if (route.Prefix is { } prefix)
+                    {
+                        _simple.Add(prefix, route);
+                    }
+                }
+
+                throw;
+            }
+        }
+    }
+
     internal void Add(LinkRoute route)
     {
         lock (_gate)

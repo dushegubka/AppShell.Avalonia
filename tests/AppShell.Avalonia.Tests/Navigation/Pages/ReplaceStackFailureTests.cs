@@ -24,7 +24,7 @@ public sealed class ReplaceStackFailureTests
         var failure = new FormatException();
         root.NavigatedFrom += (_, _) => throw failure;
         var target = new ContentPage();
-        var navigation = fixture.Session.StackNavigation;
+        var navigation = fixture.Session.Navigation;
         var secondary = new InvalidOperationException();
         var reported = new List<Exception>();
         fixture.Session.PageCleanupFailed += (_, error) => reported.Add(error);
@@ -75,7 +75,7 @@ public sealed class ReplaceStackFailureTests
         };
 
         // Act
-        var navigation = fixture.Session.StackNavigation;
+        var navigation = fixture.Session.Navigation;
         Func<Task> open = () => navigation.ReplaceStackAsync(new ShellPageRequest(target))
             .WaitAsync(PageScopeNavigationFixture.Timeout);
 
@@ -125,7 +125,7 @@ public sealed class ReplaceStackFailureTests
         };
 
         // Act
-        var navigation = fixture.Session.StackNavigation;
+        var navigation = fixture.Session.Navigation;
         Func<Task> open = () => navigation.ReplaceStackAsync(new ShellPageRequest(target))
             .WaitAsync(PageScopeNavigationFixture.Timeout);
 
@@ -150,7 +150,7 @@ public sealed class ReplaceStackFailureTests
         var target = new PageScopeNavigationTrackingLifetime();
 
         // Act
-        var navigation = fixture.Session.StackNavigation;
+        var navigation = fixture.Session.Navigation;
         Func<Task> open = () => navigation.ReplaceStackAsync(new ShellPageRequest(_ =>
                 ValueTask.FromResult(new ShellPageContent("other", Lifetime: target))))
             .WaitAsync(PageScopeNavigationFixture.Timeout);
@@ -191,7 +191,7 @@ public sealed class ReplaceStackFailureTests
         using var subscription = fixture.Session.NavigationEvents.Subscribe<ShellNavigationEvent>(events.Add);
 
         // Act
-        var navigation = fixture.Session.StackNavigation;
+        var navigation = fixture.Session.Navigation;
         Func<Task> open = () => navigation.ReplaceStackAsync(new ShellPageRequest(_ =>
                 ValueTask.FromResult(new ShellPageContent(target, Lifetime: targetLifetime))))
             .WaitAsync(PageScopeNavigationFixture.Timeout);

@@ -34,14 +34,14 @@ internal sealed class PageResultFixture : IAsyncDisposable
     public AppShell Shell { get; }
     public Window Window { get; }
 
-    public async Task<(Task<ShellPageResult<TResult>> Result, ShellPageContext<FolderId, TResult> Context)>
+    public async Task<(Task<ShellPageResult<TResult>> Result, PageContext<FolderId, TResult> Context)>
         OpenPickerAsync<TResult>(FolderId input, Func<CancellationToken, ValueTask<bool>>? canLeave = null)
     {
         var pushed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Section.Pushed += OnPushed;
 
-        ShellPageContext<FolderId, TResult>? context = null;
-        var result = Session.PageResults.PushForResultAsync<FolderId, TResult>(input, pageContext =>
+        PageContext<FolderId, TResult>? context = null;
+        var result = Session.Navigation.PushForResultAsync<FolderId, TResult>(input, pageContext =>
         {
             context = pageContext;
             return new ShellPageContent(Picker, CanLeaveAsync: canLeave);

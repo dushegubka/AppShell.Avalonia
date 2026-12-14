@@ -54,7 +54,7 @@ public sealed class LifecycleRegressionTests
             return gate.Task;
         });
         AppShell.SetLifecycle(page, life);
-        await fixture.Session.PushAsync<RegisteredPage>();
+        await fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Act
         fixture.Shell.Session = replacement;

@@ -134,7 +134,7 @@ public sealed class OwnerLifecycleTests
             return stop.Task;
         });
         AppShell.SetLifecycle(page, life);
-        await fixture.Session.PushAsync<RegisteredPage>();
+        await fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Act
         try

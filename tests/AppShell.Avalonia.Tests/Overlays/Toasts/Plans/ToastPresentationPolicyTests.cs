@@ -15,7 +15,7 @@ public sealed class ToastPresentationPolicyTests
     {
         // Arrange
         await using var fixture = new ToastPresentationPolicyFixture();
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: static toast => toast.Content is ToastPresentationPolicyNotice,
             selectData: static toast => ((ToastPresentationPolicyNotice)toast.Content).Muted,
             decide: static (snapshot, _) =>
@@ -25,7 +25,7 @@ public sealed class ToastPresentationPolicyTests
             });
 
         // Act
-        _ = fixture.Session.Toasts.Show("ordinary");
+        _ = fixture.Session.Toasts.ShowAsync("ordinary");
         var suppressed = fixture.ShowPolicyToast(new ToastPresentationPolicyNotice("muted", Muted: true));
         _ = fixture.ShowPolicyToast(new ToastPresentationPolicyNotice("important", Muted: false));
         Dispatcher.UIThread.RunJobs();
@@ -45,11 +45,11 @@ public sealed class ToastPresentationPolicyTests
         fixture.Host.MaxVisibleToasts = 2;
         fixture.Host.MaxVisibleInteractiveToasts = 1;
         var reversed = false;
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: static toast => toast.Content is ToastPresentationPolicyNotice,
             decide: (snapshot, _) => new(
                 (reversed ? snapshot.Items.Reverse() : snapshot.Items).Select(item => item.Id).ToArray(), []));
-        _ = fixture.Session.Toasts.Show("ordinary");
+        _ = fixture.Session.Toasts.ShowAsync("ordinary");
         _ = fixture.ShowPolicyToast(new ToastPresentationPolicyNotice("first", Muted: false));
         _ = fixture.ShowPolicyToast(new ToastPresentationPolicyNotice("second", Muted: false));
         Dispatcher.UIThread.RunJobs();
@@ -76,7 +76,7 @@ public sealed class ToastPresentationPolicyTests
     {
         // Arrange
         await using var fixture = new ToastPresentationPolicyFixture();
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: static toast => toast.Content is ToastPresentationPolicyNotice,
             execution: ToastStackExecution.Background,
             decide: static (snapshot, _) =>
@@ -86,7 +86,7 @@ public sealed class ToastPresentationPolicyTests
             });
 
         // Act
-        _ = fixture.Session.Toasts.Show("ordinary");
+        _ = fixture.Session.Toasts.ShowAsync("ordinary");
         var selected = fixture.ShowPolicyToast(new ToastPresentationPolicyNotice("selected", Muted: false));
 
         // Assert

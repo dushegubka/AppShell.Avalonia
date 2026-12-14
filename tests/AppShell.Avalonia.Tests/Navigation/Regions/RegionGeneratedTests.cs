@@ -21,7 +21,7 @@ public sealed class RegionGeneratedTests
     {
         // Arrange
         await using var services = useContainer
-            ? new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true)
+            ? new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true)
             : null;
         await using var owner =
             new PageScopeNavigationFixture(services, services?.GetRequiredService<IServiceScopeFactory>());
@@ -60,7 +60,7 @@ public sealed class RegionGeneratedTests
     {
         // Arrange
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         var region = new NavigationRegion();
         var host = new NavigationPage { PageTransition = null };

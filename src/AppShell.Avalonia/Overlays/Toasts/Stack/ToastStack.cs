@@ -79,7 +79,7 @@ internal sealed class ToastStack
     private void QueueOrShowToast(OverlayPresentation presentation)
     {
         if (_host.Plans.Scheduler is { } plan &&
-            !ReferenceEquals(plan.Policy, _host.ToastStackPolicy as ToastStackPlanPolicy))
+            !ReferenceEquals(plan.Policy, _host.ToastStackPolicy as IToastPlanPolicy))
         {
             _pending.AddLast(presentation);
             _host.Plans.ChangeToastPolicy(throwOnInvalidOrder: false);
@@ -105,7 +105,7 @@ internal sealed class ToastStack
 
     private bool RequiresReconciliationWhenFull(OverlayPresentation incoming)
     {
-        var policy = _host.Plans.LegacyToastStackPolicy;
+        var policy = _host.Plans.OrderingPolicy;
 
         // FIFO never displaces a toast. An ordinary arrival cannot change the
         // interactive-first policy's choice of which interactive toast to show.
@@ -158,7 +158,7 @@ internal sealed class ToastStack
                 return;
             }
 
-            if (!ReferenceEquals(plan.Policy, _host.ToastStackPolicy as ToastStackPlanPolicy))
+            if (!ReferenceEquals(plan.Policy, _host.ToastStackPolicy as IToastPlanPolicy))
             {
                 _pending.AddLast(presentation);
                 _host.Plans.ChangeToastPolicy(throwOnInvalidOrder: false);

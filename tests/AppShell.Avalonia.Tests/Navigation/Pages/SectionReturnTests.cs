@@ -21,7 +21,7 @@ public sealed class SectionReturnTests
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(source));
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
         {
-            Options = new ShellPageOptions
+            Options = new PageOptions
             {
                 Section = new ShellSectionId("other"),
                 ReturnToPreviousSectionOnBack = true
@@ -48,7 +48,7 @@ public sealed class SectionReturnTests
         fixture.OtherSection.PageTransition = null;
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
         {
-            Options = new ShellPageOptions
+            Options = new PageOptions
             {
                 Section = new ShellSectionId("other"),
                 ReturnToPreviousSectionOnBack = true
@@ -94,7 +94,7 @@ public sealed class SectionReturnTests
         var section = new ShellSectionId("other");
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
         {
-            Options = new ShellPageOptions { Section = section, ReturnToPreviousSectionOnBack = true }
+            Options = new PageOptions { Section = section, ReturnToPreviousSectionOnBack = true }
         });
         (await fixture.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
         (await fixture.Session.Navigation.SelectSectionAsync(new ShellSectionId("main"))).Should()
@@ -102,7 +102,7 @@ public sealed class SectionReturnTests
 
         (await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
         {
-            Options = new ShellPageOptions { Section = section }
+            Options = new PageOptions { Section = section }
         })).Should().Be(NavigationResult.Completed);
         (await fixture.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
         (await fixture.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.NoHistory);
@@ -116,7 +116,7 @@ public sealed class SectionReturnTests
         fixture.OtherSection.PageTransition = null;
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
         {
-            Options = new ShellPageOptions
+            Options = new PageOptions
             {
                 Section = new ShellSectionId("other"),
                 ReturnToPreviousSectionOnBack = true
@@ -146,7 +146,7 @@ public sealed class SectionReturnTests
         fixture.OtherSection.PageTransition = null;
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(new ContentPage())
         {
-            Options = new ShellPageOptions
+            Options = new PageOptions
             {
                 Section = new ShellSectionId("other"),
                 ReturnToPreviousSectionOnBack = true

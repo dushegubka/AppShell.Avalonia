@@ -1,21 +1,22 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Mail;
 
-using global::AppShell.Avalonia.Navigation.Regions;
-using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Contracts;
+
 
 public sealed class MessageViewModel
 {
-    private readonly IRegionNavigation _navigation;
+    private readonly INavigator _navigation;
 
-    public MessageViewModel(ShellPageInput<MailMessage> input, IRegionNavigation navigation)
+    public MessageViewModel(PageContext<MailMessage> input, INavigator navigation)
     {
-        Message = input.Value;
+        Message = input.Input;
         _navigation = navigation;
     }
 
     public MailMessage Message { get; }
 
-    public Task OpenAttachment() => _navigation.PushAsync(Message);
+    public Task OpenAttachment() => _navigation.PushViewModelAsync(Message);
 
-    public Task ShowDetails() => _navigation.Session.Dialogs.ConfirmAsync(Message.Body);
+    public Task ShowDetails() => _navigation.Dialogs.ConfirmAsync(Message.Body);
 }

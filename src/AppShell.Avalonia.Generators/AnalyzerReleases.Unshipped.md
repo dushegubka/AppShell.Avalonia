@@ -18,3 +18,6 @@ ASHELL014 | AppShell | Error | Unsupported input constructor or reverse mapping
 ASHELL015 | AppShell | Error | Missing or incompatible deep link converter
 ASHELL016 | AppShell | Error | Duplicate input parameter name
 ASHELL017 | AppShell | Error | Invalid deep link target or navigation options
+ASHELL018 | AppShell | Warning | Navigation options require a key
+ASHELL019 | AppShell | Warning | A result page cannot reuse a stack entry
+ASHELL020 | AppShell | Warning | A region cannot select a window section

@@ -42,7 +42,7 @@ public sealed class ReplaceStackTransitionTests
         }
 
         // Act
-        var replacing = fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest(target));
+        var replacing = fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest(target));
         if (transition is not null)
         {
             try
@@ -78,11 +78,11 @@ public sealed class ReplaceStackTransitionTests
         var transition = new PageScopeNavigationPausedTransition();
         var request = new ShellPageRequest(target)
         {
-            Options = new ShellPageOptions { Transitions = new ShellPageTransitions(transition, null) }
+            Options = new PageOptions { Transitions = new ShellPageTransitions(transition, null) }
         };
 
         // Act
-        var opening = fixture.Session.StackNavigation.ReplaceStackAsync(request);
+        var opening = fixture.Session.Navigation.ReplaceStackAsync(request);
         try
         {
             await transition.Started.WaitAsync(PageScopeNavigationFixture.Timeout);

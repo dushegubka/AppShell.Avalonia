@@ -20,9 +20,9 @@ internal sealed class SectionRoots
     private readonly Dictionary<ShellSection, TaskCompletionSource<NavigationResult>> _rootResets =
         new(ReferenceEqualityComparer.Instance);
 
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
 
-    internal SectionRoots(AppShellSession session)
+    internal SectionRoots(NavigationContext session)
     {
         _session = session;
     }
@@ -115,9 +115,9 @@ internal sealed class SectionRoots
             }
 
             ArgumentNullException.ThrowIfNull(content);
-            ArgumentNullException.ThrowIfNull(content.Content);
+            ShellPageRequest.ValidateContent(content.Content);
             var page = content.Content as Page ?? new ContentPage { Content = content.Content, Header = content.Title };
-            if (content.Content is Page suppliedPage && AppShellSession.IsPageOwned(host, suppliedPage))
+            if (content.Content is Page suppliedPage && NavigationContext.IsPageOwned(host, suppliedPage))
             {
                 result = NavigationResult.Rejected;
                 return;

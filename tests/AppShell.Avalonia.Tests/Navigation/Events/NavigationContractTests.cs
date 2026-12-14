@@ -20,7 +20,7 @@ public sealed class NavigationContractTests
         await using var container = new ServiceCollection().AddAppShellSession().BuildServiceProvider();
         await using var window = container.CreateAsyncScope();
         var events = window.ServiceProvider.GetRequiredService<INavigationEvents>();
-        var requests = window.ServiceProvider.GetRequiredService<IAppShellViewModelNavigation>();
+        var requests = window.ServiceProvider.GetRequiredService<INavigator>();
         var rejected = new List<NavigationRejected>();
         using var sub = events.Subscribe<NavigationRejected>(rejected.Add);
 
@@ -39,7 +39,7 @@ public sealed class NavigationContractTests
         await using var fixture = new PageScopeNavigationFixture();
         var events = new List<ShellNavigationEvent>();
         using var sub = fixture.Session.NavigationEvents.Subscribe<ShellNavigationEvent>(events.Add);
-        var options = new ShellPageOptions
+        var options = new PageOptions
         {
             Key = new ShellPageKey(77), DuplicatePolicy = ShellPageDuplicatePolicy.Reject
         };

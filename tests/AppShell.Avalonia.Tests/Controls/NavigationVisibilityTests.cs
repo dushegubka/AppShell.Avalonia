@@ -145,7 +145,7 @@ public sealed class NavigationVisibilityTests
 
         // Act
         var replacement = new ContentPage();
-        var result = await fixture.Session.StackNavigation.ReplaceAsync(new ShellPageRequest(replacement));
+        var result = await fixture.Session.Navigation.ReplaceAsync(new ShellPageRequest(replacement));
         AppShell.SetIsNavigationVisible(original, true);
         AppShell.SetIsNavigationVisible(original, false);
         fixture.Window.UpdateLayout();

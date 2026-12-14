@@ -12,11 +12,11 @@ internal sealed class StackReplacement
 {
     private readonly NavigationPage _section;
     private readonly IReadOnlyList<Page> _original;
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
     private readonly CancellationToken _lifetime;
     private readonly CancellationToken _windowLifetime;
 
-    internal StackReplacement(NavigationPage section, AppShellSession session, CancellationToken lifetime)
+    internal StackReplacement(NavigationPage section, NavigationContext session, CancellationToken lifetime)
     {
         _section = section;
         _session = session;
@@ -52,8 +52,9 @@ internal sealed class StackReplacement
         return true;
     }
 
-    internal void Attach(Page origin)
+    internal void Attach(Page origin, Page target)
     {
+        _session.PendingRoot = target;
         if (_session.Pages.FindLeaveCallback(origin) is { } callback)
         {
             callback.NavigationToken = _lifetime;
@@ -64,6 +65,7 @@ internal sealed class StackReplacement
 
     internal void Detach(Page origin)
     {
+        _session.PendingRoot = null;
         origin.Navigating -= CheckHiddenPagesAsync;
         if (_session.Pages.FindLeaveCallback(origin) is { } callback)
         {
@@ -175,6 +177,14 @@ internal sealed class StackReplacement
 
     private bool IsBelowTarget(int index, Page target, int depth)
     {
+        // The original entries are removed by identity. While the target is still on top
+        // and depth matches, no new snapshot is needed to remove a hidden original page.
+        if (depth == index + 2 && ReferenceEquals(_section.CurrentPage, target) &&
+            ReferenceEquals(_original[index].Navigation, _section))
+        {
+            return true;
+        }
+
         // Avalonia 12.2.1 updates StackDepth before a hidden page's NavigatedFrom,
         // but only invalidates NavigationStack after it returns. If the callback threw,
         // the cached snapshot still includes the removed entries just below the target.

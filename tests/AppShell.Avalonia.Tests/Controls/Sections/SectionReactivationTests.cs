@@ -55,7 +55,7 @@ public sealed class SectionReactivationTests
         var id = new ShellSectionId("lazy");
         await fixture.Session.Navigation.SelectSectionAsync(id);
         await section.PushModalAsync(new ContentPage { Content = "old modal" });
-        var modalOwner = (await fixture.Session.StackNavigation.GetCurrentPageAsync())!;
+        var modalOwner = (await fixture.Session.Navigation.GetCurrentPageAsync())!;
 
         // Act
         fixture.Shell.Items.Remove(section);
@@ -65,7 +65,7 @@ public sealed class SectionReactivationTests
         // Assert
         section.ModalStack.Should().BeEmpty();
         fixture.Session.Navigation.Current.CurrentContent.Should().Be("lazy root");
-        (await modalOwner.Toasts.Show("late toast").WaitAsync(SectionActivationFixture.Timeout)).Should()
+        (await modalOwner.Toasts.ShowAsync("late toast").WaitAsync(SectionActivationFixture.Timeout)).Should()
             .Be(global::AppShell.Avalonia.Overlays.Results.OverlayDismissal.OwnerClosed);
     }
 

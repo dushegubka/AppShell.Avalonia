@@ -13,7 +13,7 @@ public sealed class ReplaceStackGeneratedTests
     {
         // Arrange
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         await window.Navigation.PushAsync(AppShellPages.FlightStatus, 422);
         var first = window.Section.CurrentPage!.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;

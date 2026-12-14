@@ -8,7 +8,7 @@ internal sealed class OverlayScopeContext
     private const string MissingOverlayContext =
         "Open the view through its registered AppShell overlay target to supply its input.";
 
-    public AppShellSession? Owner { get; set; }
+    public NavigationContext? Owner { get; set; }
     public object? Data { get; set; }
 
     public OverlayContext<TInput, TResult> GetData<TInput, TResult>() =>

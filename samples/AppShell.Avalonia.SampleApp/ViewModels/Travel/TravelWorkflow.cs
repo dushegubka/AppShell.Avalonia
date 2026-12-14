@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
-using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
@@ -14,15 +13,15 @@ internal sealed class TravelWorkflow
     private const string NumberParameter = "number";
     private static readonly FlightNumber _connection = new("TG 730");
 
-    private static readonly ShellPageOptions _scanOptions = new()
+    private static readonly PageOptions _scanOptions = new()
     {
         Key = new ShellPageKey(TicketFormat.Qr),
         DuplicatePolicy = ShellPageDuplicatePolicy.Join
     };
 
-    private readonly IAppShellViewModelNavigation _navigation;
+    private readonly INavigator _navigation;
 
-    public TravelWorkflow(IAppShellViewModelNavigation navigation)
+    public TravelWorkflow(INavigator navigation)
     {
         _navigation = navigation;
     }
@@ -32,9 +31,9 @@ internal sealed class TravelWorkflow
             new DeepLinkBinding<FlightNumber>(
                 static values => values.Get<FlightNumber, FlightNumberConverter>(NumberParameter),
                 static (values, flight) => values.Set<FlightNumber, FlightNumberConverter>(NumberParameter, flight)),
-            static _ => new ShellPageOptions { Group = new ShellPageGroup() });
+            static _ => new PageOptions { Group = new ShellPageGroup() });
 
-    internal ShellDeepLinks Links => _navigation.DeepLinks();
+    internal ShellDeepLinks Links => _navigation.Links;
 
     public Task<NavigationResult> TrackFlightAsync() =>
         OpenFlightAsync(_sampleFlight, new ShellPageGroup());
@@ -45,7 +44,7 @@ internal sealed class TravelWorkflow
 
     private Task<NavigationResult> OpenFlightAsync(FlightNumber flight, ShellPageGroup group,
         CancellationToken token = default) =>
-        _navigation.PushAsync(AppShellPages.FlightStatus, flight, new ShellPageOptions { Group = group }, token);
+        _navigation.PushAsync(AppShellPages.FlightStatus, flight, new PageOptions { Group = group }, token);
 
     public Task<ShellPageResult<TicketCode>> ScanTicketAsync() =>
         _navigation.PushForResultAsync(AppShellPages.TicketScanner, TicketFormat.Qr, _scanOptions);

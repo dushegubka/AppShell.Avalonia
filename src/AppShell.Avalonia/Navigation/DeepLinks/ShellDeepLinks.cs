@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.DeepLinks;
 
+using global::AppShell.Avalonia.Navigation.Regions;
 using System.Diagnostics.CodeAnalysis;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.DeepLinks.Routing;
@@ -16,36 +17,55 @@ public sealed class ShellDeepLinks
     private const string DifferentWindows = "Navigation and the form host must belong to the same shell session.";
     private const int MaxRedirects = 8;
     private const string SingleParameter = "A scalar binding needs exactly one path parameter.";
-    private const string MissingNavigation = "Provide IAppShellViewModelNavigation to open generated targets.";
+    private const string MissingNavigation = "Provide INavigator to open generated targets.";
     private const string MissingSession = "Provide the window session to open forms.";
-    private readonly IAppShellViewModelNavigation? _navigation;
-    private readonly AppShellSession? _session;
+    private readonly INavigator? _navigation;
+    private readonly NavigationContext? _session;
     private readonly LinkTable _table = new();
-    private readonly Dictionary<object, ModalPresentation> _presentations = new();
-    private readonly Dictionary<object, PopupAnchorId> _anchors = new();
+    private Dictionary<object, ModalPresentation> _presentations = new();
+    private Dictionary<object, PopupAnchorId> _anchors = new();
 
     public ShellDeepLinks()
     {
     }
 
-    public ShellDeepLinks(IAppShellViewModelNavigation navigation)
+    public ShellDeepLinks(INavigator navigation)
     {
         _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
-        _session = (navigation as AppShellViewModelNavigation)?.Session;
+        _session = (navigation as NavigationRegion)?.Session;
     }
 
-    public ShellDeepLinks(IAppShellViewModelNavigation navigation, AppShellSession session) : this(navigation)
+    public ShellDeepLinks(INavigator navigation, AppShellSession session) : this(navigation)
     {
         ArgumentNullException.ThrowIfNull(session);
-        if (_session is not null && !ReferenceEquals(_session, session))
+        if (_session is not null && !ReferenceEquals(_session, session.Context))
         {
             throw new ArgumentException(DifferentWindows, nameof(session));
         }
 
-        _session = session;
+        _session = session.Context;
     }
 
-    internal AppShellSession? Session => _session;
+    internal NavigationContext? Session => _session;
+
+    // The router may already have local routes when the region acquires its window.
+    internal void ExtendBeforeAttachment(NavigationContext owner)
+    {
+        var intercept = Intercept;
+        var presentations = new Dictionary<object, ModalPresentation>(_presentations);
+        var anchors = new Dictionary<object, PopupAnchorId>(_anchors);
+        try
+        {
+            _table.RegisterBatch(() => AppShellServiceCollectionExtensions.ConfigureLinks(owner, this));
+        }
+        catch
+        {
+            Intercept = intercept;
+            _presentations = presentations;
+            _anchors = anchors;
+            throw;
+        }
+    }
 
     internal ShellDeepLinks RegisterRegion<TInput>(string pattern, ShellPageTarget<TInput> target,
         Func<TInput, CancellationToken, Task<NavigationResult>> open) where TInput : IParsable<TInput>
@@ -54,7 +74,7 @@ public sealed class ShellDeepLinks
         return this;
     }
 
-    internal IAppShellViewModelNavigation Navigation =>
+    internal INavigator Navigation =>
         _navigation ?? throw new InvalidOperationException(MissingNavigation);
 
     public DeepLinkOptions Options
@@ -65,7 +85,7 @@ public sealed class ShellDeepLinks
 
     public Func<DeepLinkMatch, CancellationToken, ValueTask<DeepLinkDecision>>? Intercept { get; set; }
 
-    public ShellDeepLinks Map<TInput>(string pattern, ShellPageTarget<TInput> target, ShellPageOptions? options = null)
+    public ShellDeepLinks MapPage<TInput>(string pattern, ShellPageTarget<TInput> target, PageOptions? options = null)
         where TInput : IParsable<TInput>
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -75,8 +95,8 @@ public sealed class ShellDeepLinks
         return this;
     }
 
-    public ShellDeepLinks Map<TInput, TResult>(string pattern, ShellPageTarget<TInput, TResult> target,
-        ShellPageOptions? options = null) where TInput : IParsable<TInput>
+    public ShellDeepLinks MapPage<TInput, TResult>(string pattern, ShellPageTarget<TInput, TResult> target,
+        PageOptions? options = null) where TInput : IParsable<TInput>
     {
         ArgumentNullException.ThrowIfNull(target);
         var navigation = Navigation;
@@ -87,7 +107,8 @@ public sealed class ShellDeepLinks
         return this;
     }
 
-    public ShellDeepLinks Map<TInput>(string pattern, Func<TInput, CancellationToken, Task<NavigationResult>> open)
+    public ShellDeepLinks MapScalar<TInput>(string pattern,
+        Func<TInput, CancellationToken, Task<NavigationResult>> open)
         where TInput : IParsable<TInput>
     {
         _table.Add(SingleParameterLink.Create(pattern, open, open));

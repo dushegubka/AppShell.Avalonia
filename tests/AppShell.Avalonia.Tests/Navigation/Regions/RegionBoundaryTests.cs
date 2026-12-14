@@ -79,8 +79,8 @@ public sealed class RegionBoundaryTests
         AppShell.SetRegion(host, region);
         var parent = new ContentPage { Content = new Grid { Children = { host } } };
         await f.Root.PushAsync(new ShellPageRequest(parent)).WaitAsync(RegionFixture.Timeout);
-        await region.PushAsync("first").WaitAsync(RegionFixture.Timeout);
-        await region.PushAsync("second");
+        await region.PushViewModelAsync("first").WaitAsync(RegionFixture.Timeout);
+        await region.PushViewModelAsync("second");
 
         // Act
         var popped = await f.Window.Section.PopAsync().WaitAsync(RegionFixture.Timeout);
@@ -128,7 +128,7 @@ public sealed class RegionBoundaryTests
     {
         // Arrange
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var f =
             new PageScopeNavigationFixture(pageScopeFactory: services.GetRequiredService<IServiceScopeFactory>());
         var region = new NavigationRegion();
@@ -153,13 +153,13 @@ public sealed class RegionBoundaryTests
         AppShell.SetRegionHistory(history, f.Reader);
         AppShell.SetPaneWidth(history, 100);
         f.Layout.Children.Insert(0, history);
-        await f.Reader.PushAsync("old").WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushViewModelAsync("old").WaitAsync(RegionFixture.Timeout);
         await f.Reader.PushAsync(new ShellPageRequest(new ContentPage { Content = new Border() }));
         f.Layout.Arrange(new global::Avalonia.Rect(0, 0, 240, 300));
         history.ItemsView.Count.Should().Be(1);
 
         // Act
-        await f.Reader.PushAsync("next").WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushViewModelAsync("next").WaitAsync(RegionFixture.Timeout);
 
         // Assert
         history.ItemsView.Count.Should().Be(0);

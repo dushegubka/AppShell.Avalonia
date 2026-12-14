@@ -45,7 +45,7 @@ internal sealed class PageScopeNavigationFixture : IAsyncDisposable
         Host.Theme = _window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
         Shell.Theme = _window.FindResource(typeof(TabControl)).Should().BeOfType<ControlTheme>().Which;
         _window.Show();
-        var root = Session.StackNavigation.GetCurrentPageAsync();
+        var root = Session.Navigation.GetCurrentPageAsync();
         Dispatcher.UIThread.RunJobs();
         _root = root.GetAwaiter().GetResult();
     }

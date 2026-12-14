@@ -11,10 +11,10 @@ using Session;
 internal sealed class DestinationCatalog
 {
     private readonly ConditionalWeakTable<Page, PageIdentity> _identities = new();
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
     private long _nextId;
 
-    internal DestinationCatalog(AppShellSession session)
+    internal DestinationCatalog(NavigationContext session)
     {
         _session = session;
     }
@@ -24,7 +24,7 @@ internal sealed class DestinationCatalog
 
     internal PageDestination? Current(NavigationPage? section)
     {
-        return section is not null && AppShellSession.ActivePageOf(section) is { } page
+        return section is not null && NavigationContext.ActivePageOf(section) is { } page
             ? Describe(section, page, section.ModalStack.Count != 0)
             : null;
     }

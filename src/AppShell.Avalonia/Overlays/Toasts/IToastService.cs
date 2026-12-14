@@ -9,18 +9,17 @@ public interface IToastService
 {
     [OverloadResolutionPriority(-1)]
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target, TInput input,
-        TimeSpan? duration = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        TimeSpan? duration = null, CancellationToken cancellationToken = default);
 
     [OverloadResolutionPriority(-1)]
     Task<OverlayResult<TResult>> ShowAtAsync<TInput, TResult>(Point position,
         ShellOverlayTarget<TInput, TResult> target,
-        TInput input, TimeSpan? duration = null, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+        TInput input, TimeSpan? duration = null, CancellationToken cancellationToken = default);
 
-    Task<OverlayDismissal> Show(string message, TimeSpan? duration = null,
+    Task<OverlayDismissal> ShowAsync(string message, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
 
-    Task<OverlayDismissal> Show(ToastKey key, string message, TimeSpan? duration = null,
+    Task<OverlayDismissal> ShowAsync(ToastKey key, string message, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Updates a visible or queued keyed toast. A supplied duration replaces its remaining visible time.</summary>
@@ -30,20 +29,20 @@ public interface IToastService
     /// <param name="progress">A fraction from zero to one. Null hides progress.</param>
     /// <param name="cancellationToken">Cancels the pending update.</param>
     Task<bool> UpdateAsync(ToastKey key, string message, TimeSpan? duration = null, double? progress = null,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        CancellationToken cancellationToken = default);
 
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Positions a toast from the overlay host's top-left safe-area corner in layout units.</summary>
-    Task<OverlayDismissal> ShowAt(string message, Point position, TimeSpan? duration = null,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    Task<OverlayDismissal> ShowAtAsync(string message, Point position, TimeSpan? duration = null,
+        CancellationToken cancellationToken = default);
 
-    Task<OverlayDismissal> ShowAt(ToastKey key, string message, Point position, TimeSpan? duration = null,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    Task<OverlayDismissal> ShowAtAsync(ToastKey key, string message, Point position, TimeSpan? duration = null,
+        CancellationToken cancellationToken = default);
 
     Task<OverlayResult<TResult>> ShowAtAsync<TInput, TResult>(Point position, TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration = null,
-        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        CancellationToken cancellationToken = default);
 }

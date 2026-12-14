@@ -3,8 +3,22 @@ namespace AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.Sections;
 
-public sealed class ShellPageOptions
+public sealed record PageOptions
 {
+    /// <summary>Reuse the matching page, returning to it if it is further down the stack.</summary>
+    public static PageOptions ReuseExisting(object key) => new()
+    {
+        Key = new ShellPageKey(key ?? throw new ArgumentNullException(nameof(key))),
+        Reuse = ShellPageReuse.PopToExisting
+    };
+
+    /// <summary>Share a pending opening with the same key. Completed pages are not reused.</summary>
+    public static PageOptions JoinDuplicates(object key) => new()
+    {
+        Key = new ShellPageKey(key ?? throw new ArgumentNullException(nameof(key))),
+        DuplicatePolicy = ShellPageDuplicatePolicy.Join
+    };
+
     public ShellSectionId? Section { get; init; }
 
     /// <summary>Allow a successful opening to give its region priority for Back. Defaults to true.</summary>

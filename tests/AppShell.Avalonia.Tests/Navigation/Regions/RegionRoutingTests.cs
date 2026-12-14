@@ -64,7 +64,7 @@ public sealed class RegionRoutingTests
         var page = new ContentPage();
         var lifecycle = new ShellLifecycle();
         AppShell.SetLifecycle(page, lifecycle);
-        await f.Reader.PushAsync("first").WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushViewModelAsync("first").WaitAsync(RegionFixture.Timeout);
         await f.Reader.PushAsync(new ShellPageRequest(page));
         f.Root.CanGoBack.Should().BeTrue();
 
@@ -88,7 +88,7 @@ public sealed class RegionRoutingTests
         // Arrange
         await using var f = new RegionFixture();
         var owner = f.Window.Section.CurrentPage!;
-        await f.Reader.PushAsync("one").WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushViewModelAsync("one").WaitAsync(RegionFixture.Timeout);
         var waiting = new TaskCompletionSource<global::AppShell.Avalonia.Navigation.Guards.PageLeaveRequest>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         IDisposable? pending = null;

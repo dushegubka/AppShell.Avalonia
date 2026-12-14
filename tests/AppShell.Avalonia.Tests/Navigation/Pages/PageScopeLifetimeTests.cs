@@ -22,8 +22,8 @@ public sealed class PageScopeLifetimeTests
             new PageScopeNavigationFixture(pageScopeFactory: new ScopeFactory(firstScope, secondScope));
 
         // Act
-        (await fixture.Session.PushAsync<RegisteredPage>()).Should().Be(NavigationResult.Completed);
-        (await fixture.Session.PushAsync<RegisteredPage>()).Should().Be(NavigationResult.Completed);
+        (await fixture.Session.Navigation.PushAsync<RegisteredPage>()).Should().Be(NavigationResult.Completed);
+        (await fixture.Session.Navigation.PushAsync<RegisteredPage>()).Should().Be(NavigationResult.Completed);
 
         // Assert
         fixture.Section.CurrentPage.Should().BeSameAs(secondPage);
@@ -55,7 +55,7 @@ public sealed class PageScopeLifetimeTests
         var current = fixture.Section.CurrentPage;
 
         // Act
-        var result = await fixture.Session.PushAsync<RegisteredPage>();
+        var result = await fixture.Session.Navigation.PushAsync<RegisteredPage>();
         await fixture.Session.WhenPagesReleasedAsync();
 
         // Assert
@@ -73,7 +73,7 @@ public sealed class PageScopeLifetimeTests
         await using var fixture = new PageScopeNavigationFixture(pageScopeFactory: new ScopeFactory(scope));
 
         // Act
-        Func<Task> open = () => fixture.Session.PushAsync<RegisteredPage>();
+        Func<Task> open = () => fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Assert
         await open.Should().ThrowAsync<InvalidOperationException>().WithMessage("*RegisteredPage*");
@@ -91,7 +91,7 @@ public sealed class PageScopeLifetimeTests
         var scope = new TrackingServiceScope(new PageProvider(page));
         await using var fixture = new PageScopeNavigationFixture(pageScopeFactory: new ScopeFactory(scope));
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest("unscoped page"));
-        await fixture.Session.PushAsync<RegisteredPage>();
+        await fixture.Session.Navigation.PushAsync<RegisteredPage>();
         var disposeCountDuringNavigation = -1;
         page.NavigatedFrom += (_, _) => disposeCountDuringNavigation = scope.DisposeCount;
 
@@ -118,7 +118,7 @@ public sealed class PageScopeLifetimeTests
         await using var fixture = new PageScopeNavigationFixture(pageScopeFactory: new ScopeFactory(scope));
         var transition = new PageScopeNavigationPausedTransition();
         fixture.Section.PageTransition = transition;
-        var opening = fixture.Session.PushAsync<RegisteredPage>();
+        var opening = fixture.Session.Navigation.PushAsync<RegisteredPage>();
 
         // Act
         try
@@ -148,7 +148,7 @@ public sealed class PageScopeLifetimeTests
         await using var session = new AppShellSession { PageScopeFactory = factory };
 
         // Act
-        var result = await session.PushAsync<RegisteredPage>();
+        var result = await session.Navigation.PushAsync<RegisteredPage>();
 
         // Assert
         result.Should().Be(NavigationResult.HostUnavailable);

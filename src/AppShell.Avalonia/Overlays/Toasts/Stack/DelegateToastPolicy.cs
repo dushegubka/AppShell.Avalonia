@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.Overlays.Toasts.Stack;
 
-internal sealed class DelegateToastPolicy : IToastStackPolicy
+internal sealed class DelegateToastPolicy : IToastOrderPolicy
 {
     private readonly Func<IReadOnlyList<ToastStackItem>, IEnumerable<ToastStackItem>> _order;
     private readonly Func<ToastStackItem, ToastStackItem, bool>? _canPreempt;

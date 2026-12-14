@@ -120,7 +120,7 @@ public sealed class SubscriptionLifetimeTests
             return release.Task.WaitAsync(_timeout);
         }, concurrency: EventConcurrency.Sequential, execution: EventExecution.Background);
         AppShell.SetLifecycle(page, life);
-        await fixture.Session.PushAsync<RegisteredPage>();
+        await fixture.Session.Navigation.PushAsync<RegisteredPage>();
         await fixture.Session.Navigation.SelectSectionAsync(new("unknown"));
         var active = await entered.Task.WaitAsync(_timeout);
 

@@ -30,7 +30,7 @@ public sealed class ReplaceStackTests
         var other = fixture.OtherSection.CurrentPage;
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest(destination));
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest(destination));
 
         // Assert
         result.Should().Be(NavigationResult.Completed);
@@ -61,7 +61,7 @@ public sealed class ReplaceStackTests
         using var sub = fixture.Session.NavigationEvents.Subscribe<ShellNavigationEvent>(events.Add);
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(target);
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(target);
         await fixture.Session.WhenPagesReleasedAsync().WaitAsync(PageScopeNavigationFixture.Timeout);
 
         // Assert
@@ -80,7 +80,7 @@ public sealed class ReplaceStackTests
         await fixture.Section.PushAsync(new ContentPage());
         var original = fixture.Section.NavigationStack.ToArray();
         var error = new FormatException();
-        var navigation = fixture.Session.StackNavigation;
+        var navigation = fixture.Session.Navigation;
 
         // Act
         Func<Task> replace = () => navigation.ReplaceStackAsync(new ShellPageRequest(_ => throw error));
@@ -100,7 +100,7 @@ public sealed class ReplaceStackTests
         var original = fixture.Section.CurrentPage;
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(
             new ShellPageRequest(_ => throw new InvalidOperationException()));
 
         // Assert
@@ -119,7 +119,7 @@ public sealed class ReplaceStackTests
         var target = new ContentPage();
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest(target));
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest(target));
 
         // Assert
         result.Should().Be(NavigationResult.Completed);

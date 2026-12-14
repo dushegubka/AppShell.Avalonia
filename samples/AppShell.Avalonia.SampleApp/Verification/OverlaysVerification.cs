@@ -63,16 +63,16 @@ internal static class OverlaysVerification
         }
 
         var key = new ToastKey("verification-progress");
-        var previous = session.Toasts.Show(key, SampleVerification.DocumentName);
+        var previous = session.Toasts.ShowAsync(key, SampleVerification.DocumentName);
         SampleVerification.WaitUntil(() => host.Toasts.Count == 1);
-        var updated = session.Toasts.Show(key, RenamedDocument);
+        var updated = session.Toasts.ShowAsync(key, RenamedDocument);
         SampleVerification.Require(SampleVerification.Complete(previous) == OverlayDismissal.Replaced &&
                                    host.Toasts is [{ Content: RenamedDocument }], OverlayLifetimeError);
         host.Toasts[0].DismissCommand.Execute(null);
         SampleVerification.Require(SampleVerification.Complete(updated) == OverlayDismissal.Dismissed,
             OverlayLifetimeError);
 
-        var timed = session.Toasts.Show(SampleVerification.DocumentName, TimeSpan.FromMilliseconds(20));
+        var timed = session.Toasts.ShowAsync(SampleVerification.DocumentName, TimeSpan.FromMilliseconds(20));
         SampleVerification.Require(SampleVerification.Complete(timed) == OverlayDismissal.TimedOut,
             OverlayLifetimeError);
         Console.WriteLine("AppShell SampleApp: typed dialog, toast and popup, anchor loss and keyed toasts passed.");
