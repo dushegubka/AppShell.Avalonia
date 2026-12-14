@@ -111,7 +111,7 @@ internal static class PageRegistration
             }
 
             var candidate = group.Single();
-            if (!ViewFactory.TryBuild(candidate.Page, candidate.Model, out var factory))
+            if (!ViewFactory.TryBuild(candidate.Page, candidate.Model, out var factory, out var needsServices))
             {
                 output.ReportDiagnostic(Diagnostic.Create(ViewFactory.InvalidConstructor, candidate.Location,
                     GeneratorSymbols.TypeName(candidate.Page)));
@@ -139,9 +139,10 @@ internal static class PageRegistration
             if (contract is not null && targetName is not null)
             {
                 var dataTypes = GeneratedSource.TypeArguments(contract);
-                targets.Append("internal static ").Append(TargetType).Append('<').Append(dataTypes)
-                    .Append("> ").Append(targetName).Append(" { get; } = new(typeof(")
-                    .Append(GeneratorSymbols.TypeName(candidate.Model)).AppendLine("));");
+                var targetType = TargetType + "<" + dataTypes + ">";
+                targets.Append("internal static ").Append(targetType).Append(' ').Append(targetName)
+                    .Append(" { get; } = ").Append(RegionFactory.Target(candidate, contract, targetType, needsServices ? null : factory))
+                    .AppendLine(";");
                 source.Append(", ").Append(dataTypes).Append(">(")
                     .Append(TargetsTypeName).Append('.').Append(targetName).Append(", ");
             }

@@ -38,7 +38,7 @@ internal static class RegisteredOverlay
         {
             return await show(context =>
             {
-                var factory = services.Owner.PageScopeFactory ??
+                var factory = services.Owner.WindowSession.PageScopeFactory ??
                               throw new InvalidOperationException(MissingOverlayScope);
                 var created = factory.CreateAsyncScope();
                 scope = created;

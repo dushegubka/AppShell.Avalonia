@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Navigation.Session;
 using System.Runtime.CompilerServices;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation.Regions;
 using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Controls;
@@ -28,14 +29,14 @@ using global::AppShell.Avalonia.Overlays.Toasts;
 public sealed class AppShellSession : IAsyncDisposable
 {
     private const string AlreadyHosted = "This AppShellSession is already attached to another shell.";
-    private readonly Lock _linksLock = new();
+    private readonly Lock _configurationLock = new();
     private ShellDeepLinks? _links;
     private NavigationEventSource? _events;
 
     internal ShellDeepLinks GetLinks(IAppShellViewModelNavigation navigation,
         IEnumerable<Action<ShellDeepLinks>> configure)
     {
-        lock (_linksLock)
+        lock (_configurationLock)
         {
             if (_links is not null)
             {
@@ -63,7 +64,28 @@ public sealed class AppShellSession : IAsyncDisposable
     internal CancellationTokenSource? Attachment { get; private set; }
     private Task _pendingPageCreation = Task.CompletedTask;
     internal bool IsDisposed { get; private set; }
-    internal ShellSection? ObservedSection { get; private set; }
+    internal NavigationPage? ObservedSection { get; private set; }
+    internal NavigationPage? CurrentStack => Region is null ? AttachedShell?.SelectedSection : Region.Host;
+    internal RegionNode? Region { get; set; }
+    internal AppShellSession WindowSession => Region is { } node ? node.Parent.Session.WindowSession : this;
+    internal IServiceProvider? RegistrationServices { get; init; }
+    private volatile RegionCollection? _regions;
+    internal RegionCollection? Regions => _regions;
+
+    internal RegionCollection GetRegions()
+    {
+        // DI can resolve the window navigator concurrently with the first visual attachment.
+        // The collection subscribes to page releases and must be constructed exactly once.
+        lock (_configurationLock)
+        {
+            if (_regions is null)
+            {
+                _regions = new RegionCollection(this);
+            }
+
+            return _regions;
+        }
+    }
 
     internal SectionRoots Roots { get; }
     internal PageBackHandler Back { get; }
@@ -101,6 +123,8 @@ public sealed class AppShellSession : IAsyncDisposable
             return Interlocked.CompareExchange(ref _events, source, null) ?? source;
         }
     }
+
+    internal NavigationEventSource? EventSource => _events;
 
     internal NavigationTracker? EventTracker => _events?.Tracker;
 
@@ -200,7 +224,7 @@ public sealed class AppShellSession : IAsyncDisposable
         return current is null ? null : Pages.FindGuard(current);
     }
 
-    internal static Page? ActivePageOf(ShellSection? section) =>
+    internal static Page? ActivePageOf(NavigationPage? section) =>
         section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
 
     internal static bool IsPageOwned(AppShell host, Page page) =>
@@ -228,6 +252,11 @@ public sealed class AppShellSession : IAsyncDisposable
     internal void Attach(AppShell host)
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
+        if (Overlays.Host is { } overlays)
+        {
+            OverlayServices.VerifyWindow(overlays, host);
+        }
+
         if (_owner is { } owner && (!owner.TryGetTarget(out var existing) || !ReferenceEquals(existing, host)))
         {
             throw new InvalidOperationException(AlreadyHosted);
@@ -277,7 +306,7 @@ public sealed class AppShellSession : IAsyncDisposable
             UpdateSelection();
 
             // A replacement session already owns the same active page during a session swap.
-            if (AttachedShell is null && (host.AttachedSession is null || ReferenceEquals(host.AttachedSession, this)))
+            if (Region is null && AttachedShell is null && (host.AttachedSession is null || ReferenceEquals(host.AttachedSession, this)))
             {
                 host.ObserveNavigationVisibility(null);
             }
@@ -400,7 +429,7 @@ public sealed class AppShellSession : IAsyncDisposable
 
     internal void UpdateSelection()
     {
-        if (AttachedShell is { } currentHost)
+        if (Region is null && AttachedShell is { } currentHost)
         {
             Roots.ReconcileLoadedRoots(currentHost);
             Navigator.Sections.ReconcilePreviousSections(currentHost.NavigationItems);
@@ -409,7 +438,7 @@ public sealed class AppShellSession : IAsyncDisposable
             Roots.ReconcileOpeningRoots(currentHost);
         }
 
-        var section = AttachedShell?.SelectedSection;
+        var section = AttachedShell is null ? null : CurrentStack;
         EventTracker?.UpdateSections(AttachedShell);
         var oldSection = ObservedSection;
         var sectionChanged = !ReferenceEquals(section, ObservedSection);
@@ -453,9 +482,9 @@ public sealed class AppShellSession : IAsyncDisposable
             EventTracker?.SelectionChanged(oldSection, section);
         }
 
-        if (sectionChanged && section is not null)
+        if (sectionChanged && section is ShellSection selected && Region is null)
         {
-            _ = Roots.EnsureSectionRootAsync(section);
+            _ = Roots.EnsureSectionRootAsync(selected);
         }
     }
 
@@ -471,7 +500,7 @@ public sealed class AppShellSession : IAsyncDisposable
 
     private void OnSectionPropertyChanged(object? sender, global::Avalonia.AvaloniaPropertyChangedEventArgs args)
     {
-        if (sender is not ShellSection section || !ReferenceEquals(section, ObservedSection))
+        if (sender is not NavigationPage section || !ReferenceEquals(section, ObservedSection))
         {
             return;
         }
@@ -485,11 +514,17 @@ public sealed class AppShellSession : IAsyncDisposable
         {
             Publish();
         }
-        else if (args.Property == ShellSection.RootPageRequestProperty && AttachedShell is { } host)
+        else if (args.Property == ShellSection.RootPageRequestProperty && section is ShellSection root && AttachedShell is { } host)
         {
             Roots.ReconcileOpeningRoots(host);
-            _ = Roots.EnsureSectionRootAsync(section);
+            _ = Roots.EnsureSectionRootAsync(root);
         }
+    }
+
+    internal void TransferRegionStack(NavigationPage previous, NavigationPage next)
+    {
+        Pages.Transfer(previous, next);
+        _lifecycle?.TransferStack(previous, next);
     }
 
     internal void RefreshLifecycle() => RefreshLifecycle(ActivePageOf(ObservedSection));
@@ -516,13 +551,19 @@ public sealed class AppShellSession : IAsyncDisposable
         var section = ObservedSection;
         var page = section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
         Back.ObserveBackHandler(page);
-        AttachedShell?.ObserveNavigationVisibility(page);
+        Regions?.Observe(page);
+        if (Region is null)
+        {
+            AttachedShell?.ObserveNavigationVisibility(page);
+        }
         var content = page is ContentPage contentPage ? contentPage.Content : page;
         Navigator.Publish(new NavigationSnapshot(
-            section?.Id is { } id ? new ShellSectionId(id) : null, content,
-            Overlays.CanDismissTop || Back.CanHandle || section is not null &&
+            (section as ShellSection)?.Id is { } id ? new ShellSectionId(id) : null, content,
+            Overlays.CanDismissTop || Back.CanHandle || Regions?.CanGoBack == true ||
+            Region?.CanClearRoot == true || section is not null &&
             (section.ModalStack.Count > 0 || section.StackDepth > 1 ||
-             AttachedShell is { } host && Navigator.Sections.CanReturnToPreviousSection(host, section))));
+             section is ShellSection selected && AttachedShell is { } host && Navigator.Sections.CanReturnToPreviousSection(host, selected))));
         RefreshLifecycle(page);
+        Region?.Region.RefreshHistory();
     }
 }

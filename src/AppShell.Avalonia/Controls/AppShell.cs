@@ -13,6 +13,7 @@ using global::AppShell.Avalonia.Controls.Commands;
 using global::AppShell.Avalonia.Controls.Overflow;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Navigation.Guards;
 using global::AppShell.Avalonia.Lifecycle;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -147,8 +148,47 @@ public sealed class AppShell : TabControl
 
     public event EventHandler<Exception>? NavigationFailed;
 
+    /// <summary>Binds a native navigation stack to a region owned by its containing page.</summary>
+    public static readonly AttachedProperty<NavigationRegion?> RegionProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, NavigationPage, NavigationRegion?>("Region");
+
+    /// <summary>Clear the last page on Back after all leave checks allow it. By default Back goes to the parent.</summary>
+    public static readonly AttachedProperty<bool> ClearRootOnBackProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, NavigationPage, bool>("ClearRootOnBack");
+
+    public static NavigationRegion? GetRegion(NavigationPage host) => host.GetValue(RegionProperty);
+    public static void SetRegion(NavigationPage host, NavigationRegion? value) => host.SetValue(RegionProperty, value);
+    public static bool GetClearRootOnBack(NavigationPage host) => host.GetValue(ClearRootOnBackProperty);
+    public static void SetClearRootOnBack(NavigationPage host, bool value) => host.SetValue(ClearRootOnBackProperty, value);
+
+    /// <summary>Projects preceding page models into the supplied ItemsControl. Its parent provides the available width.</summary>
+    /// <remarks>Reserve ItemsSource for this binding. Set ItemTemplate and ItemsPanel to customize the preview.
+    /// The live NavigationPage always shows the current page. Previews never reparent controls.</remarks>
+    public static readonly AttachedProperty<NavigationRegion?> RegionHistoryProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, NavigationRegion?>("RegionHistory");
+
+    /// <summary>Minimum width of each pane, including the current page, in logical units.</summary>
+    public static readonly AttachedProperty<double> PaneWidthProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, double>("PaneWidth", 320,
+            validate: static width => double.IsFinite(width) && width > 0);
+
+    /// <summary>Maximum number of visible panes, including the active page.</summary>
+    public static readonly AttachedProperty<int> MaxPanesProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, int>("MaxPanes", 2, validate: static count => count > 0);
+
+    public static NavigationRegion? GetRegionHistory(ItemsControl host) => host.GetValue(RegionHistoryProperty);
+    public static void SetRegionHistory(ItemsControl host, NavigationRegion? value) => host.SetValue(RegionHistoryProperty, value);
+    public static double GetPaneWidth(ItemsControl host) => host.GetValue(PaneWidthProperty);
+    public static void SetPaneWidth(ItemsControl host, double value) => host.SetValue(PaneWidthProperty, value);
+    public static int GetMaxPanes(ItemsControl host) => host.GetValue(MaxPanesProperty);
+    public static void SetMaxPanes(ItemsControl host, int value) => host.SetValue(MaxPanesProperty, value);
+
     static AppShell()
     {
+        RegionHistoryProperty.Changed.AddClassHandler<ItemsControl>(RegionHistoryBinding.Changed);
+        RegionProperty.Changed.AddClassHandler<NavigationPage>(RegionBinding.Changed);
+        ClearRootOnBackProperty.Changed.AddClassHandler<NavigationPage>(
+            static (host, _) => GetRegion(host)?.Session.Publish());
         CanLeaveCommandProperty.Changed.AddClassHandler<Page>(static (page, _) => PageLeaveGuard.Update(page));
     }
 

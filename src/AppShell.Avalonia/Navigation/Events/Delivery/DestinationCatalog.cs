@@ -19,10 +19,10 @@ internal sealed class DestinationCatalog
         _session = session;
     }
 
-    internal static ShellSectionId? Id(ShellSection? section) =>
-        section?.Id is { } id ? new ShellSectionId(id) : null;
+    internal static ShellSectionId? Id(NavigationPage? section) =>
+        (section as ShellSection)?.Id is { } id ? new ShellSectionId(id) : null;
 
-    internal PageDestination? Current(ShellSection? section)
+    internal PageDestination? Current(NavigationPage? section)
     {
         return section is not null && AppShellSession.ActivePageOf(section) is { } page
             ? Describe(section, page, section.ModalStack.Count != 0)
@@ -50,7 +50,7 @@ internal sealed class DestinationCatalog
         return identity;
     }
 
-    internal PageDestination Describe(ShellSection section, Page page, bool modal = false, bool removed = false)
+    internal PageDestination Describe(NavigationPage section, Page page, bool modal = false, bool removed = false)
     {
         var identity = Identity(page);
         var key = _session.Pages.GetOptions(page)?.Key ?? (removed ? identity.Key : null);

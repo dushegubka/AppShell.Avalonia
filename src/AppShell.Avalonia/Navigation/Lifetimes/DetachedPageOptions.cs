@@ -3,14 +3,13 @@ namespace AppShell.Avalonia.Navigation.Lifetimes;
 using System.Runtime.CompilerServices;
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Pages;
 
 internal sealed class DetachedPageOptions
 {
     private readonly ConditionalWeakTable<Page, ShellPageOptions> _pages = new();
 
-    public DetachedPageOptions(ShellSection section)
+    public DetachedPageOptions(NavigationPage section)
     {
         section.PageRemoved += OnPageRemoved;
         section.PropertyChanged += OnSectionChanged;
@@ -20,7 +19,7 @@ internal sealed class DetachedPageOptions
 
     public void Remember(Page page, ShellPageOptions options) => _pages.AddOrUpdate(page, options);
 
-    public void StopObserving(ShellSection section)
+    public void StopObserving(NavigationPage section)
     {
         section.PageRemoved -= OnPageRemoved;
         section.PropertyChanged -= OnSectionChanged;
@@ -30,7 +29,7 @@ internal sealed class DetachedPageOptions
 
     private void OnSectionChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (sender is not ShellSection { IsNavigating: false } section ||
+        if (sender is not NavigationPage { IsNavigating: false } section ||
             args.Property != NavigationPage.IsNavigatingProperty && args.Property != NavigationPage.ContentProperty)
         {
             return;

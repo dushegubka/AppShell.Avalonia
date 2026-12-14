@@ -14,8 +14,12 @@ internal static class ViewFactory
         "ASHELL003", ConstructorTitle, ConstructorMessage, "AppShell", DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol model, out string factory)
+    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol model, out string factory) =>
+        TryBuild(view, model, out factory, out _);
+
+    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol model, out string factory, out bool needsServices)
     {
+        needsServices = false;
         factory = string.Empty;
         var constructors = view.InstanceConstructors
             .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public).ToArray();
@@ -63,6 +67,7 @@ internal static class ViewFactory
             }
         }
 
+        needsServices = modelParameters != selected.Parameters.Length;
         factory = "new " + GeneratorSymbols.TypeName(view) + "(" + string.Join(", ", arguments) + ")";
         if (modelParameters == 0)
         {

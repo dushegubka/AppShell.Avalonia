@@ -12,18 +12,18 @@ using global::AppShell.Avalonia.Overlays.Hosting;
 internal sealed class PageLifetimes
 {
     private readonly Dictionary<Page, OwnedPage> _owned = new(ReferenceEqualityComparer.Instance);
-    private readonly HashSet<ShellSection> _observedSections = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<NavigationPage> _observedSections = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Page> _pendingStackRemovals = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Page> _removingStackPages = new(ReferenceEqualityComparer.Instance);
     private Task _releaseTail = Task.CompletedTask;
-    private ConditionalWeakTable<ShellSection, DetachedPageOptions>? _detachedOptions;
+    private ConditionalWeakTable<NavigationPage, DetachedPageOptions>? _detachedOptions;
 
     public event EventHandler<Exception>? CleanupFailed;
 
     internal event Action<Page>? Releasing;
     internal event Action<Page, ShellPageKey, bool>? KeyReleased;
 
-    internal void ObserveLifecycle(ShellSection section, Page page)
+    internal void ObserveLifecycle(NavigationPage section, Page page)
     {
         if (!_owned.ContainsKey(page))
         {
@@ -68,7 +68,7 @@ internal sealed class PageLifetimes
     public bool Owns(ShellPageScope scope, Page page) =>
         _owned.TryGetValue(page, out var owned) && ReferenceEquals(scope, owned.Scope);
 
-    public ShellPageScope GetScope(ShellSection section, Page page, OverlayServices overlays)
+    public ShellPageScope GetScope(NavigationPage section, Page page, OverlayServices overlays)
     {
         if (_owned.TryGetValue(page, out var owned))
         {
@@ -86,7 +86,7 @@ internal sealed class PageLifetimes
         return scope;
     }
 
-    public bool Track(ShellSection section, Page page, ShellPageContent content, CancellationToken hostToken,
+    public bool Track(NavigationPage section, Page page, ShellPageContent content, CancellationToken hostToken,
         Action? onRemoved = null, bool removeOnSectionRemoval = false, ShellPageOptions? options = null)
     {
         if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null &&
@@ -111,7 +111,85 @@ internal sealed class PageLifetimes
         return true;
     }
 
-    private void Observe(ShellSection section)
+    private const string InvalidTransfer = "Reattaching a region requires an empty host and an idle stack without native modals.";
+
+    internal void Transfer(NavigationPage previous, NavigationPage next)
+    {
+        if (previous.IsNavigating || next.IsNavigating || next.StackDepth != 0 ||
+            previous.ModalStack.Count != 0 || next.ModalStack.Count != 0)
+        {
+            throw new InvalidOperationException(InvalidTransfer);
+        }
+
+        var history = previous.NavigationStack;
+        if (_observedSections.Remove(previous))
+        {
+            previous.PageRemoved -= OnPageRemoved;
+            previous.PropertyChanged -= OnSectionChanged;
+        }
+
+        if (history.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            // Remove hidden pages first so the old host never presents an intermediate page.
+            foreach (var page in history)
+            {
+                var depth = previous.StackDepth;
+                try
+                {
+                    previous.RemovePage(page);
+                }
+                catch (Exception error) when (previous.StackDepth == depth - 1)
+                {
+                    ReportFailure(error);
+                }
+            }
+
+            next.Content = history[^1];
+            for (var index = 0; index < history.Count - 1; index++)
+            {
+                var page = history[index];
+                try
+                {
+                    next.InsertPage(page, history[^1]);
+                }
+                catch (Exception error) when (next.NavigationStack.Contains(page))
+                {
+                    ReportFailure(error);
+                }
+            }
+        }
+        finally
+        {
+            foreach (var page in history)
+            {
+                if (!_owned.TryGetValue(page, out var entry))
+                {
+                    continue;
+                }
+
+                if (next.NavigationStack.Contains(page))
+                {
+                    _owned[page] = entry with { Section = next };
+                    Observe(next);
+                }
+                else if (previous.NavigationStack.Contains(page))
+                {
+                    Observe(previous);
+                }
+                else
+                {
+                    Release(page);
+                }
+            }
+        }
+    }
+
+    private void Observe(NavigationPage section)
     {
         if (_observedSections.Add(section))
         {
@@ -217,7 +295,7 @@ internal sealed class PageLifetimes
 
     private void OnSectionChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (sender is not ShellSection section)
+        if (sender is not NavigationPage section)
         {
             return;
         }
@@ -243,7 +321,7 @@ internal sealed class PageLifetimes
         }
     }
 
-    private void ReleaseSection(ShellSection section)
+    private void ReleaseSection(NavigationPage section)
     {
         foreach (var (page, owned) in _owned.Where(entry => ReferenceEquals(entry.Value.Section, section)).ToArray())
         {
@@ -265,7 +343,7 @@ internal sealed class PageLifetimes
         }
     }
 
-    private void RemoveFromStackAndRelease(ShellSection section, Page page)
+    private void RemoveFromStackAndRelease(NavigationPage section, Page page)
     {
         if (_removingStackPages.Contains(page))
         {

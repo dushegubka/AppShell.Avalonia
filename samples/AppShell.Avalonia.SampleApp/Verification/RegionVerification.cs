@@ -1,0 +1,55 @@
+namespace AppShell.Avalonia.SampleApp.Verification;
+
+using global::Avalonia.Controls;
+using global::Avalonia.Threading;
+using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.SampleApp.Views;
+
+internal static class RegionVerification
+{
+    private const string EmptyStateError = "The empty reader hint must be visible only with no open message.";
+    private const string MissingInbox = "Missing the inbox region sample.";
+
+    private const string UnexpectedStack =
+        "Opening the next message must replace the attachment and the previous message.";
+
+    private const string UnexpectedPanes = "Resizing should change the number of visible message previews only.";
+
+    internal static void Run(MainWindow window)
+    {
+        var shell = window.ShellControl;
+        var section = shell.Items.OfType<ShellSection>().FirstOrDefault(item =>
+            item.Content is Control { Name: "RegionInbox" }) ?? throw new InvalidOperationException(MissingInbox);
+        shell.SelectedItem = section;
+        window.Width = 1080;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var controls = section.GetVisualDescendants().OfType<Control>().ToArray();
+        var host = controls.OfType<NavigationPage>().Single(item => AppShell.GetRegion(item) is not null);
+        var history = controls.OfType<ItemsControl>().Single(item => AppShell.GetRegionHistory(item) is not null);
+        var hint = controls.Single(item => item.Name == "EmptyReader");
+        SampleVerification.Require(hint.IsVisible && !host.IsVisible, EmptyStateError);
+        var first = controls.OfType<Button>().Single(item => item.Name == "FirstMessage");
+        var second = controls.OfType<Button>().Single(item => item.Name == "SecondMessage");
+        OverlaysVerification.Activate(first);
+        SampleVerification.WaitUntil(() => host.StackDepth == 1, UnexpectedStack);
+        SampleVerification.Require(!hint.IsVisible && host.IsVisible, EmptyStateError);
+        var message = host.CurrentPage;
+        window.UpdateLayout();
+        var attachment = host.GetVisualDescendants().OfType<Button>().Single(item => item.Name == "OpenAttachment");
+        OverlaysVerification.Activate(attachment);
+        SampleVerification.WaitUntil(() => host.StackDepth == 2 && history.ItemCount == 1, UnexpectedPanes);
+        window.Width = 380;
+        window.UpdateLayout();
+        SampleVerification.WaitUntil(() => history.ItemCount == 0 && host.StackDepth == 2, UnexpectedPanes);
+        OverlaysVerification.Activate(second);
+        SampleVerification.WaitUntil(() => host.StackDepth == 1 && host.CurrentPage != message, UnexpectedStack);
+        SampleVerification.Require(SampleVerification.Complete(window.Session.Navigation.GoBackAsync()) ==
+                                   NavigationResult.Completed && host.StackDepth == 0 && section.StackDepth == 1 &&
+                                   hint.IsVisible && !host.IsVisible,
+            UnexpectedStack);
+    }
+}

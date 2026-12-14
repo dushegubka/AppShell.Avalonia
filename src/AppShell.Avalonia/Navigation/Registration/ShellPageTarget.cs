@@ -1,5 +1,9 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
+using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Navigation.Regions;
+using global::AppShell.Avalonia.Navigation.Pages;
+
 /// <summary>A registered page that accepts an input value.</summary>
 public sealed class ShellPageTarget<TInput>
 {
@@ -10,4 +14,18 @@ public sealed class ShellPageTarget<TInput>
     }
 
     internal Type ViewModelType { get; }
+    internal Func<NavigationRegion, ShellPageInput<TInput>, ShellPageContent>? Factory { get; private init; }
+
+    /// <summary>Creates a typed page target with a compile-time factory for regions without a container.</summary>
+    public static ShellPageTarget<TInput> Create<TModel>(
+        Func<IRegionNavigation, ShellPageInput<TInput>, TModel> modelFactory,
+        Func<TModel, Page> pageFactory) where TModel : class
+    {
+        ArgumentNullException.ThrowIfNull(modelFactory);
+        ArgumentNullException.ThrowIfNull(pageFactory);
+        return new ShellPageTarget<TInput>(typeof(TModel))
+        {
+            Factory = (region, input) => RegionPageFactory.Create(region.Session, modelFactory(region, input), pageFactory)
+        };
+    }
 }

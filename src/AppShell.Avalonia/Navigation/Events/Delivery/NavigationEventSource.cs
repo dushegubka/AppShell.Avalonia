@@ -65,6 +65,8 @@ internal sealed class NavigationEventSource : INavigationEvents
         _pages = new DestinationCatalog(session);
     }
 
+    internal Regions.RegionNode? Region => _session.Region;
+
     internal NavigationTracker? Tracker => _tracker;
 
     public IDisposable Subscribe<TEvent>(Action<TEvent> handler) where TEvent : ShellNavigationEvent =>
@@ -91,6 +93,7 @@ internal sealed class NavigationEventSource : INavigationEvents
             _tracker.UpdateSubscriptions();
         }
 
+        _session.Regions?.RefreshEvents(this);
         return subscription;
     }
 
@@ -121,6 +124,7 @@ internal sealed class NavigationEventSource : INavigationEvents
         if (_listeners.Length == 1)
         {
             _listeners = [];
+            _session.Regions?.RefreshEvents(this);
             _session.Pages.KeyReleased -= OnKeyReleased;
             _tracker?.Dispose();
             _tracker = null;
@@ -131,6 +135,7 @@ internal sealed class NavigationEventSource : INavigationEvents
         Array.Copy(_listeners, reduced, index);
         Array.Copy(_listeners, index + 1, reduced, index, reduced.Length - index);
         _listeners = reduced;
+        _session.Regions?.RefreshEvents(this);
         _tracker?.UpdateSubscriptions();
     }
 

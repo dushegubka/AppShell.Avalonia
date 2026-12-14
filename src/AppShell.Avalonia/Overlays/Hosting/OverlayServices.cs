@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Overlays.Hosting;
 
 using global::Avalonia;
 using global::Avalonia.Threading;
+using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Dialogs;
@@ -13,6 +14,7 @@ using global::AppShell.Avalonia.Overlays.Toasts;
 
 internal sealed class OverlayServices : IDialogService, IToastService, IPopupService, IBottomSheetService, IModalService
 {
+    private const string OtherWindow = "The overlay host and its navigation region must belong to the same window.";
     private const string AlreadyHosted = "This AppShellSession already has an overlay host.";
     private readonly AppShellSession _owner;
     private readonly TimeProvider _timeProvider;
@@ -69,6 +71,14 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
     internal void RefreshDismissal() => _host?.Input.RefreshDismissal();
 
+    internal static void VerifyWindow(AppShellOverlayHost host, Visual shell)
+    {
+        if (TopLevel.GetTopLevel(host) is { } window && TopLevel.GetTopLevel(shell) is { } owner && window != owner)
+        {
+            throw new InvalidOperationException(OtherWindow);
+        }
+    }
+
     public void Attach(AppShellOverlayHost host)
     {
         if (_closed)
@@ -79,6 +89,11 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
         if (_host is not null && !ReferenceEquals(_host, host))
         {
             throw new InvalidOperationException(AlreadyHosted);
+        }
+
+        if (_owner.AttachedShell is { } shell)
+        {
+            VerifyWindow(host, shell);
         }
 
         _host = host;

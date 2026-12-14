@@ -2,12 +2,11 @@ namespace AppShell.Avalonia.Navigation.Events.Delivery;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Controls.Sections;
 
 /// <summary>Use the actual native events. Replace has no event of its own in NavigationPage.</summary>
 internal sealed class SectionTracker : IDisposable
 {
-    private readonly ShellSection _section;
+    private readonly NavigationPage _section;
     private readonly NavigationEventSource _events;
     private readonly DestinationCatalog _pages;
     private Page? _previous;
@@ -17,7 +16,7 @@ internal sealed class SectionTracker : IDisposable
     private int _depth;
     private bool _notified;
 
-    internal SectionTracker(ShellSection section, NavigationEventSource events, DestinationCatalog pages)
+    internal SectionTracker(NavigationPage section, NavigationEventSource events, DestinationCatalog pages)
     {
         _section = section;
         _events = events;

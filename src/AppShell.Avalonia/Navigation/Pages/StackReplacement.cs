@@ -3,7 +3,6 @@ namespace AppShell.Avalonia.Navigation.Pages;
 using System.Runtime.ExceptionServices;
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Guards;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -11,13 +10,13 @@ using global::AppShell.Avalonia.Navigation.Session;
 /// <summary>Capture the original history before invoking a user factory. Never pop through hidden pages.</summary>
 internal sealed class StackReplacement
 {
-    private readonly ShellSection _section;
+    private readonly NavigationPage _section;
     private readonly IReadOnlyList<Page> _original;
     private readonly AppShellSession _session;
     private readonly CancellationToken _lifetime;
     private readonly CancellationToken _windowLifetime;
 
-    internal StackReplacement(ShellSection section, AppShellSession session, CancellationToken lifetime)
+    internal StackReplacement(NavigationPage section, AppShellSession session, CancellationToken lifetime)
     {
         _section = section;
         _session = session;
@@ -84,6 +83,11 @@ internal sealed class StackReplacement
             }
 
             var page = _original[index];
+            if (_session.Regions is { } regions)
+            {
+                await Regions.RegionGuards.CheckChildrenAsync(regions, page, args, _lifetime);
+            }
+
             if (_session.Pages.FindLeaveCallback(page) is { } guard)
             {
                 await guard.CheckAsync(args, _lifetime);
