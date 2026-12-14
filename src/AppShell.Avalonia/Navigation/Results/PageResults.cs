@@ -38,7 +38,7 @@ internal sealed class PageResults
         if (request.Options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
         {
             // No page belongs to a skipped caller. Only Join shares the original result task.
-            return _session.Navigator.PendingOpenings.RunAsync(_session, request, false, OpenWithResultAsync,
+            return _session.Navigator.PendingOpenings.RunAsync(_session, request, PageOperation.Push, OpenWithResultAsync,
                 static status => (status, Task.FromResult<ShellPageResult<TResult>>(
                     new ShellPageResult<TResult>.NotOpened(NavigationResult.Rejected))), openingCancellationToken);
         }

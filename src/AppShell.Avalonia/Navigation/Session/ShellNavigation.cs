@@ -163,7 +163,10 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
         PageOpening.OpenAsync(_session, page, cancellationToken);
 
     public Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
-        PageOpening.OpenAsync(_session, page, cancellationToken, replace: true);
+        PageOpening.OpenAsync(_session, page, cancellationToken, operation: PageOperation.Replace);
+
+    public Task<NavigationResult> ReplaceStackAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
+        PageOpening.OpenAsync(_session, page, cancellationToken, operation: PageOperation.ReplaceStack);
 
     internal Task<NavigationResult>
         PushRegisteredPageAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
@@ -204,7 +207,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             }
 
             var modal = section.ModalStack.LastOrDefault();
-            if (modal is null && !section.CanGoBack)
+            if (modal is null && section.StackDepth <= 1)
             {
                 return await Sections.ReturnToPreviousSectionAsync(host, section, cancellationToken);
             }

@@ -310,7 +310,7 @@ internal sealed class SectionNavigation
     }
 
     private ShellNavigationItem? FindPreviousSection(AppShell host, ShellSection section) =>
-        section.NavigationStack.Count == 1 && _previousSections?.TryGetValue(section, out var previous) == true &&
+        section.StackDepth == 1 && _previousSections?.TryGetValue(section, out var previous) == true &&
         TabbedPage.GetIsTabEnabled(previous)
             ? FindSectionItem(host.NavigationItems, previous)
             : null;

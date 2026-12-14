@@ -521,7 +521,7 @@ public sealed class AppShellSession : IAsyncDisposable
         Navigator.Publish(new NavigationSnapshot(
             section?.Id is { } id ? new ShellSectionId(id) : null, content,
             Overlays.CanDismissTop || Back.CanHandle || section is not null &&
-            (section.ModalStack.Count > 0 || section.NavigationStack.Count > 1 ||
+            (section.ModalStack.Count > 0 || section.StackDepth > 1 ||
              AttachedShell is { } host && Navigator.Sections.CanReturnToPreviousSection(host, section))));
         RefreshLifecycle(page);
     }
