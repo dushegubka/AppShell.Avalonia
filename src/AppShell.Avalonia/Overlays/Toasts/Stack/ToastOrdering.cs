@@ -62,7 +62,7 @@ internal sealed class ToastOrdering
             return;
         }
 
-        var policy = _host.Plans.LegacyToastStackPolicy;
+        var policy = _host.Plans.OrderingPolicy;
         OrderedToast[]? ordered;
         try
         {
@@ -108,7 +108,7 @@ internal sealed class ToastOrdering
         }
     }
 
-    private OrderedToast[]? OrderToastStack(IToastStackPolicy policy)
+    private OrderedToast[]? OrderToastStack(IToastOrderPolicy policy)
     {
         var count = _host.Stack.Toasts.Count + _host.Stack.Pending.Count;
         var byArrival = new Dictionary<long, OrderedToast>(count);
@@ -197,7 +197,7 @@ internal sealed class ToastOrdering
         _host.Stack.HideVisibleToast(presentation);
     }
 
-    private int FindNextPendingToast(OrderedToast[] ordered, IToastStackPolicy policy, out int displaced)
+    private int FindNextPendingToast(OrderedToast[] ordered, IToastOrderPolicy policy, out int displaced)
     {
         var hasSlot = _host.Stack.Toasts.Count < _host.Stack.VisibleToastLimit;
         var hasInteractiveSlot = _host.Stack.HasInteractiveToastSlot;
@@ -228,7 +228,7 @@ internal sealed class ToastOrdering
         return -1;
     }
 
-    private int FindPreemptableToast(OrderedToast[] ordered, IToastStackPolicy policy, int incoming,
+    private int FindPreemptableToast(OrderedToast[] ordered, IToastOrderPolicy policy, int incoming,
         bool interactiveOnly)
     {
         for (var index = ordered.Length - 1; index > incoming && !IsInvalidated; index--)

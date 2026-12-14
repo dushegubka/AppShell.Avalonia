@@ -54,7 +54,7 @@ public sealed class LifecycleOperation : INotifyPropertyChanged
         new(operation, true, LifecyclePolicies.UntilRemoved);
 
     /// <summary>Run once per period in which the policy holds. Defaults to WhileActive.</summary>
-    public static LifecycleOperation Run(Func<CancellationToken, Task> operation) => WhileActive(operation);
+    public static LifecycleOperation Create(Func<CancellationToken, Task> operation) => WhileActive(operation);
 
     public static LifecycleOperation WhileActive(Func<CancellationToken, Task> operation) =>
         new(operation, false, LifecyclePolicies.WhileActive);

@@ -1,12 +1,13 @@
-namespace AppShell.Avalonia.Navigation.Results;
+namespace AppShell.Avalonia.Navigation.Pages;
 
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Results;
 
-public sealed class ShellPageContext<TInput, TResult>
+public sealed class PageContext<TInput, TResult>
 {
     private readonly Func<ShellPageResult<TResult>, Task<NavigationResult>> _closeAsync;
 
-    internal ShellPageContext(TInput input, Func<ShellPageResult<TResult>, Task<NavigationResult>> closeAsync)
+    internal PageContext(TInput input, Func<ShellPageResult<TResult>, Task<NavigationResult>> closeAsync)
     {
         Input = input;
         _closeAsync = closeAsync;

@@ -10,7 +10,7 @@ using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 
 public sealed class DuplicateNavigationTests
 {
-    private static ShellPageOptions Options(int key, ShellPageDuplicatePolicy policy = ShellPageDuplicatePolicy.Join) =>
+    private static PageOptions Options(int key, ShellPageDuplicatePolicy policy = ShellPageDuplicatePolicy.Join) =>
         new() { Key = new ShellPageKey(key), DuplicatePolicy = policy };
 
     [AvaloniaFact]
@@ -20,7 +20,7 @@ public sealed class DuplicateNavigationTests
         var transition = new PageScopeNavigationPausedTransition();
         var busy = fixture.Session.Navigation.PushAsync(new ShellPageRequest("busy")
         {
-            Options = new ShellPageOptions { Transitions = new ShellPageTransitions(transition, null) }
+            Options = new PageOptions { Transitions = new ShellPageTransitions(transition, null) }
         });
         var calls = 0;
         var request = new ShellPageRequest(_ =>
@@ -62,7 +62,7 @@ public sealed class DuplicateNavigationTests
         var transition = new PageScopeNavigationPausedTransition();
         var first = fixture.Session.Navigation.PushAsync(new ShellPageRequest("first")
         {
-            Options = new ShellPageOptions
+            Options = new PageOptions
             {
                 Key = new ShellPageKey(1), DuplicatePolicy = ShellPageDuplicatePolicy.Join,
                 Transitions = new ShellPageTransitions(transition, null)
@@ -150,10 +150,10 @@ public sealed class DuplicateNavigationTests
             await started.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
             (await second.Session.Navigation.PushAsync(request).WaitAsync(PageScopeNavigationFixture.Timeout))
                 .Should().Be(NavigationResult.Completed);
-            replace = first.Session.StackNavigation.ReplaceAsync(request);
+            replace = first.Session.Navigation.ReplaceAsync(request);
             otherSection = first.Session.Navigation.PushAsync(new ShellPageRequest("another")
             {
-                Options = new ShellPageOptions
+                Options = new PageOptions
                 {
                     Section = new ShellSectionId("other"), Key = new ShellPageKey(1),
                     DuplicatePolicy = ShellPageDuplicatePolicy.Reject
@@ -214,7 +214,7 @@ public sealed class DuplicateNavigationTests
         await using var fixture = new PageScopeNavigationFixture();
         var request = new ShellPageRequest(_ => throw new InvalidOperationException())
         {
-            Options = new ShellPageOptions { DuplicatePolicy = ShellPageDuplicatePolicy.Join }
+            Options = new PageOptions { DuplicatePolicy = ShellPageDuplicatePolicy.Join }
         };
         var navigation = fixture.Session.Navigation;
         Func<Task> open = () => navigation.PushAsync(request);

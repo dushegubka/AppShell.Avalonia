@@ -11,12 +11,16 @@ using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Navigation.Sections;
 
-internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageResults
+internal sealed class ShellNavigation
 {
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
 
     private readonly PageResults _results;
-    internal SectionNavigation Sections { get; }
+    private SectionNavigation? _sections;
+    internal SectionNavigation Sections => _sections ??= new SectionNavigation(_session);
+    internal void ClearPreviousSections() => _sections?.ClearPreviousSections();
+
+    internal bool IsBlockedByCallback => _gate.CurrentCount == 0 && NavigationCallback.IsActive;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -26,10 +30,9 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
 
     private NavigationSnapshot _current = new(null, null, false);
 
-    public ShellNavigation(AppShellSession session)
+    public ShellNavigation(NavigationContext session)
     {
         _session = session;
-        Sections = new SectionNavigation(session);
         _results = new PageResults(session);
     }
 
@@ -61,7 +64,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             CancellationToken.None, changesSection: true);
 
     public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(TInput input,
-        Func<ShellPageContext<TInput, TResult>, ShellPageContent> contentFactory,
+        Func<PageContext<TInput, TResult>, ShellPageContent> contentFactory,
         CancellationToken openingCancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(contentFactory);
@@ -73,13 +76,13 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
 
     internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
         OpenRegisteredForResultAsync<TInput, TResult>(TInput input,
-            Func<ShellPageContext<TInput, TResult>, ShellPageRequest> createRequest,
+            Func<PageContext<TInput, TResult>, ShellPageRequest> createRequest,
             CancellationToken cancellationToken) =>
         _results.OpenPageForResultAsync(input, createRequest, PageSource.Di, cancellationToken);
 
     internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
         OpenLocalResultAsync<TInput, TResult>(TInput input,
-            Func<ShellPageContext<TInput, TResult>, ShellPageRequest> createRequest, CancellationToken token) =>
+            Func<PageContext<TInput, TResult>, ShellPageRequest> createRequest, CancellationToken token) =>
         _results.OpenPageForResultAsync(input, createRequest, PageSource.Request, token);
 
     public async Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default) =>
@@ -87,7 +90,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
         {
             cancellationToken.ThrowIfCancellationRequested();
             return _session.CurrentStack is { } section &&
-                   AppShellSession.ActivePageOf(section) is { } page
+                   NavigationContext.ActivePageOf(section) is { } page
                 ? _session.Pages.GetScope(section, page, _session.Overlays)
                 : null;
         });
@@ -163,22 +166,6 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             return Task.CompletedTask;
         }
     }
-
-    public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
-        PageOpening.OpenAsync(_session, page, cancellationToken);
-
-    public Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
-        PageOpening.OpenAsync(_session, page, cancellationToken, operation: PageOperation.Replace);
-
-    public Task<NavigationResult> ReplaceStackAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
-        PageOpening.OpenAsync(_session, page, cancellationToken, operation: PageOperation.ReplaceStack);
-
-    internal Task<NavigationResult>
-        PushRegisteredPageAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
-        PageOpening.OpenAsync(_session, page, cancellationToken, source: PageSource.Di);
-
-    internal Task<NavigationResult> PushMappedPageAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
-        PageOpening.OpenAsync(_session, page, cancellationToken, source: PageSource.MappingFactory);
 
     public Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default) =>
         _session.Regions is { } regions
@@ -263,11 +250,12 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             return await Sections.ResetSectionAsync(host, target, cancellationToken);
         }, cancellationToken);
 
-    internal void Publish(NavigationSnapshot snapshot)
+    internal void Publish(ShellSectionId? section, object? content, bool canGoBack)
     {
-        if (_current.Section != snapshot.Section || _current.CanGoBack != snapshot.CanGoBack ||
-            !ReferenceEquals(_current.CurrentContent, snapshot.CurrentContent))
+        if (_current.Section != section || _current.CanGoBack != canGoBack ||
+            !ReferenceEquals(_current.CurrentContent, content))
         {
+            var snapshot = new NavigationSnapshot(section, content, canGoBack);
             Volatile.Write(ref _current, snapshot);
             Changed?.Invoke(this, snapshot);
         }
@@ -281,7 +269,11 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             BeginSelection();
         }
 
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        if (!await NavigationCallback.TryEnterAsync(_gate, cancellationToken).ConfigureAwait(false))
+        {
+            return _session.Reject(NavigationResult.Rejected);
+        }
+
         try
         {
             return await Dispatcher.UIThread.InvokeAsync(async () =>
@@ -302,6 +294,8 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
                     regions.NavigationToken = cancellationToken;
                 }
 
+                // Native Navigating handlers are opaque. Carry reentry protection across every await.
+                using var callback = new NavigationCallback();
                 _session.EventTracker?.Begin(_session.CurrentStack);
                 try
                 {

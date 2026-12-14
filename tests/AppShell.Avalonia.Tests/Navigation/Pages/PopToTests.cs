@@ -15,16 +15,16 @@ public sealed class PopToTests
         await using var fixture = new PageScopeNavigationFixture();
         const string SharedContent = "same content";
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(SharedContent));
-        var target = (await fixture.Session.StackNavigation.GetCurrentPageAsync())!;
+        var target = (await fixture.Session.Navigation.GetCurrentPageAsync())!;
         var targetPage = fixture.Section.CurrentPage;
         var released = new PageScopeNavigationTrackingLifetime();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
             new ShellPageContent(SharedContent, Lifetime: released))));
-        var duplicate = (await fixture.Session.StackNavigation.GetCurrentPageAsync())!;
+        var duplicate = (await fixture.Session.Navigation.GetCurrentPageAsync())!;
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest("last page"));
 
         // Act
-        var result = await fixture.Session.StackNavigation.PopToAsync(target);
+        var result = await fixture.Session.Navigation.PopToAsync(target);
         await fixture.Session.WhenPagesReleasedAsync();
 
         // Assert
@@ -32,7 +32,7 @@ public sealed class PopToTests
         fixture.Section.CurrentPage.Should().BeSameAs(targetPage);
         fixture.Section.NavigationStack.Should().HaveCount(2);
         released.Released.Should().BeTrue();
-        (await fixture.Session.StackNavigation.PopToAsync(duplicate)).Should().Be(NavigationResult.UnknownPage);
+        (await fixture.Session.Navigation.PopToAsync(duplicate)).Should().Be(NavigationResult.UnknownPage);
     }
 
     [AvaloniaFact]
@@ -45,7 +45,7 @@ public sealed class PopToTests
         var active = fixture.Section.CurrentPage;
 
         // Act
-        var result = await fixture.Session.StackNavigation.PopToAsync(fixture.RootScope);
+        var result = await fixture.Session.Navigation.PopToAsync(fixture.RootScope);
 
         // Assert
         result.Should().Be(NavigationResult.Rejected);
@@ -69,7 +69,7 @@ public sealed class PopToTests
         var active = fixture.Section.CurrentPage;
 
         // Act
-        var popping = fixture.Session.StackNavigation.PopToAsync(fixture.RootScope, cancellation.Token);
+        var popping = fixture.Session.Navigation.PopToAsync(fixture.RootScope, cancellation.Token);
         try
         {
             await entered.Task.WaitAsync(PageScopeNavigationFixture.Timeout);

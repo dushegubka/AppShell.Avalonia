@@ -21,7 +21,7 @@ public sealed class BackgroundToastPolicyTests
             new TaskCompletionSource<(bool IsUiThread, object? Data)>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: static toast => toast.Content is ToastPresentationPolicyNotice,
             selectData: static toast => ((ToastPresentationPolicyNotice)toast.Content).Message,
             execution: ToastStackExecution.Background,
@@ -39,7 +39,7 @@ public sealed class BackgroundToastPolicyTests
         try
         {
             var invocation = await started.Task.WaitAsync(ToastPresentationPolicyFixture.Timeout);
-            _ = fixture.Session.Toasts.Show("ordinary");
+            _ = fixture.Session.Toasts.ShowAsync("ordinary");
             Dispatcher.UIThread.RunJobs();
 
             // Assert
@@ -72,7 +72,7 @@ public sealed class BackgroundToastPolicyTests
                 bothVisible.TrySetResult();
             }
         };
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: static toast => toast.Content is ToastPresentationPolicyNotice,
             execution: ToastStackExecution.Background,
             decide: (snapshot, _) =>
@@ -117,7 +117,7 @@ public sealed class BackgroundToastPolicyTests
         await using var fixture = new ToastPresentationPolicyFixture();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             execution: ToastStackExecution.Background,
             decide: (snapshot, _) =>
             {
@@ -125,13 +125,13 @@ public sealed class BackgroundToastPolicyTests
                 release.Task.WaitAsync(ToastPresentationPolicyFixture.Timeout).GetAwaiter().GetResult();
                 return new([], [snapshot.Items.Single().Id]);
             });
-        var toast = fixture.Session.Toasts.Show("selected");
+        var toast = fixture.Session.Toasts.ShowAsync("selected");
 
         // Act
         try
         {
             await started.Task.WaitAsync(ToastPresentationPolicyFixture.Timeout);
-            fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+            fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
                 decide: static (snapshot, _) => new([snapshot.Items.Single().Id], []));
 
             // Assert
@@ -151,12 +151,12 @@ public sealed class BackgroundToastPolicyTests
         await using var fixture = new ToastPresentationPolicyFixture();
         fixture.Host.MaxVisibleToasts = 1;
         var key = new ToastKey("selected");
-        var selected = fixture.Session.Toasts.Show(key, "selected");
+        var selected = fixture.Session.Toasts.ShowAsync(key, "selected");
         Dispatcher.UIThread.RunJobs();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var capturedHiddenToast = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: toast => toast.Key == key,
             execution: ToastStackExecution.Background,
             decide: (snapshot, _) =>
@@ -207,7 +207,7 @@ public sealed class BackgroundToastPolicyTests
                 replacementVisible.TrySetResult();
             }
         };
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
             appliesTo: toast => toast.Key == key,
             selectData: static toast => toast.Content,
             execution: ToastStackExecution.Background,
@@ -225,12 +225,12 @@ public sealed class BackgroundToastPolicyTests
             });
 
         // Act
-        var original = fixture.Session.Toasts.Show(key, "original");
+        var original = fixture.Session.Toasts.ShowAsync(key, "original");
         Task<OverlayDismissal> replacement;
         try
         {
             await started.Task.WaitAsync(ToastPresentationPolicyFixture.Timeout);
-            replacement = fixture.Session.Toasts.Show(key, "replacement");
+            replacement = fixture.Session.Toasts.ShowAsync(key, "replacement");
             (await original.WaitAsync(ToastPresentationPolicyFixture.Timeout)).Should().Be(OverlayDismissal.Replaced);
         }
         finally

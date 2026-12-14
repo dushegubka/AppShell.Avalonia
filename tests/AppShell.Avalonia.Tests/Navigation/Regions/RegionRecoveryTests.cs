@@ -13,7 +13,6 @@ using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Overlays.Hosting;
-using Microsoft.Extensions.DependencyInjection;
 
 public sealed class RegionRecoveryTests
 {
@@ -31,8 +30,8 @@ public sealed class RegionRecoveryTests
         AppShell.SetRegion(childHost, child);
         var owner = new ContentPage { Content = new Grid { Children = { childHost } } };
         await f.Reader.PushAsync(new ShellPageRequest(owner));
-        await child.PushAsync("a").WaitAsync(RegionFixture.Timeout);
-        await child.PushAsync("b");
+        await child.PushViewModelAsync("a").WaitAsync(RegionFixture.Timeout);
+        await child.PushViewModelAsync("b");
 
         // Act
         f.Layout.Children.Remove(f.Host);
@@ -60,7 +59,7 @@ public sealed class RegionRecoveryTests
     {
         // Arrange
         await using var f = new RegionFixture();
-        await f.Reader.PushAsync("root").WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushViewModelAsync("root").WaitAsync(RegionFixture.Timeout);
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         f.Host.Pushed += (_, _) => ready.TrySetResult();
         var pending = f.Reader.PushForResultAsync(AppShellPages.RegionPicker, 5);
@@ -85,9 +84,9 @@ public sealed class RegionRecoveryTests
     {
         // Arrange
         await using var f = new RegionFixture();
-        await using var missing = new NavigationRegion();
-        var links = new ShellDeepLinks().MapRegion("mail://inbox/{id}", missing,
-            AppShellPages.RegionMessage, f.Root, new ShellPageRequest("wrong template"));
+        var missing = new NavigationRegion();
+        var links = new ShellDeepLinks().MapRegion("mail://inbox/{id}", AppShellPages.RegionMessage, f.Root,
+            () => (missing, new ShellPageRequest("wrong template")));
 
         // Act
         var result = await links.OpenAsync(new Uri("mail://inbox/15")).WaitAsync(RegionFixture.Timeout);
@@ -120,8 +119,9 @@ public sealed class RegionRecoveryTests
         // Arrange
         await using var a = new RegionFixture();
         await using var b = new RegionFixture();
-        var links = new ShellDeepLinks().MapRegion("mail://inbox/{id}", b.Reader, AppShellPages.RegionMessage,
-            a.Root, new ShellPageRequest("unrelated"));
+        var foreign = b.Reader;
+        var links = new ShellDeepLinks().MapRegion("mail://inbox/{id}", AppShellPages.RegionMessage,
+            a.Root, () => (foreign, new ShellPageRequest("unrelated")));
 
         // Act
         var status = await links.OpenAsync(new Uri("mail://inbox/33")).WaitAsync(RegionFixture.Timeout);
@@ -140,10 +140,10 @@ public sealed class RegionRecoveryTests
         await using var b = new RegionFixture();
         var foreign = new AppShellOverlayHost();
         a.Layout.Children.Add(foreign);
-        var session = b.Reader.Session;
+        var region = b.Reader;
 
         // Act
-        Action attach = () => foreign.Session = session;
+        Action attach = () => foreign.Region = region;
 
         // Assert
         attach.Should().Throw<InvalidOperationException>();

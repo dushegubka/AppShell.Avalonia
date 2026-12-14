@@ -17,13 +17,13 @@ public sealed class PageGroupTests
     public async Task Group_SharesOnlyGroupServicesAndDisposesAfterLastPage()
     {
         // Arrange
-        await using var services = new ServiceCollection().AddAppShellPages()
+        await using var services = new ServiceCollection().AddAppShell()
             .AddTransient<SharedDraft>()
             .AddAppShellGroupState<SharedDraft>().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         await using var other = new ShellWindow(services);
         var group = new ShellPageGroup();
-        var options = new ShellPageOptions { Group = group };
+        var options = new PageOptions { Group = group };
 
         // Act
         (await window.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Completed);
@@ -35,7 +35,7 @@ public sealed class PageGroupTests
         first.Should().NotBeSameAs(second);
         first.Draft.Should().BeSameAs(second.Draft);
         (await other.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Rejected);
-        var independent = new ShellPageOptions { Group = new ShellPageGroup() };
+        var independent = new PageOptions { Group = new ShellPageGroup() };
         (await other.Navigation.PushViewModelAsync<GroupStep>(independent)).Should().Be(NavigationResult.Completed);
         var separate = other.Section.CurrentPage!.DataContext.Should().BeOfType<GroupStep>().Which;
         separate.Draft.Should().NotBeSameAs(first.Draft);
@@ -56,14 +56,14 @@ public sealed class PageGroupTests
     public async Task Group_UnknownSectionDoesNotReserveAnUnusedGroup()
     {
         // Arrange
-        await using var services = new ServiceCollection().AddAppShellPages()
+        await using var services = new ServiceCollection().AddAppShell()
             .AddAppShellGroupState<SharedDraft>().BuildServiceProvider(validateScopes: true);
         await using var first = new ShellWindow(services);
         await using var second = new ShellWindow(services);
         var group = new ShellPageGroup();
 
         // Act
-        var denied = await first.Navigation.PushViewModelAsync<GroupStep>(new ShellPageOptions
+        var denied = await first.Navigation.PushViewModelAsync<GroupStep>(new PageOptions
         {
             Section = new ShellSectionId("missing"),
             Group = group
@@ -71,7 +71,7 @@ public sealed class PageGroupTests
 
         // Assert
         denied.Should().Be(NavigationResult.UnknownSection);
-        (await second.Navigation.PushViewModelAsync<GroupStep>(new ShellPageOptions { Group = group }))
+        (await second.Navigation.PushViewModelAsync<GroupStep>(new PageOptions { Group = group }))
             .Should().Be(NavigationResult.Completed);
     }
 
@@ -79,11 +79,11 @@ public sealed class PageGroupTests
     public async Task Group_LazySectionCanBeRemovedAndReopenedWithFreshState()
     {
         // Arrange
-        await using var services = new ServiceCollection().AddAppShellPages()
+        await using var services = new ServiceCollection().AddAppShell()
             .AddAppShellGroupState<SharedDraft>().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         var group = new ShellPageGroup();
-        var options = new ShellPageOptions { Group = group };
+        var options = new PageOptions { Group = group };
         var id = new ShellSectionId("lazy");
         var lazy = new ShellSection
         {
@@ -120,7 +120,7 @@ public sealed class PageGroupTests
     {
         // Arrange
         var created = new List<SharedDraft>();
-        await using var services = new ServiceCollection().AddAppShellPages()
+        await using var services = new ServiceCollection().AddAppShell()
             .AddAppShellGroupState<SharedDraft>(_ =>
             {
                 var state = new SharedDraft();
@@ -128,7 +128,7 @@ public sealed class PageGroupTests
                 return state;
             }).BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
-        var options = new ShellPageOptions { Group = new ShellPageGroup() };
+        var options = new PageOptions { Group = new ShellPageGroup() };
         var reject = true;
         window.Section.CurrentPage!.Navigating += args =>
         {

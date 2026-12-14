@@ -18,13 +18,13 @@ public sealed class PageReuseTests
         var page = new ContentPage();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Key = key }
+            Options = new PageOptions { Key = key }
         });
 
         var reopened = await fixture.Session.Navigation.PushAsync(
             new ShellPageRequest(_ => throw new InvalidOperationException())
             {
-                Options = new ShellPageOptions { Key = key, Reuse = ShellPageReuse.ReuseCurrent }
+                Options = new PageOptions { Key = key, Reuse = ShellPageReuse.ReuseCurrent }
             });
 
         reopened.Should().Be(NavigationResult.Completed);
@@ -41,7 +41,7 @@ public sealed class PageReuseTests
         var above = new PageScopeNavigationTrackingLifetime();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Key = key }
+            Options = new PageOptions { Key = key }
         });
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
             new ShellPageContent("above", Lifetime: above))));
@@ -49,7 +49,7 @@ public sealed class PageReuseTests
         var reopened = await fixture.Session.Navigation.PushAsync(
             new ShellPageRequest(_ => throw new InvalidOperationException())
             {
-                Options = new ShellPageOptions { Key = key, Reuse = ShellPageReuse.PopToExisting }
+                Options = new PageOptions { Key = key, Reuse = ShellPageReuse.PopToExisting }
             });
         await fixture.Session.WhenPagesReleasedAsync();
 
@@ -67,7 +67,7 @@ public sealed class PageReuseTests
         var page = new ContentPage();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Key = key }
+            Options = new PageOptions { Key = key }
         });
 
         fixture.Shell.Items.Remove(fixture.Section);
@@ -76,7 +76,7 @@ public sealed class PageReuseTests
         var opened = await fixture.Session.Navigation.PushAsync(
             new ShellPageRequest(_ => throw new InvalidOperationException())
             {
-                Options = new ShellPageOptions
+                Options = new PageOptions
                 {
                     Section = new ShellSectionId("main"), Key = key, Reuse = ShellPageReuse.ReuseCurrent
                 }
@@ -91,7 +91,7 @@ public sealed class PageReuseTests
         var replacement = new ContentPage();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(replacement)
         {
-            Options = new ShellPageOptions { Key = key, Reuse = ShellPageReuse.ReuseCurrent }
+            Options = new PageOptions { Key = key, Reuse = ShellPageReuse.ReuseCurrent }
         });
         fixture.Section.CurrentPage.Should().BeSameAs(replacement);
 
@@ -103,7 +103,7 @@ public sealed class PageReuseTests
         var final = new ContentPage();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(final)
         {
-            Options = new ShellPageOptions
+            Options = new PageOptions
             {
                 Section = new ShellSectionId("main"), Key = key, Reuse = ShellPageReuse.ReuseCurrent
             }
@@ -121,7 +121,7 @@ public sealed class PageReuseTests
         var opened = await fixture.Session.Navigation.PushAsync(
             new ShellPageRequest(_ => throw new InvalidOperationException())
             {
-                Options = new ShellPageOptions { Section = new ShellSectionId("other") }
+                Options = new PageOptions { Section = new ShellSectionId("other") }
             });
 
         opened.Should().Be(NavigationResult.Rejected);

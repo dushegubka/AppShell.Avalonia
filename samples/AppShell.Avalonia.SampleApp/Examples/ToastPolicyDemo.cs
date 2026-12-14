@@ -19,7 +19,7 @@ internal sealed class ToastPolicyDemo
     public ToastPolicyDemo(IToastService toasts)
     {
         _toasts = toasts;
-        Policy = ToastStackPolicies.Create(
+        Policy = ToastStackPolicies.Custom(
             appliesTo: static toast => toast.Key == _mutedReview || toast.Key == _importantReview,
             execution: ToastStackExecution.Background,
             decide: Decide,
@@ -32,9 +32,9 @@ internal sealed class ToastPolicyDemo
 
     public (Task<OverlayDismissal> Muted, Task<OverlayDismissal> Important) Run()
     {
-        var muted = _toasts.Show(_mutedReview, MutedReviewMessage);
-        var important = _toasts.Show(_importantReview, ImportantReviewMessage);
-        _ = _toasts.Show(OrdinaryMessage);
+        var muted = _toasts.ShowAsync(_mutedReview, MutedReviewMessage);
+        var important = _toasts.ShowAsync(_importantReview, ImportantReviewMessage);
+        _ = _toasts.ShowAsync(OrdinaryMessage);
         return (muted, important);
     }
 

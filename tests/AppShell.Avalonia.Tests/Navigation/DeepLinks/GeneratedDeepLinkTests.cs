@@ -20,11 +20,11 @@ public sealed class GeneratedDeepLinkTests
     public async Task ParameterlessTarget_UsesSectionHistoryAndItsPageLifetime()
     {
         await using var provider = new ServiceCollection().AddKeyedScoped<GeneratedEditorService>("editor")
-            .AddAppShellPages().BuildServiceProvider(true);
+            .AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(provider);
         var drafts = new ShellSection { Id = "drafts", Content = new ContentPage(), PageTransition = null };
         window.Shell.Items.Add(drafts);
-        var links = window.Navigation.DeepLinks();
+        var links = window.Navigation.Links;
         var uri = links.CreateUri<GeneratedEditor>();
         links.TryResolve(uri, out var match).Should().BeTrue();
         match!.Input.Should().BeNull();
@@ -41,7 +41,7 @@ public sealed class GeneratedDeepLinkTests
     [AvaloniaFact]
     public async Task Constructor_DisallowsMixingSessions()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var first = new ShellWindow(provider);
         await using var second = new ShellWindow(provider);
         var navigation = first.Navigation;
@@ -53,9 +53,9 @@ public sealed class GeneratedDeepLinkTests
     [AvaloniaFact]
     public async Task ReverseLink_KeepsIntermediateDefaultsAndOmitsTrailingDefaults()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(provider);
-        var links = window.Navigation.DeepLinks();
+        var links = window.Navigation.Links;
         var input = new OrderLink(Guid.NewGuid(), 42, "reviews");
         var uri = links.CreateUri(AppShellPages.OrderLink, input, "catalog");
         uri.OriginalString.Should().EndWith("/42/1/reviews");
@@ -68,10 +68,10 @@ public sealed class GeneratedDeepLinkTests
     [AvaloniaFact]
     public async Task GeneratedRecord_RoundTripsAndOpensInOnlyOneWindow()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var first = new ShellWindow(provider);
         await using var second = new ShellWindow(provider);
-        var links = first.Navigation.DeepLinks();
+        var links = first.Navigation.Links;
         var input = new OrderLink(Guid.NewGuid(), 43, Tag: ["R&D", "a+b"], Day: DayOfWeek.Friday,
             Date: new DateOnly(2026, 12, 12), Fragment: "section 2");
         var uri = links.CreateUri(AppShellPages.OrderLink, input, "relative");
@@ -86,25 +86,25 @@ public sealed class GeneratedDeepLinkTests
             .BeEquivalentTo(input);
         second.Section.NavigationStack.Should().ContainSingle();
         links.Remove("/stores/{store}/orders/{order_id}/{tab?}").Should().BeTrue();
-        second.Navigation.DeepLinks().CanOpen(uri).Should().BeTrue();
+        second.Navigation.Links.CanOpen(uri).Should().BeTrue();
     }
 
     [AvaloniaFact]
     public async Task GeneratedResult_IsAwaitedAndBackPreservesTheCloseReason()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(provider);
         var uri = new Uri("travel://scanner/QR");
         var pushed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Section.Pushed += (_, _) => pushed.TrySetResult();
-        var pending = window.Navigation.DeepLinks().OpenForResultAsync<int>(uri);
+        var pending = window.Navigation.Links.OpenForResultAsync<int>(uri);
         await pushed.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var model = window.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
         await model.AcceptAsync(81);
         (await pending.WaitAsync(TimeSpan.FromSeconds(5))).Page.Should().Be(new ShellPageResult<int>.Completed(81));
         var reopened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Section.Pushed += (_, _) => reopened.TrySetResult();
-        var back = window.Navigation.DeepLinks().OpenForResultAsync<int>(uri);
+        var back = window.Navigation.Links.OpenForResultAsync<int>(uri);
         await reopened.Task.WaitAsync(TimeSpan.FromSeconds(5));
         await window.Session.Navigation.GoBackAsync();
         (await back.WaitAsync(TimeSpan.FromSeconds(5))).Page.Should().BeOfType<ShellPageResult<int>.Closed>();
@@ -114,7 +114,7 @@ public sealed class GeneratedDeepLinkTests
     public async Task GeneratedForm_UsesConfiguredSurfaceAndReleasesItsScope()
     {
         await using var services = new ServiceCollection().AddSingleton<OverlayProbe>().AddScoped<PickerDependency>()
-            .AddAppShellOverlays().BuildServiceProvider(true);
+            .AddAppShell().BuildServiceProvider(true);
         await using var fixture = new GeneratedOverlayFixture(services);
         var links = fixture.Links;
         links.Present(AppShellOverlays.NumberPicker, ModalPresentation.BottomSheet);

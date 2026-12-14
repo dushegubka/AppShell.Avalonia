@@ -16,9 +16,9 @@ public sealed class ToastCapacityTests
         // Arrange
         await using var fixture = new ToastTimingFixture(1);
         var duration = TimeSpan.FromSeconds(4);
-        var first = fixture.Session.Toasts.Show("first", duration);
-        var second = fixture.Session.Toasts.ShowAt("second", new Point(24, 64), duration);
-        var third = fixture.Session.Toasts.Show("third", duration);
+        var first = fixture.Session.Toasts.ShowAsync("first", duration);
+        var second = fixture.Session.Toasts.ShowAtAsync("second", new Point(24, 64), duration);
+        var third = fixture.Session.Toasts.ShowAsync("third", duration);
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -53,13 +53,13 @@ public sealed class ToastCapacityTests
         // Arrange
         await using var fixture = new ToastTimingFixture(1);
         var key = new ToastKey("export");
-        _ = fixture.Session.Toasts.Show("active");
-        var old = fixture.Session.Toasts.Show(key, "old");
-        _ = fixture.Session.Toasts.Show("later");
+        _ = fixture.Session.Toasts.ShowAsync("active");
+        var old = fixture.Session.Toasts.ShowAsync(key, "old");
+        _ = fixture.Session.Toasts.ShowAsync("later");
         Dispatcher.UIThread.RunJobs();
 
         // Act
-        var replacement = fixture.Session.Toasts.ShowAt(key, "replacement", new Point(20, 40));
+        var replacement = fixture.Session.Toasts.ShowAtAsync(key, "replacement", new Point(20, 40));
 
         // Assert
         (await old.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(OverlayDismissal.Replaced);
@@ -81,8 +81,8 @@ public sealed class ToastCapacityTests
         // Arrange
         await using var fixture = new ToastTimingFixture(2);
         var duration = TimeSpan.FromSeconds(10);
-        _ = fixture.Session.Toasts.Show("first", duration);
-        var second = fixture.Session.Toasts.Show("second", duration);
+        _ = fixture.Session.Toasts.ShowAsync("first", duration);
+        var second = fixture.Session.Toasts.ShowAsync("second", duration);
         Dispatcher.UIThread.RunJobs();
         var originalTimer = fixture.Clock.Timers[1];
         fixture.Clock.Advance(TimeSpan.FromSeconds(3));
@@ -115,8 +115,8 @@ public sealed class ToastCapacityTests
         await using var fixture = new ToastTimingFixture(1);
         fixture.Host.MaxVisibleInteractiveToasts = 0;
         using var cancellation = new CancellationTokenSource();
-        var active = fixture.Session.Toasts.Show("active");
-        var cancelled = fixture.Session.Toasts.Show("cancelled", cancellationToken: cancellation.Token);
+        var active = fixture.Session.Toasts.ShowAsync("active");
+        var cancelled = fixture.Session.Toasts.ShowAsync("cancelled", cancellationToken: cancellation.Token);
         var queued = fixture.Session.Toasts.ShowAsync<int, string>(3, static context => context.Input);
         Dispatcher.UIThread.RunJobs();
 
@@ -145,7 +145,7 @@ public sealed class ToastCapacityTests
         // Arrange
         await using var fixture = new ToastTimingFixture(1);
         var duration = TimeSpan.FromSeconds(4);
-        var toast = fixture.Session.Toasts.Show("expired", duration);
+        var toast = fixture.Session.Toasts.ShowAsync("expired", duration);
         Dispatcher.UIThread.RunJobs();
         fixture.Clock.Advance(duration);
         fixture.Clock.Timers[0].InvokeCallback();

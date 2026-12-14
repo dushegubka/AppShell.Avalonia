@@ -16,12 +16,12 @@ internal sealed class ToastPlans
         _host = host;
     }
 
-    internal IToastStackPolicy LegacyToastStackPolicy =>
-        _host.ToastStackPolicy is ToastStackPlanPolicy ? ToastStackPolicies.InteractiveFirst : _host.ToastStackPolicy;
+    internal IToastOrderPolicy OrderingPolicy =>
+        _host.ToastStackPolicy as IToastOrderPolicy ?? ToastStackPolicies.InteractiveFirst;
 
     internal void ChangeToastPolicy(bool throwOnInvalidOrder = true)
     {
-        var next = _host.ToastStackPolicy as ToastStackPlanPolicy;
+        var next = _host.ToastStackPolicy as IToastPlanPolicy;
         if (!ReferenceEquals(next, Scheduler?.Policy))
         {
             if (_host.Stack.NotifyingToastCollection || _host.Ordering.IsUpdating)
@@ -71,10 +71,10 @@ internal sealed class ToastPlans
         return true;
     }
 
-    private void ConfigureToastPlan(ToastStackPlanPolicy? policy)
+    private void ConfigureToastPlan(IToastPlanPolicy? policy)
     {
         var plan = Scheduler ??= new ToastPlanScheduler(
-            _host.Stack.Toasts.Contains, policy => ReferenceEquals(policy, _host.ToastStackPolicy), ApplyToastPlan);
+            _host.Stack.Toasts.Contains, current => ReferenceEquals(current, _host.ToastStackPolicy), ApplyToastPlan);
         var candidates = policy is null
             ? []
             : _host.Stack.Toasts.Concat(_host.Stack.Pending)
@@ -82,7 +82,7 @@ internal sealed class ToastPlans
         var selected = policy is null
             ? []
             : candidates.Where(toast => policy.AppliesTo(ToastPlanScheduler.Describe(toast))).ToArray();
-        if (!ReferenceEquals(policy, _host.ToastStackPolicy as ToastStackPlanPolicy))
+        if (!ReferenceEquals(policy, _host.ToastStackPolicy as IToastPlanPolicy))
         {
             return;
         }

@@ -53,7 +53,7 @@ internal sealed class ModalInput
         DetachDismissalForm();
         _sheetPointer = null;
         DismissTarget = target;
-        var shell = _host.Session?.AttachedShell;
+        var shell = _host.Owner?.AttachedShell;
         _dismissOptions = surface switch
         {
             ModalSurface.Dialog => shell?.Dialogs,

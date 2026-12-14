@@ -20,9 +20,9 @@ public sealed class ToastQuotaTests
         var firstInput = fixture.Session.Toasts.ShowAsync<string, bool>("first input", static context => context.Input);
         var secondInput = fixture.Session.Toasts.ShowAtAsync<string, bool>(new Point(24, 64),
             "second input", static context => context.Input);
-        _ = fixture.Session.Toasts.Show("first notification");
-        _ = fixture.Session.Toasts.Show("second notification");
-        _ = fixture.Session.Toasts.Show("third notification");
+        _ = fixture.Session.Toasts.ShowAsync("first notification");
+        _ = fixture.Session.Toasts.ShowAsync("second notification");
+        _ = fixture.Session.Toasts.ShowAsync("third notification");
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -50,8 +50,8 @@ public sealed class ToastQuotaTests
         await using var fixture = new ToastTimingFixture(3);
         var first = fixture.Session.Toasts.ShowAsync<string, bool>("first input", static context => context.Input);
         var second = fixture.Session.Toasts.ShowAsync<string, bool>("second input", static context => context.Input);
-        _ = fixture.Session.Toasts.Show("visible notification");
-        _ = fixture.Session.Toasts.Show("waiting notification");
+        _ = fixture.Session.Toasts.ShowAsync("visible notification");
+        _ = fixture.Session.Toasts.ShowAsync("waiting notification");
         Dispatcher.UIThread.RunJobs();
 
         // Act

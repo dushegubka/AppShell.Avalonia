@@ -9,7 +9,7 @@ using global::AppShell.Avalonia.Navigation.Session;
 /// <summary>Tracks only owners that have actually become current in this session.</summary>
 internal sealed class LifecycleHost : IDisposable
 {
-    private AppShellSession _session;
+    private NavigationContext _session;
 
     private readonly Dictionary<Page, (NavigationPage Section, ShellLifecycle Life)> _owners =
         new(ReferenceEqualityComparer.Instance);
@@ -18,14 +18,14 @@ internal sealed class LifecycleHost : IDisposable
     private bool _updating;
     private bool _dirty;
 
-    internal LifecycleHost(AppShellSession session)
+    internal LifecycleHost(NavigationContext session)
     {
         _session = session;
         _environment = new LifecycleEnvironment(Refresh);
         session.Pages.Releasing += Release;
     }
 
-    internal void TransferTo(AppShellSession session)
+    internal void TransferTo(NavigationContext session)
     {
         // A scope created by the original session cannot outlive that session.
         foreach (var owner in _owners.Keys.ToArray())
@@ -98,7 +98,7 @@ internal sealed class LifecycleHost : IDisposable
             return;
         }
 
-        var current = AppShellSession.ActivePageOf(section);
+        var current = NavigationContext.ActivePageOf(section);
         var environment = _environment.State with { HasModalOverlay = _session.Overlays.Host?.HasModal == true };
         // A callback can synchronously close a page or change the selection.
         foreach (var (owner, registration) in _owners)

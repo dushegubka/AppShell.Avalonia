@@ -8,65 +8,70 @@ using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.Session;
-using global::AppShell.Avalonia.Navigation.Regions;
+using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
+using global::AppShell.Avalonia.Overlays.Toasts;
+using global::AppShell.Avalonia.Overlays.Popups;
 using global::AppShell.Avalonia.Overlays.Registration;
 
 /// <summary>Registers shell sessions with DI-managed page scopes.</summary>
 public static class AppShellServiceCollectionExtensions
 {
-    /// <summary>Registers an AppShell session per DI scope, typically one scope per window.</summary>
-    /// <remarks>
-    /// In Microsoft DI, the scopes created for pages resolve their own scoped services.
-    /// Pass dependencies specific to the current window separately when a page needs them.
-    /// </remarks>
+    /// <summary>Register one window per scope. The generated AddAppShell also registers pages and overlays.</summary>
     public static IServiceCollection AddAppShellSession(this IServiceCollection services)
     {
-        services.TryAddScoped(static provider => new AppShellSession
+        services.TryAddScoped(static provider =>
         {
-            RegistrationServices = provider,
-            PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>()
+            var window = new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() };
+            window.Context.RegistrationServices = provider;
+            return window;
         });
         services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
             provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
         services.TryAddScoped(static _ => new AppShellPageNavigationContext());
-        services.TryAddSingleton(static _ => new NavigationEventOwners());
-        services.TryAddScoped<IRegionNavigation>(static provider =>
-            (provider.GetRequiredService<NavigationEventOwners>().Find(provider) ??
-             (provider.GetRequiredService<AppShellPageNavigationContext>().Navigation as AppShellViewModelNavigation)?.Session ??
-             provider.GetService<OverlayScopeContext>()?.Owner ??
-             provider.GetRequiredService<AppShellSession>()).GetRegions().Context);
-        services.TryAddScoped<INavigationEvents>(static provider =>
-            (provider.GetRequiredService<NavigationEventOwners>().Find(provider) ??
-             (provider.GetRequiredService<AppShellPageNavigationContext>().Navigation as AppShellViewModelNavigation)?.Session ??
-             provider.GetService<OverlayScopeContext>()?.Owner ??
-             provider.GetRequiredService<AppShellSession>()).NavigationEvents);
-        services.TryAddScoped<IAppShellViewModelNavigation>(static provider =>
-            provider.GetRequiredService<AppShellPageNavigationContext>().Navigation ??
-            new AppShellViewModelNavigation(provider.GetService<OverlayScopeContext>()?.Owner ??
-                                            provider.GetRequiredService<AppShellSession>(),
-                provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>(),
-                provider.GetServices<Action<ShellDeepLinks>>()));
-        services.TryAddScoped(static provider =>
-            provider.GetRequiredService<IAppShellViewModelNavigation>().DeepLinks());
-
+        services.TryAddScoped<INavigator>(static provider => Owner(provider).Navigation);
+        services.TryAddScoped<INavigationEvents>(static provider => Owner(provider).NavigationEvents);
+        services.TryAddScoped<IDialogService>(static provider => Owner(provider).Dialogs);
+        services.TryAddScoped<IModalService>(static provider => Owner(provider).Modals);
+        services.TryAddScoped<IPopupService>(static provider => Owner(provider).Popups);
+        services.TryAddScoped<IBottomSheetService>(static provider => Owner(provider).BottomSheets);
+        services.TryAddScoped<IToastService>(static provider => Owner(provider).Toasts);
+        services.TryAddScoped(static provider => provider.GetRequiredService<INavigator>().Links);
         return services;
     }
 
-    internal static AppShellViewModelNavigation? ForRegion(AppShellSession session)
+    private static NavigationContext Owner(IServiceProvider provider) =>
+        provider.GetRequiredService<AppShellPageNavigationContext>().Owner ??
+        provider.GetService<OverlayScopeContext>()?.Owner ??
+        provider.GetRequiredService<AppShellSession>().Context;
+
+    internal static IReadOnlyDictionary<Type, AppShellPageMapping>? GetMappings(NavigationContext context)
     {
-        var root = session.WindowSession;
-        // A manually composed window can supply only an IServiceScopeFactory.
-        // Resolve its shared registration table once, never a page from this temporary scope.
+        var root = context.WindowSession;
         using var lookup = root.RegistrationServices is null && root.PageServices is null
             ? root.PageScopeFactory?.CreateScope()
             : null;
-        var services = root.RegistrationServices ?? root.PageServices ?? lookup?.ServiceProvider;
-        if (services?.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>() is not { } mappings)
+        var provider = root.RegistrationServices ?? root.PageServices ?? lookup?.ServiceProvider;
+        return provider?.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>();
+    }
+
+    internal static void ConfigureLinks(NavigationContext context, ShellDeepLinks links)
+    {
+        var root = context.WindowSession;
+        using var lookup = root.RegistrationServices is null && root.PageServices is null
+            ? root.PageScopeFactory?.CreateScope()
+            : null;
+        var provider = root.RegistrationServices ?? root.PageServices ?? lookup?.ServiceProvider;
+        if (provider is null)
         {
-            return null;
+            return;
         }
 
-        return new AppShellViewModelNavigation(session, mappings, services.GetServices<Action<ShellDeepLinks>>());
+        foreach (var configure in provider.GetServices<Action<ShellDeepLinks>>())
+        {
+            configure(links);
+        }
     }
 
     /// <summary>Resolves T once per navigation group. Each page keeps its own scope.</summary>

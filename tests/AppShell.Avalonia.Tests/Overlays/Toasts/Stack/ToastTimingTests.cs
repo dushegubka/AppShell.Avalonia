@@ -19,7 +19,7 @@ public sealed class ToastTimingTests
     {
         await using var fixture = new ToastTimingFixture(1);
         var key = new ToastKey("export");
-        var shown = fixture.Session.Toasts.Show(key, "saving");
+        var shown = fixture.Session.Toasts.ShowAsync(key, "saving");
         Dispatcher.UIThread.RunJobs();
         var before = fixture.Host.Toasts.Should().ContainSingle().Which;
         var duration = TimeSpan.FromSeconds(15);
@@ -53,10 +53,10 @@ public sealed class ToastTimingTests
         // Act
         _ = (keyed, positioned) switch
         {
-            (false, false) => toasts.Show("message"),
-            (false, true) => toasts.ShowAt("message", position),
-            (true, false) => toasts.Show(key, "message"),
-            (true, true) => toasts.ShowAt(key, "message", position)
+            (false, false) => toasts.ShowAsync("message"),
+            (false, true) => toasts.ShowAtAsync("message", position),
+            (true, false) => toasts.ShowAsync(key, "message"),
+            (true, true) => toasts.ShowAtAsync(key, "message", position)
         };
         Dispatcher.UIThread.RunJobs();
 
@@ -73,8 +73,8 @@ public sealed class ToastTimingTests
         await using var standard = new ToastTimingFixture(1);
 
         // Act
-        _ = custom.Session.Toasts.Show("custom");
-        _ = standard.Session.Toasts.Show("standard");
+        _ = custom.Session.Toasts.ShowAsync("custom");
+        _ = standard.Session.Toasts.ShowAsync("standard");
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -106,7 +106,7 @@ public sealed class ToastTimingTests
         var duration = TimeSpan.FromSeconds(2);
 
         // Act
-        _ = fixture.Session.Toasts.Show("message", duration: duration);
+        _ = fixture.Session.Toasts.ShowAsync("message", duration: duration);
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -142,12 +142,12 @@ public sealed class ToastTimingTests
         {
             var key = new ToastKey("export");
             var duration = TimeSpan.FromSeconds(4);
-            var original = session.Toasts.Show(key, "25%", duration);
+            var original = session.Toasts.ShowAsync(key, "25%", duration);
             Dispatcher.UIThread.RunJobs();
             var originalTimer = Assert.Single(clock.Timers);
             Assert.Equal(duration, originalTimer.Delay);
 
-            var replacement = session.Toasts.Show(key, "50%", duration);
+            var replacement = session.Toasts.ShowAsync(key, "50%", duration);
             Assert.Equal(OverlayDismissal.Replaced, await original.WaitAsync(TimeSpan.FromSeconds(5)));
             var replacementTimer = Assert.Single(clock.Timers.Skip(1));
             Assert.Equal(duration, replacementTimer.Delay);

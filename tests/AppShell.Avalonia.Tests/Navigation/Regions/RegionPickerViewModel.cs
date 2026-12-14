@@ -1,13 +1,14 @@
 namespace AppShell.Avalonia.Tests.Navigation.Regions;
 
-using global::AppShell.Avalonia.Navigation.Results;
+using global::AppShell.Avalonia.Navigation.Pages;
+
 
 internal sealed class RegionPickerViewModel
 {
-    public RegionPickerViewModel(ShellPageContext<int, string> context)
+    public RegionPickerViewModel(PageContext<int, string> context)
     {
         Context = context;
     }
 
-    public ShellPageContext<int, string> Context { get; }
+    public PageContext<int, string> Context { get; }
 }

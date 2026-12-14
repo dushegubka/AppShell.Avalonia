@@ -42,7 +42,7 @@ public sealed class RepeatedNavigationTests
             return new ShellPageContent(new ContentPage());
         })
         {
-            Options = new ShellPageOptions { Key = new ShellPageKey(42), Reuse = reuse, DuplicatePolicy = policy }
+            Options = new PageOptions { Key = new ShellPageKey(42), Reuse = reuse, DuplicatePolicy = policy }
         }));
 
         // Act

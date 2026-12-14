@@ -40,7 +40,7 @@ public sealed class ReplaceStackGuardTests
         var original = fixture.Section.NavigationStack.ToArray();
 
         // Act
-        var opening = fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest("next"), cancel.Token);
+        var opening = fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest("next"), cancel.Token);
         var guardToken = await entered.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
         await cancel.CancelAsync();
         resume.SetResult();
@@ -50,7 +50,7 @@ public sealed class ReplaceStackGuardTests
         await open.Should().ThrowAsync<OperationCanceledException>();
         guardToken.IsCancellationRequested.Should().BeTrue();
         fixture.Section.NavigationStack.Should().Equal(original);
-        (await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest("retry"))
+        (await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest("retry"))
             .WaitAsync(PageScopeNavigationFixture.Timeout)).Should().Be(NavigationResult.Completed);
 
         async ValueTask<bool> WaitForDecisionAsync(CancellationToken token)
@@ -103,7 +103,7 @@ public sealed class ReplaceStackGuardTests
         var targetLifetime = new PageScopeNavigationTrackingLifetime();
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest(_ =>
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest(_ =>
                 ValueTask.FromResult(new ShellPageContent(target, Lifetime: targetLifetime))))
             .WaitAsync(PageScopeNavigationFixture.Timeout);
         await fixture.Session.WhenPagesReleasedAsync().WaitAsync(PageScopeNavigationFixture.Timeout);
@@ -135,7 +135,7 @@ public sealed class ReplaceStackGuardTests
         AppShell.SetCanLeaveCommand(root, unexpected);
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest("next"))
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest("next"))
             .WaitAsync(PageScopeNavigationFixture.Timeout);
 
         // Assert
@@ -155,7 +155,7 @@ public sealed class ReplaceStackGuardTests
         var entered = new TaskCompletionSource<IDisposable>(TaskCreationOptions.RunContinuationsAsynchronously);
         AppShell.SetCanLeaveCommand(root,
             new SectionLeaveCommand(request => { entered.SetResult(request.GetDeferral()); }));
-        var navigation = fixture.Session.StackNavigation;
+        var navigation = fixture.Session.Navigation;
 
         // Act
         var opening = navigation.ReplaceStackAsync(new ShellPageRequest("next"), cancel.Token);

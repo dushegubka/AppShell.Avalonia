@@ -21,11 +21,11 @@ public sealed class InterruptedStackTests
         var upper = new ContentPage();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(lower)
         {
-            Options = new ShellPageOptions { Key = new ShellPageKey(1) }
+            Options = new PageOptions { Key = new ShellPageKey(1) }
         });
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(upper)
         {
-            Options = new ShellPageOptions { Key = new ShellPageKey(2) }
+            Options = new PageOptions { Key = new ShellPageKey(2) }
         });
         var changes = new List<PagePopped>();
         using var sub = fixture.Session.NavigationEvents.Subscribe<PagePopped>(changes.Add);
@@ -52,7 +52,7 @@ public sealed class InterruptedStackTests
         using var sub = fixture.Session.NavigationEvents.Subscribe<PageRemoved>(events.Add);
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(page)
         {
-            Options = new ShellPageOptions { Key = new ShellPageKey(7) }
+            Options = new PageOptions { Key = new ShellPageKey(7) }
         });
         await section.PushAsync(new ContentPage());
 

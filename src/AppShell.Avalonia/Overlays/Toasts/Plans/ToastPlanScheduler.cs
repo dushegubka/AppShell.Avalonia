@@ -18,7 +18,7 @@ internal sealed class ToastPlanScheduler
 
     private readonly Dictionary<ToastId, OverlayPresentation> _entries = [];
     private readonly Func<OverlayPresentation, bool> _isVisible;
-    private readonly Func<ToastStackPlanPolicy, bool> _isActivePolicy;
+    private readonly Func<IToastPlanPolicy, bool> _isActivePolicy;
     private readonly Action<IReadOnlyList<OverlayPresentation>, OverlayDismissal> _apply;
     private List<OverlayPresentation> _approved = [];
     private long _revision;
@@ -27,7 +27,7 @@ internal sealed class ToastPlanScheduler
     private BackgroundToastDecision? _background;
 
     public ToastPlanScheduler(Func<OverlayPresentation, bool> isVisible,
-        Func<ToastStackPlanPolicy, bool> isActivePolicy,
+        Func<IToastPlanPolicy, bool> isActivePolicy,
         Action<IReadOnlyList<OverlayPresentation>, OverlayDismissal> apply)
     {
         _isVisible = isVisible;
@@ -35,12 +35,13 @@ internal sealed class ToastPlanScheduler
         _apply = apply;
     }
 
-    public ToastStackPlanPolicy? Policy { get; private set; }
+    public IToastPlanPolicy? Policy { get; private set; }
 
     public IReadOnlyList<OverlayPresentation> Approved => _approved;
 
     public IEnumerable<OverlayPresentation> Candidates => _entries.Values;
 
+    internal int Count => _entries.Count;
     public bool HasPlan { get; private set; }
 
     public bool AppliesTo(OverlayPresentation toast)
@@ -80,7 +81,7 @@ internal sealed class ToastPlanScheduler
         return true;
     }
 
-    public OverlayPresentation[] Reset(ToastStackPlanPolicy? policy)
+    public OverlayPresentation[] Reset(IToastPlanPolicy? policy)
     {
         var previous = _entries.Values.ToArray();
         _entries.Clear();
@@ -155,7 +156,7 @@ internal sealed class ToastPlanScheduler
         _background?.Cancel();
     }
 
-    private ToastStackSnapshot Capture(ToastStackPlanPolicy policy)
+    private ToastStackSnapshot Capture(IToastPlanPolicy policy)
     {
         // Copy the entries before calling application callbacks, which can reenter the host.
         var entries = _entries.Values.ToArray();
@@ -178,7 +179,7 @@ internal sealed class ToastPlanScheduler
         return new ToastStackSnapshot(Array.AsReadOnly(items));
     }
 
-    private async Task EvaluateInBackgroundAsync(ToastStackPlanPolicy policy, ToastStackSnapshot snapshot,
+    private async Task EvaluateInBackgroundAsync(IToastPlanPolicy policy, ToastStackSnapshot snapshot,
         long revision, BackgroundToastDecision decision)
     {
         ToastStackPlan? plan = null;

@@ -1,14 +1,14 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Travel;
 
+using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Contracts;
-using global::AppShell.Avalonia.Navigation.Results;
 
 internal sealed class TicketScannerViewModel
 {
     private const string SampleTicketCode = "DEMO-TICKET-42";
-    private readonly ShellPageContext<TicketFormat, TicketCode> _context;
+    private readonly PageContext<TicketFormat, TicketCode> _context;
 
-    public TicketScannerViewModel(ShellPageContext<TicketFormat, TicketCode> context)
+    public TicketScannerViewModel(PageContext<TicketFormat, TicketCode> context)
     {
         _context = context;
     }

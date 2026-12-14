@@ -9,9 +9,9 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class SectionNavigation
 {
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
 
-    internal SectionNavigation(AppShellSession session)
+    internal SectionNavigation(NavigationContext session)
     {
         _session = session;
     }
@@ -43,7 +43,7 @@ internal sealed class SectionNavigation
         }
 
         var origin = host.SelectedSection;
-        var originPage = AppShellSession.ActivePageOf(origin);
+        var originPage = NavigationContext.ActivePageOf(origin);
         if (originPage is not null && PageLeaveGuard.IsWaiting(originPage))
         {
             return NavigationResult.Rejected;
@@ -105,7 +105,7 @@ internal sealed class SectionNavigation
             }
 
             return ReferenceEquals(host.SelectedSection, origin) &&
-                   ReferenceEquals(AppShellSession.ActivePageOf(origin), originPage) &&
+                   ReferenceEquals(NavigationContext.ActivePageOf(origin), originPage) &&
                    host.IndexOfSectionItem(item) >= 0 && TabbedPage.GetIsTabEnabled(target)
                 ? NavigationResult.Completed
                 : NavigationResult.Rejected;

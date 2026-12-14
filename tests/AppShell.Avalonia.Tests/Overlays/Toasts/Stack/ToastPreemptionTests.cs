@@ -16,9 +16,9 @@ public sealed class ToastPreemptionTests
         await using var fixture = new ToastTimingFixture(2);
         fixture.Host.MaxVisibleInteractiveToasts = 1;
         var duration = TimeSpan.FromSeconds(10);
-        _ = fixture.Session.Toasts.Show("first notification", duration);
-        var displaced = fixture.Session.Toasts.Show("second notification", duration);
-        _ = fixture.Session.Toasts.Show("waiting notification", duration);
+        _ = fixture.Session.Toasts.ShowAsync("first notification", duration);
+        var displaced = fixture.Session.Toasts.ShowAsync("second notification", duration);
+        _ = fixture.Session.Toasts.ShowAsync("waiting notification", duration);
         Dispatcher.UIThread.RunJobs();
         var originalTimer = fixture.Clock.Timers[1];
         fixture.Clock.Advance(TimeSpan.FromSeconds(3));
@@ -55,7 +55,7 @@ public sealed class ToastPreemptionTests
         // Arrange
         await using var fixture = new ToastTimingFixture(1);
         fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
-        var notification = fixture.Session.Toasts.Show("notification");
+        var notification = fixture.Session.Toasts.ShowAsync("notification");
         var input = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
         Dispatcher.UIThread.RunJobs();
 
@@ -77,15 +77,15 @@ public sealed class ToastPreemptionTests
         // Arrange
         await using var fixture = new ToastTimingFixture(1);
         fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
-        _ = fixture.Session.Toasts.Show("first notification");
+        _ = fixture.Session.Toasts.ShowAsync("first notification");
         _ = fixture.Session.Toasts.ShowAsync<string, bool>("waiting input", static context => context.Input);
         Dispatcher.UIThread.RunJobs();
 
         // Act
         object? visibleOnNextJob = null;
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(toasts =>
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.OrderBy(toasts =>
         {
-            _ = fixture.Session.Toasts.Show("second notification");
+            _ = fixture.Session.Toasts.ShowAsync("second notification");
             Dispatcher.UIThread.Post(() => { visibleOnNextJob = fixture.Host.Toasts.Single().Content; });
             fixture.Host.ToastStackPolicy = ToastStackPolicies.InteractiveFirst;
             return toasts;
@@ -101,14 +101,14 @@ public sealed class ToastPreemptionTests
     {
         // Arrange
         await using var fixture = new ToastTimingFixture(1);
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Create(
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.OrderBy(
             static toasts => toasts.OrderByDescending(static toast => toast.ArrivalOrder),
             static (_, _) => true);
-        var first = fixture.Session.Toasts.Show("first notification");
+        var first = fixture.Session.Toasts.ShowAsync("first notification");
         Dispatcher.UIThread.RunJobs();
 
         // Act
-        _ = fixture.Session.Toasts.Show("second notification");
+        _ = fixture.Session.Toasts.ShowAsync("second notification");
         Dispatcher.UIThread.RunJobs();
 
         // Assert
@@ -123,7 +123,7 @@ public sealed class ToastPreemptionTests
         await using var fixture = new ToastTimingFixture(1);
         fixture.Host.ToastStackPolicy = new NotificationsFirstPolicy(allowPreemption: false);
         var input = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
-        _ = fixture.Session.Toasts.Show("notification");
+        _ = fixture.Session.Toasts.ShowAsync("notification");
         Dispatcher.UIThread.RunJobs();
         fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("input");
 
@@ -149,7 +149,7 @@ public sealed class ToastPreemptionTests
         await using var fixture = new ToastTimingFixture(0);
         fixture.Host.ToastStackPolicy = new NotificationsFirstPolicy(allowPreemption: true);
         _ = fixture.Session.Toasts.ShowAsync<string, bool>("first", static context => context.Input);
-        _ = fixture.Session.Toasts.Show("second");
+        _ = fixture.Session.Toasts.ShowAsync("second");
         Dispatcher.UIThread.RunJobs();
         fixture.Host.MaxVisibleToasts = 1;
         fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("second");

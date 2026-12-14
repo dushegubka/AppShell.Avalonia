@@ -7,16 +7,16 @@ using global::AppShell.Avalonia.Navigation.Session;
 /// <summary>A single use group. Its resources are released when the last page leaves the stack.</summary>
 public sealed class ShellPageGroup
 {
-    internal const string MissingGroup = "Open this page with a ShellPageGroup in ShellPageOptions.Group.";
+    internal const string MissingGroup = "Open this page with a ShellPageGroup in PageOptions.Group.";
     private const string MissingFactory = "Group state requires a page scope factory on the session.";
-    private WeakReference<AppShellSession>? _owner;
+    private WeakReference<NavigationContext>? _owner;
     private bool _opened;
     private AsyncServiceScope? _scope;
     private int _pages;
     private int _reservations;
     private bool _closed;
 
-    internal GroupReservation Reserve(AppShellSession session)
+    internal GroupReservation Reserve(NavigationContext session)
     {
         if (!TryBind(session))
         {
@@ -41,7 +41,7 @@ public sealed class ShellPageGroup
         }
     }
 
-    private bool TryBind(AppShellSession session)
+    private bool TryBind(NavigationContext session)
     {
         if (_closed)
         {
@@ -49,13 +49,13 @@ public sealed class ShellPageGroup
         }
 
         // Bind before a guarded section change can yield to another window.
-        _owner ??= new WeakReference<AppShellSession>(session);
+        _owner ??= new WeakReference<NavigationContext>(session);
         return _owner.TryGetTarget(out var owner) && ReferenceEquals(owner, session);
     }
 
     internal void MarkOpened() => _opened = true;
 
-    internal bool TryJoin(AppShellSession session, bool recreatingRoot = false)
+    internal bool TryJoin(NavigationContext session, bool recreatingRoot = false)
     {
         // A declarative root request can be used again after its section is reattached.
         if (recreatingRoot && _closed && _owner is null)
@@ -75,16 +75,20 @@ public sealed class ShellPageGroup
 
     internal T Resolve<T>() where T : class
     {
-        if (_owner is null || !_owner.TryGetTarget(out var owner) || owner.PageScopeFactory is not { } factory)
+        if (_owner is null || !_owner.TryGetTarget(out var owner) ||
+            owner.WindowSession.PageScopeFactory is not { } factory)
         {
             throw new InvalidOperationException(MissingFactory);
         }
 
         _scope ??= factory.CreateAsyncScope();
         var services = _scope.Value.ServiceProvider;
-        return services.GetService<NavigationEventOwners>() is { } owners
-            ? owners.Create(services, owner, static provider => provider.GetRequiredKeyedService<T>(typeof(ShellGroupState<T>)))
-            : services.GetRequiredKeyedService<T>(typeof(ShellGroupState<T>));
+        if (services.GetService<AppShellPageNavigationContext>() is { } context)
+        {
+            context.Owner = owner;
+        }
+
+        return services.GetRequiredKeyedService<T>(typeof(ShellGroupState<T>));
     }
 
     internal IAsyncDisposable? Leave()

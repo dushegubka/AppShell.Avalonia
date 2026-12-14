@@ -20,7 +20,7 @@ internal static class RegionFactory
         return false;
     }
 
-    internal static string Target(PageCandidate candidate, INamedTypeSymbol contract, string targetType,
+    internal static string Target(PageCandidate candidate, INamedTypeSymbol? contract, string targetType,
         string? pageFactory)
     {
         var name = GeneratorSymbols.TypeName(candidate.Model);
@@ -32,7 +32,7 @@ internal static class RegionFactory
         }
 
         var navigation = candidate.Compilation.GetTypeByMetadataName(
-            "AppShell.Avalonia.Navigation.Regions.IRegionNavigation");
+            "AppShell.Avalonia.Navigation.Contracts.INavigator");
         var constructors = model.InstanceConstructors.Where(static c =>
             c.DeclaredAccessibility == Accessibility.Public).ToArray();
         if (constructors.Length != 1 || navigation is null ||
@@ -64,7 +64,8 @@ internal static class RegionFactory
             }
         }
 
-        return targetType + ".Create<" + name + ">(static (navigation, data) => new " + name +
+        var parameters = contract is null ? "navigation" : "(navigation, data)";
+        return targetType + ".Create<" + name + ">(static " + parameters + " => new " + name +
                "(" + string.Join(", ", arguments) + "), static model => " + pageFactory + ")";
     }
 }

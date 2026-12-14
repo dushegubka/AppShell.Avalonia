@@ -33,10 +33,10 @@ internal sealed class NavigationDemo
     private static readonly ShellPageTransitions _defaultEditorTransitions =
         new(new CrossFade(TimeSpan.FromMilliseconds(180)), new CrossFade(TimeSpan.FromMilliseconds(120)));
 
-    private readonly IAppShellStackNavigation _navigation;
+    private readonly INavigator _navigation;
     private readonly ShellPageTransitions _editorTransitions;
 
-    public NavigationDemo(IAppShellStackNavigation navigation, ShellPageTransitions? editorTransitions = null)
+    public NavigationDemo(INavigator navigation, ShellPageTransitions? editorTransitions = null)
     {
         _navigation = navigation;
         _editorTransitions = editorTransitions ?? _defaultEditorTransitions;
@@ -54,7 +54,7 @@ internal sealed class NavigationDemo
     private Task OpenEditorAsync() => _navigation.PushAsync(new ShellPageRequest(_ =>
         ValueTask.FromResult(new ShellPageContent(CreateEditor())))
     {
-        Options = new ShellPageOptions
+        Options = new PageOptions
         {
             Key = _editorKey,
             Reuse = ShellPageReuse.PopToExisting,
@@ -65,7 +65,7 @@ internal sealed class NavigationDemo
     private Task OpenSettingsDetailsAsync() => _navigation.PushAsync(new ShellPageRequest(
         CreatePage(SettingsDetailsTitle, CreateButton(BackToSettingsLabel, () => _navigation.GoBackAsync())))
     {
-        Options = new ShellPageOptions
+        Options = new PageOptions
         {
             Section = _settingsSection,
             ReturnToPreviousSectionOnBack = true
@@ -83,7 +83,7 @@ internal sealed class NavigationDemo
     {
         if (await _navigation.GetCurrentPageAsync() is { } editor)
         {
-            await editor.Toasts.Show(EditorToast, TimeSpan.FromSeconds(15));
+            await editor.Toasts.ShowAsync(EditorToast, TimeSpan.FromSeconds(15));
         }
     }
 

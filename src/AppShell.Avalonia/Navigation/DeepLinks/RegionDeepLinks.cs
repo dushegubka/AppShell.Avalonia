@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Navigation.DeepLinks;
 
-using global::Avalonia.Threading;
 using Contracts;
 using Pages;
 using Regions;
@@ -33,46 +32,19 @@ public static class RegionDeepLinks
             });
         }
 
-        /// <summary>The owner request can specify a section and page reuse. A refusal stops the chain.</summary>
-        public ShellDeepLinks MapRegion<TInput>(string pattern, NavigationRegion region, ShellPageTarget<TInput> target,
-            IAppShellNavigation parent, ShellPageRequest owner) where TInput : IParsable<TInput>
+        /// <summary>Open the owner on demand. A new owner and region are created together after removal.</summary>
+        /// <remarks>Each factory invocation must return a fresh region and the page that binds to it.
+        /// Overlapping opens share the attached owner. The page owns its region after attachment.</remarks>
+        public ShellDeepLinks MapRegion<TInput>(string pattern, ShellPageTarget<TInput> target,
+            INavigator parent, Func<(NavigationRegion Region, ShellPageRequest Owner)> create)
+            where TInput : IParsable<TInput>
         {
-            ArgumentNullException.ThrowIfNull(region);
-            ArgumentNullException.ThrowIfNull(target);
+            ArgumentNullException.ThrowIfNull(create);
             ArgumentNullException.ThrowIfNull(parent);
-            ArgumentNullException.ThrowIfNull(owner);
-            return links.RegisterRegion(pattern, target, async (input, token) =>
-            {
-                if (region.Session.Region is { } bound && parent != bound.Parent.Session.Navigation ||
-                    links.Session is { } window && parent != window.Navigation)
-                {
-                    return NavigationResult.Rejected;
-                }
-
-                if (!await Dispatcher.UIThread.InvokeAsync(() => region.Session.Region?.IsConnected == true))
-                {
-                    var status = await parent.PushAsync(owner, token).ConfigureAwait(false);
-                    if (status != NavigationResult.Completed)
-                    {
-                        return status;
-                    }
-                }
-
-                var node = await Dispatcher.UIThread.InvokeAsync(
-                    () => region.Session.Region is { IsConnected: true } visible ? visible : null,
-                    DispatcherPriority.Loaded);
-                if (node is null)
-                {
-                    return NavigationResult.HostUnavailable;
-                }
-
-                if (parent != node.Parent.Session.Navigation)
-                {
-                    return NavigationResult.Rejected;
-                }
-
-                return await region.ReplaceStackAsync(target, input, cancellationToken: token).ConfigureAwait(false);
-            });
+            ArgumentNullException.ThrowIfNull(target);
+            var route = new RegionRoute(parent, create);
+            return links.RegisterRegion(pattern, target,
+                (input, token) => route.OpenAsync(links, target, input, token));
         }
     }
 }

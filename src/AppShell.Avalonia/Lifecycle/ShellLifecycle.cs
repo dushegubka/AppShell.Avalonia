@@ -40,7 +40,7 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
         Add(LifecycleOperation.WhileCurrent(operation));
 
     public void Run(Func<CancellationToken, Task> operation, LifecyclePolicy policy) =>
-        Add(LifecycleOperation.Run(operation).While(policy));
+        Add(LifecycleOperation.Create(operation).While(policy));
 
     /// <summary>An eligible operation may start synchronously here. Assign the handle before calling Add.</summary>
     public void Add(LifecycleOperation operation)

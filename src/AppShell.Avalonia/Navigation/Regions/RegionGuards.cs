@@ -37,7 +37,7 @@ internal static class RegionGuards
         }
     }
 
-    private static async Task CheckPagesAsync(AppShellSession session, IReadOnlyList<Page> stack,
+    private static async Task CheckPagesAsync(NavigationContext session, IReadOnlyList<Page> stack,
         NavigatingFromEventArgs args, CancellationToken token)
     {
         for (var index = stack.Count - 1; index >= 0 && !args.Cancel; index--)

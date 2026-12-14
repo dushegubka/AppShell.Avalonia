@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
 
 using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
-internal sealed class PositionPriorityPolicy : IToastStackPolicy
+internal sealed class PositionPriorityPolicy : IToastOrderPolicy
 {
     public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts) =>
         toasts.OrderByDescending(toast => toast.Position?.X ?? 0).ThenBy(toast => toast.ArrivalOrder);

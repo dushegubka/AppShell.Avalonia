@@ -5,7 +5,6 @@ using global::Avalonia.Animation;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Layout;
-using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -25,7 +24,7 @@ public sealed class GeneratedOverlayTests
         await using var services = new ServiceCollection()
             .AddSingleton<OverlayProbe>()
             .AddScoped<PickerDependency>()
-            .AddAppShellOverlays()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var fixture = new GeneratedOverlayFixture(services);
         var probe = services.GetRequiredService<OverlayProbe>();
@@ -73,7 +72,7 @@ public sealed class GeneratedOverlayTests
         await using var services = new ServiceCollection()
             .AddSingleton<OverlayProbe>()
             .AddScoped<PickerDependency>()
-            .AddAppShellOverlays()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var fixture = new GeneratedOverlayFixture(services);
         fixture.Window.Width = 800;
@@ -105,7 +104,7 @@ public sealed class GeneratedOverlayTests
         await using var services = new ServiceCollection()
             .AddSingleton<OverlayProbe>()
             .AddScoped<PickerDependency>()
-            .AddAppShellOverlays()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var first = new GeneratedOverlayFixture(services, withNavigation: true);
         await using var second = new GeneratedOverlayFixture(services, withNavigation: true);
@@ -145,7 +144,7 @@ public sealed class GeneratedOverlayTests
             .AddSingleton<OverlayProbe>()
             .AddSingleton<PickerReleaseGate>()
             .AddScoped<PickerDependency>()
-            .AddAppShellOverlays()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var fixture = new GeneratedOverlayFixture(services);
         var probe = services.GetRequiredService<OverlayProbe>();
@@ -196,7 +195,7 @@ public sealed class GeneratedOverlayTests
                 _ = provider.GetRequiredService<NumberPickerModel>();
                 throw new InvalidOperationException();
             })
-            .AddAppShellOverlays()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var fixture = new GeneratedOverlayFixture(services);
         var probe = services.GetRequiredService<OverlayProbe>();

@@ -14,7 +14,7 @@ internal sealed class PendingPageOpenings
     // Unqualified pushes resolve their section when dequeued. Separate them at selection boundaries.
     internal void BeginSelection() => Interlocked.Increment(ref _selectionVersion);
 
-    internal Task<T> RunAsync<T>(AppShellSession session, ShellPageRequest page, PageOperation operation,
+    internal Task<T> RunAsync<T>(NavigationContext session, ShellPageRequest page, PageOperation operation,
         Func<Task<T>> start, Func<NavigationResult, T> skip, CancellationToken token)
     {
         if (page.Options is not { } options || (options.LinkRequestKey ?? options.Key) is not { Value: not null } key)
@@ -33,7 +33,8 @@ internal sealed class PendingPageOpenings
         }
 
         // A factory or guard cannot wait on work queued behind its own navigation.
-        if (options.DuplicatePolicy == ShellPageDuplicatePolicy.Join && _executing.Value is { IsCompleted: false })
+        if (session.Navigator.IsBlockedByCallback ||
+            options.DuplicatePolicy == ShellPageDuplicatePolicy.Join && _executing.Value is { IsCompleted: false })
         {
             return Task.FromResult(skip(session.Reject(NavigationResult.Rejected)));
         }

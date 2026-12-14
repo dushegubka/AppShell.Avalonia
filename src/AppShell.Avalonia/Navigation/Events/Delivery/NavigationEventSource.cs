@@ -6,7 +6,7 @@ using Session;
 /// <summary>Copy on subscription changes, never during delivery. An observer cannot veto a transition.</summary>
 internal sealed class NavigationEventSource : INavigationEvents
 {
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
     private readonly DestinationCatalog _pages;
     private volatile EventSubscription[] _listeners = [];
     private volatile NavigationTracker? _tracker;
@@ -59,7 +59,7 @@ internal sealed class NavigationEventSource : INavigationEvents
         }
     }
 
-    internal NavigationEventSource(AppShellSession session)
+    internal NavigationEventSource(NavigationContext session)
     {
         _session = session;
         _pages = new DestinationCatalog(session);

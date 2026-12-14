@@ -17,8 +17,8 @@ public sealed class ReplaceStackIsolationTests
         await using var fixture = new PageScopeNavigationFixture();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var gate = new TaskCompletionSource<ShellPageContent>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var navigation = fixture.Session.StackNavigation;
-        var options = new ShellPageOptions
+        var navigation = fixture.Session.Navigation;
+        var options = new PageOptions
         {
             Key = new ShellPageKey(77),
             DuplicatePolicy = ShellPageDuplicatePolicy.Join
@@ -53,7 +53,7 @@ public sealed class ReplaceStackIsolationTests
         var before = fixture.Section.NavigationStack.ToArray();
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest(foreign));
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest(foreign));
 
         // Assert
         result.Should().Be(NavigationResult.Rejected);
@@ -75,7 +75,7 @@ public sealed class ReplaceStackIsolationTests
             await transition.Started.WaitAsync(PageScopeNavigationFixture.Timeout);
 
             // Act
-            result = await fixture.Session.StackNavigation.ReplaceStackAsync(
+            result = await fixture.Session.Navigation.ReplaceStackAsync(
                     new ShellPageRequest(_ => throw new InvalidOperationException()))
                 .WaitAsync(PageScopeNavigationFixture.Timeout);
         }
@@ -102,9 +102,9 @@ public sealed class ReplaceStackIsolationTests
         var target = new ContentPage();
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceStackAsync(new ShellPageRequest(target)
+        var result = await fixture.Session.Navigation.ReplaceStackAsync(new ShellPageRequest(target)
         {
-            Options = new ShellPageOptions { Section = new ShellSectionId("other") }
+            Options = new PageOptions { Section = new ShellSectionId("other") }
         });
 
         // Assert

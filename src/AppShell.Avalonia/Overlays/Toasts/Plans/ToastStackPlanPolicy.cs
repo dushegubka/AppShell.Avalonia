@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Overlays.Toasts.Plans;
 
 using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
-internal sealed class ToastStackPlanPolicy : IToastStackPolicy
+internal sealed class ToastStackPlanPolicy : IToastPlanPolicy
 {
     private readonly Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> _decide;
     private readonly Func<ToastStackItem, bool>? _appliesTo;
@@ -28,10 +28,4 @@ internal sealed class ToastStackPlanPolicy : IToastStackPolicy
 
     public ToastStackPlan Decide(ToastStackSnapshot snapshot, CancellationToken cancellationToken) =>
         _decide(snapshot, cancellationToken);
-
-    public IEnumerable<ToastStackItem> Order(IReadOnlyList<ToastStackItem> toasts) =>
-        ToastStackPolicies.InteractiveFirst.Order(toasts);
-
-    public bool CanPreempt(ToastStackItem incoming, ToastStackItem visible) =>
-        ToastStackPolicies.InteractiveFirst.CanPreempt(incoming, visible);
 }

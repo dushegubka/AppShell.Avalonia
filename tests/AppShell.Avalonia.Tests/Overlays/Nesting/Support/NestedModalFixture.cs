@@ -26,7 +26,7 @@ internal sealed class NestedModalFixture : IAsyncDisposable
         _services = new ServiceCollection()
             .AddSingleton<OverlayProbe>()
             .AddScoped<PickerDependency>()
-            .AddAppShellOverlays()
+            .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         _scope = _services.CreateAsyncScope();
         Session = _scope.ServiceProvider.GetRequiredService<AppShellSession>();

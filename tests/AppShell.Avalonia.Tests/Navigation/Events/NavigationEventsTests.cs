@@ -26,7 +26,7 @@ public sealed class NavigationEventsTests
         // Act
         await a.Session.Navigation.PushAsync(new ShellPageRequest("detail")
         {
-            Options = new ShellPageOptions { Key = key }
+            Options = new PageOptions { Key = key }
         });
         await a.Session.Navigation.GoBackAsync();
 

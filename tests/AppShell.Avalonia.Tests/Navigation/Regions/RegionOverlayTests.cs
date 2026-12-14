@@ -22,7 +22,7 @@ public sealed class RegionOverlayTests
         f.Layout.Children.Remove(f.Host);
         var local = new AppShellOverlayHost
         {
-            Session = f.Reader.Session,
+            Region = f.Reader,
             Content = f.Host,
             Theme = f.Window.Host.Theme,
             Height = 290
@@ -35,11 +35,11 @@ public sealed class RegionOverlayTests
         await f.Reader.PushAsync(new ShellPageRequest(anchor)).WaitAsync(RegionFixture.Timeout);
         await Dispatcher.UIThread.InvokeAsync(f.Window.Window.UpdateLayout, DispatcherPriority.Background);
         using var cancel = new CancellationTokenSource();
-        var toast = f.Reader.Session.Toasts.Show("message", TimeSpan.FromMinutes(1), cancel.Token);
+        var toast = f.Reader.Toasts.ShowAsync("message", TimeSpan.FromMinutes(1), cancel.Token);
         var overlay = popup
-            ? f.Reader.Session.Popups.ShowAsync<int, string>(key, 8,
+            ? f.Reader.Popups.ShowAsync<int, string>(key, 8,
                 context => new TextBlock { Text = context.Input.ToString() })
-            : f.Reader.Session.BottomSheets.ShowAsync<int, string>(8,
+            : f.Reader.BottomSheets.ShowAsync<int, string>(8,
                 context => new TextBlock { Text = context.Input.ToString() });
         await Dispatcher.UIThread.InvokeAsync(f.Window.Window.UpdateLayout, DispatcherPriority.Background);
         local.Toasts.Should().ContainSingle();

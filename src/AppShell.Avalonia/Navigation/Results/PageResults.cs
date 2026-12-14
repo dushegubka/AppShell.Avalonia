@@ -7,9 +7,9 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageResults
 {
-    private readonly AppShellSession _session;
+    private readonly NavigationContext _session;
 
-    internal PageResults(AppShellSession session)
+    internal PageResults(NavigationContext session)
     {
         _session = session;
     }
@@ -18,7 +18,7 @@ internal sealed class PageResults
 
     internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
         OpenPageForResultAsync<TInput, TResult>(TInput input,
-            Func<ShellPageContext<TInput, TResult>, ShellPageRequest> createRequest, PageSource source,
+            Func<PageContext<TInput, TResult>, ShellPageRequest> createRequest, PageSource source,
             CancellationToken openingCancellationToken)
     {
         var completion =
@@ -27,7 +27,7 @@ internal sealed class PageResults
         Page? page = null;
         var closing = false;
 
-        var context = new ShellPageContext<TInput, TResult>(input, CloseAsync);
+        var context = new PageContext<TInput, TResult>(input, CloseAsync);
         var request = createRequest(context);
         if (request.Options is { Reuse: not ShellPageReuse.AlwaysPush })
         {
@@ -37,7 +37,8 @@ internal sealed class PageResults
         if (request.Options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
         {
             // No page belongs to a skipped caller. Only Join shares the original result task.
-            return _session.Navigator.PendingOpenings.RunAsync(_session, request, PageOperation.Push, OpenWithResultAsync,
+            return _session.Navigator.PendingOpenings.RunAsync(_session, request, PageOperation.Push,
+                OpenWithResultAsync,
                 static status => (status, Task.FromResult<ShellPageResult<TResult>>(
                     new ShellPageResult<TResult>.NotOpened(NavigationResult.Rejected))), openingCancellationToken);
         }

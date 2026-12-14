@@ -1,10 +1,10 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
+using global::AppShell.Avalonia.Navigation.Pages;
 using System.Diagnostics.CodeAnalysis;
 using global::Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using global::AppShell.Avalonia.Navigation.Results;
 
 /// <summary>Registers which page to open for a ViewModel type.</summary>
 public sealed class AppShellPageRegistration
@@ -55,6 +55,19 @@ public sealed class AppShellPageRegistration
         RegisterScopedPage(createPage, target: null);
     }
 
+    /// <summary>Registers the exact generated address, so custom factories for the same model remain independent.</summary>
+    public void MapWithPageScope<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+        TViewModel, TPage>(
+        ShellPageTarget target, Func<IServiceProvider, TViewModel, TPage> createPage)
+        where TViewModel : class
+        where TPage : Page
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        CheckTarget<TViewModel>(target.ViewModelType);
+        RegisterScopedPage(createPage, target);
+    }
+
     /// <summary>Registers a generated page with a typed input.</summary>
     public void MapWithPageScope<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
@@ -66,7 +79,7 @@ public sealed class AppShellPageRegistration
         ArgumentNullException.ThrowIfNull(target);
         CheckTarget<TViewModel>(target.ViewModelType);
         RegisterScopedPage(createPage, target);
-        RegisterPageContext<ShellPageInput<TInput>>();
+        RegisterPageContext<PageContext<TInput>>();
     }
 
     /// <summary>Registers a generated page with typed input and a typed result.</summary>
@@ -80,7 +93,7 @@ public sealed class AppShellPageRegistration
         ArgumentNullException.ThrowIfNull(target);
         CheckTarget<TViewModel>(target.ViewModelType);
         RegisterScopedPage(createPage, target, requiresResultContext: true);
-        RegisterPageContext<ShellPageContext<TInput, TResult>>();
+        RegisterPageContext<PageContext<TInput, TResult>>();
     }
 
     private static void CheckTarget<TViewModel>(Type viewModelType)

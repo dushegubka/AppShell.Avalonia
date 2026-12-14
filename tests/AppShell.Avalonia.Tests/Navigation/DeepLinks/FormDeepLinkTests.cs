@@ -39,7 +39,7 @@ public sealed class FormDeepLinkTests
             .WaitAsync(TimeSpan.FromSeconds(5));
         await fixture.LayoutAsync();
         other.Host.HasModal.Should().BeFalse();
-        model.Navigation.DeepLinks().Should().BeSameAs(links);
+        model.Navigation.Links.Should().BeSameAs(links);
         model.Input.Should().Be(27);
         if (surface == GeneratedOverlaySurface.Dialog)
         {
@@ -89,6 +89,6 @@ public sealed class FormDeepLinkTests
     private static ServiceProvider CreateServices() => new ServiceCollection()
         .AddSingleton<OverlayProbe>()
         .AddScoped<PickerDependency>()
-        .AddAppShellOverlays()
+        .AddAppShell()
         .BuildServiceProvider(validateScopes: true);
 }

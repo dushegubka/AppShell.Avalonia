@@ -20,7 +20,7 @@ public sealed class CitySearchViewModel : INotifyPropertyChanged
         Page.WhileActive(CountVisitAsync);
         Page.WhileCurrent(CountSelectionAsync);
 
-        Page.Add(LifecycleOperation.Run(CountSecondsAsync)
+        Page.Add(LifecycleOperation.Create(CountSecondsAsync)
             .While(state => state.IsActive && Live && !state.HasModalOverlay)
             .ReevaluateOn(this, nameof(Live)));
 

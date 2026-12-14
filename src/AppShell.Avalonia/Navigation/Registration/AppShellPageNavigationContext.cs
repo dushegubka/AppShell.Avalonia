@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
-using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Navigation.Groups;
 
 internal sealed class AppShellPageNavigationContext
@@ -8,7 +8,7 @@ internal sealed class AppShellPageNavigationContext
     private const string MissingData =
         "The page must be opened through its generated target to receive navigation data.";
 
-    public IAppShellViewModelNavigation? Navigation { get; set; }
+    public NavigationContext? Owner { get; set; }
     public object? Data { get; set; }
     public ShellPageGroup? Group { get; set; }
 

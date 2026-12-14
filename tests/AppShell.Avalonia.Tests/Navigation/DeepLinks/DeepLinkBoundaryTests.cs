@@ -10,7 +10,7 @@ public sealed class DeepLinkBoundaryTests
     public async Task ConfiguredLimits_ApplyToMapAsWellAsResolve()
     {
         var links = new ShellDeepLinks { Options = new DeepLinkOptions { MaxUriLength = 16 } };
-        links.Map<int>("store://items/{id}", static (_, _) => Task.FromResult(NavigationResult.Completed));
+        links.MapScalar<int>("store://items/{id}", static (_, _) => Task.FromResult(NavigationResult.Completed));
         var uri = new Uri("store://items/12345");
         links.CanOpen(uri).Should().BeFalse();
         (await links.OpenAsync(uri, TestContext.Current.CancellationToken)).Should().Be(NavigationResult.UnknownPage);

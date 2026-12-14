@@ -8,7 +8,7 @@ internal sealed class NumberPickerModel
     private readonly OverlayContext<int, string> _context;
 
     public NumberPickerModel(OverlayContext<int, string> context, PickerDependency dependency, OverlayProbe probe,
-        IAppShellViewModelNavigation navigation)
+        INavigator navigation)
     {
         _context = context;
         Dependency = dependency;
@@ -19,7 +19,7 @@ internal sealed class NumberPickerModel
     internal OverlayContext<int, string> Context => _context;
     public int Input => _context.Input;
     public PickerDependency Dependency { get; }
-    public IAppShellViewModelNavigation Navigation { get; }
+    public INavigator Navigation { get; }
 
     public void Accept() => _context.Complete(Input.ToString(System.Globalization.CultureInfo.InvariantCulture));
 }

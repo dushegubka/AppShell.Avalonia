@@ -1,9 +1,9 @@
 namespace AppShell.Avalonia.Generators.Tests.Navigation;
 
+using global::AppShell.Avalonia.Navigation.Pages;
 using AwesomeAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using global::AppShell.Avalonia.Navigation.Registration;
 
 public sealed class RegionFactoryTests
 {
@@ -16,7 +16,7 @@ public sealed class RegionFactoryTests
         MetadataReference.CreateFromFile(typeof(global::Avalonia.AvaloniaObject).Assembly.Location),
         MetadataReference.CreateFromFile(typeof(Microsoft.Extensions.DependencyInjection.IServiceCollection).Assembly
             .Location),
-        MetadataReference.CreateFromFile(typeof(ShellPageInput<>).Assembly.Location)
+        MetadataReference.CreateFromFile(typeof(PageContext<>).Assembly.Location)
     ];
 
     [Theory]
@@ -31,12 +31,14 @@ public sealed class RegionFactoryTests
         // Arrange
         var source = $$"""
                        using AppShell.Avalonia.Navigation.Registration;
+                       using AppShell.Avalonia.Navigation.Contracts;
+                       using AppShell.Avalonia.Navigation.Pages;
                        using AppShell.Avalonia.Navigation.Regions;
                        internal class BaseModel { {{inheritedMember}} }
                        internal sealed class Model : BaseModel
                        {
                            {{member}}
-                           public Model(IRegionNavigation navigation, ShellPageInput<int> input) { }
+                           public Model(INavigator navigation, PageContext<int> input) { }
                        }
                        [AppShellPage<Model>]
                        internal sealed class InboxPage : Avalonia.Controls.ContentPage

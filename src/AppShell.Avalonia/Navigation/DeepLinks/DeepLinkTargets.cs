@@ -8,7 +8,7 @@ using global::AppShell.Avalonia.Overlays.Registration;
 public static class DeepLinkTargets
 {
     public static ShellDeepLinks MapPage<T>(this ShellDeepLinks links, string pattern, ShellPageTarget<T> target,
-        DeepLinkBinding<T> binding, Func<T, ShellPageOptions?>? options = null, string? name = null)
+        DeepLinkBinding<T> binding, Func<T, PageOptions?>? options = null, string? name = null)
     {
         var navigation = links.Navigation;
         return links.Register(pattern, target, binding,
@@ -18,7 +18,7 @@ public static class DeepLinkTargets
 
     public static ShellDeepLinks MapPage<T, TResult>(this ShellDeepLinks links, string pattern,
         ShellPageTarget<T, TResult> target, DeepLinkBinding<T> binding,
-        Func<T, ShellPageOptions?>? options = null, string? name = null)
+        Func<T, PageOptions?>? options = null, string? name = null)
     {
         var navigation = links.Navigation;
         Func<DeepLinkMatch, CancellationToken, Task<DeepLinkResult<TResult>>> result = (match, token) =>
@@ -30,16 +30,16 @@ public static class DeepLinkTargets
     }
 
     public static ShellDeepLinks MapViewModel<T>(this ShellDeepLinks links, string pattern,
-        ShellPageOptions? options = null, string? name = null) where T : class
+        PageOptions? options = null, string? name = null) where T : class
     {
         var navigation = links.Navigation;
         return links.Register(pattern, typeof(T), new DeepLinkBinding<object?>(static _ => null, static (_, _) => { }),
             (match, token) => options is null
-                ? navigation.PushViewModelAsync<T>(token)
+                ? navigation.PushViewModelAsync<T>(cancellationToken: token)
                 : navigation.PushViewModelAsync<T>(ForLink(match, options)!, token), null, name);
     }
 
-    private static ShellPageOptions? ForLink(DeepLinkMatch match, ShellPageOptions? options)
+    private static PageOptions? ForLink(DeepLinkMatch match, PageOptions? options)
     {
         if (options is not { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow } ||
             options.Key is not null && options.Reuse == ShellPageReuse.AlwaysPush)
@@ -48,13 +48,14 @@ public static class DeepLinkTargets
         }
 
         // Two parses can create distinct arrays or reference-type inputs for the exact same URI.
-        return new ShellPageOptions
+        return new PageOptions
         {
             LinkRequestKey = new ShellPageKey((match.Pattern, match.Uri.OriginalString)),
             Key = options.Key,
             DuplicatePolicy = options.DuplicatePolicy,
             Section = options.Section,
             Group = options.Group,
+            ActivateRegion = options.ActivateRegion,
             ReturnToPreviousSectionOnBack = options.ReturnToPreviousSectionOnBack,
             Reuse = options.Reuse,
             Transitions = options.Transitions

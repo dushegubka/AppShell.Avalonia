@@ -13,9 +13,9 @@ public sealed class DeepLinkParameterTests
     [AvaloniaFact]
     public async Task QueryParameters_RespectDefaultsAliasesAndDuplicatePolicy()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(provider);
-        var links = window.Navigation.DeepLinks();
+        var links = window.Navigation.Links;
         var store = Guid.NewGuid();
         var path = $"shop://stores/{store}/orders/12";
         var uri = new Uri(path + "?page=2&page=3");
@@ -50,7 +50,7 @@ public sealed class DeepLinkParameterTests
     [AvaloniaFact]
     public async Task GeneratedPage_RespectsSectionReuseAndLeaveGuard()
     {
-        await using var provider = new ServiceCollection().AddAppShellPages().BuildServiceProvider(true);
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(provider);
         var uri = new Uri("store://flight/41");
         (await window.Navigation.OpenAsync(uri)).Should().Be(NavigationResult.Completed);

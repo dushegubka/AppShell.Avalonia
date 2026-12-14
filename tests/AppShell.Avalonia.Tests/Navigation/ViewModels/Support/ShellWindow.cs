@@ -18,7 +18,7 @@ internal sealed class ShellWindow : IAsyncDisposable
     {
         _scope = services.CreateAsyncScope();
         Session = _scope.ServiceProvider.GetRequiredService<AppShellSession>();
-        Navigation = _scope.ServiceProvider.GetRequiredService<IAppShellViewModelNavigation>();
+        Navigation = _scope.ServiceProvider.GetRequiredService<INavigator>();
         Section = new ShellSection
         {
             Id = "main",
@@ -34,7 +34,7 @@ internal sealed class ShellWindow : IAsyncDisposable
     }
 
     public AppShellSession Session { get; }
-    public IAppShellViewModelNavigation Navigation { get; }
+    public INavigator Navigation { get; }
     public ShellSection Section { get; }
     public AppShell Shell { get; }
     public Window Window { get; }

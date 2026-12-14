@@ -7,7 +7,7 @@ using Session;
 
 internal static class RegionPageFactory
 {
-    internal static ShellPageContent Create<TModel>(AppShellSession session, TModel model, Func<TModel, Page> create)
+    internal static ShellPageContent Create<TModel>(NavigationContext session, TModel model, Func<TModel, Page> create)
         where TModel : class
     {
         var lifetime = model switch

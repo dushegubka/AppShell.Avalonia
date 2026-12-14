@@ -48,7 +48,7 @@ public sealed class DeepLinkRouterTests
     public async Task Policy_CanRejectRedirectOrCancelBeforeOpening()
     {
         var calls = 0;
-        var links = new ShellDeepLinks().Map<int>("store://orders/{id}", (_, _) =>
+        var links = new ShellDeepLinks().MapScalar<int>("store://orders/{id}", (_, _) =>
         {
             calls++;
             return Task.FromResult(NavigationResult.Completed);

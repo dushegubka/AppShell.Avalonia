@@ -20,15 +20,15 @@ public sealed class ToastAllocationTests
             fixture.Host.ToastStackPolicy = ToastStackPolicies.Fifo;
         }
 
-        _ = fixture.Session.Toasts.Show("first notification");
-        _ = fixture.Session.Toasts.Show("second notification");
+        _ = fixture.Session.Toasts.ShowAsync("first notification");
+        _ = fixture.Session.Toasts.ShowAsync("second notification");
         Dispatcher.UIThread.RunJobs();
         _ = MeasureQueuedToastBurst(fixture);
         var shortQueueBytes = MeasureQueuedToastBurst(fixture);
 
         for (var index = 0; index < 64; index++)
         {
-            _ = fixture.Session.Toasts.Show("queued notification");
+            _ = fixture.Session.Toasts.ShowAsync("queued notification");
         }
 
         Dispatcher.UIThread.RunJobs();
@@ -48,7 +48,7 @@ public sealed class ToastAllocationTests
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var index = 0; index < 5; index++)
         {
-            _ = fixture.Session.Toasts.Show("queued notification");
+            _ = fixture.Session.Toasts.ShowAsync("queued notification");
         }
 
         Dispatcher.UIThread.RunJobs();

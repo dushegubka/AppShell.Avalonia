@@ -51,7 +51,7 @@ internal sealed class SectionSelection
         _shell.UpdateSelectedSection();
     }
 
-    private void RestoreAndRequestSelection(AppShellSession session, object previous, object requested)
+    private void RestoreAndRequestSelection(NavigationContext session, object previous, object requested)
     {
         if (!ReferenceEquals(_shell.AttachedSession, session) ||
             !_sections.Comparer.Equals(_shell.SelectedItem, requested))
@@ -113,7 +113,7 @@ internal sealed class SectionSelection
         }
     }
 
-    internal async void RequestSelection(AppShellSession session, object item, bool reselect = false)
+    internal async void RequestSelection(NavigationContext session, object item, bool reselect = false)
     {
         try
         {

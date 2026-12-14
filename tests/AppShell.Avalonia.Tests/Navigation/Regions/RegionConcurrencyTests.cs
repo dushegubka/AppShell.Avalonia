@@ -64,7 +64,7 @@ public sealed class RegionConcurrencyTests
                 entered.SetResult();
                 return new ValueTask<bool>(gate.Task.WaitAsync(token));
             })))).WaitAsync(RegionFixture.Timeout);
-        await child.PushAsync("first").WaitAsync(RegionFixture.Timeout);
+        await child.PushViewModelAsync("first").WaitAsync(RegionFixture.Timeout);
         var closing = f.Root.GoBackAsync();
         await entered.Task.WaitAsync(RegionFixture.Timeout);
 
@@ -92,7 +92,7 @@ public sealed class RegionConcurrencyTests
 
         // Assert
         (await pending.WaitAsync(RegionFixture.Timeout)).Should().Be(NavigationResult.HostUnavailable);
-        (await region.PushAsync("late").WaitAsync(RegionFixture.Timeout)).Should().Be(NavigationResult.HostUnavailable);
+        (await region.PushViewModelAsync("late").WaitAsync(RegionFixture.Timeout)).Should().Be(NavigationResult.HostUnavailable);
     }
 
     [AvaloniaFact]
@@ -102,14 +102,14 @@ public sealed class RegionConcurrencyTests
         await using var f = new RegionFixture();
         var firstSibling = new NavigationRegion();
         f.Mount(firstSibling, new NavigationPage { PageTransition = null });
-        await f.Reader.PushAsync("one").WaitAsync(RegionFixture.Timeout);
-        await f.Reader.PushAsync("two");
+        await f.Reader.PushViewModelAsync("one").WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushViewModelAsync("two");
         var nested = new NavigationRegion();
         var host = new NavigationPage { PageTransition = null };
         AppShell.SetRegion(host, nested);
         var owner = new ContentPage { Content = new Grid { Children = { host } } };
         await f.Root.PushAsync(new ShellPageRequest(owner));
-        await nested.PushAsync("three").WaitAsync(RegionFixture.Timeout);
+        await nested.PushViewModelAsync("three").WaitAsync(RegionFixture.Timeout);
 
         // Act
         var firstBack = await f.Root.GoBackAsync().WaitAsync(RegionFixture.Timeout);
@@ -130,11 +130,11 @@ public sealed class RegionConcurrencyTests
         var lifetime = new PageScopeNavigationTrackingLifetime();
         await f.Reader.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
             new ShellPageContent("first", Lifetime: lifetime)))).WaitAsync(RegionFixture.Timeout);
-        await f.Reader.PushAsync("second");
+        await f.Reader.PushViewModelAsync("second");
         var error = new FormatException();
         f.Host.PageRemoved += (_, _) => throw error;
         var errors = new List<Exception>();
-        f.Reader.Session.PageCleanupFailed += (_, exception) => errors.Add(exception);
+        f.Reader.PageCleanupFailed += (_, exception) => errors.Add(exception);
         f.Layout.Children.Remove(f.Host);
         var next = new NavigationPage { PageTransition = null };
 
@@ -145,7 +145,7 @@ public sealed class RegionConcurrencyTests
         errors.Should().Contain(error);
         next.StackDepth.Should().Be(2);
         lifetime.Released.Should().BeFalse();
-        (await f.Reader.ReplaceStackAsync("third").WaitAsync(RegionFixture.Timeout))
+        (await f.Reader.ReplaceStackAsync(new ShellPageRequest("third")).WaitAsync(RegionFixture.Timeout))
             .Should().Be(NavigationResult.Completed);
         lifetime.Released.Should().BeTrue();
     }

@@ -19,7 +19,7 @@ public sealed class ReplacePageTests
             new ShellPageContent("payment", Lifetime: oldLifetime))));
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceAsync(new ShellPageRequest("receipt"));
+        var result = await fixture.Session.Navigation.ReplaceAsync(new ShellPageRequest("receipt"));
         await fixture.Session.WhenPagesReleasedAsync();
 
         // Assert
@@ -40,7 +40,7 @@ public sealed class ReplacePageTests
         var foreign = fixture.OtherSection.CurrentPage!;
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceAsync(new ShellPageRequest(foreign));
+        var result = await fixture.Session.Navigation.ReplaceAsync(new ShellPageRequest(foreign));
 
         // Assert
         result.Should().Be(NavigationResult.Rejected);
@@ -65,7 +65,7 @@ public sealed class ReplacePageTests
         var replacement = new ContentPage { Content = "replacement" };
 
         // Act
-        var replacing = fixture.Session.StackNavigation.ReplaceAsync(new ShellPageRequest(replacement));
+        var replacing = fixture.Session.Navigation.ReplaceAsync(new ShellPageRequest(replacement));
         try
         {
             await entered.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
@@ -94,7 +94,7 @@ public sealed class ReplacePageTests
             new ShellPageContent("replacement", Lifetime: newLifetime)));
 
         // Act
-        var result = await fixture.Session.StackNavigation.ReplaceAsync(request);
+        var result = await fixture.Session.Navigation.ReplaceAsync(request);
         await fixture.Session.WhenPagesReleasedAsync();
 
         // Assert

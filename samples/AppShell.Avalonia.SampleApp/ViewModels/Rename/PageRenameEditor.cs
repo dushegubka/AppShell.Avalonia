@@ -1,19 +1,19 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Rename;
 
+using global::AppShell.Avalonia.Navigation.Pages;
 using System.Windows.Input;
 using global::AppShell.Avalonia.Navigation.Guards;
-using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Results;
 
 public sealed class PageRenameEditor
 {
     private const string DiscardPrompt = "Leave without saving the new name?";
-    private readonly ShellPageContext<string, string> _context;
+    private readonly PageContext<string, string> _context;
     private readonly IDialogService _dialogs;
     private bool _confirming;
 
-    public PageRenameEditor(ShellPageContext<string, string> context, IDialogService dialogs)
+    public PageRenameEditor(PageContext<string, string> context, IDialogService dialogs)
     {
         _context = context;
         _dialogs = dialogs;

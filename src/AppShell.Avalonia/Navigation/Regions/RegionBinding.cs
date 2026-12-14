@@ -84,7 +84,7 @@ internal static class RegionBinding
         }
 
         // NavigationPage attaches its content before it updates CurrentPage.
-        owner ??= Session.AppShellSession.ActivePageOf(parent.CurrentStack);
+        owner ??= Session.NavigationContext.ActivePageOf(parent.CurrentStack);
         if (owner is not null)
         {
             parent.GetRegions().Connect(region, host, owner);

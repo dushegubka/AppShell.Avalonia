@@ -37,10 +37,10 @@ public sealed class OverlayThemeTests
         window.Show();
         try
         {
-            var another = session.Toasts.Show("Other", TimeSpan.FromMinutes(1));
+            var another = session.Toasts.ShowAsync("Other", TimeSpan.FromMinutes(1));
             var selected = positioned
-                ? session.Toasts.ShowAt("Selected notification", new Point(180, 90), TimeSpan.FromMinutes(1))
-                : session.Toasts.Show("Selected notification", TimeSpan.FromMinutes(1));
+                ? session.Toasts.ShowAtAsync("Selected notification", new Point(180, 90), TimeSpan.FromMinutes(1))
+                : session.Toasts.ShowAsync("Selected notification", TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
             var label = host.GetVisualDescendants().OfType<TextBlock>().Single(item => item.Text == "Selected notification");
             var point = label.TranslatePoint(new Point(42, 8), window)!.Value;
@@ -172,8 +172,8 @@ public sealed class OverlayThemeTests
         {
             // Act
             var point = new Point(x, y);
-            _ = session.Toasts.Show("Corner toast", duration: TimeSpan.FromMinutes(1));
-            _ = session.Toasts.ShowAt("Positioned toast", point, duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAsync("Corner toast", duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAtAsync("Positioned toast", point, duration: TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
 
             // Assert
@@ -208,10 +208,10 @@ public sealed class OverlayThemeTests
         window.Show();
         try
         {
-            _ = session.Toasts.Show("First", duration: TimeSpan.FromMinutes(1));
-            _ = session.Toasts.Show("Second", duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAsync("First", duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAsync("Second", duration: TimeSpan.FromMinutes(1));
             var independentPosition = new Point(260, 100);
-            _ = session.Toasts.ShowAt("Independent", independentPosition, duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAtAsync("Independent", independentPosition, duration: TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
             var first = FindContainer(0);
             var second = FindContainer(1);
@@ -274,7 +274,7 @@ public sealed class OverlayThemeTests
         try
         {
             // Act
-            _ = session.Toasts.ShowAt("Positioned", new Point(50, 50), TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAtAsync("Positioned", new Point(50, 50), TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
 
             // Assert

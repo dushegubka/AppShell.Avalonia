@@ -14,7 +14,7 @@ public sealed class DeepLinkTests
     {
         // Arrange
         var opened = 0;
-        var routes = new ShellDeepLinks().Map<int>("sample://items/{id}", (id, _) =>
+        var routes = new ShellDeepLinks().MapScalar<int>("sample://items/{id}", (id, _) =>
         {
             opened = id;
             return Task.FromResult(NavigationResult.Completed);
@@ -22,7 +22,7 @@ public sealed class DeepLinkTests
         var uri = new Uri("sample://items/27");
 
         // Act
-        Action duplicate = () => routes.Map<int>("sample://items/{other}",
+        Action duplicate = () => routes.MapScalar<int>("sample://items/{other}",
             static (_, _) => Task.FromResult(NavigationResult.Completed));
         var skipped = routes.OpenAsync(uri, new CancellationToken(true));
 
@@ -39,11 +39,11 @@ public sealed class DeepLinkTests
     {
         // Arrange
         await using var services =
-            new ServiceCollection().AddAppShellPages().BuildServiceProvider(validateScopes: true);
+            new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         var links = new ShellDeepLinks(window.Navigation)
-            .Map("travel://flights/{number}", AppShellPages.FlightStatus)
-            .Map("travel://scan/{format}", AppShellPages.TicketScanner);
+            .MapPage("travel://flights/{number}", AppShellPages.FlightStatus)
+            .MapPage("travel://scan/{format}", AppShellPages.TicketScanner);
 
         // Act
         foreach (var invalid in new[]
