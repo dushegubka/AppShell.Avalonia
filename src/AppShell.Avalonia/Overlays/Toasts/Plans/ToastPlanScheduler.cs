@@ -88,6 +88,7 @@ internal sealed class ToastPlanScheduler
         _approved.Clear();
         HasPlan = false;
         Policy = policy;
+        _background?.Detach();
         Invalidate();
         _background = null;
         return previous;
@@ -120,8 +121,8 @@ internal sealed class ToastPlanScheduler
 
             if (policy.Execution == ToastStackExecution.Background)
             {
-                _background = new BackgroundToastDecision();
-                _ = EvaluateInBackgroundAsync(policy, snapshot, revision, _background);
+                _background = new BackgroundToastDecision(this);
+                _ = _background.EvaluateAsync(policy, snapshot, revision);
             }
             else
             {
@@ -179,33 +180,8 @@ internal sealed class ToastPlanScheduler
         return new ToastStackSnapshot(Array.AsReadOnly(items));
     }
 
-    private async Task EvaluateInBackgroundAsync(IToastPlanPolicy policy, ToastStackSnapshot snapshot,
-        long revision, BackgroundToastDecision decision)
+    internal void CompleteBackground(ToastStackPlan? plan, Exception? error, ToastStackSnapshot snapshot, long revision)
     {
-        ToastStackPlan? plan = null;
-        Exception? error = null;
-        try
-        {
-            var token = decision.Token;
-            plan = await Task.Run(() => policy.Decide(snapshot, token), token).ConfigureAwait(false);
-        }
-        catch (Exception exception)
-        {
-            error = exception;
-        }
-
-        Dispatcher.UIThread.Post(() => CompleteBackground(plan, error, snapshot, revision, decision));
-    }
-
-    private void CompleteBackground(ToastStackPlan? plan, Exception? error, ToastStackSnapshot snapshot,
-        long revision, BackgroundToastDecision decision)
-    {
-        _ = decision.DisposeAsync();
-        if (!ReferenceEquals(_background, decision))
-        {
-            return;
-        }
-
         _background = null;
         Complete(plan, error, snapshot, revision);
         Schedule();
