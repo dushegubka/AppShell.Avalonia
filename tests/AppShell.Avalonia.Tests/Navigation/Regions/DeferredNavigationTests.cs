@@ -1,13 +1,55 @@
 namespace AppShell.Avalonia.Tests.Navigation.Regions;
 
-using AwesomeAssertions;
+using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Regions;
+using global::AppShell.Avalonia.Navigation.Sections;
 
 public sealed class DeferredNavigationTests
 {
+    [AvaloniaFact]
+    public async Task ResetSection_ImmediatelyAfterOpeningRegion_ResetsTheWindowStack()
+    {
+        // Arrange
+        await using var fixture = new RegionFixture();
+        var region = new NavigationRegion();
+        var root = fixture.Window.Section.CurrentPage;
+        var host = new NavigationPage { PageTransition = null };
+        AppShell.SetRegion(host, region);
+        var owner = new ContentPage { Content = new Grid { Children = { host } } };
+        await fixture.Root.PushAsync(new ShellPageRequest(owner)).WaitAsync(RegionFixture.Timeout);
+
+        // Act
+        var result = await region.ResetSectionAsync(new ShellSectionId("main")).WaitAsync(RegionFixture.Timeout);
+
+        // Assert
+        result.Should().Be(NavigationResult.Completed);
+        fixture.Window.Section.StackDepth.Should().Be(1);
+        fixture.Window.Section.CurrentPage.Should().BeSameAs(root);
+        host.StackDepth.Should().Be(0);
+    }
+
+    [AvaloniaFact]
+    public async Task SectionCommands_UnboundRegion_ReturnHostUnavailableWithoutWaitingIndefinitely()
+    {
+        // Arrange
+        await using var region = new NavigationRegion();
+        var section = new ShellSectionId("main");
+
+        // Act
+        var selected = await region.SelectSectionAsync(section).WaitAsync(RegionFixture.Timeout);
+        var reset = await region.ResetSectionAsync(section).WaitAsync(RegionFixture.Timeout);
+
+        // Assert
+        selected.Should().Be(NavigationResult.HostUnavailable);
+        reset.Should().Be(NavigationResult.HostUnavailable);
+        region.Parent.Should().BeNull();
+    }
+
     [AvaloniaFact]
     public async Task Dispose_PushDuringDetach_FinishesWithoutWaitingForAnotherHost()
     {

@@ -1,9 +1,11 @@
 namespace AppShell.Avalonia.Controls;
 
+using System.Collections.Specialized;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
@@ -205,7 +207,7 @@ public sealed class AppShell : TabControl
         _selectionCommand = new SelectionCommand(this);
         _backCommand = new NavigationBackCommand(this);
         Bind(TabStripPlacementProperty, this.GetObservable(FallbackTabStripPlacementProperty), BindingPriority.Style);
-        ItemsView.CollectionChanged += Sections.OnItemsChanged;
+        ItemsView.CollectionChanged += OnItemsChanged;
         Selection.LostSelection += Sections.OnLostSelection;
     }
 
@@ -280,6 +282,15 @@ public sealed class AppShell : TabControl
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new AppShellAutomationPeer(this);
+
+    protected override bool RegisterContentPresenter(ContentPresenter presenter)
+    {
+        // Keep TabControl's selection and transitions, but let each presenter manage
+        // its own children. Inline sections already belong to ItemsControl's logical
+        // children and must not be removed from that list on every switch.
+        base.RegisterContentPresenter(presenter);
+        return false;
+    }
 
     protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) =>
         new AppShellTabItem();
@@ -457,6 +468,26 @@ public sealed class AppShell : TabControl
         }
 
         base.ClearContainerForItemOverride(element);
+    }
+
+    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs args)
+    {
+        // ItemsControl handles Add and Remove for inline controls, but not index assignment.
+        if (ItemsSource is null && args.Action == NotifyCollectionChangedAction.Replace &&
+            args.OldItems is [var previous] && args.NewItems is [var next] && !ReferenceEquals(previous, next))
+        {
+            if (previous is ShellSection oldSection)
+            {
+                LogicalChildren.Remove(oldSection);
+            }
+
+            if (next is ShellSection newSection && newSection.Parent is null)
+            {
+                LogicalChildren.Add(newSection);
+            }
+        }
+
+        Sections.OnItemsChanged();
     }
 
     internal void RefreshNavigationItems()

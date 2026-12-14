@@ -12,7 +12,13 @@ internal sealed class CountingCommand : ICommand
         remove { }
     }
 
-    public bool CanExecute(object? parameter) => true;
+    public int CanExecuteCalls { get; private set; }
+
+    public bool CanExecute(object? parameter)
+    {
+        CanExecuteCalls++;
+        return true;
+    }
 
     public void Execute(object? parameter) => Parameters.Add(parameter);
 }

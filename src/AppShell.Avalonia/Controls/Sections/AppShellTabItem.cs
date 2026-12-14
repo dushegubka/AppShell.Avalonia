@@ -7,12 +7,30 @@ using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Data;
 using global::Avalonia.Interactivity;
+using global::Avalonia.LogicalTree;
 
 internal sealed class AppShellTabItem : TabItem
 {
     private IDisposable? _overflowFocus;
 
     internal bool IsOverflowed => _overflowFocus is not null;
+
+    protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        // Once the shell is loaded, a placement change recycles only the header.
+        // Leave initial theme resolution and teardown to Avalonia.
+        if (Parent is null && Content is ShellSection { Parent: AppShell { IsLoaded: true } } section)
+        {
+            LogicalChildren.Remove(section);
+            // A custom ItemTemplate can also use the section as the header.
+            if (ReferenceEquals(Header, section))
+            {
+                LogicalChildren.Remove(section);
+            }
+        }
+
+        base.OnDetachedFromLogicalTree(e);
+    }
 
     internal void SetOverflowed(bool value)
     {
