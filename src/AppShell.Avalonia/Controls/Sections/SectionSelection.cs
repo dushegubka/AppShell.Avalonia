@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Controls.Sections;
 
-using System.Collections.Specialized;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -99,8 +98,13 @@ internal sealed class SectionSelection
             _acceptingSelection = false;
         }
 
-        PublishActiveItem(_shell.SelectedItem);
-        _shell.UpdateSelectedSection();
+        // SelectedItem normally notified us synchronously. Equal-valued models can
+        // change the selected instance without raising that property notification.
+        if (!_sections.Comparer.Equals(CommittedItem, _shell.SelectedItem))
+        {
+            PublishActiveItem(_shell.SelectedItem);
+            _shell.UpdateSelectedSection();
+        }
     }
 
     private void PublishActiveItem(object? item)
@@ -157,7 +161,7 @@ internal sealed class SectionSelection
     internal static bool NeedsSectionRoot(ShellSection section) =>
         section.RootPageRequest is not null && section.Content is null && section.NavigationStack.Count == 0;
 
-    internal void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    internal void OnItemsChanged()
     {
         if (UpdatingItemsSource)
         {
