@@ -161,7 +161,7 @@ public sealed class LifecycleRegressionTests
         var input = new LifecycleInput();
         input.ChangeEnabled(true);
         var life = new ShellLifecycle();
-        var operation = LifecycleOperation.Run(_ => Task.CompletedTask)
+        var operation = LifecycleOperation.Create(_ => Task.CompletedTask)
             .While(_ => input.Enabled)
             .ReevaluateOn(input, nameof(input.Enabled));
         life.Add(operation);

@@ -65,7 +65,7 @@ public sealed class OperationTests
         var input = new LifecycleInput();
         var count = 0;
         var life = new ShellLifecycle();
-        life.Add(LifecycleOperation.Run(_ =>
+        life.Add(LifecycleOperation.Create(_ =>
             {
                 ++count;
                 return Task.CompletedTask;
