@@ -7,15 +7,15 @@ using global::AppShell.Avalonia.Overlays.Registration;
 
 public sealed class OverlayContext<TInput, TResult>
 {
-    private readonly Action<OverlayResult<TResult>> _finish;
-    private readonly Action? _requestCancellation;
+    private readonly bool _canGuardDismissal;
+    private OverlayCompletion<TResult>? _completion;
     private OverlayPresentation? _modalOwner;
 
-    internal OverlayContext(TInput input, Action<OverlayResult<TResult>> finish, Action? requestCancellation = null)
+    internal OverlayContext(TInput input, OverlayCompletion<TResult> completion, bool canGuardDismissal)
     {
         Input = input;
-        _finish = finish;
-        _requestCancellation = requestCancellation;
+        _completion = completion;
+        _canGuardDismissal = canGuardDismissal;
     }
 
     public TInput Input { get; }
@@ -23,6 +23,7 @@ public sealed class OverlayContext<TInput, TResult>
     /// <summary>
     /// Set when creating content for a dialog or BottomSheet to approve user dismissal.
     /// Completing the form or ending its owner lifetime does not require approval.
+    /// The context releases this delegate when the presentation ends.
     /// </summary>
     public Func<OverlayDismissRequest, ValueTask<bool>>? CanDismissAsync { get; set; }
 
@@ -46,19 +47,28 @@ public sealed class OverlayContext<TInput, TResult>
                 new OverlayResult<TChildResult>.Closed(OverlayDismissal.OwnerClosed));
     }
 
-    internal void SetModalOwner(OverlayPresentation? owner) => Volatile.Write(ref _modalOwner, owner);
+    internal void SetModalOwner(OverlayPresentation owner) => Volatile.Write(ref _modalOwner, owner);
 
-    public void Complete(TResult result) => _finish(new OverlayResult<TResult>.Completed(result));
+    internal void Detach()
+    {
+        Volatile.Write(ref _modalOwner, null);
+        Volatile.Write(ref _completion, null);
+        CanDismissAsync = null;
+    }
+
+    public void Complete(TResult result) =>
+        Volatile.Read(ref _completion)?.Finish(new OverlayResult<TResult>.Completed(result));
 
     public void Cancel()
     {
-        if (_requestCancellation is { } request)
+        var completion = Volatile.Read(ref _completion);
+        if (_canGuardDismissal)
         {
-            request();
+            completion?.RequestCancellation();
         }
         else
         {
-            _finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
+            completion?.Close(OverlayDismissal.Cancelled);
         }
     }
 }

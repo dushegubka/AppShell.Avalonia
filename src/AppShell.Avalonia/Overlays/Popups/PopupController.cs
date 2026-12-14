@@ -3,7 +3,6 @@ namespace AppShell.Avalonia.Overlays.Popups;
 using System.ComponentModel;
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Hosting;
@@ -40,8 +39,9 @@ internal sealed class PopupController
             return;
         }
 
+        var services = _host.Services;
         DismissStandalonePopup();
-        if (!OpenPopup(id, anchor, presentation))
+        if (presentation.CanMount(_host, services) && !OpenPopup(id, anchor, presentation))
         {
             presentation.Dismiss(OverlayDismissal.AnchorUnavailable);
         }

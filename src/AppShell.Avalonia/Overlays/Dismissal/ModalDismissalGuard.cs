@@ -9,23 +9,14 @@ internal sealed class ModalDismissalGuard : IDisposable
 {
     private const string GuardFailed = "The modal dismissal check failed: {Error}.";
     private const string CancellationFailed = "A modal dismissal cancellation callback failed: {Error}.";
-    private readonly AppShellOverlayHost _host;
-    private readonly OverlayPresentation _owner;
-    private readonly Func<OverlayDismissRequest, ValueTask<bool>> _canDismiss;
-    private readonly Func<string, CancellationToken, Task<bool>> _confirm;
-    private readonly Action<OverlayDismissal> _finish;
+    private OverlayPresentation? _owner;
+    private Func<OverlayDismissRequest, ValueTask<bool>>? _canDismiss;
     private CancellationTokenSource? _attempt;
-    private bool _disposed;
 
-    public ModalDismissalGuard(AppShellOverlayHost host, OverlayPresentation owner,
-        Func<OverlayDismissRequest, ValueTask<bool>> canDismiss, Func<string, CancellationToken, Task<bool>> confirm,
-        Action<OverlayDismissal> finish)
+    public ModalDismissalGuard(OverlayPresentation owner, Func<OverlayDismissRequest, ValueTask<bool>> canDismiss)
     {
-        _host = host;
         _owner = owner;
         _canDismiss = canDismiss;
-        _confirm = confirm;
-        _finish = finish;
     }
 
     public void Request(OverlayDismissal reason, ModalDismissTrigger trigger)
@@ -36,47 +27,43 @@ internal sealed class ModalDismissalGuard : IDisposable
             return;
         }
 
-        if (_disposed || _attempt is not null)
+        if (_owner is not { } owner || _attempt is not null)
         {
             return;
         }
 
-        if (!_host.Modals.IsActiveModal(_owner))
+        if (owner.ModalServices?.Session.Host?.Modals.IsActiveModal(owner) != true)
         {
-            _finish(reason);
+            owner.Dismiss(reason);
             return;
         }
 
-        var attempt = new CancellationTokenSource();
-        _attempt = attempt;
-
+        _attempt = new CancellationTokenSource();
         // Let native Closing finish cancelling the gesture before any confirmation or approved dismissal.
-        Dispatcher.UIThread.Post(() => _ = EvaluateAsync(reason, trigger, attempt));
+        Dispatcher.UIThread.Post(() => _ = EvaluateAsync(reason, trigger));
     }
 
     public void Dispose()
     {
-        _disposed = true;
-        if (_attempt is { } attempt)
-        {
-            CancelAttempt(attempt);
-        }
+        // The application can keep its dismissal request or ignore cancellation.
+        Volatile.Write(ref _owner, null);
+        _canDismiss = null;
+        EndAttempt();
     }
 
-    private async Task EvaluateAsync(OverlayDismissal reason, ModalDismissTrigger trigger,
-        CancellationTokenSource attempt)
+    private async Task EvaluateAsync(OverlayDismissal reason, ModalDismissTrigger trigger)
     {
-        var token = attempt.Token;
-        var approved = false;
+        if (_attempt is null || _canDismiss is null)
+        {
+            return;
+        }
+
+        var token = _attempt.Token;
+        bool approved;
         try
         {
-            if (token.IsCancellationRequested)
-            {
-                return;
-            }
-
             approved = await _canDismiss(new OverlayDismissRequest(reason, trigger, token,
-                message => token.IsCancellationRequested ? Task.FromResult(false) : _confirm(message, token)));
+                message => ConfirmAsync(message, token)));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -85,29 +72,46 @@ internal sealed class ModalDismissalGuard : IDisposable
         catch (Exception exception)
         {
             Logger.TryGet(LogEventLevel.Error, LogArea.Control)?.Log(this, GuardFailed, exception);
+            return;
         }
         finally
         {
-            CancelAttempt(attempt);
-            _attempt = null;
-            attempt.Dispose();
+            EndAttempt();
         }
 
-        if (!_disposed && approved)
+        if (approved)
         {
-            _finish(reason);
+            _owner?.Dismiss(reason);
         }
     }
 
-    private void CancelAttempt(CancellationTokenSource attempt)
+    private Task<bool> ConfirmAsync(string message, CancellationToken token) =>
+        !token.IsCancellationRequested && Volatile.Read(ref _owner) is { ModalServices: { } services } owner
+            ? services.ConfirmDismissalAsync(owner, message, token)
+            : Task.FromResult(false);
+
+    private void EndAttempt()
+    {
+        if (_attempt is { } attempt)
+        {
+            _attempt = null;
+            _ = CancelAndDisposeAsync(attempt);
+        }
+    }
+
+    private async Task CancelAndDisposeAsync(CancellationTokenSource attempt)
     {
         try
         {
-            attempt.Cancel();
+            await attempt.CancelAsync().ConfigureAwait(false);
         }
         catch (AggregateException exception)
         {
             Logger.TryGet(LogEventLevel.Error, LogArea.Control)?.Log(this, CancellationFailed, exception);
+        }
+        finally
+        {
+            attempt.Dispose();
         }
     }
 }
