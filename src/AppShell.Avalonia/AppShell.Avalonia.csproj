@@ -2,6 +2,9 @@
   <PropertyGroup>
     <Description>Reusable application shell for Avalonia.</Description>
     <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Publish IntelliSense for documented APIs while the rest of the public surface is still undocumented. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeAppShellGenerator</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
   <ItemGroup>

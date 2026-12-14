@@ -10,5 +10,5 @@ internal readonly record struct PendingPageKey(
     ShellPageGroup? Group,
     Type? RegisteredPageType,
     Type ResultType,
-    bool Replace,
+    PageOperation Operation,
     CancellationTokenSource? Attachment);

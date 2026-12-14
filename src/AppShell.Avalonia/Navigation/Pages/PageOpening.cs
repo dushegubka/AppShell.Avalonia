@@ -17,25 +17,26 @@ internal sealed class PageOpening
     private readonly ShellPageOptions? _options;
     private readonly CancellationToken _cancellationToken;
     private readonly Func<ShellSection, Page, Action>? _bindPage;
-    private readonly bool _replace;
+    private readonly PageOperation _operation;
     private readonly PageSource _source;
     private ShellSection? _previousSection;
 
     private PageOpening(AppShellSession session, ShellPageRequest page, CancellationToken cancellationToken,
-        Func<ShellSection, Page, Action>? bindPage, bool replace, PageSource source)
+        Func<ShellSection, Page, Action>? bindPage, PageOperation operation, PageSource source)
     {
         _session = session;
         _page = page;
         _options = page.Options;
         _cancellationToken = cancellationToken;
         _bindPage = bindPage;
-        _replace = replace;
+        _operation = operation;
         _source = source;
     }
 
     internal static Task<NavigationResult> OpenAsync(AppShellSession session, ShellPageRequest page,
         CancellationToken cancellationToken,
-        Func<ShellSection, Page, Action>? bindPage = null, bool replace = false, PageSource source = PageSource.Request)
+        Func<ShellSection, Page, Action>? bindPage = null, PageOperation operation = PageOperation.Push,
+        PageSource source = PageSource.Request)
     {
         ArgumentNullException.ThrowIfNull(page);
         var options = page.Options;
@@ -44,11 +45,11 @@ internal sealed class PageOpening
             throw new ArgumentException(MissingReuseKey, nameof(page));
         }
 
-        var opening = new PageOpening(session, page, cancellationToken, bindPage, replace, source);
+        var opening = new PageOpening(session, page, cancellationToken, bindPage, operation, source);
         // Result openings reserve the key together with their result task in PageResults.
         if (bindPage is null && options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
         {
-            return session.Navigator.PendingOpenings.RunAsync(session, page, replace,
+            return session.Navigator.PendingOpenings.RunAsync(session, page, operation,
                 opening.DispatchAsync, static status => status, cancellationToken);
         }
 
@@ -109,12 +110,14 @@ internal sealed class PageOpening
             return NavigationResult.NoHistory;
         }
 
-        if (_replace && section.ModalStack.Count > 0)
+        if (_operation != PageOperation.Push && section.ModalStack.Count > 0 ||
+            _operation == PageOperation.ReplaceStack && section.IsNavigating)
         {
             return NavigationResult.Rejected;
         }
 
-        if (_bindPage is null && !_replace && _options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
+        if (_bindPage is null && _operation == PageOperation.Push &&
+            _options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
         {
             if (section.ModalStack.Count == 0 && MatchesKey(section.CurrentPage, key))
             {
@@ -150,7 +153,7 @@ internal sealed class PageOpening
     }
 
     private bool ResultNeedsRoot(ShellSection section) =>
-        (_bindPage is not null || _replace) && section.NavigationStack.Count == 0;
+        (_bindPage is not null || _operation == PageOperation.Replace) && section.NavigationStack.Count == 0;
 
     private NavigationResult FinishOpening(AppShell host, ShellSection section,
         NavigationResult result = NavigationResult.Completed)
@@ -183,6 +186,9 @@ internal sealed class PageOpening
         var tracked = false;
         Page? origin = null;
         var pendingCreation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var replacement = _operation == PageOperation.ReplaceStack
+            ? new StackReplacement(section, _session, lifetime)
+            : null;
         _session.TrackPendingCreation(pendingCreation.Task);
 
         bool HasCommittedResultPage() =>
@@ -223,7 +229,8 @@ internal sealed class PageOpening
             }
 
             _cancellationToken.ThrowIfCancellationRequested();
-            if (!ReferenceEquals(section, host.SelectedSection))
+            if (!ReferenceEquals(section, host.SelectedSection) ||
+                replacement is not null && (section.IsNavigating || !replacement.IsUnchanged()))
             {
                 return NavigationResult.Rejected;
             }
@@ -250,7 +257,7 @@ internal sealed class PageOpening
                                             _source != PageSource.Request && content.Lifetime is not null,
                     options: _options);
             }
-            else if (_bindPage is not null || _replace || group is not null)
+            else if (_bindPage is not null || _operation != PageOperation.Push || group is not null)
             {
                 return NavigationResult.Rejected;
             }
@@ -265,12 +272,16 @@ internal sealed class PageOpening
             origin = section.CurrentPage;
             if (origin is not null)
             {
+                replacement?.Attach(origin);
                 origin.Navigating += CancelIfDetached;
             }
 
-            return await NavigateAsync(host, section, target, lifetime, attachment);
+            var navigation = NavigateAsync(section, target, lifetime, attachment);
+            var result = replacement is null ? await navigation : await replacement.FinishAsync(navigation, target);
+            return FinishOpening(host, section, result);
         }
-        catch (OperationCanceledException) when (attachment.IsCancellationRequested)
+        catch (OperationCanceledException) when (attachment.IsCancellationRequested &&
+            (replacement is null || target is null || !section.NavigationStack.Contains(target)))
         {
             return HasCommittedResultPage() ? FinishOpening(host, section) : NavigationResult.HostUnavailable;
         }
@@ -281,6 +292,7 @@ internal sealed class PageOpening
                 if (origin is not null)
                 {
                     origin.Navigating -= CancelIfDetached;
+                    replacement?.Detach(origin);
                 }
 
                 if (!tracked)
@@ -304,12 +316,12 @@ internal sealed class PageOpening
         }
     }
 
-    private async Task<NavigationResult> NavigateAsync(AppShell host, ShellSection section, Page target,
+    private async Task<NavigationResult> NavigateAsync(ShellSection section, Page target,
         CancellationToken lifetime, CancellationToken attachment)
     {
         using var guardCancellation = PageLeaveGuard.ObserveCancellation(section.CurrentPage, lifetime);
         _session.EventTracker?.Target(section, target);
-        if (_replace)
+        if (_operation != PageOperation.Push)
         {
             if (section.ModalStack.Count > 0)
             {
@@ -346,6 +358,6 @@ internal sealed class PageOpening
             return NavigationResult.Rejected;
         }
 
-        return FinishOpening(host, section);
+        return NavigationResult.Completed;
     }
 }

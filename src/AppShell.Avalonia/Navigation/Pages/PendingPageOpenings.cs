@@ -14,7 +14,7 @@ internal sealed class PendingPageOpenings
     // Unqualified pushes resolve their section when dequeued. Separate them at selection boundaries.
     internal void BeginSelection() => Interlocked.Increment(ref _selectionVersion);
 
-    internal Task<T> RunAsync<T>(AppShellSession session, ShellPageRequest page, bool replace,
+    internal Task<T> RunAsync<T>(AppShellSession session, ShellPageRequest page, PageOperation operation,
         Func<Task<T>> start, Func<NavigationResult, T> skip, CancellationToken token)
     {
         if (page.Options is not { } options || (options.LinkRequestKey ?? options.Key) is not { Value: not null } key)
@@ -40,7 +40,7 @@ internal sealed class PendingPageOpenings
 
         var selection = options.Section is null ? Volatile.Read(ref _selectionVersion) : 0;
         var identity = new PendingPageKey(key, options.Section, selection, options.Group, page.RegisteredPageType,
-            typeof(T), replace, session.Attachment);
+            typeof(T), operation, session.Attachment);
         TaskCompletionSource<T>? owner = null;
         lock (_pending)
         {

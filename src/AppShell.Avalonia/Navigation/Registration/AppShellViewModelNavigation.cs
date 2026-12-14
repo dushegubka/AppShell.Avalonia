@@ -61,6 +61,14 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
 
     public Task<NavigationResult> PushAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
         ShellPageOptions? options = null, CancellationToken cancellationToken = default)
+        => OpenTargetAsync(target, input, options, PageOperation.Push, cancellationToken);
+
+    public Task<NavigationResult> ReplaceStackAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
+        ShellPageOptions? options = null, CancellationToken cancellationToken = default)
+        => OpenTargetAsync(target, input, options, PageOperation.ReplaceStack, cancellationToken);
+
+    private Task<NavigationResult> OpenTargetAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
+        ShellPageOptions? options, PageOperation operation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
         if (cancellationToken.IsCancellationRequested)
@@ -68,10 +76,14 @@ internal sealed class AppShellViewModelNavigation : IAppShellViewModelNavigation
             return Task.FromCanceled<NavigationResult>(cancellationToken);
         }
 
-        return FindTarget(target.ViewModelType, target) is { } mapping
-            ? _session.PushRegisteredPageAsync(mapping.PageType, cancellationToken, this, options,
-                new ShellPageInput<TInput>(input))
-            : Task.FromResult(_session.Reject(NavigationResult.UnknownPage));
+        if (FindTarget(target.ViewModelType, target) is not { } mapping)
+        {
+            return Task.FromResult(_session.Reject(NavigationResult.UnknownPage));
+        }
+
+        var request = PageRequestFactory.Registered(_session, mapping.PageType, this, options,
+            new ShellPageInput<TInput>(input));
+        return PageOpening.OpenAsync(_session, request, cancellationToken, operation: operation, source: PageSource.Di);
     }
 
     public async Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,

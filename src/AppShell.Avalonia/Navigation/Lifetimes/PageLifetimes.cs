@@ -53,7 +53,9 @@ internal sealed class PageLifetimes
         return scope is null ? pageLifetime : new ScopedPageLifetime(pageLifetime, scope);
     }
 
-    public Func<NavigatingFromEventArgs, Task>? FindGuard(Page page) =>
+    public Func<NavigatingFromEventArgs, Task>? FindGuard(Page page) => FindLeaveCallback(page)?.Handler;
+
+    internal PageLeaveCallback? FindLeaveCallback(Page page) =>
         _owned.TryGetValue(page, out var owned) ? owned.Guard : null;
 
     public bool IsTracked(Page page) => _owned.ContainsKey(page);
@@ -93,26 +95,7 @@ internal sealed class PageLifetimes
             return false;
         }
 
-        Func<NavigatingFromEventArgs, Task>? guard = null;
-        if (content.CanLeaveAsync is { } canLeave)
-        {
-            guard = async args =>
-            {
-                if (args.Cancel)
-                {
-                    return;
-                }
-
-                try
-                {
-                    args.Cancel = !await canLeave(hostToken);
-                }
-                catch (OperationCanceledException) when (hostToken.IsCancellationRequested)
-                {
-                    args.Cancel = true;
-                }
-            };
-        }
+        var guard = content.CanLeaveAsync is { } canLeave ? new PageLeaveCallback(canLeave, hostToken) : null;
 
         // A lazy root can become current before its factory has finished transferring ownership.
         _owned.TryGetValue(page, out var existing);
@@ -120,7 +103,7 @@ internal sealed class PageLifetimes
             RemoveOnSectionRemoval: removeOnSectionRemoval, Options: options);
         if (guard is not null)
         {
-            page.Navigating += guard;
+            page.Navigating += guard.Handler;
             PageLeaveGuard.MoveAfterFactoryGuard(page);
         }
 
@@ -328,7 +311,7 @@ internal sealed class PageLifetimes
         _pendingStackRemovals.Remove(page);
         if (owned.Guard is { } guard)
         {
-            page.Navigating -= guard;
+            page.Navigating -= guard.Handler;
         }
 
         if (!_owned.Values.Any(entry => ReferenceEquals(entry.Section, owned.Section)))
