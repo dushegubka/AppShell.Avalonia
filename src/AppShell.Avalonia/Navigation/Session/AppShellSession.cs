@@ -38,12 +38,14 @@ public sealed class AppShellSession : IAsyncDisposable
         init => Context.DefaultToastDuration = value;
     }
 
+    /// <summary>Borrowed services for unscoped pages. Closing the session drops the reference without disposing the provider.</summary>
     public IServiceProvider? PageServices
     {
         get => Context.PageServices;
         init => Context.PageServices = value;
     }
 
+    /// <summary>Borrowed factory for page scopes. The session releases the scopes it creates and clears this reference on close.</summary>
     public IServiceScopeFactory? PageScopeFactory
     {
         get => Context.PageScopeFactory;
@@ -57,5 +59,9 @@ public sealed class AppShellSession : IAsyncDisposable
     }
 
     public Task WhenPagesReleasedAsync() => Context.WhenPagesReleasedAsync();
+
+    /// <summary>Ends pending navigation and waits for owned resources and event handlers to finish.</summary>
+    /// <remarks>Queued transitions return HostUnavailable. A native navigation check that already started
+    /// can finish later. A late approval cannot commit a cancelled Back or reset.</remarks>
     public ValueTask DisposeAsync() => Context.DisposeAsync();
 }

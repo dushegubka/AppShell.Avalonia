@@ -49,33 +49,36 @@ internal static class OverlayOperation
             }
 
             var completion = new OverlayCompletion<TResult>(host);
-            using var registration = cancellationToken.Register(() =>
-                completion.Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled)));
-            using var ownerRegistration = services.PageLifetime.Register(() =>
-                completion.Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.OwnerClosed)));
+            using var registration = cancellationToken.Register(() => completion.Close(OverlayDismissal.Cancelled));
+            using var ownerRegistration =
+                services.PageLifetime.Register(() => completion.Close(OverlayDismissal.OwnerClosed));
             if (completion.Task.IsCompleted)
             {
                 return await completion.Task;
             }
 
-            var context = new OverlayContext<TInput, TResult>(input, completion.Finish,
-                canGuardDismissal ? completion.RequestCancellation : null);
-            var content = contentFactory(context);
-            if (cancellationToken.IsCancellationRequested)
+            var context = new OverlayContext<TInput, TResult>(input, completion, canGuardDismissal);
+            try
             {
-                completion.Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Cancelled));
-            }
-            else if (services.PageLifetime.IsCancellationRequested)
-            {
-                completion.Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.OwnerClosed));
-            }
-            else if (!ReferenceEquals(host, session.Host))
-            {
-                completion.Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed));
-            }
+                var content = contentFactory(context);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    completion.Close(OverlayDismissal.Cancelled);
+                }
+                else if (services.PageLifetime.IsCancellationRequested)
+                {
+                    completion.Close(OverlayDismissal.OwnerClosed);
+                }
+                else if (!ReferenceEquals(host, session.Host))
+                {
+                    completion.Close(OverlayDismissal.HostClosed);
+                }
 
-            if (!completion.Task.IsCompleted)
-            {
+                if (completion.Task.IsCompleted)
+                {
+                    return await completion.Task;
+                }
+
                 var current = completion.CreatePresentation(content);
                 if (canGuardDismissal)
                 {
@@ -90,15 +93,13 @@ internal static class OverlayOperation
 
                 if (canGuardDismissal && context.CanDismissAsync is { } guard)
                 {
-                    current.DismissalGuard = new ModalDismissalGuard(host, current, guard,
-                        (message, token) => services.ConfirmDismissalAsync(current, message, token),
-                        completion.Close);
+                    current.DismissalGuard = new ModalDismissalGuard(current, guard);
                 }
 
                 if (toastDuration is { } visibleFor)
                 {
                     current.ToastLifetime = new ToastLifetime(services.Clock, visibleFor, usePolicyDefault,
-                        () => completion.Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.TimedOut)));
+                        () => completion.Close(OverlayDismissal.TimedOut));
                 }
 
                 try
@@ -107,8 +108,7 @@ internal static class OverlayOperation
                 }
                 catch
                 {
-                    context.SetModalOwner(null);
-                    completion.Finish(new OverlayResult<TResult>.Closed(OverlayDismissal.Dismissed));
+                    completion.Close(OverlayDismissal.Dismissed);
                     if (completion.Task.IsFaulted)
                     {
                         await completion.Task;
@@ -116,15 +116,12 @@ internal static class OverlayOperation
 
                     throw;
                 }
-            }
 
-            try
-            {
                 return await completion.Task;
             }
             finally
             {
-                context.SetModalOwner(null);
+                context.Detach();
             }
         }).ConfigureAwait(false);
     }

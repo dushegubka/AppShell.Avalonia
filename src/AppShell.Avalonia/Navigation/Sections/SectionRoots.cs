@@ -298,7 +298,7 @@ internal sealed class SectionRoots
             {
                 // A detached section cannot present a confirmation for its declarative guard.
                 using var guardCancellation =
-                    PageLeaveGuard.ObserveCancellation(modal, new CancellationToken(canceled: true));
+                    PageLeaveGuard.ObserveCancellation(_session.Pages, modal, new CancellationToken(canceled: true));
                 await section.PopAllModalsAsync(transition: null);
             }
 

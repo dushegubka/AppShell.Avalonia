@@ -8,11 +8,20 @@ using global::AppShell.Avalonia.Navigation.Session;
 internal sealed class PageResults
 {
     private readonly NavigationContext _session;
+    private WeakReference<PageResults>? _weakSelf;
 
     internal PageResults(NavigationContext session)
     {
         _session = session;
     }
+
+    private WeakReference<PageResults> WeakSelf => _weakSelf ??
+                                                   LazyInitializer.EnsureInitialized(ref _weakSelf,
+                                                       () => new WeakReference<PageResults>(this));
+
+    internal Task<NavigationResult> RejectDetachedAsync() =>
+        _session.Navigator.DispatchAsync(static _ => Task.FromResult(NavigationResult.Rejected),
+            CancellationToken.None);
 
     private const string ReuseWithResult = "A page opened with a result context must have its own navigation entry.";
 
@@ -47,12 +56,23 @@ internal sealed class PageResults
 
         async Task<(NavigationResult, Task<ShellPageResult<TResult>>)> OpenWithResultAsync()
         {
-            var status = await PageOpening
-                .OpenAsync(_session, request, openingCancellationToken, BindPage, source: source)
-                .ConfigureAwait(false);
-            return (status, status == NavigationResult.Completed
-                ? completion.Task
-                : Task.FromResult<ShellPageResult<TResult>>(new ShellPageResult<TResult>.NotOpened(status)));
+            try
+            {
+                var status = await PageOpening
+                    .OpenAsync(_session, request, openingCancellationToken, BindPage, source: source)
+                    .ConfigureAwait(false);
+                return (status, status == NavigationResult.Completed
+                    ? completion.Task
+                    : Task.FromResult<ShellPageResult<TResult>>(new ShellPageResult<TResult>.NotOpened(status)));
+            }
+            finally
+            {
+                // A failed factory can expose the context before the page is bound.
+                if (page is null)
+                {
+                    context.Detach(WeakSelf);
+                }
+            }
         }
 
         Action BindPage(NavigationPage section, Page target)
@@ -64,6 +84,7 @@ internal sealed class PageResults
             {
                 owner = null;
                 page = null;
+                context.Detach(WeakSelf);
 
                 if (_session.IsDisposed)
                 {

@@ -5,7 +5,8 @@ using global::AppShell.Avalonia.Navigation.Results;
 
 public sealed class PageContext<TInput, TResult>
 {
-    private readonly Func<ShellPageResult<TResult>, Task<NavigationResult>> _closeAsync;
+    private Func<ShellPageResult<TResult>, Task<NavigationResult>>? _closeAsync;
+    private WeakReference<PageResults>? _previousOwner;
 
     internal PageContext(TInput input, Func<ShellPageResult<TResult>, Task<NavigationResult>> closeAsync)
     {
@@ -17,9 +18,28 @@ public sealed class PageContext<TInput, TResult>
 
     /// <summary>Closes this page with a result if it is the active page and its navigation guard allows leaving.</summary>
     public Task<NavigationResult> CompleteAsync(TResult value) =>
-        _closeAsync(new ShellPageResult<TResult>.Completed(value));
+        CloseAsync(new ShellPageResult<TResult>.Completed(value));
 
     /// <summary>Closes this page without a result if it is the active page and its navigation guard allows leaving.</summary>
     public Task<NavigationResult> CancelAsync() =>
-        _closeAsync(new ShellPageResult<TResult>.Closed(ShellPageDismissal.Cancelled));
+        CloseAsync(new ShellPageResult<TResult>.Closed(ShellPageDismissal.Cancelled));
+
+    internal void Detach(WeakReference<PageResults> owner)
+    {
+        _previousOwner = owner;
+        Volatile.Write(ref _closeAsync, null);
+    }
+
+    private Task<NavigationResult> CloseAsync(ShellPageResult<TResult> result)
+    {
+        if (Volatile.Read(ref _closeAsync) is { } close)
+        {
+            return close(result);
+        }
+
+        // Preserve rejection events for late commands without keeping the window alive.
+        return _previousOwner?.TryGetTarget(out var owner) == true
+            ? owner.RejectDetachedAsync()
+            : Task.FromResult(NavigationResult.HostUnavailable);
+    }
 }

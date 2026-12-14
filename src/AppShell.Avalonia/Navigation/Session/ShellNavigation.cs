@@ -36,6 +36,8 @@ internal sealed class ShellNavigation
         _results = new PageResults(session);
     }
 
+    internal void ClearSubscribers() => Changed = null;
+
     internal void BeginSelection() => _pendingOpenings?.BeginSelection();
 
     internal NavigationPage? ExplicitPopSection { get; private set; }
@@ -125,7 +127,8 @@ internal sealed class ShellNavigation
             return NavigationResult.UnknownPage;
         }
 
-        using var guardCancellation = PageLeaveGuard.ObserveCancellation(origin, cancellationToken, attachment);
+        using var guardCancellation =
+            PageLeaveGuard.ObserveCancellation(_session.Pages, origin, cancellationToken, attachment);
         origin.Navigating += CancelIfUnavailable;
         ExplicitPopSection = section;
         try
@@ -216,20 +219,17 @@ internal sealed class ShellNavigation
                     : NavigationResult.NoHistory;
             }
 
-            using var guardCancellation =
-                PageLeaveGuard.ObserveCancellation(modal ?? section.CurrentPage, cancellationToken);
+            var attachment = _session.AttachmentToken;
+            using var guardCancellation = PageLeaveGuard.ObserveCancellation(_session.Pages,
+                modal ?? section.CurrentPage, cancellationToken, attachment, checkBeforePop: true);
             var removed = modal is null ? await PopPageAsync(section) : await section.PopModalAsync();
             if (removed is not null)
             {
                 return NavigationResult.Completed;
             }
 
-            if (guardCancellation is not null)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-            }
-
-            return NavigationResult.Rejected;
+            cancellationToken.ThrowIfCancellationRequested();
+            return attachment.IsCancellationRequested ? NavigationResult.HostUnavailable : NavigationResult.Rejected;
         }, cancellationToken, changesSection: true).ConfigureAwait(false);
     }
 
@@ -269,9 +269,11 @@ internal sealed class ShellNavigation
             BeginSelection();
         }
 
-        if (!await NavigationCallback.TryEnterAsync(_gate, cancellationToken).ConfigureAwait(false))
+        var admission = await NavigationCallback.EnterAsync(_gate, cancellationToken, _session.WindowToken)
+            .ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return _session.Reject(NavigationResult.Rejected);
+            return _session.Reject(admission);
         }
 
         try

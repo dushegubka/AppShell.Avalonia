@@ -55,11 +55,6 @@ internal sealed class StackReplacement
     internal void Attach(Page origin, Page target)
     {
         _session.PendingRoot = target;
-        if (_session.Pages.FindLeaveCallback(origin) is { } callback)
-        {
-            callback.NavigationToken = _lifetime;
-        }
-
         origin.Navigating += CheckHiddenPagesAsync;
     }
 
@@ -67,10 +62,6 @@ internal sealed class StackReplacement
     {
         _session.PendingRoot = null;
         origin.Navigating -= CheckHiddenPagesAsync;
-        if (_session.Pages.FindLeaveCallback(origin) is { } callback)
-        {
-            callback.NavigationToken = null;
-        }
     }
 
     private async Task CheckHiddenPagesAsync(NavigatingFromEventArgs args)

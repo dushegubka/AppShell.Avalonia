@@ -4,7 +4,6 @@ using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Input;
-using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays.Hosting;
@@ -38,7 +37,15 @@ internal sealed class ModalStack
 
     private void ShowModal(OverlayPresentation presentation)
     {
+        // Closing a popup notifies application code, which can cancel this request
+        // or disconnect the host before the new modal is in its queue.
+        var services = _host.Services;
         _host.Popups.DismissStandalonePopup();
+        if (!presentation.CanMount(_host, services))
+        {
+            return;
+        }
+
         _modals.Add(presentation);
         if (Current is null)
         {
@@ -233,20 +240,38 @@ internal sealed class ModalStack
         var focused = TopLevel.GetTopLevel(_host)?.FocusManager.GetFocusedElement() as Control;
         if (ReferenceEquals(owner, _host.Popups.Current) && !ReferenceEquals(owner, Current))
         {
-            // Keep the owner in the queue while only the child is presented.
-            owner.SuspendedAnchor = _host.Popups.AnchorId;
+            var services = _host.Services;
+            var anchor = _host.Popups.AnchorId;
             _host.Popups.ClosePopup(notify: false);
-            if (owner.IsClosed || _closingModals)
+
+            // Detaching the popup can run application code before either entry
+            // belongs to the modal stack. Restore the parent if only the child was cancelled.
+            if (!owner.CanMount(_host, services) || _closingModals)
             {
-                child.Dismiss(OverlayDismissal.OwnerClosed);
+                child.Dismiss(ReferenceEquals(services?.Host, _host)
+                    ? OverlayDismissal.OwnerClosed
+                    : OverlayDismissal.HostClosed);
                 return;
             }
 
+            owner.SuspendedAnchor = anchor;
             _modals.Insert(0, owner);
+            if (!child.CanMount(_host, services))
+            {
+                // Use the ordinary restore path so template errors complete the parent task.
+                SetModal(owner, focused);
+                return;
+            }
         }
         else
         {
+            var services = _host.Services;
             _host.Popups.DismissStandalonePopup();
+            if (!child.CanMount(_host, services))
+            {
+                return;
+            }
+
             if (GetChildModalRejection(owner, parentVisibility, IsFixedDialog(child)) is { } afterPopup)
             {
                 child.Dismiss(afterPopup);

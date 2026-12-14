@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Guards;
 
 using System.Runtime.CompilerServices;
+using global::AppShell.Avalonia.Navigation.Lifetimes;
 using global::AppShell.Avalonia.Controls;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -44,12 +45,21 @@ internal sealed class PageLeaveGuard
     internal static bool IsWaiting(Page page) =>
         _guards.TryGetValue(page, out var guard) && guard._waiting;
 
-    internal static IDisposable? ObserveCancellation(Page? page, CancellationToken cancellationToken,
-        CancellationToken attachmentToken = default) =>
-        page is not null && (cancellationToken.CanBeCanceled || attachmentToken.CanBeCanceled) &&
-        _guards.TryGetValue(page, out var guard)
-            ? new PageLeaveCancellation(guard, cancellationToken, attachmentToken)
-            : null;
+    internal static PageLeaveCancellation? ObserveCancellation(PageLifetimes pages, Page? page,
+        CancellationToken cancellationToken, CancellationToken attachmentToken = default, bool checkBeforePop = false)
+    {
+        if (page is null || !cancellationToken.CanBeCanceled && !attachmentToken.CanBeCanceled)
+        {
+            return null;
+        }
+
+        _guards.TryGetValue(page, out var command);
+        var callback = pages.FindLeaveCallback(page);
+        return !checkBeforePop && command is null && callback is null
+            ? null
+            : new PageLeaveCancellation(command, callback, cancellationToken, attachmentToken,
+                checkBeforePop ? page : null);
+    }
 
     internal static Task<bool> CanLeaveAsync(Page page, CancellationToken cancellationToken) =>
         _guards.TryGetValue(page, out var guard) ? guard.CheckAsync(cancellationToken) : Task.FromResult(true);

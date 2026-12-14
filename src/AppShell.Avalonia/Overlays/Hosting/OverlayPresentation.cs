@@ -162,6 +162,22 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
         }
     }
 
+    internal bool CanMount(AppShellOverlayHost host, OverlayServices? services)
+    {
+        if (IsClosed)
+        {
+            return false;
+        }
+
+        if (services is null || !ReferenceEquals(services, host.Services) || !ReferenceEquals(services.Host, host))
+        {
+            Dismiss(OverlayDismissal.HostClosed);
+            return false;
+        }
+
+        return true;
+    }
+
     internal void RequestDismiss(OverlayDismissal reason,
         ModalDismissTrigger trigger = ModalDismissTrigger.Programmatic)
     {

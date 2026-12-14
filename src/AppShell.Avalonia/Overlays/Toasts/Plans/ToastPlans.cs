@@ -55,21 +55,8 @@ internal sealed class ToastPlans
         return CanAdmitToast(presentation, services);
     }
 
-    internal bool CanAdmitToast(OverlayPresentation presentation, OverlayServices? services)
-    {
-        if (presentation.IsClosed)
-        {
-            return false;
-        }
-
-        if (!ReferenceEquals(services, _host.Services))
-        {
-            presentation.Dismiss(OverlayDismissal.HostClosed);
-            return false;
-        }
-
-        return true;
-    }
+    internal bool CanAdmitToast(OverlayPresentation presentation, OverlayServices? services) =>
+        presentation.CanMount(_host, services);
 
     private void ConfigureToastPlan(IToastPlanPolicy? policy)
     {

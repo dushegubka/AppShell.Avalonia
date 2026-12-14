@@ -1,5 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
+using Contracts;
+
 /// <summary>Marks an active dispatch across awaits. Escaped continuations do not stay marked after completion.</summary>
 internal sealed class NavigationCallback : IDisposable
 {
@@ -29,8 +31,41 @@ internal sealed class NavigationCallback : IDisposable
         }
     }
 
-    internal static Task<bool> TryEnterAsync(SemaphoreSlim gate, CancellationToken token) =>
-        gate.WaitAsync(IsActive ? 0 : Timeout.Infinite, token);
+    internal static async ValueTask<NavigationResult> EnterAsync(SemaphoreSlim gate, CancellationToken caller,
+        CancellationToken lifetime)
+    {
+        caller.ThrowIfCancellationRequested();
+        if (lifetime.IsCancellationRequested)
+        {
+            return NavigationResult.HostUnavailable;
+        }
+
+        // Only contended requests need a linked token. A callback must never await its own gate.
+        if (await gate.WaitAsync(0, caller).ConfigureAwait(false))
+        {
+            return NavigationResult.Completed;
+        }
+
+        if (IsActive)
+        {
+            return NavigationResult.Rejected;
+        }
+
+        using var linked = caller.CanBeCanceled && lifetime.CanBeCanceled
+            ? CancellationTokenSource.CreateLinkedTokenSource(caller, lifetime)
+            : null;
+        var token = linked?.Token ?? (caller.CanBeCanceled ? caller : lifetime);
+        try
+        {
+            await gate.WaitAsync(token).ConfigureAwait(false);
+            return NavigationResult.Completed;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            caller.ThrowIfCancellationRequested();
+            return NavigationResult.HostUnavailable;
+        }
+    }
 
     public void Dispose()
     {

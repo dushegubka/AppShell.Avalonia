@@ -50,10 +50,19 @@ internal sealed class SectionNavigation
         }
 
         var attachmentToken = attachment.Token;
-        if (_session.FindSectionGuard(origin) is { } guard)
+        if (originPage is not null && _session.Pages.FindLeaveCallback(originPage) is { } guard)
         {
+            using var lifetime = cancellationToken.CanBeCanceled
+                ? CancellationTokenSource.CreateLinkedTokenSource(attachmentToken, cancellationToken)
+                : null;
             var args = new NavigatingFromEventArgs(target.NavigationStack.LastOrDefault(), NavigationType.Replace);
-            await guard(args);
+            await guard.CheckAsync(args, lifetime?.Token ?? attachmentToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (attachmentToken.IsCancellationRequested)
+            {
+                return NavigationResult.HostUnavailable;
+            }
+
             if (args.Cancel)
             {
                 return NavigationResult.Rejected;
@@ -158,8 +167,8 @@ internal sealed class SectionNavigation
         var modalOnly = target.ModalStack.Count > 0 && target.StackDepth <= 1;
         while (target.ModalStack.Count > 0)
         {
-            using var modalCancellation = PageLeaveGuard.ObserveCancellation(target.ModalStack.LastOrDefault(),
-                cancellationToken, attachmentToken);
+            using var modalCancellation = PageLeaveGuard.ObserveCancellation(_session.Pages,
+                target.ModalStack.LastOrDefault(), cancellationToken, attachmentToken, checkBeforePop: true);
             if (await target.PopModalAsync() is null)
             {
                 if (modalCancellation is not null)
@@ -187,7 +196,8 @@ internal sealed class SectionNavigation
         }
 
         using var guardCancellation =
-            PageLeaveGuard.ObserveCancellation(target.CurrentPage, cancellationToken, attachmentToken);
+            PageLeaveGuard.ObserveCancellation(_session.Pages, target.CurrentPage, cancellationToken, attachmentToken,
+                checkBeforePop: true);
         if (_session.Pages.GetOptions(target.CurrentPage)?.Transitions is { } transitions)
         {
             await target.PopToRootAsync(transitions.Back);

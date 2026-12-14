@@ -540,12 +540,15 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         if (!ReferenceEquals(previousDialog, Dialog))
         {
-            RaisePropertyChanged(DialogProperty, previousDialog, Dialog);
+            // Hide the dialog while its editor still belongs to the window. Avalonia
+            // can then clear the focus scope's remembered element before detachment.
             var hadDialog = previousDialog is not null;
             if (hadDialog != HasDialog)
             {
                 RaisePropertyChanged(HasDialogProperty, hadDialog, HasDialog);
             }
+
+            RaisePropertyChanged(DialogProperty, previousDialog, Dialog);
         }
 
         if (!ReferenceEquals(previousSheet, BottomSheet))

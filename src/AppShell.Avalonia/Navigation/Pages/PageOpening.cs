@@ -334,7 +334,7 @@ internal sealed class PageOpening
     private async Task<NavigationResult> NavigateAsync(NavigationPage section, Page target,
         CancellationToken lifetime, CancellationToken attachment)
     {
-        using var guardCancellation = PageLeaveGuard.ObserveCancellation(section.CurrentPage, lifetime);
+        using var guardCancellation = PageLeaveGuard.ObserveCancellation(_session.Pages, section.CurrentPage, lifetime);
         _session.EventTracker?.Target(section, target);
         if (_operation != PageOperation.Push)
         {
