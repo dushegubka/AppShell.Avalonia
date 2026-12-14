@@ -32,6 +32,8 @@ internal sealed class PageLifetimes
         }
     }
 
+    internal void ClearSubscribers() => CleanupFailed = null;
+
     internal void ReportFailure(Exception exception) => CleanupFailed?.Invoke(this, exception);
 
     public Task WhenReleasedAsync() => Volatile.Read(ref _releaseTail);

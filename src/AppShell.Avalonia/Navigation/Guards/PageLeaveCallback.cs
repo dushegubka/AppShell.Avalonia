@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Navigation.Guards;
 
 using global::Avalonia.Controls;
 
-/// <summary>Keeps the native event subscription stable while a stack replacement supplies its own token.</summary>
+/// <summary>Keeps the native event subscription stable while a navigation request supplies its own token.</summary>
 internal sealed class PageLeaveCallback
 {
     private readonly Func<CancellationToken, ValueTask<bool>> _canLeave;
@@ -30,7 +30,8 @@ internal sealed class PageLeaveCallback
 
         try
         {
-            args.Cancel = !await _canLeave(token);
+            var allowed = !token.IsCancellationRequested && await _canLeave(token);
+            args.Cancel = !allowed || token.IsCancellationRequested;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

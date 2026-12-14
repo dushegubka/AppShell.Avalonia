@@ -67,15 +67,13 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal ShellNavigation Navigator { get; }
     internal PageLifetimes Pages { get; } = new();
-    private readonly CancellationTokenSource _windowLifetime = new();
-    internal CancellationToken WindowToken => _windowLifetime.Token;
+    private readonly SessionLifetime _lifetime;
+    internal CancellationToken WindowToken => _lifetime.Token;
     internal AppShell? AttachedShell { get; private set; }
     private WeakReference<AppShell>? _owner;
-    private TopLevel? _topLevel;
     private LifecycleHost? _lifecycle;
     internal CancellationTokenSource? Attachment { get; private set; }
-    private Task _pendingPageCreation = Task.CompletedTask;
-    internal bool IsDisposed { get; private set; }
+    internal bool IsDisposed => _lifetime.IsClosed;
     internal NavigationPage? ObservedSection { get; private set; }
     internal NavigationPage? CurrentStack => Region is null ? AttachedShell?.SelectedSection : Region.Host;
     internal RegionNode? Region { get; set; }
@@ -103,10 +101,11 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal SectionRoots Roots => _roots ??= new SectionRoots(this);
     internal PageBackHandler Back { get; }
 
-    internal void TrackPendingCreation(Task task) => Volatile.Write(ref _pendingPageCreation, task);
+    internal void TrackPendingCreation(Task task) => _lifetime.TrackCreation(task);
 
     internal NavigationContext(TimeProvider timeProvider, NavigationRegion? owner = null)
     {
+        _lifetime = new SessionLifetime(this);
         Navigation = owner ?? new NavigationRegion(this);
         Navigator = new ShellNavigation(this);
         Back = new PageBackHandler(this);
@@ -189,12 +188,6 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal Task<NavigationResult> SelectItemAsync(object item, bool reselect = false) =>
         Navigator.SelectItemAsync(item, reselect);
 
-    internal Func<NavigatingFromEventArgs, Task>? FindSectionGuard(ShellSection? section)
-    {
-        var current = ActivePageOf(section);
-        return current is null ? null : Pages.FindGuard(current);
-    }
-
     internal static Page? ActivePageOf(NavigationPage? section) =>
         section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
 
@@ -241,16 +234,7 @@ internal sealed class NavigationContext : IAsyncDisposable
             Attachment = new CancellationTokenSource();
         }
 
-        var topLevel = TopLevel.GetTopLevel(host);
-        if (!ReferenceEquals(_topLevel, topLevel))
-        {
-            StopObservingTopLevel();
-            _topLevel = topLevel;
-            if (topLevel is not null)
-            {
-                topLevel.Closed += OnTopLevelClosed;
-            }
-        }
+        _lifetime.Observe(TopLevel.GetTopLevel(host));
     }
 
     internal void TransferLifecycleTo(NavigationContext replacement)
@@ -273,7 +257,7 @@ internal sealed class NavigationContext : IAsyncDisposable
             var attachment = Attachment;
             Attachment = null;
             _roots?.CancelOpeningRoots();
-            CancelAndDispose(attachment);
+            _lifetime.CancelAndDispose(attachment);
             UpdateSelection();
 
             // A replacement session already owns the same active page during a session swap.
@@ -285,118 +269,41 @@ internal sealed class NavigationContext : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        if (_events?.IsExecutingHandler() == true)
-        {
-            throw new InvalidOperationException(RecursiveEventDisposal);
-        }
-
-        Task[] openingRoots = [];
-        try
-        {
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                openingRoots = _roots?.PendingCreations() ?? [];
-                Close();
-            }).GetTask().ConfigureAwait(false);
-        }
-        finally
-        {
-            await Volatile.Read(ref _pendingPageCreation).ConfigureAwait(false);
-            await Task.WhenAll(openingRoots).ConfigureAwait(false);
-            await WhenPagesReleasedAsync().ConfigureAwait(false);
-            if (_events is { } events)
-            {
-                await events.WhenDrainedAsync().ConfigureAwait(false);
-            }
-
-            await Overlays.WhenRegisteredOverlaysReleasedAsync().ConfigureAwait(false);
-        }
-    }
-
-    private const string RecursiveEventDisposal =
-        "Dispose the session outside its event handler. Session shutdown waits for that handler.";
+    public ValueTask DisposeAsync() => _lifetime.DisposeAsync();
 
     private const string RecursivePageRelease =
         "Page cleanup waits for this handler. Wait for page release outside the removed owner's subscription.";
 
-    private void OnTopLevelClosed(object? sender, EventArgs args) => Close();
+    internal Task[] PendingRootCreations() => _roots?.PendingCreations() ?? [];
 
-    private void Close()
+    internal void CloseHost()
     {
-        if (IsDisposed)
-        {
-            return;
-        }
-
-        IsDisposed = true;
         _events?.Close();
         _lifecycle?.Dispose();
         _lifecycle = null;
         Navigator.ClearPreviousSections();
-        StopObservingTopLevel();
         try
         {
             Overlays.Close();
         }
         finally
         {
-            try
+            if (AttachedShell is { } host)
             {
-                if (AttachedShell is { } host)
-                {
-                    Detach(host);
-                }
-            }
-            finally
-            {
-                try
-                {
-                    CancelAndDispose(_windowLifetime);
-                }
-                finally
-                {
-                    try
-                    {
-                        Pages.ReleaseAll();
-                    }
-                    finally
-                    {
-                        _roots?.ReconcileLoadedRoots(null);
-                    }
-                }
+                Detach(host);
             }
         }
     }
 
-    private void StopObservingTopLevel()
+    internal void ReleasePages()
     {
-        if (_topLevel is { } topLevel)
-        {
-            _topLevel = null;
-            topLevel.Closed -= OnTopLevelClosed;
-        }
-    }
-
-    private void CancelAndDispose(CancellationTokenSource? source)
-    {
-        if (source is null)
-        {
-            return;
-        }
-
         try
         {
-            source.Cancel();
-        }
-        catch (AggregateException exception)
-        {
-            Pages.ReportFailure(exception);
+            Pages.ReleaseAll();
         }
         finally
         {
-            source.Dispose();
+            _roots?.ReconcileLoadedRoots(null);
         }
     }
 

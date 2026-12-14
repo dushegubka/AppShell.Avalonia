@@ -23,10 +23,11 @@ internal sealed class RegionRoute
     internal async Task<NavigationResult> OpenAsync<T>(ShellDeepLinks links, ShellPageTarget<T> target,
         T input, CancellationToken token)
     {
-        token.ThrowIfCancellationRequested();
-        if (!await Session.NavigationCallback.TryEnterAsync(_gate, token).ConfigureAwait(false))
+        var lifetime = (_parent as NavigationRegion)?.Session.WindowToken ?? links.Session?.WindowToken ?? default;
+        var admission = await Session.NavigationCallback.EnterAsync(_gate, token, lifetime).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return NavigationResult.Rejected;
+            return admission;
         }
 
         try
@@ -34,6 +35,11 @@ internal sealed class RegionRoute
             return await Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 token.ThrowIfCancellationRequested();
+                if (lifetime.IsCancellationRequested)
+                {
+                    return NavigationResult.HostUnavailable;
+                }
+
                 if (links.Session is { } session && _parent.Root != session.WindowSession.Navigation)
                 {
                     return NavigationResult.Rejected;
