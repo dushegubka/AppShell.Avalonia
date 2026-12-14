@@ -35,7 +35,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
 
     internal void BeginSelection() => _pendingOpenings?.BeginSelection();
 
-    internal ShellSection? ExplicitPopSection { get; private set; }
+    internal NavigationPage? ExplicitPopSection { get; private set; }
 
     public NavigationSnapshot Current => Volatile.Read(ref _current);
 
@@ -77,11 +77,16 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             CancellationToken cancellationToken) =>
         _results.OpenPageForResultAsync(input, createRequest, PageSource.Di, cancellationToken);
 
+    internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
+        OpenLocalResultAsync<TInput, TResult>(TInput input,
+            Func<ShellPageContext<TInput, TResult>, ShellPageRequest> createRequest, CancellationToken token) =>
+        _results.OpenPageForResultAsync(input, createRequest, PageSource.Request, token);
+
     public async Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return _session.AttachedShell?.SelectedSection is { } section &&
+            return _session.CurrentStack is { } section &&
                    AppShellSession.ActivePageOf(section) is { } page
                 ? _session.Pages.GetScope(section, page, _session.Overlays)
                 : null;
@@ -92,7 +97,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
         ArgumentNullException.ThrowIfNull(target);
         return DispatchAsync(async host =>
         {
-            if (host.SelectedSection is not { } section || target.Page is not { } page ||
+            if (_session.CurrentStack is not { } section || target.Page is not { } page ||
                 !_session.Pages.Owns(target, page) || !section.NavigationStack.Contains(page))
             {
                 return NavigationResult.UnknownPage;
@@ -102,7 +107,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
         }, cancellationToken);
     }
 
-    internal async Task<NavigationResult> PopToPageAsync(AppShell host, ShellSection section, Page page,
+    internal async Task<NavigationResult> PopToPageAsync(AppShell host, NavigationPage section, Page page,
         CancellationToken cancellationToken, ShellPageScope? target = null)
     {
         if (section.ModalStack.Count > 0)
@@ -148,7 +153,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
         Task CancelIfUnavailable(NavigatingFromEventArgs args)
         {
             if (cancellationToken.IsCancellationRequested || attachment.IsCancellationRequested ||
-                !ReferenceEquals(section, host.SelectedSection) || !ReferenceEquals(origin, section.CurrentPage) ||
+                !ReferenceEquals(section, _session.CurrentStack) || !ReferenceEquals(origin, section.CurrentPage) ||
                 section.ModalStack.Count > 0 || target is not null && !ReferenceEquals(page, target.Page) ||
                 !section.NavigationStack.Contains(page))
             {
@@ -175,13 +180,18 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
     internal Task<NavigationResult> PushMappedPageAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
         PageOpening.OpenAsync(_session, page, cancellationToken, source: PageSource.MappingFactory);
 
-    public async Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default)
+    public Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default) =>
+        _session.Regions is { } regions
+            ? regions.GoBackAsync(cancellationToken)
+            : GoBackInStackAsync(cancellationToken);
+
+    internal async Task<NavigationResult> GoBackInStackAsync(CancellationToken cancellationToken)
     {
         bool HandleCurrent()
         {
             cancellationToken.ThrowIfCancellationRequested();
             return _session.Overlays.TryDismissTop() ||
-                   _session.AttachedShell?.SelectedSection is { } current && _session.Back.TryHandlePageBack(current);
+                   _session.CurrentStack is { } current && _session.Back.TryHandlePageBack(current);
         }
 
         if (Dispatcher.UIThread.CheckAccess() ? HandleCurrent() : await Dispatcher.UIThread.InvokeAsync(HandleCurrent))
@@ -196,7 +206,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
                 return NavigationResult.Completed;
             }
 
-            if (host.SelectedSection is not { } section)
+            if (_session.CurrentStack is not { } section)
             {
                 return NavigationResult.NoHistory;
             }
@@ -209,7 +219,14 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
             var modal = section.ModalStack.LastOrDefault();
             if (modal is null && section.StackDepth <= 1)
             {
-                return await Sections.ReturnToPreviousSectionAsync(host, section, cancellationToken);
+                if (_session.Region is { } region)
+                {
+                    return await region.BackAtRootAsync(cancellationToken);
+                }
+
+                return section is ShellSection selected
+                    ? await Sections.ReturnToPreviousSectionAsync(host, selected, cancellationToken)
+                    : NavigationResult.NoHistory;
             }
 
             using var guardCancellation =
@@ -229,7 +246,7 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
         }, cancellationToken, changesSection: true).ConfigureAwait(false);
     }
 
-    internal Task<Page?> PopPageAsync(ShellSection section) =>
+    internal Task<Page?> PopPageAsync(NavigationPage section) =>
         _session.Pages.GetOptions(section.CurrentPage)?.Transitions is { } transitions
             ? section.PopAsync(transitions.Back)
             : section.PopAsync();
@@ -275,7 +292,17 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
                     return _session.Reject(NavigationResult.HostUnavailable);
                 }
 
-                _session.EventTracker?.Begin(host.SelectedSection);
+                if (_session.Region?.ParentNavigating == true)
+                {
+                    return _session.Reject(NavigationResult.Rejected);
+                }
+
+                if (_session.Regions is { } regions)
+                {
+                    regions.NavigationToken = cancellationToken;
+                }
+
+                _session.EventTracker?.Begin(_session.CurrentStack);
                 try
                 {
                     var result = await operation(host);
@@ -287,6 +314,13 @@ internal sealed class ShellNavigation : IAppShellStackNavigation, IAppShellPageR
                 {
                     _session.EventTracker?.Finish(NavigationResult.Rejected, error);
                     throw;
+                }
+                finally
+                {
+                    if (_session.Regions is { } current)
+                    {
+                        current.NavigationToken = default;
+                    }
                 }
             }).ConfigureAwait(false);
         }

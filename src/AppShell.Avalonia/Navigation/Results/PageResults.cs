@@ -1,7 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Results;
 
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -24,7 +23,7 @@ internal sealed class PageResults
     {
         var completion =
             new TaskCompletionSource<ShellPageResult<TResult>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        ShellSection? owner = null;
+        NavigationPage? owner = null;
         Page? page = null;
         var closing = false;
 
@@ -55,7 +54,7 @@ internal sealed class PageResults
                 : Task.FromResult<ShellPageResult<TResult>>(new ShellPageResult<TResult>.NotOpened(status)));
         }
 
-        Action BindPage(ShellSection section, Page target)
+        Action BindPage(NavigationPage section, Page target)
         {
             owner = section;
             page = target;
@@ -69,7 +68,7 @@ internal sealed class PageResults
                 {
                     Dismiss(ShellPageDismissal.HostClosed);
                 }
-                else if (!closing || section.NavigationStack.Contains(target))
+                else if (!closing || (_session.Region?.Host ?? section).NavigationStack.Contains(target))
                 {
                     Dismiss(ShellPageDismissal.Dismissed);
                 }
@@ -80,10 +79,10 @@ internal sealed class PageResults
             completion.TrySetResult(new ShellPageResult<TResult>.Closed(reason));
 
         Task<NavigationResult> CloseAsync(ShellPageResult<TResult> result) =>
-            _session.Navigator.DispatchAsync(async host =>
+            _session.Navigator.DispatchAsync(async _ =>
             {
-                if (owner is not { } section || page is not { } target ||
-                    !ReferenceEquals(host.SelectedSection, section) ||
+                if ((_session.Region?.Host ?? owner) is not { } section || page is not { } target ||
+                    !ReferenceEquals(_session.CurrentStack, section) ||
                     !ReferenceEquals(section.CurrentPage, target) || section.ModalStack.Count > 0)
                 {
                     return NavigationResult.Rejected;
@@ -114,7 +113,7 @@ internal sealed class PageResults
                 Task CancelIfUnavailable(NavigatingFromEventArgs args)
                 {
                     if (!ReferenceEquals(_session.Attachment, attachment) ||
-                        !ReferenceEquals(host.SelectedSection, section) ||
+                        !ReferenceEquals(_session.CurrentStack, section) ||
                         !ReferenceEquals(page, target) ||
                         !ReferenceEquals(section.CurrentPage, target) || section.ModalStack.Count > 0)
                     {

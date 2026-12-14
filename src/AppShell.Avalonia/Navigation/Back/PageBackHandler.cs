@@ -5,7 +5,6 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
-using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Guards;
 using global::AppShell.Avalonia.Navigation.Session;
 
@@ -96,13 +95,18 @@ internal sealed class PageBackHandler
             section.NavigationStack.Count > 1 &&
             ReferenceEquals(args.DestinationPage, section.NavigationStack[^2]))
         {
+            if (_session.Regions is { CanGoBack: true } regions)
+            {
+                return regions.ForwardNativeBackAsync(args);
+            }
+
             args.Cancel = _session.Overlays.TryDismissTop() || TryHandlePageBack(section);
         }
 
         return Task.CompletedTask;
     }
 
-    internal bool TryHandlePageBack(ShellSection section)
+    internal bool TryHandlePageBack(NavigationPage section)
     {
         if (AppShellSession.ActivePageOf(section) is not { } page ||
             AppShell.GetBackHandler(page) is not { } command || !command.CanExecute(null))

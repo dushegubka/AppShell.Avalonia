@@ -1,0 +1,30 @@
+namespace AppShell.Avalonia.Navigation.Regions;
+
+using global::Avalonia.Controls;
+using Lifetimes;
+using Pages;
+using Session;
+
+internal static class RegionPageFactory
+{
+    internal static ShellPageContent Create<TModel>(AppShellSession session, TModel model, Func<TModel, Page> create)
+        where TModel : class
+    {
+        var lifetime = model switch
+        {
+            IAsyncDisposable asyncDisposable => asyncDisposable,
+            IDisposable disposable => new SynchronousPageLifetime(disposable),
+            _ => null
+        };
+        try
+        {
+            var page = create(model);
+            return new ShellPageContent(page, Lifetime: PageLifetimes.GetFactoryPageLifetime(page, lifetime));
+        }
+        catch
+        {
+            session.Pages.Discard(lifetime);
+            throw;
+        }
+    }
+}

@@ -12,6 +12,7 @@
         xmlns:documents="using:AppShell.Avalonia.SampleApp.ViewModels.Documents"
         xmlns:search="using:AppShell.Avalonia.SampleApp.ViewModels.CitySearch"
         xmlns:views="using:AppShell.Avalonia.SampleApp.Views"
+        xmlns:mail="using:AppShell.Avalonia.SampleApp.Views.Mail"
         xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
         x:Class="AppShell.Avalonia.SampleApp.Views.MainView">
     <UserControl.Resources>
@@ -220,6 +221,9 @@
                         <TextBlock x:Name="ToastPolicyStatus" TextWrapping="Wrap" />
                     </StackPanel>
                 </ContentPage>
+            </sections:ShellSection>
+            <sections:ShellSection Id="inbox" Header="Inbox">
+                <mail:InboxPage x:Name="RegionInbox" />
             </sections:ShellSection>
             </shell:AppShell>
         </DockPanel>

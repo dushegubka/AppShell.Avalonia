@@ -83,6 +83,7 @@ internal static class SampleVerification
             NavigationVerification.VerifyDependencyInjection();
             LifecycleVerification.Run(window);
             OptionsVerification.VerifyNavigationAndOverlayOptions(window);
+            RegionVerification.Run(window);
             Console.WriteLine(SuccessMessage);
         }
         finally

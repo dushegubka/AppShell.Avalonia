@@ -11,7 +11,7 @@ internal sealed class LifecycleHost : IDisposable
 {
     private AppShellSession _session;
 
-    private readonly Dictionary<Page, (ShellSection Section, ShellLifecycle Life)> _owners =
+    private readonly Dictionary<Page, (NavigationPage Section, ShellLifecycle Life)> _owners =
         new(ReferenceEqualityComparer.Instance);
 
     private readonly LifecycleEnvironment _environment;
@@ -48,6 +48,18 @@ internal sealed class LifecycleHost : IDisposable
         }
     }
 
+    internal void TransferStack(NavigationPage previous, NavigationPage next)
+    {
+        Release(previous);
+        foreach (var (page, registration) in _owners)
+        {
+            if (registration.Section == previous)
+            {
+                _owners[page] = (next, registration.Life);
+            }
+        }
+    }
+
     internal void Refresh()
     {
         if (_updating)
@@ -80,7 +92,7 @@ internal sealed class LifecycleHost : IDisposable
 
         var shell = _session.AttachedShell;
         _environment.Observe(shell is null ? null : TopLevel.GetTopLevel(shell));
-        var section = _session.ObservedSection;
+        var section = _session.Region is { IsVisible: false } ? null : _session.ObservedSection;
         if (section?.IsNavigating == true)
         {
             return;
@@ -116,7 +128,7 @@ internal sealed class LifecycleHost : IDisposable
         }
     }
 
-    private void Activate(ShellSection section, Page owner, LifecycleState state)
+    private void Activate(NavigationPage section, Page owner, LifecycleState state)
     {
         var next = AppShell.GetLifecycle(owner);
         if (_owners.TryGetValue(owner, out var previous))
@@ -135,7 +147,7 @@ internal sealed class LifecycleHost : IDisposable
             return;
         }
 
-        next.Bind(_session.Overlays.Clock);
+        next.Bind(_session.WindowSession.Overlays.Clock);
         _owners.Add(owner, (section, next));
         owner.PropertyChanged += OnBindingChanged;
         if (owner != section)

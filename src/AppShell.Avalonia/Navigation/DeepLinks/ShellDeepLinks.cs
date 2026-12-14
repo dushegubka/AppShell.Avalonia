@@ -45,6 +45,15 @@ public sealed class ShellDeepLinks
         _session = session;
     }
 
+    internal AppShellSession? Session => _session;
+
+    internal ShellDeepLinks RegisterRegion<TInput>(string pattern, ShellPageTarget<TInput> target,
+        Func<TInput, CancellationToken, Task<NavigationResult>> open) where TInput : IParsable<TInput>
+    {
+        _table.Add(SingleParameterLink.Create(pattern, target, open));
+        return this;
+    }
+
     internal IAppShellViewModelNavigation Navigation =>
         _navigation ?? throw new InvalidOperationException(MissingNavigation);
 

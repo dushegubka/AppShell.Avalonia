@@ -16,13 +16,13 @@ internal sealed class PageOpening
     private readonly ShellPageRequest _page;
     private readonly ShellPageOptions? _options;
     private readonly CancellationToken _cancellationToken;
-    private readonly Func<ShellSection, Page, Action>? _bindPage;
+    private readonly Func<NavigationPage, Page, Action>? _bindPage;
     private readonly PageOperation _operation;
     private readonly PageSource _source;
     private ShellSection? _previousSection;
 
     private PageOpening(AppShellSession session, ShellPageRequest page, CancellationToken cancellationToken,
-        Func<ShellSection, Page, Action>? bindPage, PageOperation operation, PageSource source)
+        Func<NavigationPage, Page, Action>? bindPage, PageOperation operation, PageSource source)
     {
         _session = session;
         _page = page;
@@ -35,7 +35,7 @@ internal sealed class PageOpening
 
     internal static Task<NavigationResult> OpenAsync(AppShellSession session, ShellPageRequest page,
         CancellationToken cancellationToken,
-        Func<ShellSection, Page, Action>? bindPage = null, PageOperation operation = PageOperation.Push,
+        Func<NavigationPage, Page, Action>? bindPage = null, PageOperation operation = PageOperation.Push,
         PageSource source = PageSource.Request)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -72,7 +72,7 @@ internal sealed class PageOpening
         _previousSection = _options?.Section is not null ? host.SelectedSection : null;
         if (_options?.Section is { } sectionId)
         {
-            if (!SectionNavigation.TryFindSection(host, sectionId, out var index, out requestedSection) ||
+            if (_session.Region is not null || !SectionNavigation.TryFindSection(host, sectionId, out var index, out requestedSection) ||
                 host.ItemsView[index] is not { } item)
             {
                 return NavigationResult.UnknownSection;
@@ -85,7 +85,7 @@ internal sealed class PageOpening
             }
         }
 
-        if (host.SelectedSection is not { } section)
+        if (_session.CurrentStack is not { } section)
         {
             return NavigationResult.UnknownSection;
         }
@@ -96,8 +96,8 @@ internal sealed class PageOpening
         }
 
         var currentAttachment = _session.Attachment!;
-        var ready = requestedSection is null
-            ? await _session.Navigator.Sections.WaitForSelectedRootAsync(host, section, currentAttachment,
+        var ready = _session.Region is null && requestedSection is null && section is ShellSection selected
+            ? await _session.Navigator.Sections.WaitForSelectedRootAsync(host, selected, currentAttachment,
                 _cancellationToken)
             : NavigationResult.Completed;
         if (ready != NavigationResult.Completed)
@@ -138,7 +138,7 @@ internal sealed class PageOpening
         _session.Pages.GetOptions(page) is { } options && options.Key == key &&
         ReferenceEquals(options.Group, _options?.Group);
 
-    private Page? FindExistingPage(ShellSection section, ShellPageKey key)
+    private Page? FindExistingPage(NavigationPage section, ShellPageKey key)
     {
         for (var index = section.NavigationStack.Count - 1; index >= 0; index--)
         {
@@ -152,24 +152,29 @@ internal sealed class PageOpening
         return null;
     }
 
-    private bool ResultNeedsRoot(ShellSection section) =>
+    private bool ResultNeedsRoot(NavigationPage section) =>
         (_bindPage is not null || _operation == PageOperation.Replace) && section.NavigationStack.Count == 0;
 
-    private NavigationResult FinishOpening(AppShell host, ShellSection section,
+    private NavigationResult FinishOpening(AppShell host, NavigationPage section,
         NavigationResult result = NavigationResult.Completed)
     {
-        if (result == NavigationResult.Completed && _previousSection is { } from &&
+        if (result == NavigationResult.Completed && _session.Region is { } region && _options?.ActivateRegion != false)
+        {
+            region.Activate();
+        }
+
+        if (result == NavigationResult.Completed && section is ShellSection destination && _previousSection is { } from &&
             !ReferenceEquals(from, section) && !_session.IsDisposed &&
             (_session.AttachedShell is null || ReferenceEquals(host, _session.AttachedShell)))
         {
-            _session.Navigator.Sections.UpdatePreviousSection(host, section, from,
+            _session.Navigator.Sections.UpdatePreviousSection(host, destination, from,
                 _options?.ReturnToPreviousSectionOnBack == true);
         }
 
         return result;
     }
 
-    private async Task<NavigationResult> CreateAndNavigateAsync(AppShell host, ShellSection section,
+    private async Task<NavigationResult> CreateAndNavigateAsync(AppShell host, NavigationPage section,
         CancellationToken attachment)
     {
         var group = _options?.Group;
@@ -196,7 +201,7 @@ internal sealed class PageOpening
 
         Task CancelIfDetached(NavigatingFromEventArgs args)
         {
-            if (lifetime.IsCancellationRequested || !ReferenceEquals(host.SelectedSection, section) ||
+            if (lifetime.IsCancellationRequested || !ReferenceEquals(_session.CurrentStack, section) ||
                 (tracked && !_session.Pages.IsTracked(target!)) || ResultNeedsRoot(section) ||
                 content?.Content is Page suppliedPage && !section.NavigationStack.Contains(suppliedPage) &&
                 AppShellSession.IsPageOwned(host, suppliedPage))
@@ -229,7 +234,7 @@ internal sealed class PageOpening
             }
 
             _cancellationToken.ThrowIfCancellationRequested();
-            if (!ReferenceEquals(section, host.SelectedSection) ||
+            if (_session.Region?.ParentNavigating == true || !ReferenceEquals(section, _session.CurrentStack) ||
                 replacement is not null && (section.IsNavigating || !replacement.IsUnchanged()))
             {
                 return NavigationResult.Rejected;
@@ -316,7 +321,7 @@ internal sealed class PageOpening
         }
     }
 
-    private async Task<NavigationResult> NavigateAsync(ShellSection section, Page target,
+    private async Task<NavigationResult> NavigateAsync(NavigationPage section, Page target,
         CancellationToken lifetime, CancellationToken attachment)
     {
         using var guardCancellation = PageLeaveGuard.ObserveCancellation(section.CurrentPage, lifetime);

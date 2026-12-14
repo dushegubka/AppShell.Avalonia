@@ -33,7 +33,7 @@ internal static class PageRequestFactory
         new(token =>
         {
             token.ThrowIfCancellationRequested();
-            var scope = session.PageScopeFactory?.CreateAsyncScope();
+            var scope = session.WindowSession.PageScopeFactory?.CreateAsyncScope();
             try
             {
                 if (data is not null && scope is null)
@@ -43,7 +43,7 @@ internal static class PageRequestFactory
 
                 var services = scope is { } pageScope
                     ? pageScope.ServiceProvider
-                    : session.PageServices ?? throw new InvalidOperationException(MissingPageServices);
+                    : session.WindowSession.PageServices ?? throw new InvalidOperationException(MissingPageServices);
                 if (data is not null ||
                     scope is not null && (windowNavigation is not null || options?.Group is not null))
                 {

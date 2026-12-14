@@ -7,6 +7,9 @@ public sealed class ShellPageOptions
 {
     public ShellSectionId? Section { get; init; }
 
+    /// <summary>Allow a successful opening to give its region priority for Back. Defaults to true.</summary>
+    public bool ActivateRegion { get; init; } = true;
+
     /// <summary>Shares a lifetime across explicitly grouped pages of one shell session.</summary>
     public ShellPageGroup? Group { get; init; }
 

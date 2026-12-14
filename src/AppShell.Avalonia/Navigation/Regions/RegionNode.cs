@@ -1,0 +1,208 @@
+namespace AppShell.Avalonia.Navigation.Regions;
+
+using Contracts;
+using Events;
+using Events.Delivery;
+using Guards;
+using global::Avalonia;
+using global::Avalonia.Controls;
+using global::Avalonia.Threading;
+using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Controls;
+
+/// <summary>One region's link to its parent page and current native host.</summary>
+internal sealed class RegionNode : IAsyncDisposable
+{
+    private const string DuplicateHost = "A region cannot be attached to two navigation controls at the same time.";
+    private readonly RegionCollection _collection;
+    private IDisposable? _events;
+    private readonly List<Visual> _ancestors = [];
+    private bool _clearingRoot;
+
+    internal bool ParentNavigating => Parent.Session.Region?._clearingRoot == true ||
+                                      !_collection.ForwardingBack &&
+                                      Parent.Session.CurrentStack?.IsNavigating == true ||
+                                      Parent.Session.Region?.ParentNavigating == true;
+
+    internal RegionNode(RegionCollection collection, NavigationRegion region, Page owner)
+    {
+        _collection = collection;
+        Region = region;
+        Owner = owner;
+    }
+
+    internal bool LastActive { get; set; }
+    internal NavigationRegion Parent => _collection.Context;
+    internal NavigationRegion Region { get; }
+    internal NavigationPage? Host { get; private set; }
+    internal Page Owner { get; }
+
+    internal bool IsConnected => Region.Session.AttachedShell is not null &&
+                                 Session.AppShellSession.ActivePageOf(Parent.Session.CurrentStack) == Owner;
+
+    internal bool IsVisible => Host is { IsEffectivelyVisible: true } && IsConnected;
+
+    internal bool CanClearRoot => Host is { StackDepth: 1 } host && AppShell.GetClearRootOnBack(host);
+
+    internal void Connect(NavigationPage host, AppShell shell)
+    {
+        if (Region.Session.AttachedShell is not null)
+        {
+            if (Host == host)
+            {
+                return;
+            }
+
+            throw new InvalidOperationException(DuplicateHost);
+        }
+
+        var previous = Host;
+        Region.Session.Attach(shell);
+        Host = host;
+        try
+        {
+            if (previous is not null && previous != host)
+            {
+                Region.Session.TransferRegionStack(previous, host);
+            }
+        }
+        catch
+        {
+            Host = previous;
+            Region.Session.Detach(shell);
+            throw;
+        }
+
+        Region.Session.Navigation.Changed += OnChanged;
+        for (Visual? visual = host; visual is not null && visual != shell; visual = visual.GetVisualParent())
+        {
+            _ancestors.Add(visual);
+            visual.PropertyChanged += HostChanged;
+        }
+
+        Region.Session.UpdateSelection();
+        Region.Connected();
+    }
+
+    internal void Disconnect(NavigationPage host)
+    {
+        if (Host != host || Region.Session.AttachedShell is not { } shell)
+        {
+            return;
+        }
+
+        Region.Session.Navigation.Changed -= OnChanged;
+        foreach (var visual in _ancestors)
+        {
+            visual.PropertyChanged -= HostChanged;
+        }
+
+        _ancestors.Clear();
+        Region.Disconnected();
+        Region.Session.Detach(shell);
+        Parent.Session.Publish();
+    }
+
+    private void HostChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == Visual.IsVisibleProperty)
+        {
+            Dispatcher.UIThread.Post(RefreshVisibility, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void RefreshVisibility()
+    {
+        if (Region.Session.AttachedShell is not null)
+        {
+            Region.Session.RefreshLifecycle();
+            Parent.Session.Publish();
+        }
+    }
+
+    private void OnChanged(object? sender, NavigationSnapshot args) => Parent.Session.Publish();
+
+    internal void ObserveEvents(NavigationEventSource? source)
+    {
+        if (source?.Wants<RegionNavigationEvent>() == true)
+        {
+            _events ??= Region.NavigationEvents.Subscribe<ShellNavigationEvent>(ForwardEvent);
+        }
+        else
+        {
+            _events?.Dispose();
+            _events = null;
+        }
+    }
+
+    private void ForwardEvent(ShellNavigationEvent change) =>
+        Parent.Session.EventSource?.Publish(change as RegionNavigationEvent ??
+                                            new RegionNavigationEvent(Region.Id, change));
+
+    internal void Activate()
+    {
+        if (IsVisible)
+        {
+            _collection.Activate(this);
+        }
+    }
+
+    internal async Task<NavigationResult> BackAtRootAsync(CancellationToken token)
+    {
+        if (!CanClearRoot || Host?.CurrentPage is not { } page)
+        {
+            return NavigationResult.NoHistory;
+        }
+
+        _clearingRoot = true;
+        try
+        {
+            return await ClearRootAsync(Host, page, token);
+        }
+        finally
+        {
+            _clearingRoot = false;
+        }
+    }
+
+    private async Task<NavigationResult> ClearRootAsync(NavigationPage host, Page page, CancellationToken token)
+    {
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token, Region.Session.AttachmentToken);
+        var args = new NavigatingFromEventArgs(null, NavigationType.Pop);
+        if (Region.Session.Regions is { } children)
+        {
+            await RegionGuards.CheckChildrenAsync(children, page, args, lifetime.Token);
+        }
+
+        if (Region.Session.Pages.FindLeaveCallback(page) is { } guard)
+        {
+            await guard.CheckAsync(args, lifetime.Token);
+        }
+
+        var allowed = !args.Cancel && await PageLeaveGuard.CanLeaveAsync(page, lifetime.Token);
+        token.ThrowIfCancellationRequested();
+        if (!allowed || !CanClearRoot || lifetime.IsCancellationRequested || Host != host || host.CurrentPage != page ||
+            host.IsNavigating || host.ModalStack.Count != 0)
+        {
+            return NavigationResult.Rejected;
+        }
+
+        host.RemovePage(page);
+        return NavigationResult.Completed;
+    }
+
+    public ValueTask DisposeAsync() => Region.DisposeAsync();
+
+    internal void Remove()
+    {
+        if (Host is { } host)
+        {
+            Disconnect(host);
+        }
+
+        ObserveEvents(null);
+        _collection.Remove(this);
+        Host = null;
+        Region.Session.Region = null;
+    }
+}

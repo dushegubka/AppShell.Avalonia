@@ -8,6 +8,7 @@ using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Overlays.Registration;
 
 /// <summary>Registers shell sessions with DI-managed page scopes.</summary>
@@ -22,12 +23,18 @@ public static class AppShellServiceCollectionExtensions
     {
         services.TryAddScoped(static provider => new AppShellSession
         {
+            RegistrationServices = provider,
             PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>()
         });
         services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
             provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
         services.TryAddScoped(static _ => new AppShellPageNavigationContext());
         services.TryAddSingleton(static _ => new NavigationEventOwners());
+        services.TryAddScoped<IRegionNavigation>(static provider =>
+            (provider.GetRequiredService<NavigationEventOwners>().Find(provider) ??
+             (provider.GetRequiredService<AppShellPageNavigationContext>().Navigation as AppShellViewModelNavigation)?.Session ??
+             provider.GetService<OverlayScopeContext>()?.Owner ??
+             provider.GetRequiredService<AppShellSession>()).GetRegions().Context);
         services.TryAddScoped<INavigationEvents>(static provider =>
             (provider.GetRequiredService<NavigationEventOwners>().Find(provider) ??
              (provider.GetRequiredService<AppShellPageNavigationContext>().Navigation as AppShellViewModelNavigation)?.Session ??
@@ -43,6 +50,23 @@ public static class AppShellServiceCollectionExtensions
             provider.GetRequiredService<IAppShellViewModelNavigation>().DeepLinks());
 
         return services;
+    }
+
+    internal static AppShellViewModelNavigation? ForRegion(AppShellSession session)
+    {
+        var root = session.WindowSession;
+        // A manually composed window can supply only an IServiceScopeFactory.
+        // Resolve its shared registration table once, never a page from this temporary scope.
+        using var lookup = root.RegistrationServices is null && root.PageServices is null
+            ? root.PageScopeFactory?.CreateScope()
+            : null;
+        var services = root.RegistrationServices ?? root.PageServices ?? lookup?.ServiceProvider;
+        if (services?.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>() is not { } mappings)
+        {
+            return null;
+        }
+
+        return new AppShellViewModelNavigation(session, mappings, services.GetServices<Action<ShellDeepLinks>>());
     }
 
     /// <summary>Resolves T once per navigation group. Each page keeps its own scope.</summary>

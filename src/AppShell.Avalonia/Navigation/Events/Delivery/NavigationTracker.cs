@@ -10,10 +10,10 @@ internal sealed class NavigationTracker : IDisposable
 {
     private readonly NavigationEventSource _events;
     private readonly DestinationCatalog _pages;
-    private readonly Dictionary<ShellSection, SectionTracker> _sections = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<NavigationPage, SectionTracker> _sections = new(ReferenceEqualityComparer.Instance);
     private IReadOnlyList<ShellNavigationItem>? _items;
-    private (ShellSection Section, Page Page, bool Modal)? _from;
-    private (ShellSection Section, Page Page, bool Modal)? _target;
+    private (NavigationPage Section, Page Page, bool Modal)? _from;
+    private (NavigationPage Section, Page Page, bool Modal)? _target;
     private bool _dispatching;
 
     internal NavigationTracker(DestinationCatalog pages, NavigationEventSource events)
@@ -35,6 +35,26 @@ internal sealed class NavigationTracker : IDisposable
 
     internal void UpdateSections(AppShell? shell)
     {
+        if (_events.Region is { } region)
+        {
+            var host = shell is null ? null : region.Host;
+            foreach (var (page, observer) in _sections)
+            {
+                if (page != host)
+                {
+                    observer.Dispose();
+                    _sections.Remove(page);
+                }
+            }
+
+            if (host is not null && !_sections.ContainsKey(host))
+            {
+                _sections.Add(host, new SectionTracker(host, _events, _pages));
+            }
+
+            return;
+        }
+
         var items = shell?.NavigationItems;
         if (ReferenceEquals(items, _items))
         {
@@ -66,7 +86,7 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
-    private static bool Contains(IReadOnlyList<ShellNavigationItem> items, ShellSection section)
+    private static bool Contains(IReadOnlyList<ShellNavigationItem> items, NavigationPage section)
     {
         for (var index = 0; index < items.Count; index++)
         {
@@ -79,7 +99,7 @@ internal sealed class NavigationTracker : IDisposable
         return false;
     }
 
-    internal void SelectionChanged(ShellSection? previous, ShellSection? current)
+    internal void SelectionChanged(NavigationPage? previous, NavigationPage? current)
     {
         if (previous is not null && current is not null && _events.Wants<SectionChanged>())
         {
@@ -87,7 +107,7 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
-    internal void Reselected(ShellSection section)
+    internal void Reselected(NavigationPage section)
     {
         if (ObservesReselection)
         {
@@ -95,7 +115,7 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
-    internal void Reset(ShellSection section)
+    internal void Reset(NavigationPage section)
     {
         if (_events.Wants<SectionReset>())
         {
@@ -104,7 +124,7 @@ internal sealed class NavigationTracker : IDisposable
     }
 
     // ShellNavigation serializes requests. Materialize identities only for an actual rejection or failure.
-    internal void Begin(ShellSection? section)
+    internal void Begin(NavigationPage? section)
     {
         _dispatching = _events.Wants<NavigationRejected>() || _events.Wants<NavigationFailed>();
         if (_dispatching && section is not null && Session.AppShellSession.ActivePageOf(section) is { } page)
@@ -113,7 +133,7 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
-    internal void Target(ShellSection section, Page page)
+    internal void Target(NavigationPage section, Page page)
     {
         if (_dispatching)
         {
@@ -121,7 +141,7 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
-    internal void Reject(ShellSection? section, NavigationResult result)
+    internal void Reject(NavigationPage? section, NavigationResult result)
     {
         if (_events.Wants<NavigationRejected>())
         {
@@ -153,7 +173,7 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
-    private PageDestination? Describe((ShellSection Section, Page Page, bool Modal)? value) =>
+    private PageDestination? Describe((NavigationPage Section, Page Page, bool Modal)? value) =>
         value is { } location ? _pages.Describe(location.Section, location.Page, location.Modal, removed: true) : null;
 
     public void Dispose()
