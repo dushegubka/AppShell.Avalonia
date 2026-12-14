@@ -60,20 +60,85 @@ internal sealed class ToastStack
     {
         presentation.IsBackDismissible = isInteractive;
         presentation.ToastArrivalOrder = _nextToastArrivalOrder++;
-        if (!_host.Plans.TryClassifyToast(presentation, out var plan))
+        if (!TryAdmit(presentation, out var plan))
         {
             return;
         }
 
         if (plan is not null)
         {
-            plan.Add(presentation);
-            plan.Schedule();
+            SubmitPlan(plan, presentation);
         }
         else
         {
             QueueOrShowToast(presentation);
         }
+    }
+
+    private bool TryAdmit(OverlayPresentation toast, out ToastPlanScheduler? matching)
+    {
+        matching = null;
+        if (!QueueIsFull(toast))
+        {
+            if (_host.Plans.Scheduler?.Policy is null)
+            {
+                return true;
+            }
+
+            if (!_host.Plans.TryClassifyToast(toast, out matching))
+            {
+                return false;
+            }
+
+            // The application's filter may have enqueued another toast.
+            if (!QueueIsFull(toast) &&
+                (_host.MaxPendingToasts > 0 || matching?.Policy?.Execution != ToastStackExecution.Background))
+            {
+                return true;
+            }
+        }
+
+        toast.Dismiss(OverlayDismissal.QueueFull);
+        return false;
+    }
+
+    private void SubmitPlan(ToastPlanScheduler plan, OverlayPresentation toast)
+    {
+        plan.Add(toast);
+        plan.Schedule();
+        // A policy can change during Decide and move the request to another queue.
+        if (_host.MaxPendingToasts == 0 && !toast.IsClosed && !_toasts.Contains(toast))
+        {
+            toast.Dismiss(OverlayDismissal.QueueFull);
+        }
+    }
+
+    private bool QueueIsFull(OverlayPresentation incoming)
+    {
+        var limit = _host.MaxPendingToasts;
+        var waiting = _pending.Count;
+        if (_host.Plans.Scheduler is { Count: > 0 } plan)
+        {
+            waiting += plan.Count;
+            if (waiting >= limit)
+            {
+                foreach (var visible in _toasts)
+                {
+                    if (plan.Contains(visible))
+                    {
+                        waiting--;
+                    }
+                }
+            }
+        }
+
+        if (limit > 0)
+        {
+            return waiting >= limit;
+        }
+
+        return waiting != 0 || _toasts.Count >= VisibleToastLimit || NotifyingToastCollection ||
+               _host.Ordering.IsUpdating || incoming.IsBackDismissible && !HasInteractiveToastSlot;
     }
 
     private void QueueOrShowToast(OverlayPresentation presentation)
@@ -140,8 +205,15 @@ internal sealed class ToastStack
         }
 
         presentation.ToastArrivalOrder = previous.ToastArrivalOrder;
-        if (!_host.Plans.TryClassifyToast(presentation, out var matchingPlan))
+        // Even a duplicate ShowAsync is a new arrival. UpdateAsync never reserves a slot.
+        if (!TryAdmit(presentation, out var matchingPlan))
         {
+            return;
+        }
+
+        if (_host.MaxPendingToasts == 0 && matchingPlan is not null)
+        {
+            ReplaceWithoutWaiting(matchingPlan, key, previous, presentation);
             return;
         }
 
@@ -225,6 +297,25 @@ internal sealed class ToastStack
 
         ToastBecameVisible(presentation);
         _host.Ordering.UpdateVisibleToasts();
+    }
+
+    private void ReplaceWithoutWaiting(ToastPlanScheduler plan, ToastKey key,
+        OverlayPresentation previous, OverlayPresentation replacement)
+    {
+        // Both entries use the same arrival ID. Keep the original visible until the plan admits its replacement.
+        var policy = plan.Policy;
+        var wasPlanned = plan.Remove(previous);
+        SubmitPlan(plan, replacement);
+        if (!replacement.IsClosed && _toasts.Contains(replacement))
+        {
+            _keyedToasts[key] = replacement;
+            previous.Dismiss(OverlayDismissal.Replaced);
+        }
+        else if (wasPlanned && !previous.IsClosed && ReferenceEquals(policy, plan.Policy) && !plan.Contains(previous))
+        {
+            plan.Add(previous);
+            plan.Schedule();
+        }
     }
 
     internal void AddVisibleToast(OverlayPresentation presentation, TimeSpan? policyDefaultDuration = null)

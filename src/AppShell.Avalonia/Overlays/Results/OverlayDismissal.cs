@@ -12,5 +12,6 @@ public enum OverlayDismissal
     PolicyFailed,
     OwnerClosed,
     OwnerInactive,
-    UnsupportedPresentation
+    UnsupportedPresentation,
+    QueueFull
 }

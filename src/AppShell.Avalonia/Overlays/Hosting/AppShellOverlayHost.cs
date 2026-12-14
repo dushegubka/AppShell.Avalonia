@@ -49,6 +49,11 @@ public sealed class AppShellOverlayHost : ContentControl
     public static readonly StyledProperty<ControlTheme?> BottomSheetHandleThemeProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, ControlTheme?>(nameof(BottomSheetHandleTheme));
 
+    /// <summary>Maximum waiting requests, including those waiting for a custom plan. Defaults to 64.</summary>
+    public static readonly StyledProperty<int> MaxPendingToastsProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, int>(nameof(MaxPendingToasts), 64,
+            validate: static limit => limit >= 0);
+
     public static readonly StyledProperty<int?> MaxVisibleToastsProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, int?>(nameof(MaxVisibleToasts),
             validate: static limit => limit is null or >= 0);
@@ -233,6 +238,13 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         get => GetValue(BottomSheetHandleThemeProperty);
         set => SetValue(BottomSheetHandleThemeProperty, value);
+    }
+
+    /// <summary>New arrivals beyond the limit finish with QueueFull. Existing requests keep their place.</summary>
+    public int MaxPendingToasts
+    {
+        get => GetValue(MaxPendingToastsProperty);
+        set => SetValue(MaxPendingToastsProperty, value);
     }
 
     /// <summary>Limits visible toasts across the entire host. Null allows all toasts to be visible.</summary>

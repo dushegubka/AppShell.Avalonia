@@ -41,6 +41,7 @@ internal sealed class ToastPlanScheduler
 
     public IEnumerable<OverlayPresentation> Candidates => _entries.Values;
 
+    internal int Count => _entries.Count;
     public bool HasPlan { get; private set; }
 
     public bool AppliesTo(OverlayPresentation toast)

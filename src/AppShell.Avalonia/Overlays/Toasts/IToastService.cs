@@ -16,6 +16,7 @@ public interface IToastService
         ShellOverlayTarget<TInput, TResult> target,
         TInput input, TimeSpan? duration = null, CancellationToken cancellationToken = default);
 
+    /// <summary>Completes when the toast closes, or immediately with QueueFull when no queue slot is available.</summary>
     Task<OverlayDismissal> ShowAsync(string message, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
 
