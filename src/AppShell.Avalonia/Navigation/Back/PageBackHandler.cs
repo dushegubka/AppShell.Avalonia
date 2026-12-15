@@ -6,6 +6,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageBackHandler
@@ -16,10 +17,14 @@ internal sealed class PageBackHandler
     internal bool CanHandle => _backHandler?.CanExecute(null) == true;
 
     private readonly NavigationContext _session;
+    private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _pageChanged;
+    private readonly Func<NavigatingFromEventArgs, Task> _nativeBack;
 
     internal PageBackHandler(NavigationContext session)
     {
         _session = session;
+        _pageChanged = OnBackPageChanged;
+        _nativeBack = OnNativeBackAsync;
     }
 
     internal void ObserveBackHandler(Page? page)
@@ -28,15 +33,15 @@ internal sealed class PageBackHandler
         {
             if (_backPage is not null)
             {
-                _backPage.PropertyChanged -= OnBackPageChanged;
-                _backPage.Navigating -= OnNativeBackAsync;
+                _backPage.PropertyChanged -= _pageChanged;
+                _backPage.Navigating -= _nativeBack;
             }
 
             _backPage = page;
             if (page is not null)
             {
-                page.PropertyChanged += OnBackPageChanged;
-                page.Navigating += OnNativeBackAsync;
+                page.PropertyChanged += _pageChanged;
+                page.Navigating += _nativeBack;
                 // The native toolbar, Alt+Left and the edge gesture all call NavigationPage.PopAsync.
                 // Keep the contextual action ahead of both kinds of leave guard.
                 if (_session.Pages.FindGuard(page) is { } guard)
@@ -92,8 +97,7 @@ internal sealed class PageBackHandler
         if (!args.Cancel && args.NavigationType == NavigationType.Pop &&
             _session.ObservedSection is { } section &&
             !ReferenceEquals(_session.Navigator.ExplicitPopSection, section) &&
-            section.NavigationStack.Count > 1 &&
-            ReferenceEquals(args.DestinationPage, section.NavigationStack[^2]))
+            section.IsPreviousPage(args.DestinationPage))
         {
             if (_session.Regions is { CanGoBack: true } regions)
             {

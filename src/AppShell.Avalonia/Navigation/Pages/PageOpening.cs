@@ -154,7 +154,7 @@ internal sealed class PageOpening
     }
 
     private bool ResultNeedsRoot(NavigationPage section) =>
-        (_bindPage is not null || _operation == PageOperation.Replace) && section.NavigationStack.Count == 0;
+        (_bindPage is not null || _operation == PageOperation.Replace) && section.StackDepth == 0;
 
     private NavigationResult FinishOpening(AppShell host, NavigationPage section,
         NavigationResult result = NavigationResult.Completed)
@@ -206,13 +206,13 @@ internal sealed class PageOpening
         }
 
         bool HasCommittedResultPage() =>
-            _bindPage is not null && target is not null && section.NavigationStack.Contains(target);
+            _bindPage is not null && target is not null && section.HasStackPage(target);
 
         Task CancelIfDetached(NavigatingFromEventArgs args)
         {
             if (lifetime.IsCancellationRequested || !ReferenceEquals(_session.CurrentStack, section) ||
                 (tracked && !_session.Pages.IsTracked(target!)) || ResultNeedsRoot(section) ||
-                content?.Content is Page suppliedPage && !section.NavigationStack.Contains(suppliedPage) &&
+                content?.Content is Page suppliedPage && !section.HasStackPage(suppliedPage) &&
                 NavigationContext.IsPageOwned(host, suppliedPage))
             {
                 args.Cancel = true;
@@ -258,7 +258,7 @@ internal sealed class PageOpening
             ShellPageRequest.ValidateContent(content.Content);
             target = content.Content as Page ??
                      new ContentPage { Content = content.Content, Header = content.Title };
-            if (!section.NavigationStack.Contains(target))
+            if (content.Content is not Page || !section.HasStackPage(target))
             {
                 if (content.Content is Page suppliedPage && NavigationContext.IsPageOwned(host, suppliedPage))
                 {
@@ -296,7 +296,7 @@ internal sealed class PageOpening
         }
         catch (OperationCanceledException) when (attachment.IsCancellationRequested &&
                                                  (replacement is null || target is null ||
-                                                  !section.NavigationStack.Contains(target)))
+                                                  !section.HasStackPage(target)))
         {
             return HasCommittedResultPage() ? FinishOpening(host, section) : NavigationResult.HostUnavailable;
         }
@@ -315,7 +315,7 @@ internal sealed class PageOpening
                     _session.Pages.Discard(content?.Lifetime);
                     _session.Pages.Discard(group?.Leave());
                 }
-                else if (target is not null && !section.NavigationStack.Contains(target))
+                else if (target is not null && !section.HasStackPage(target))
                 {
                     _session.Pages.Release(target);
                 }
@@ -362,12 +362,12 @@ internal sealed class PageOpening
         }
 
         // The native stack is updated before its transition finishes. Keep an already-open result page on reattach.
-        if (attachment.IsCancellationRequested && (_bindPage is null || !section.NavigationStack.Contains(target)))
+        if (attachment.IsCancellationRequested && (_bindPage is null || !section.HasStackPage(target)))
         {
             return NavigationResult.HostUnavailable;
         }
 
-        if (!section.NavigationStack.Contains(target))
+        if (!section.HasStackPage(target))
         {
             _cancellationToken.ThrowIfCancellationRequested();
             return NavigationResult.Rejected;

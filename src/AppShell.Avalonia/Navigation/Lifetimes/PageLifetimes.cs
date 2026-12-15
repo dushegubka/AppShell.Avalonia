@@ -15,6 +15,7 @@ internal sealed class PageLifetimes
     private readonly HashSet<NavigationPage> _observedSections = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Page> _pendingStackRemovals = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Page> _removingStackPages = new(ReferenceEqualityComparer.Instance);
+    private HashSet<Page>? _stackPages;
     private Task _releaseTail = Task.CompletedTask;
     private ConditionalWeakTable<NavigationPage, DetachedPageOptions>? _detachedOptions;
 
@@ -253,30 +254,83 @@ internal sealed class PageLifetimes
 
     private void OnSectionChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (sender is not NavigationPage section)
+        if (sender is not NavigationPage section ||
+            args.Property != NavigationPage.IsNavigatingProperty && args.Property != NavigationPage.ContentProperty ||
+            section.IsNavigating)
         {
             return;
         }
 
-        if (!section.IsNavigating &&
-            (args.Property == NavigationPage.IsNavigatingProperty || args.Property == NavigationPage.ContentProperty))
+        // A single navigation can remove several pages. Index a deep stack once rather than
+        // searching it separately for each scope. Release callbacks may navigate again.
+        var top = section.StackTop;
+        var modals = section.ModalStack;
+        var depth = section.StackDepth;
+        HashSet<Page>? retained = null;
+        var searched = false;
+        List<Page>? removed = null;
+        foreach (var (page, owned) in _owned)
         {
-            foreach (var (page, _) in _owned.Where(entry => ReferenceEquals(entry.Value.Section, section) &&
-                                                            !_removingStackPages.Contains(entry.Key) &&
-                                                            (_pendingStackRemovals.Contains(entry.Key) ||
-                                                             !section.NavigationStack.Contains(entry.Key) &&
-                                                             !section.ModalStack.Contains(entry.Key))).ToArray())
+            if (!ReferenceEquals(owned.Section, section) || _removingStackPages.Contains(page))
             {
-                if (_pendingStackRemovals.Remove(page))
+                continue;
+            }
+
+            if (!_pendingStackRemovals.Contains(page))
+            {
+                if (ReferenceEquals(page, top) || modals.Count > 0 && modals.Contains(page))
                 {
-                    RemoveFromStackAndRelease(section, page);
+                    continue;
                 }
-                else
+
+                // Owners in another section never justify indexing this one.
+                if (searched && depth > 1)
                 {
-                    Release(page, transitionEnded: args.Property == NavigationPage.IsNavigatingProperty);
+                    retained ??= IndexStack(section);
+                }
+
+                searched = true;
+                if (depth > 1 && (retained?.Contains(page) ?? section.HasStackPage(page)))
+                {
+                    continue;
                 }
             }
+
+            (removed ??= []).Add(page);
         }
+
+        retained?.Clear();
+        if (removed is null)
+        {
+            return;
+        }
+
+        foreach (var page in removed)
+        {
+            if (_pendingStackRemovals.Remove(page))
+            {
+                RemoveFromStackAndRelease(section, page);
+            }
+            else
+            {
+                Release(page, transitionEnded: args.Property == NavigationPage.IsNavigatingProperty);
+            }
+        }
+    }
+
+    private HashSet<Page> IndexStack(NavigationPage section)
+    {
+        var retained = _stackPages ??= new HashSet<Page>(ReferenceEqualityComparer.Instance);
+        IEnumerable<Page> pages = section.Pages is Stack<Page> stack ? stack : section.NavigationStack;
+        foreach (var page in pages)
+        {
+            if (_owned.ContainsKey(page))
+            {
+                retained.Add(page);
+            }
+        }
+
+        return retained;
     }
 
     private void ReleaseSection(NavigationPage section)
@@ -337,6 +391,19 @@ internal sealed class PageLifetimes
         }
     }
 
+    private bool HasPages(NavigationPage section)
+    {
+        foreach (var entry in _owned.Values)
+        {
+            if (ReferenceEquals(entry.Section, section))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void Release(Page page, bool transitionEnded = false)
     {
         if (!_owned.Remove(page, out var owned))
@@ -350,7 +417,7 @@ internal sealed class PageLifetimes
             page.Navigating -= guard.Handler;
         }
 
-        if (!_owned.Values.Any(entry => ReferenceEquals(entry.Section, owned.Section)))
+        if (!HasPages(owned.Section))
         {
             owned.Section.PropertyChanged -= OnSectionChanged;
             owned.Section.PageRemoved -= OnPageRemoved;

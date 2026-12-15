@@ -103,7 +103,7 @@ internal sealed class ShellNavigation
         return DispatchAsync(async host =>
         {
             if (_session.CurrentStack is not { } section || target.Page is not { } page ||
-                !_session.Pages.Owns(target, page) || !section.NavigationStack.Contains(page))
+                !_session.Pages.Owns(target, page) || !section.HasStackPage(page))
             {
                 return NavigationResult.UnknownPage;
             }
@@ -161,7 +161,7 @@ internal sealed class ShellNavigation
             if (cancellationToken.IsCancellationRequested || attachment.IsCancellationRequested ||
                 !ReferenceEquals(section, _session.CurrentStack) || !ReferenceEquals(origin, section.CurrentPage) ||
                 section.ModalStack.Count > 0 || target is not null && !ReferenceEquals(page, target.Page) ||
-                !section.NavigationStack.Contains(page))
+                !section.HasStackPage(page))
             {
                 args.Cancel = true;
             }
