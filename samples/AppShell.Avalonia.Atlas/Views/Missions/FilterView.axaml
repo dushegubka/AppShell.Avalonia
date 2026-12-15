@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:field="using:AppShell.Avalonia.Atlas.Fieldwork"
+             xmlns:missions="using:AppShell.Avalonia.Atlas.ViewModels.Missions"
+             x:Class="AppShell.Avalonia.Atlas.Views.Missions.FilterView"
+             x:DataType="missions:FilterViewModel">
+  <StackPanel MinWidth="190" Spacing="4">
+    <TextBlock Classes="eyebrow" Text="СТАТУС" Margin="10,4,0,8" />
+    <Button Classes="row" Command="{Binding Choose}" CommandParameter="{x:Static field:MissionFilter.All}">
+      <DockPanel>
+        <Path Classes="icon small" DockPanel.Dock="Right" Stroke="{DynamicResource Blue}" IsVisible="{Binding All}"
+              Data="{StaticResource Icon.Check}" />
+        <TextBlock Text="Все задания" VerticalAlignment="Center" />
+      </DockPanel>
+    </Button>
+    <Button Classes="row" Command="{Binding Choose}" CommandParameter="{x:Static field:MissionFilter.Active}">
+      <DockPanel>
+        <Path Classes="icon small" DockPanel.Dock="Right" Stroke="{DynamicResource Blue}" IsVisible="{Binding Active}"
+              Data="{StaticResource Icon.Check}" />
+        <TextBlock Text="В работе" VerticalAlignment="Center" />
+      </DockPanel>
+    </Button>
+    <Button Classes="row" Command="{Binding Choose}" CommandParameter="{x:Static field:MissionFilter.Completed}">
+      <DockPanel>
+        <Path Classes="icon small" DockPanel.Dock="Right" Stroke="{DynamicResource Blue}"
+              IsVisible="{Binding Completed}" Data="{StaticResource Icon.Check}" />
+        <TextBlock Text="Завершённые" VerticalAlignment="Center" />
+      </DockPanel>
+    </Button>
+  </StackPanel>
+</UserControl>

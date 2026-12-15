@@ -1,0 +1,59 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="using:AppShell.Avalonia.Atlas.ViewModels"
+                    xmlns:field="using:AppShell.Avalonia.Atlas.Fieldwork">
+  <DataTemplate x:Key="MissionRow" x:DataType="field:Mission">
+    <Button Classes="row" Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenMission}"
+            CommandParameter="{Binding}">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+        <Border Classes="avatar station" CornerRadius="11">
+          <Path Classes="icon" Data="{StaticResource Icon.Pin}" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+          <TextBlock Classes="title" Text="{Binding Plan.Title}" />
+          <TextBlock Classes="meta" Text="{Binding Plan.Site.Title}" />
+        </StackPanel>
+        <Border Classes="avatar completed" Grid.Column="2" IsVisible="{Binding IsComplete}">
+          <Path Classes="icon small" Data="{StaticResource Icon.Check}" />
+        </Border>
+        <Border Classes="avatar owner" Grid.Column="2"
+                IsVisible="{Binding !IsComplete}" ToolTip.Tip="{Binding Plan.Owner.Name}">
+          <TextBlock Text="{Binding Plan.Owner.Initials}" />
+        </Border>
+        <Path Classes="icon small wide" Grid.Column="3" Data="{StaticResource Icon.Right}" />
+      </Grid>
+    </Button>
+  </DataTemplate>
+  <DataTemplate x:Key="SignalRow" x:DataType="field:Signal">
+    <Button Classes="row" Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).Inbox.Open}"
+            CommandParameter="{Binding}">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+        <Panel>
+          <Border Classes="avatar sender">
+            <TextBlock Text="{Binding Sender.Initials}" />
+          </Border>
+          <Ellipse Fill="{DynamicResource Blue}" Height="12" Width="12" StrokeThickness="2"
+                   Stroke="{DynamicResource Paper}" IsVisible="{Binding IsUnread}"
+                   VerticalAlignment="Bottom" HorizontalAlignment="Right" />
+        </Panel>
+        <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+          <TextBlock Classes="title" Text="{Binding Sender.Name}" />
+          <TextBlock Classes="meta" Text="{Binding Subject}" />
+        </StackPanel>
+        <TextBlock Grid.Column="2" Classes="meta" VerticalAlignment="Top" Text="{Binding Time}" />
+      </Grid>
+    </Button>
+  </DataTemplate>
+  <DataTemplate x:Key="Person" x:DataType="field:CrewMember">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+      <Border Classes="avatar">
+        <TextBlock Text="{Binding Initials}" />
+      </Border>
+      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+        <TextBlock Classes="title" Text="{Binding Name}" />
+        <TextBlock Classes="meta" Text="{Binding Role}" />
+      </StackPanel>
+      <Path Classes="icon small" Grid.Column="2" Data="{StaticResource Icon.Right}" />
+    </Grid>
+  </DataTemplate>
+</ResourceDictionary>

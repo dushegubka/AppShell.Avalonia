@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:field="using:AppShell.Avalonia.Atlas.Fieldwork"
+             xmlns:missions="using:AppShell.Avalonia.Atlas.ViewModels.Missions"
+             x:Class="AppShell.Avalonia.Atlas.Views.Missions.PlanView"
+             x:DataType="missions:PlanViewModel">
+  <ScrollViewer MaxHeight="480" MinWidth="296">
+    <StackPanel Spacing="16" MaxWidth="440">
+      <TextBlock Classes="h2" Text="Новое задание" />
+      <StackPanel Spacing="7">
+        <TextBlock Classes="meta" Text="Название" />
+        <TextBox Text="{Binding Title, Mode=TwoWay}" MaxLength="96" AutomationProperties.Name="Название"
+                 PlaceholderText="Например, проверить буй" />
+      </StackPanel>
+      <StackPanel Spacing="7">
+        <TextBlock Classes="meta" Text="Станция" />
+        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Станция"
+                  ItemsSource="{Binding Expedition.Sites}" SelectedItem="{Binding Site, Mode=TwoWay}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="field:Site">
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Spacing="7">
+        <TextBlock Classes="meta" Text="Ответственный" />
+        <Button Classes="row" Command="{Binding ChooseOwner}" Content="{Binding Owner}"
+                ContentTemplate="{StaticResource Person}" Background="{DynamicResource Wash}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,6,0,0">
+        <Button Content="Отмена" Command="{Binding Cancel}" />
+        <Button Classes="primary" Content="Создать" Command="{Binding Save}" IsEnabled="{Binding IsValid}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

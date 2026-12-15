@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:field="using:AppShell.Avalonia.Atlas.Fieldwork"
+             xmlns:missions="using:AppShell.Avalonia.Atlas.ViewModels.Missions"
+             x:Class="AppShell.Avalonia.Atlas.Views.Missions.CrewPickerView"
+             x:DataType="missions:CrewPickerViewModel">
+  <Grid MinWidth="248" MaxWidth="430" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+    <TextBlock Classes="h2" Text="Выбрать участника" />
+    <TextBlock Grid.Row="1" Classes="meta" Text="{Binding Selected.Name, StringFormat='Сейчас выбран · {0}'}" />
+    <ScrollViewer Grid.Row="2" MaxHeight="400">
+      <ItemsControl ItemsSource="{Binding Crew}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="field:CrewMember">
+            <Button Classes="row" Content="{Binding}" ContentTemplate="{StaticResource Person}"
+                    Command="{Binding $parent[UserControl].((missions:CrewPickerViewModel)DataContext).Choose}"
+                    CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Button Grid.Row="3" Content="Назад" Command="{Binding Close}" />
+  </Grid>
+</UserControl>

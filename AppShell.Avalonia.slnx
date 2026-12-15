@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/samples/">
+    <Project Path="samples/AppShell.Avalonia.Atlas/AppShell.Avalonia.Atlas.csproj" />
     <Project Path="samples/AppShell.Avalonia.SampleApp/AppShell.Avalonia.SampleApp.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -7,6 +8,7 @@
     <Project Path="src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AppShell.Avalonia.Atlas.Tests/AppShell.Avalonia.Atlas.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Generators.Tests/AppShell.Avalonia.Generators.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Tests/AppShell.Avalonia.Tests.csproj" />
   </Folder>

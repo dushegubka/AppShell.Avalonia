@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:field="using:AppShell.Avalonia.Atlas.Fieldwork"
+             xmlns:missions="using:AppShell.Avalonia.Atlas.ViewModels.Missions"
+             x:Class="AppShell.Avalonia.Atlas.Views.Missions.BriefView"
+             x:DataType="missions:BriefViewModel">
+  <ScrollViewer MaxHeight="400">
+    <StackPanel MaxWidth="720" Spacing="13" Margin="4,2,4,10">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="link" Command="{Binding Close}" AutomationProperties.Name="Закрыть">
+          <Path Classes="icon" Data="{StaticResource Icon.Close}" />
+        </Button>
+        <TextBlock Classes="h2" Text="{Binding Brief.Title}" />
+      </DockPanel>
+      <TextBlock Classes="meta" Text="{Binding Brief.Subtitle}" />
+      <TextBlock Classes="body" Text="{Binding Brief.Description}" />
+      <TextBlock Classes="eyebrow" Text="{Binding Brief.Missions.Count, StringFormat='ЗАДАНИЯ   /   {0}'}" />
+      <ItemsControl ItemsSource="{Binding Brief.Missions}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="field:Mission">
+            <Button Classes="row" Command="{Binding $parent[UserControl].((missions:BriefViewModel)DataContext).Open}"
+                    CommandParameter="{Binding}">
+              <DockPanel>
+                <Path DockPanel.Dock="Right" Classes="icon small" Data="{StaticResource Icon.Right}" />
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="title" Text="{Binding Plan.Title}" />
+                  <TextBlock Classes="meta" Text="{Binding Plan.Site.Title}" />
+                </StackPanel>
+              </DockPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
