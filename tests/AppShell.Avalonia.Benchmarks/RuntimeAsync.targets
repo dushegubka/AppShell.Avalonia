@@ -1,0 +1,6 @@
+<Project>
+  <!-- Import only for an isolated benchmark build. Keep the driver, control and analyzer unchanged. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'AppShell.Avalonia'">
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+</Project>

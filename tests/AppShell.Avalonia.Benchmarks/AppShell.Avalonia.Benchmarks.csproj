@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest Condition="'$(AppShellBenchmarkAndroid)' != 'true'">app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AppShellBenchmarkAndroid)' == 'true'">
+    <TargetFramework>$(AppShellTargetFramework)-android</TargetFramework>
+    <SupportedOSPlatformVersion>34</SupportedOSPlatformVersion>
+    <ApplicationId>dev.appshell.benchmarks</ApplicationId>
+    <DefineConstants Condition="'$(BenchmarkSmoke)' == 'true'">$(DefineConstants);BENCHMARK_SMOKE</DefineConstants>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(AppShellBenchmarkAndroid)' == 'true'">
+    <PackageReference Include="Avalonia.Android" />
+    <Compile Remove="Program.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AppShellBenchmarkAndroid)' != 'true'">
+    <PackageReference Include="Avalonia.Desktop" />
+    <Compile Remove="Platforms/Android/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" PrivateAssets="all" />
+    <ProjectReference Include="../../src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
+    <InternalsVisibleTo Include="AppShell.Avalonia.Benchmarks.Tests" />
+  </ItemGroup>
+</Project>
