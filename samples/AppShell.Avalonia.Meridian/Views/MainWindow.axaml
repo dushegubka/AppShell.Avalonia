@@ -1,0 +1,123 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="using:AppShell.Avalonia.Controls"
+        xmlns:sec="using:AppShell.Avalonia.Controls.Sections"
+        xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+        xmlns:vm="using:AppShell.Avalonia.Meridian.ViewModels"
+        xmlns:pages="using:AppShell.Avalonia.Meridian.Views.Sections"
+        x:Class="AppShell.Avalonia.Meridian.Views.MainWindow" x:DataType="vm:WorkspaceViewModel"
+        Title="Meridian   /   Центр управления перроном" Width="1480" Height="950" MinWidth="700" MinHeight="650"
+        WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Alt+Left" Command="{Binding #Shell.BackCommand}" />
+    <KeyBinding Gesture="Ctrl+F" Command="{Binding OpenFlights}" />
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding NewWindow}" />
+  </Window.KeyBindings>
+  <host:AppShellOverlayHost Name="Layers" ShowBottomSheetHandle="True" BottomSheetSizing="Content"
+                            MaxBottomSheetHeight="680" MaxVisibleToasts="3" MaxVisibleInteractiveToasts="1"
+                            MaxPendingToasts="12" Container.Name="Desk" Container.Sizing="Width">
+    <Grid RowDefinitions="62,*,36">
+      <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
+              Padding="18,0">
+        <DockPanel>
+          <StackPanel Orientation="Horizontal" Spacing="11" VerticalAlignment="Center">
+            <Path Data="{StaticResource Icon.Logo}" Width="34" Height="29" Stretch="Uniform"
+                  Fill="{DynamicResource Teal}" />
+            <TextBlock Text="MERIDIAN" FontSize="18" LetterSpacing="2.1" FontWeight="Bold"
+                       Foreground="{DynamicResource Ink}" VerticalAlignment="Center" />
+            <Border Width="1" Height="25" Background="{DynamicResource Line}" Margin="11,0" />
+            <TextBlock Classes="strong" Text="NVA" VerticalAlignment="Center" />
+            <TextBlock Classes="wide caption" FontSize="14" Text="Северный" />
+            <Border Classes="wide tag" Margin="9,0,0,0">
+              <TextBlock Text="СИМУЛЯЦИЯ" LetterSpacing="0.7" FontSize="10" />
+            </Border>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <StackPanel Classes="wide" Orientation="Horizontal" Spacing="5" Margin="0,0,8,0">
+              <Path Classes="icon sm" Data="{StaticResource Icon.Cloud}" />
+              <TextBlock Classes="caption" Text="+16 °C    ·    5 м/с" />
+            </StackPanel>
+            <TextBlock Text="{Binding Clock.Display}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Classes="caption" Text="UTC" />
+            <Button Classes="icon" Command="{Binding Clock.Pause}" AutomationProperties.Name="Пауза симуляции"
+                    ToolTip.Tip="Пауза или продолжение">
+              <Panel>
+                <Path Classes="icon sm" Data="{StaticResource Icon.Play}" IsVisible="{Binding Clock.Paused}" />
+                <Path Classes="icon sm" Data="{StaticResource Icon.Pause}" IsVisible="{Binding !Clock.Paused}" />
+              </Panel>
+            </Button>
+            <Border Width="1" Height="25" Margin="4,0" Background="{DynamicResource Line}" />
+            <Button Classes="icon ghost" Command="{Binding NewWindow}" ToolTip.Tip="Новое окно · Ctrl+N"
+                    AutomationProperties.Name="Новое окно · Ctrl+N">
+              <Path Classes="icon sm" Data="{StaticResource Icon.New}" />
+            </Button>
+            <Button Classes="icon ghost" ToolTip.Tip="Сменить тему" AutomationProperties.Name="Сменить тему"
+                    Click="SwitchTheme">
+              <Path Classes="icon sm" Data="{StaticResource Icon.Moon}" />
+            </Button>
+            <Border CornerRadius="18" Background="{DynamicResource Raised}" Width="34" Height="34">
+              <TextBlock Text="АК" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ink}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </StackPanel>
+          <Panel />
+        </DockPanel>
+      </Border>
+      <shell:AppShell Name="Shell" Grid.Row="1" Theme="{StaticResource MeridianShell}" SelectedIndex="0"
+                      PageTransition="{x:Null}" WideLayoutMinWidth="1000">
+        <sec:ShellSection shell:AppShell.Lifecycle="{Binding #Shell.((vm:WorkspaceViewModel)DataContext).Overview}"
+                          Id="overview" Header="Обзор" AutomationProperties.Name="Обзор" ResetOnReselect="True"
+                          PageTransition="{x:Null}">
+          <sec:ShellSection.Icon>
+            <Path Classes="icon" Data="{StaticResource Icon.Tower}" />
+          </sec:ShellSection.Icon>
+          <pages:OverviewPage />
+        </sec:ShellSection>
+        <sec:ShellSection Id="flights" Header="Рейсы" AutomationProperties.Name="Рейсы" ResetOnReselect="True"
+                          PageTransition="{x:Null}">
+          <sec:ShellSection.Icon>
+            <Path Classes="icon" Data="{StaticResource Icon.Plane}" />
+          </sec:ShellSection.Icon>
+          <pages:FlightsPage />
+        </sec:ShellSection>
+        <sec:ShellSection Id="schedule" Header="План" AutomationProperties.Name="План" ResetOnReselect="True"
+                          PageTransition="{x:Null}">
+          <sec:ShellSection.Icon>
+            <Path Classes="icon" Data="{StaticResource Icon.Chart}" />
+          </sec:ShellSection.Icon>
+          <pages:SchedulePage />
+        </sec:ShellSection>
+        <sec:ShellSection Id="activity" Header="Лента" AutomationProperties.Name="Лента" ResetOnReselect="True"
+                          PageTransition="{x:Null}">
+          <sec:ShellSection.Icon>
+            <Path Classes="icon" Data="{StaticResource Icon.Radio}" />
+          </sec:ShellSection.Icon>
+          <pages:ActivityPage />
+        </sec:ShellSection>
+      </shell:AppShell>
+      <Border Grid.Row="2" Background="{DynamicResource Panel}" Padding="12,0" BorderBrush="{DynamicResource Line}"
+              BorderThickness="0,1,0,0">
+        <DockPanel>
+          <Button Classes="ghost" Command="{Binding ToggleLink}"
+                  ToolTip.Tip="Имитировать потерю или восстановление связи" AutomationProperties.Name="Соединение">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Ellipse Width="8" Height="8" Fill="{DynamicResource Teal}" IsVisible="{Binding Board.Connected}" />
+              <Ellipse Width="8" Height="8" Fill="{DynamicResource Error}" IsVisible="{Binding !Board.Connected}" />
+              <TextBlock Classes="caption" Text="На связи" IsVisible="{Binding Board.Connected}" />
+              <TextBlock Classes="caption" Text="Нет связи · Восстановить" Foreground="{DynamicResource Error}"
+                         IsVisible="{Binding !Board.Connected}" />
+            </StackPanel>
+          </Button>
+          <Button DockPanel.Dock="Right" Classes="link" Command="{Binding OpenActivity}" Content="Журнал смены" />
+          <Button Classes="wide ghost" DockPanel.Dock="Right" Content="Отменить перенос"
+                  Command="{Binding Focus.UndoLast}" IsEnabled="{Binding Board.CanUndo}" />
+          <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Border Width="1" Height="16" Background="{DynamicResource Line}" Margin="8,0" />
+            <TextBlock Classes="caption" Text="{Binding Board.Snapshot.Flights.Count, StringFormat='Рейсов: {0}'}" />
+            <TextBlock Classes="caption" Text="{Binding Board.History.Count, StringFormat='Изменений: {0}'}" />
+            <TextBlock Classes="wide caption" Text="Все данные учебные" Margin="10,0" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </host:AppShellOverlayHost>
+</Window>

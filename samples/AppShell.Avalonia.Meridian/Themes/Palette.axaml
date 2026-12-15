@@ -1,0 +1,59 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="Floor" Color="#EDF1F5" />
+      <SolidColorBrush x:Key="Panel" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Inset" Color="#F2F5F8" />
+      <SolidColorBrush x:Key="Raised" Color="#E6ECF3" />
+      <SolidColorBrush x:Key="Line" Color="#DBE3EC" />
+      <SolidColorBrush x:Key="Ink" Color="#142338" />
+      <SolidColorBrush x:Key="Sub" Color="#526780" />
+      <SolidColorBrush x:Key="Dim" Color="#637791" />
+      <SolidColorBrush x:Key="Teal" Color="#007A71" />
+      <SolidColorBrush x:Key="Sea" Color="#DAF5F0" />
+      <SolidColorBrush x:Key="Gold" Color="#965309" />
+      <SolidColorBrush x:Key="Sand" Color="#FFF1D8" />
+      <SolidColorBrush x:Key="Lilac" Color="#6743B5" />
+      <SolidColorBrush x:Key="Purple" Color="#ECE6FF" />
+      <SolidColorBrush x:Key="Sky" Color="#1C5DB9" />
+      <SolidColorBrush x:Key="Blue" Color="#DEEBFF" />
+      <SolidColorBrush x:Key="Error" Color="#AD3044" />
+      <SolidColorBrush x:Key="Rose" Color="#FFE0E6" />
+      <SolidColorBrush x:Key="AppShell.Overlay.SurfaceBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFFFF" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="Floor" Color="#0D121B" />
+      <SolidColorBrush x:Key="Panel" Color="#151D29" />
+      <SolidColorBrush x:Key="Inset" Color="#1D2838" />
+      <SolidColorBrush x:Key="Raised" Color="#263246" />
+      <SolidColorBrush x:Key="Line" Color="#2B3748" />
+      <SolidColorBrush x:Key="Ink" Color="#EFF4FA" />
+      <SolidColorBrush x:Key="Sub" Color="#A5B5CB" />
+      <SolidColorBrush x:Key="Dim" Color="#8497B3" />
+      <SolidColorBrush x:Key="Teal" Color="#56E0C6" />
+      <SolidColorBrush x:Key="Sea" Color="#143C3D" />
+      <SolidColorBrush x:Key="Gold" Color="#FFBD6A" />
+      <SolidColorBrush x:Key="Sand" Color="#443322" />
+      <SolidColorBrush x:Key="Lilac" Color="#BFABFF" />
+      <SolidColorBrush x:Key="Purple" Color="#372D50" />
+      <SolidColorBrush x:Key="Sky" Color="#81B5FF" />
+      <SolidColorBrush x:Key="Blue" Color="#213A5B" />
+      <SolidColorBrush x:Key="Error" Color="#FF8999" />
+      <SolidColorBrush x:Key="Rose" Color="#4E2636" />
+      <SolidColorBrush x:Key="AppShell.Overlay.SurfaceBrush" Color="#1B2533" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#1B2533" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <SolidColorBrush x:Key="AccentAction" Color="#5BE6C9" />
+  <SolidColorBrush x:Key="OnAccent" Color="#0B292B" />
+  <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#95060C14" />
+  <CornerRadius x:Key="AppShell.Overlay.CornerRadius">15</CornerRadius>
+  <Thickness x:Key="AppShell.Overlay.Padding">20</Thickness>
+  <x:Double x:Key="AppShell.Overlay.DialogMaxWidth">680</x:Double>
+  <Thickness x:Key="AppShell.Overlay.ToastMargin">20</Thickness>
+  <x:String x:Key="AppShell.Overlay.DismissLabel">Закрыть</x:String>
+  <x:String x:Key="AppShell.Overlay.ConfirmLabel">Выйти</x:String>
+  <x:String x:Key="AppShell.Overlay.CancelLabel">Остаться</x:String>
+</ResourceDictionary>

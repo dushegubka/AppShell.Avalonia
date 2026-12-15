@@ -1,0 +1,31 @@
+<ContentPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:inspect="using:AppShell.Avalonia.Meridian.ViewModels.Inspector"
+             x:Class="AppShell.Avalonia.Meridian.Views.Inspector.SummaryPage" x:DataType="inspect:SummaryViewModel"
+             NavigationPage.HasNavigationBar="False">
+  <Grid Margin="14,14" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+    <DockPanel>
+      <Border Classes="tag" DockPanel.Dock="Right">
+        <TextBlock Text="{Binding Focus.Current.Gate, StringFormat='Гейт {0}'}" />
+      </Border>
+      <TextBlock Classes="title" FontSize="18" Text="{Binding Focus.Current.Code}" Margin="0,0,10,0" />
+      <TextBlock Text="{Binding Focus.Current.City}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+    <StackPanel Grid.Row="1" Spacing="12" Orientation="Horizontal">
+      <TextBlock Classes="caption" Text="{Binding Focus.Current.Aircraft}" />
+      <TextBlock Classes="caption" Text="{Binding Focus.Current.Passengers, StringFormat='Пасс. {0}'}" />
+      <TextBlock Classes="caption" Text="{Binding Focus.Current.Period}" />
+    </StackPanel>
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+      <UniformGrid Rows="1">
+        <Button Content="Экипаж" Command="{Binding Crew}" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" FontSize="12" Padding="5,5" />
+        <Button Content="Багаж" Command="{Binding Baggage}" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" FontSize="12" Padding="5,5" />
+        <Button Content="Службы" Command="{Binding Services}" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" FontSize="12" Padding="5,5" />
+      </UniformGrid>
+      <Button Grid.Column="1" Classes="primary" Padding="10,6" Content="Перенести" Command="{Binding Focus.Transfer}" />
+    </Grid>
+  </Grid>
+</ContentPage>

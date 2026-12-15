@@ -1,0 +1,54 @@
+<ContentPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Meridian.ViewModels"
+             xmlns:c="using:AppShell.Avalonia.Meridian.Controls"
+             x:Class="AppShell.Avalonia.Meridian.Views.Sections.OverviewPage" x:DataType="vm:WorkspaceViewModel"
+             NavigationPage.HasNavigationBar="False">
+  <ContentPage.Styles>
+    <Style Selector="c|FlightPanel">
+      <Setter Property="Grid.Column" Value="2" />
+    </Style>
+    <ContainerQuery Name="Desk" Query="max-width:999">
+      <Style Selector="c|FlightPanel">
+        <Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.ColumnSpan" Value="3" />
+        <Setter Property="Grid.Row" Value="2" />
+      </Style>
+      <Style Selector="c|ApronMap">
+        <Setter Property="Grid.ColumnSpan" Value="3" />
+      </Style>
+      <Style Selector="c|GanttView, GridSplitter#Columns">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+  </ContentPage.Styles>
+  <Grid RowDefinitions="64,*" Margin="16,0,16,12">
+    <DockPanel>
+      <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+        <TextBlock Classes="heading" Text="Оперативный обзор" />
+        <TextBlock Classes="caption wide" Text="{Binding Clock.Date}" />
+      </StackPanel>
+      <Button Classes="primary" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding Demonstrate}"
+              Content="Перенос MR 402" ToolTip.Tip="Открыть сценарий смены гейта" />
+    </DockPanel>
+    <ScrollViewer Grid.Row="1" Name="Surface" HorizontalScrollBarVisibility="Disabled">
+      <Grid Height="{Binding #Surface.Bounds.Height}" MinHeight="727" VerticalAlignment="Top">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" MinHeight="305" />
+          <RowDefinition Height="10" />
+          <RowDefinition Height="385" MinHeight="240" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MinWidth="250" />
+          <ColumnDefinition Width="10" />
+          <ColumnDefinition Width="404" MinWidth="365" MaxWidth="610" />
+        </Grid.ColumnDefinitions>
+        <c:ApronMap />
+        <GridSplitter Name="Columns" Grid.Row="0" Grid.Column="1" ResizeDirection="Columns" Width="6"
+                      HorizontalAlignment="Center" />
+        <c:FlightPanel />
+        <GridSplitter Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="3" Height="6" ResizeDirection="Rows"
+                      VerticalAlignment="Center" />
+        <c:GanttView Grid.Row="2" Grid.ColumnSpan="3" />
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</ContentPage>

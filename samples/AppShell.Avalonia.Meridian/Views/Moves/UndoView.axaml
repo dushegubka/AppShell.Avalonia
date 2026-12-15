@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:moves="using:AppShell.Avalonia.Meridian.ViewModels.Moves"
+             x:Class="AppShell.Avalonia.Meridian.Views.Moves.UndoView" x:DataType="moves:UndoViewModel">
+  <DockPanel Width="330">
+    <Button Classes="link" DockPanel.Dock="Right" Content="Отменить" Command="{Binding Undo}" />
+    <StackPanel Spacing="5">
+      <StackPanel Orientation="Horizontal" Spacing="9">
+        <TextBlock Classes="strong" Text="{Binding Change.Before.Code}" />
+        <TextBlock Text="{Binding Change.Before.Gate}" />
+        <TextBlock Text="→" />
+        <TextBlock Foreground="{DynamicResource Teal}" Text="{Binding Change.After.Gate}" />
+      </StackPanel>
+      <TextBlock Classes="caption" Text="{Binding Count, StringFormat='Изменено в расписании · {0}'}" />
+    </StackPanel>
+  </DockPanel>
+</UserControl>
