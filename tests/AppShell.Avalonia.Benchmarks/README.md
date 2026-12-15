@@ -17,52 +17,21 @@ dotnet run --project $project -c Release
 передайте после `--` параметр `--output <пустой-каталог>`.
 Используйте только серии с непустым `complete.txt` и без `failed.txt`.
 
-## Сравнение сборок
-
-По умолчанию все проекты собираются со штатными настройками. Для проверки
-[Runtime Async](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/runtime-async)
-импортируйте `RuntimeAsync.targets` только в экспериментальную сборку.
-Он задаёт `runtime-async=on` только для библиотеки. Обе сборки используют
-один и тот же исходный код стенда. У каждого варианта собственные `bin` и `obj`.
-
-```powershell
-$project = 'tests/AppShell.Avalonia.Benchmarks'
-$targets = (Resolve-Path "$project/RuntimeAsync.targets").Path
-$base = Join-Path $PWD "artifacts/benchmarks/$(Get-Date -Format yyyyMMdd-HHmmss)"
-dotnet build $project -c Release --artifacts-path "$base/off"
-if ($LASTEXITCODE) { throw 'Baseline build failed' }
-dotnet build $project -c Release --artifacts-path "$base/on" "-p:CustomAfterMicrosoftCommonTargets=$targets"
-if ($LASTEXITCODE) { throw 'Runtime Async build failed' }
-
-$index = 0
-foreach ($variant in 'off','on','on','off') {
-    $index++
-    $output = "$base/$index-$variant"
-    & "$base/$variant/bin/AppShell.Avalonia.Benchmarks/release/AppShell.Avalonia.Benchmarks.exe" --output $output
-    if ($LASTEXITCODE) { throw "Run $index failed" }
-    Import-Csv "$output/summary.csv" | Where-Object mode -In 'Native','Shell' | Format-Table
-}
-```
-
 ## Эмулятор Android x64
 
-Для API 34 и выше используйте отдельное тестовое устройство. Для обычной
-сборки нужен первый APK, для экспериментальной второй.
+Для API 34 и выше используйте отдельное тестовое устройство.
 
 ```powershell
 $project = 'tests/AppShell.Avalonia.Benchmarks'
-$targets = (Resolve-Path "$project/RuntimeAsync.targets").Path
 $base = Join-Path $PWD "artifacts/benchmarks/android-$(Get-Date -Format yyyyMMdd-HHmmss)"
-dotnet build $project -c Release -r android-x64 -p:AppShellBenchmarkAndroid=true --artifacts-path "$base/off"
-dotnet build $project -c Release -r android-x64 -p:AppShellBenchmarkAndroid=true --artifacts-path "$base/on" "-p:CustomAfterMicrosoftCommonTargets=$targets"
+dotnet build $project -c Release -r android-x64 -p:AppShellBenchmarkAndroid=true --artifacts-path "$base"
 ```
 
-APK находится в `<вариант>/bin/AppShell.Avalonia.Benchmarks/release_android-x64/dev.appshell.benchmarks-Signed.apk`.
+APK находится в `$base/bin/AppShell.Avalonia.Benchmarks/release_android-x64/dev.appshell.benchmarks-Signed.apk`.
 Установите его на эмулятор через `adb install -t` и запустите AppShell Benchmarks.
 В режиме короткой проверки добавьте при сборке `-p:BenchmarkSmoke=true`.
-После сообщения об успешном завершении скопируйте данные и удалите тестовый APK
-перед переходом к следующему варианту. Если устройств несколько, укажите
-`adb -s <serial>` для каждой команды.
+После успешного завершения скопируйте результаты и удалите тестовый APK.
+Если устройств несколько, укажите `adb -s <serial>` для каждой команды.
 
 ```powershell
 $files = '/sdcard/Android/data/dev.appshell.benchmarks/files'
