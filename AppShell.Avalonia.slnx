@@ -10,6 +10,8 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AppShell.Avalonia.Atlas.Tests/AppShell.Avalonia.Atlas.Tests.csproj" />
+    <Project Path="tests/AppShell.Avalonia.Benchmarks.Tests/AppShell.Avalonia.Benchmarks.Tests.csproj" />
+    <Project Path="tests/AppShell.Avalonia.Benchmarks/AppShell.Avalonia.Benchmarks.csproj" />
     <Project Path="tests/AppShell.Avalonia.Generators.Tests/AppShell.Avalonia.Generators.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Meridian.Tests/AppShell.Avalonia.Meridian.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Tests/AppShell.Avalonia.Tests.csproj" />
