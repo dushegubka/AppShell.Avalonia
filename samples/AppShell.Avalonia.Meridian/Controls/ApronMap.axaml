@@ -1,0 +1,201 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Meridian.ViewModels"
+             xmlns:map="using:AppShell.Avalonia.Meridian.ViewModels.Apron"
+             x:Class="AppShell.Avalonia.Meridian.Controls.ApronMap" x:DataType="vm:WorkspaceViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.stand">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="114" />
+      <Setter Property="Height" Value="130" />
+    </Style>
+    <Style Selector="Button.stand:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#224CDDC3" />
+    </Style>
+    <Style Selector="Button.stand:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Path.jet">
+      <Setter Property="Fill" Value="#C4D3E5" />
+    </Style>
+    <Style Selector="Path.jet.chosen">
+      <Setter Property="Fill" Value="#68F8D8" />
+    </Style>
+    <Style Selector="Button.stand:pointerover Path.jet">
+      <Setter Property="Fill" Value="White" />
+    </Style>
+    <Style Selector="Border.gate">
+      <Setter Property="Background" Value="#263952" />
+    </Style>
+    <Style Selector="Border.gate.south">
+      <Setter Property="Grid.Row" Value="2" />
+    </Style>
+    <Style Selector="Path.jet.north">
+      <Setter Property="RenderTransform" Value="rotate(180deg)" />
+    </Style>
+    <Style Selector="Border.gate.chosen">
+      <Setter Property="Background" Value="#007D79" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="card">
+    <Grid RowDefinitions="50,*,39">
+      <DockPanel Margin="16,0,10,0">
+        <TextBlock Classes="title" Text="Схема перрона" />
+        <Border Classes="tag" Margin="12,0">
+          <TextBlock Text="Терминал 1" />
+        </Border>
+        <StackPanel DockPanel.Dock="Right" Spacing="3" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Classes="icon ghost" Command="{Binding Apron.ZoomOut}" ToolTip.Tip="Уменьшить"
+                  AutomationProperties.Name="Уменьшить" IsEnabled="{Binding Apron.CanZoomOut}">
+            <Path Classes="icon sm" Data="{StaticResource Icon.Minus}" />
+          </Button>
+          <Button Classes="icon ghost" Command="{Binding Apron.Reset}" ToolTip.Tip="Сбросить масштаб"
+                  AutomationProperties.Name="Сбросить масштаб">
+            <Path Classes="icon sm" Data="{StaticResource Icon.Target}" />
+          </Button>
+          <Button Classes="icon ghost" Command="{Binding Apron.ZoomIn}" ToolTip.Tip="Увеличить"
+                  AutomationProperties.Name="Увеличить" IsEnabled="{Binding Apron.CanZoomIn}">
+            <Path Classes="icon sm" Data="{StaticResource Icon.Plus}" />
+          </Button>
+        </StackPanel>
+        <Panel />
+      </DockPanel>
+      <Grid Grid.Row="1" ClipToBounds="True" Background="#101B2A" Name="Viewport">
+        <ScrollViewer Name="MapScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"
+                      ScrollChanged="MapScrolled" PointerPressed="BeginPan" PointerMoved="Pan" PointerReleased="EndPan"
+                      PointerCaptureLost="CancelPan">
+          <LayoutTransformControl>
+            <LayoutTransformControl.LayoutTransform>
+              <ScaleTransform ScaleX="{Binding Apron.Zoom}" ScaleY="{Binding Apron.Zoom}" />
+            </LayoutTransformControl.LayoutTransform>
+            <Viewbox ClipToBounds="False" Width="{Binding #Viewport.Bounds.Width}"
+                     Height="{Binding #Viewport.Bounds.Height}"
+                     Stretch="Uniform">
+              <Canvas Width="960" Height="432" Background="#101B2A">
+                <Canvas Canvas.Left="-720" IsHitTestVisible="False" Width="2400" Height="432" Background="#101B2A">
+                  <Path Fill="#152539" Data="M0 49 H2400 V383 H0 Z" />
+                  <Path Stroke="#26364A"
+                        Data="M0 96 H2400 M0 134 H2400 M0 298 H2400 M0 336 H2400 M490 49 V383 M658 49 V383 M1742 49 V383 M1910 49 V383" />
+                  <Path Stroke="#26384D" StrokeThickness="36"
+                        Data="M0 24 H2400 M0 408 H2400 M522 24 Q620 24 620 106 V326 Q620 408 522 408 M1878 24 Q1780 24 1780 106 V326 Q1780 408 1878 408" />
+                  <Path Stroke="#3F5976" StrokeThickness="1.5" Data="M0 4 H2400 M0 44 H2400 M0 388 H2400 M0 428 H2400" />
+                  <Path Stroke="#C79452" StrokeThickness="1.5" StrokeDashArray="11,8"
+                        Data="M0 24 H2400 M0 408 H2400 M522 24 Q620 24 620 106 V326 Q620 408 522 408 M1878 24 Q1780 24 1780 106 V326 Q1780 408 1878 408" />
+                  <Path Stroke="#344B63" StrokeThickness="17"
+                        Data="M720 178 H670 Q650 178 650 198 V234 Q650 254 670 254 H720 M1680 178 H1730 Q1750 178 1750 198 V234 Q1750 254 1730 254 H1680" />
+                  <Path Stroke="#91A3B4" StrokeThickness="1" StrokeDashArray="6,6"
+                        Data="M720 178 H670 Q650 178 650 198 V234 Q650 254 670 254 H720 M1680 178 H1730 Q1750 178 1750 198 V234 Q1750 254 1730 254 H1680" />
+                  <Path Fill="#43576C" Stroke="#68819C" StrokeThickness="2"
+                        Data="M720 195 H684 V237 H720 Z M1680 195 H1716 V237 H1680 Z" />
+                  <Path Fill="#223348" Stroke="#44596F" StrokeThickness="2"
+                        Data="M476 119 H555 V184 H476 Z M476 248 H555 V313 H476 Z M1845 119 H1924 V184 H1845 Z M1845 248 H1924 V313 H1845 Z" />
+                  <Path Stroke="#455972" StrokeThickness="4" StrokeDashArray="1,2.4"
+                        Data="M482 139 H550 M482 158 H550 M482 268 H550 M482 287 H550 M1851 139 H1919 M1851 158 H1919 M1851 268 H1919 M1851 287 H1919" />
+                  <Path Stroke="#6A819C" StrokeThickness="2"
+                        Data="M574 210 H537 M574 222 H537 M1826 210 H1863 M1826 222 H1863" />
+                  <Path Fill="#9C7D47"
+                        Data="M620 155 L614 169 H626 Z M620 283 L614 269 H626 Z M1780 155 L1774 169 H1786 Z M1780 283 L1774 269 H1786 Z" />
+                </Canvas>
+                <Border Width="960" Height="432" Background="#101B2A" />
+                <Path Fill="#152539" Data="M0 49 H960 V383 H0 Z" />
+                <Path Stroke="#26364A" StrokeThickness="1"
+                      Data="M0 96 H960 M0 134 H960 M0 298 H960 M0 336 H960 M60 49 V383 M228 49 V383 M396 49 V383 M564 49 V383 M732 49 V383 M900 49 V383" />
+                <Path Stroke="#25344A" StrokeThickness="46" Data="M0 24 H960 M0 408 H960" />
+                <Path Stroke="#3F5976" StrokeThickness="1.5" Data="M0 4 H960 M0 44 H960 M0 388 H960 M0 428 H960" />
+                <Path Stroke="#D5A466" StrokeDashArray="11,8" StrokeThickness="1.6" Data="M0 24 H960 M0 408 H960" />
+                <Path Stroke="#A88858" StrokeThickness="1.4"
+                      Data="M144 23 V63 M144 369 V409 M312 23 V63 M312 369 V409 M480 23 V63 M480 369 V409 M648 23 V63 M648 369 V409 M816 23 V63 M816 369 V409" />
+                <Path Stroke="#436079" StrokeThickness="1.3"
+                      Data="M89 157 V89 L106 70 H182 L199 89 V157 M89 275 V343 L106 362 H182 L199 343 V275 M257 157 V89 L274 70 H350 L367 89 V157 M257 275 V343 L274 362 H350 L367 343 V275 M425 157 V89 L442 70 H518 L535 89 V157 M425 275 V343 L442 362 H518 L535 343 V275 M593 157 V89 L610 70 H686 L703 89 V157 M593 275 V343 L610 362 H686 L703 343 V275 M761 157 V89 L778 70 H854 L871 89 V157 M761 275 V343 L778 362 H854 L871 343 V275" />
+                <Path Stroke="#66809A" StrokeThickness="1.2" StrokeDashArray="5,5"
+                      Data="M95 163 H193 M95 269 H193 M263 163 H361 M263 269 H361 M431 163 H529 M431 269 H529 M599 163 H697 M599 269 H697 M767 163 H865 M767 269 H865" />
+                <Path Stroke="#344B63" StrokeThickness="17" Data="M0 178 H960 M0 254 H960" />
+                <Path Stroke="#91A3B4" StrokeThickness="1" StrokeDashArray="6,6" Data="M0 178 H960 M0 254 H960" />
+                <Path Stroke="#0D1726" StrokeThickness="14"
+                      Data="M113 190 V169 L135 151 M113 242 V263 L135 281 M281 190 V169 L303 151 M281 242 V263 L303 281 M449 190 V169 L471 151 M449 242 V263 L471 281 M617 190 V169 L639 151 M617 242 V263 L639 281 M785 190 V169 L807 151 M785 242 V263 L807 281" />
+                <Path Stroke="#698298" StrokeThickness="10"
+                      Data="M113 190 V169 L135 151 M113 242 V263 L135 281 M281 190 V169 L303 151 M281 242 V263 L303 281 M449 190 V169 L471 151 M449 242 V263 L471 281 M617 190 V169 L639 151 M617 242 V263 L639 281 M785 190 V169 L807 151 M785 242 V263 L807 281" />
+                <Path Stroke="#384F65" StrokeThickness="4"
+                      Data="M113 190 V169 L135 151 M113 242 V263 L135 281 M281 190 V169 L303 151 M281 242 V263 L303 281 M449 190 V169 L471 151 M449 242 V263 L471 281 M617 190 V169 L639 151 M617 242 V263 L639 281 M785 190 V169 L807 151 M785 242 V263 L807 281" />
+                <Border Canvas.Top="195" Width="960" Height="42" Background="#43576C" BorderBrush="#68819C"
+                        BorderThickness="0,2" />
+                <Path Fill="#50657C" Stroke="#7792A9" StrokeThickness="1"
+                      Data="M93 188 H195 V244 H93 Z M261 188 H363 V244 H261 Z M429 188 H531 V244 H429 Z M597 188 H699 V244 H597 Z M765 188 H867 V244 H765 Z" />
+                <Path Stroke="#293E54" StrokeThickness="7" StrokeDashArray="2,1.3" Data="M14 215 H946" />
+                <Border Canvas.Left="374" Canvas.Top="191" Width="212" Height="50" Background="#24394F"
+                        BorderBrush="#7A95AF" BorderThickness="1" CornerRadius="5">
+                  <TextBlock Text="ТЕРМИНАЛ   01" Foreground="#DDE8F3" LetterSpacing="3" FontSize="14"
+                             FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Border Canvas.Left="36" Canvas.Top="99" Width="28" Height="28" Background="#725938" CornerRadius="4">
+                  <TextBlock Text="A" Foreground="#FFCF82" FontWeight="Bold" HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+                <Border Canvas.Left="36" Canvas.Top="303" Width="28" Height="28" Background="#725938" CornerRadius="4">
+                  <TextBlock Text="B" Foreground="#FFCF82" FontWeight="Bold" HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+                <Path Fill="#E9B76A" Data="M900 24 L883 18 L887 24 L883 30 Z M60 408 L77 402 L73 408 L77 414 Z" />
+                <Border Canvas.Left="{Binding Clock.VehicleX}" Canvas.Top="173" Background="#FFD085" Width="20"
+                        Height="9" CornerRadius="2" BoxShadow="0 0 7 0 #46FFD085" />
+                <Border Canvas.Left="{Binding Clock.ShuttleX}" Canvas.Top="249" Background="#6AD6FF" Width="25"
+                        Height="9" CornerRadius="2" BoxShadow="0 0 7 0 #466AD6FF" />
+                <ItemsControl ItemsSource="{Binding Apron.Stands}" Width="960" Height="432">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <Canvas />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemContainerTheme>
+                    <ControlTheme TargetType="ContentPresenter" x:DataType="map:Stand">
+                      <Setter Property="Canvas.Left" Value="{Binding X}" />
+                      <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                    </ControlTheme>
+                  </ItemsControl.ItemContainerTheme>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="map:Stand">
+                      <Button Classes="stand"
+                              Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).Apron.Inspect}"
+                              CommandParameter="{Binding}" AutomationProperties.Name="{Binding Gate}"
+                              ToolTip.Tip="{Binding Flight.Code, FallbackValue='Перенести сюда'}">
+                        <Grid RowDefinitions="Auto,98,Auto" RowSpacing="2">
+                          <Border Classes="gate" Classes.south="{Binding South}" Classes.chosen="{Binding Selected}"
+                                  CornerRadius="5" BorderThickness="1" BorderBrush="#4C6886" Padding="9,3"
+                                  HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Gate}" Foreground="#D7E3F5" FontWeight="SemiBold" FontSize="15" />
+                          </Border>
+                          <Panel Grid.Row="1" Width="98" Height="98">
+                            <Border CornerRadius="48" Width="96" Height="96" IsVisible="{Binding Selected}"
+                                    BorderBrush="#6DF9DD" BorderThickness="1.8" Background="#2455E5C5" />
+                            <Path Classes="jet" Classes.chosen="{Binding Selected}" Classes.north="{Binding !South}"
+                                  IsVisible="{Binding Occupied}" Data="{StaticResource Icon.Aircraft}"
+                                  Stretch="Uniform" Width="74" Height="84" />
+                            <Path IsVisible="{Binding !Occupied}" Classes="icon" Data="{StaticResource Icon.Plus}"
+                                  Stroke="#7289A4" />
+                          </Panel>
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Canvas>
+            </Viewbox>
+          </LayoutTransformControl>
+        </ScrollViewer>
+      </Grid>
+      <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="16,0" ColumnSpacing="10">
+        <Border Classes="tag">
+          <TextBlock Text="{Binding Focus.Current.Gate}" />
+        </Border>
+        <TextBlock Grid.Column="1" Classes="strong" Text="{Binding Focus.Current.Code}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="caption" IsVisible="{Binding Apron.Live}" Text="Сейчас"
+                     Foreground="{DynamicResource Teal}" />
+          <TextBlock Classes="caption" IsVisible="{Binding !Apron.Live}"
+                     Text="{Binding Apron.Time, StringFormat='Срез на {0}'}" />
+          <TextBlock Classes="caption" Text="{Binding Apron.Occupied, StringFormat='Занято {0} из 10'}" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

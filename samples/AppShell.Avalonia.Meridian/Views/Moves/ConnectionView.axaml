@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:moves="using:AppShell.Avalonia.Meridian.ViewModels.Moves"
+             x:Class="AppShell.Avalonia.Meridian.Views.Moves.ConnectionView" x:DataType="moves:ConnectionViewModel">
+  <StackPanel Width="310" Spacing="8">
+    <TextBlock Classes="title" Text="Соединение прервано" Foreground="{DynamicResource Gold}" />
+    <TextBlock Classes="copy"
+               Text="Симуляция приостановлена. Можно подготовить перенос, но для применения нужна связь." />
+    <Button Classes="primary" Content="Восстановить" Command="{Binding Restore}" />
+  </StackPanel>
+</UserControl>

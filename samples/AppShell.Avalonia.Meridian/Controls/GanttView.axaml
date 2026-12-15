@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Meridian.ViewModels"
+             xmlns:time="using:AppShell.Avalonia.Meridian.ViewModels.Timeline"
+
+             xmlns:traffic="using:AppShell.Avalonia.Meridian.Traffic"
+             x:Class="AppShell.Avalonia.Meridian.Controls.GanttView" x:DataType="vm:WorkspaceViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.block">
+      <Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="24" /><Setter Property="CornerRadius" Value="5" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{DynamicResource Purple}" />
+      <Setter Property="Foreground" Value="{DynamicResource Lilac}" />
+    </Style>
+    <Style Selector="Button.block.future">
+      <Setter Property="Background" Value="{DynamicResource Blue}" />
+      <Setter Property="Foreground" Value="{DynamicResource Sky}" />
+    </Style>
+    <Style Selector="Button.block.past">
+      <Setter Property="Background" Value="{DynamicResource Inset}" />
+      <Setter Property="Foreground" Value="{DynamicResource Sub}" />
+    </Style>
+    <Style Selector="Button.block.boarding">
+      <Setter Property="Background" Value="{DynamicResource Sand}" />
+      <Setter Property="Foreground" Value="{DynamicResource Gold}" />
+    </Style>
+    <Style Selector="Button.block.focused">
+      <Setter Property="Background" Value="{StaticResource AccentAction}" />
+      <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="card">
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" Margin="14,8,12,8" ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="title" Text="Занятость гейтов" />
+          <TextBlock Classes="caption" Text="{Binding Timeline.Day}" />
+          <StackPanel Classes="wide" Orientation="Horizontal" Spacing="8">
+            <Ellipse Width="7" Height="7" Fill="{DynamicResource Lilac}" />
+            <TextBlock Classes="caption" Text="На стоянке" />
+            <Ellipse Width="7" Height="7" Fill="{DynamicResource Gold}" />
+            <TextBlock Classes="caption" Text="Посадка" />
+            <Ellipse Width="7" Height="7" Fill="{DynamicResource Sky}" />
+            <TextBlock Classes="caption" Text="Ожидается" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
+          <Button Classes="icon ghost" Command="{Binding Timeline.ZoomOut}" ToolTip.Tip="Уменьшить"
+                  AutomationProperties.Name="Уменьшить" IsEnabled="{Binding Timeline.CanShrink}">
+            <Path Classes="icon sm" Data="{StaticResource Icon.Minus}" />
+          </Button>
+          <Button Classes="icon ghost" Command="{Binding Timeline.ZoomIn}" ToolTip.Tip="Увеличить"
+                  AutomationProperties.Name="Увеличить" IsEnabled="{Binding Timeline.CanExpand}">
+            <Path Classes="icon sm" Data="{StaticResource Icon.Plus}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding Timeline.Earlier}" ToolTip.Tip="На час назад"
+                  AutomationProperties.Name="На час назад">
+            <Path Classes="icon sm" Data="{StaticResource Icon.Left}" />
+          </Button>
+          <Button Content="Сейчас" Command="{Binding Timeline.Now}" />
+          <Button Classes="icon" Command="{Binding Timeline.Later}" ToolTip.Tip="На час вперёд"
+                  AutomationProperties.Name="На час вперёд">
+            <Path Classes="icon sm" Data="{StaticResource Icon.Right}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid RowDefinitions="28,Auto" ColumnDefinitions="62,*" Margin="0,0,9,8" VerticalAlignment="Top">
+          <TextBlock Classes="label" Text="ГЕЙТ" HorizontalAlignment="Center" />
+          <ItemsControl Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Timeline.Gates}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="traffic:Gate">
+                <Border Height="30" BorderThickness="0,1,1,0" BorderBrush="{DynamicResource Line}">
+                  <TextBlock Classes="strong" Text="{Binding}" FontSize="12" HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Name="Plot" ClipToBounds="True" SizeChanged="PlotResized">
+            <ItemsControl Margin="0,28,0,0" ItemsSource="{Binding Timeline.Gates}" IsHitTestVisible="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="traffic:Gate">
+                  <Border Height="30" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Timeline.Ticks}" IsHitTestVisible="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <Canvas />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemContainerTheme>
+                <ControlTheme TargetType="ContentPresenter" x:DataType="time:Tick">
+                  <Setter Property="Canvas.Left" Value="{Binding X}" />
+                </ControlTheme>
+              </ItemsControl.ItemContainerTheme>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="time:Tick">
+                  <StackPanel>
+                    <TextBlock Classes="caption" FontSize="11" Margin="5,0,0,0" Height="28" Text="{Binding Label}" />
+                    <Border Height="300" Width="1" HorizontalAlignment="Left" Background="{DynamicResource Line}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl Name="Bars" ItemsSource="{Binding Timeline.Blocks}" Margin="0,28,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <Canvas />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemContainerTheme>
+                <ControlTheme TargetType="ContentPresenter" x:DataType="time:Block">
+                  <Setter Property="Canvas.Left" Value="{Binding X}" />
+                  <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                </ControlTheme>
+              </ItemsControl.ItemContainerTheme>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="time:Block">
+                  <Button Classes="block" Classes.future="{Binding Next}" Classes.past="{Binding Past}"
+                          Classes.boarding="{Binding Boarding}"
+                          Classes.focused="{Binding Selected}" Width="{Binding Width}" ClipToBounds="True"
+                          Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).Focus.Select}"
+                          CommandParameter="{Binding Flight}"
+                          ToolTip.Tip="{Binding Flight.Period}" AutomationProperties.Name="{Binding Flight.Code}">
+                    <Panel>
+                      <TextBlock Text="{Binding Flight.Code}" IsVisible="{Binding ShowCode}" FontSize="12"
+                                 FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Thumb Cursor="SizeNorthSouth" Background="Transparent" DragStarted="StartDrag"
+                             DragDelta="UpdateDrag" DragCompleted="Drop"
+                             AutomationProperties.Name="{Binding Flight.Code}">
+                        <Thumb.Template>
+                          <ControlTemplate>
+                            <Border Background="Transparent" />
+                          </ControlTemplate>
+                        </Thumb.Template>
+                      </Thumb>
+                    </Panel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Canvas IsHitTestVisible="False">
+              <Border Canvas.Left="{Binding Timeline.Cursor}" Width="2" Height="328" Background="#FF785E"
+                      IsVisible="{Binding Timeline.ShowCursor}" />
+              <Border Canvas.Left="{Binding Timeline.Cursor}" Margin="-23,0,0,0" Background="#FF785E" Padding="6,2"
+                      CornerRadius="5" IsVisible="{Binding Timeline.ShowCursor}">
+                <TextBlock Text="{Binding Timeline.Time}" FontSize="11" FontWeight="Bold" Foreground="#27150D" />
+              </Border>
+              <Border Name="Ghost" IsVisible="False" Height="24" CornerRadius="5"
+                      Background="{StaticResource AccentAction}" Opacity="0.88">
+                <TextBlock Name="DropCaption" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{StaticResource OnAccent}" FontSize="12" FontWeight="SemiBold" />
+              </Border>
+            </Canvas>
+          </Grid>
+        </Grid>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

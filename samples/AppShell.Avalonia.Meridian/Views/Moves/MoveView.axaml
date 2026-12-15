@@ -1,0 +1,154 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:moves="using:AppShell.Avalonia.Meridian.ViewModels.Moves"
+
+             xmlns:traffic="using:AppShell.Avalonia.Meridian.Traffic"
+             xmlns:plan="using:AppShell.Avalonia.Meridian.Planning"
+             x:Class="AppShell.Avalonia.Meridian.Views.Moves.MoveView" x:DataType="moves:MoveViewModel">
+  <Grid Width="488" RowDefinitions="Auto,*,Auto" RowSpacing="17">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="label" Text="ПЛАНИРОВАНИЕ  /  ИЗМЕНЕНИЕ ГЕЙТА" Foreground="{DynamicResource Teal}" />
+      <TextBlock Classes="heading" Text="{Binding Flight.Code, StringFormat='Перенос рейса {0}'}" />
+      <TextBlock Classes="caption" Text="{Binding Flight.City}" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" MaxHeight="446" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="14" Margin="0,0,8,2">
+        <StackPanel Spacing="14" IsVisible="{Binding !Comparing}">
+          <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="14">
+            <Border Classes="inset">
+              <StackPanel Spacing="7">
+                <TextBlock Classes="label" Text="СЕЙЧАС" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock Classes="title" Text="{Binding Flight.Gate}" />
+                  <TextBlock Classes="caption" Text="{Binding Flight.Period}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Path Grid.Column="1" Classes="icon" Stroke="{DynamicResource Teal}" Data="{StaticResource Icon.Arrow}" />
+            <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      SelectedItem="{Binding Target, Mode=TwoWay}" ItemsSource="{Binding Gates}"
+                      FontSize="18" FontWeight="SemiBold" AutomationProperties.Name="Новый гейт" />
+          </Grid>
+          <Border Classes="inset" IsVisible="{Binding HasConflicts}" Background="{DynamicResource Sand}">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="strong"
+                         Text="{Binding Plan.Conflicts.Count, StringFormat='Конфликты расписания · {0}'}"
+                         Foreground="{DynamicResource Gold}" />
+              <ItemsControl ItemsSource="{Binding Plan.Conflicts}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="traffic:Flight">
+                    <StackPanel Margin="0,0,22,0" Spacing="2">
+                      <TextBlock Classes="strong" Text="{Binding Code}" />
+                      <TextBlock Classes="caption" Text="{Binding Period}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <StackPanel IsVisible="{Binding HasConflicts}" Spacing="4">
+            <Button Classes="row" Classes.on="{Binding Relocate}" Command="{Binding Resolve}"
+                    CommandParameter="{x:Static plan:Strategy.Relocate}">
+              <DockPanel>
+                <Path Classes="icon sm" DockPanel.Dock="Right" Data="{StaticResource Icon.Check}"
+                      Stroke="{DynamicResource Teal}" IsVisible="{Binding Relocate}" />
+                <TextBlock Text="Перераспределить соседние рейсы" VerticalAlignment="Center" />
+              </DockPanel>
+            </Button>
+            <Button Classes="row" Classes.on="{Binding Delay}" Command="{Binding Resolve}"
+                    CommandParameter="{x:Static plan:Strategy.Delay}">
+              <DockPanel>
+                <Path Classes="icon sm" DockPanel.Dock="Right" Data="{StaticResource Icon.Check}"
+                      Stroke="{DynamicResource Teal}" IsVisible="{Binding Delay}" />
+                <TextBlock Text="Дождаться свободного интервала" VerticalAlignment="Center" />
+              </DockPanel>
+            </Button>
+            <Button Classes="row" Classes.on="{Binding Alternate}" Command="{Binding Resolve}"
+                    CommandParameter="{x:Static plan:Strategy.Alternate}">
+              <DockPanel>
+                <Path Classes="icon sm" DockPanel.Dock="Right" Data="{StaticResource Icon.Check}"
+                      Stroke="{DynamicResource Teal}" IsVisible="{Binding Alternate}" />
+                <TextBlock Text="Найти другой свободный гейт" VerticalAlignment="Center" />
+              </DockPanel>
+            </Button>
+          </StackPanel>
+          <Button Classes="row" Command="{Binding EditHandling}" Background="{DynamicResource Inset}"
+                  AutomationProperties.Name="Обслуживание">
+            <DockPanel>
+              <Path DockPanel.Dock="Right" Classes="icon sm" Data="{StaticResource Icon.Right}" />
+              <StackPanel Spacing="4">
+                <TextBlock Classes="strong" Text="Обслуживание" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock Classes="caption" Text="{Binding Service.Name, StringFormat='Бригада «{0}»'}" />
+                  <TextBlock Classes="caption" Text="{Binding Service.Buses, StringFormat='Автобусы · {0}'}" />
+                  <TextBlock Classes="caption" Text="{Binding Service.ExtraMinutes, StringFormat='+{0} мин'}" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </Button>
+          <TextBlock Classes="copy" Foreground="{DynamicResource Gold}" IsVisible="{Binding !Plan.CanApply}"
+                     Text="Выберите другой гейт или другой способ разрешения конфликтов." />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding Comparing}" Spacing="12">
+          <Grid ColumnDefinitions="96,*,*">
+            <TextBlock Classes="label" Text="РЕЙС" />
+            <TextBlock Grid.Column="1" Classes="label" Text="ИСХОДНЫЙ ПЛАН" />
+            <TextBlock Grid.Column="2" Classes="label" Text="НОВЫЙ ПЛАН" Foreground="{DynamicResource Teal}" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Plan.Changes}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="plan:Revision">
+                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,10">
+                  <Grid ColumnDefinitions="96,*,*">
+                    <TextBlock Classes="strong" VerticalAlignment="Center" Text="{Binding Before.Code}" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                      <TextBlock Classes="strong" Text="{Binding Before.Gate}" />
+                      <TextBlock Classes="caption" Text="{Binding Before.Period}" />
+                      <TextBlock Classes="caption" Text="{Binding Before.Day}" />
+                      <TextBlock Classes="caption" IsVisible="{Binding HandlingChanged}"
+                                 Text="{Binding Before.Service.Name, StringFormat='Бригада «{0}»'}" />
+                      <TextBlock Classes="caption" IsVisible="{Binding HandlingChanged}"
+                                 Text="{Binding Before.Service.Buses, StringFormat='Автобусы · {0}'}" />
+                      <TextBlock Classes="caption" IsVisible="{Binding HandlingChanged}"
+                                 Text="{Binding Before.Service.ExtraMinutes, StringFormat='Резерв · {0} мин'}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                      <TextBlock Classes="strong" Foreground="{DynamicResource Teal}" Text="{Binding After.Gate}" />
+                      <TextBlock Classes="caption" Text="{Binding After.Period}" />
+                      <TextBlock Classes="caption" Text="{Binding After.Day}" />
+                      <TextBlock Classes="caption" IsVisible="{Binding HandlingChanged}"
+                                 Text="{Binding After.Service.Name, StringFormat='Бригада «{0}»'}" />
+                      <TextBlock Classes="caption" IsVisible="{Binding HandlingChanged}"
+                                 Text="{Binding After.Service.Buses, StringFormat='Автобусы · {0}'}" />
+                      <TextBlock Classes="caption" IsVisible="{Binding HandlingChanged}"
+                                 Text="{Binding After.Service.ExtraMinutes, StringFormat='Резерв · {0} мин'}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="copy"
+                     Text="Последний перенос можно отменить в журнале смены." />
+        </StackPanel>
+        <Button IsVisible="{Binding !Board.Connected}" Content="Нет связи · Восстановить"
+                Command="{Binding Board.ToggleLink}" />
+        <TextBlock IsVisible="{Binding Offline}" Classes="copy"
+                   Text="Перенос не применён. Восстановите связь и повторите." Foreground="{DynamicResource Gold}" />
+        <Button IsVisible="{Binding Stale}" Content="Расписание изменилось · Пересчитать" Command="{Binding Reload}" />
+      </StackPanel>
+    </ScrollViewer>
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto">
+      <Button Content="Отмена" Command="{Binding Cancel}" IsVisible="{Binding !Comparing}" />
+      <Button Content="Назад" Command="{Binding Edit}" IsVisible="{Binding Comparing}" />
+      <Button Grid.Column="2" Classes="primary" IsVisible="{Binding !Comparing}" IsEnabled="{Binding Plan.CanApply}"
+              Content="Сравнить планы" Command="{Binding Compare}" />
+      <Button Grid.Column="2" Classes="primary" IsVisible="{Binding Comparing}" IsEnabled="{Binding !Stale}"
+              Content="Применить изменения" Command="{Binding Apply}" />
+    </Grid>
+  </Grid>
+</UserControl>

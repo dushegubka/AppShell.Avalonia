@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:vm="using:AppShell.Avalonia.Meridian.ViewModels"
+             x:Class="AppShell.Avalonia.Meridian.Controls.FlightPanel" x:DataType="vm:WorkspaceViewModel">
+  <Border Classes="card">
+    <Grid RowDefinitions="48,24,*,1,146">
+      <DockPanel Margin="16,0,10,0">
+        <Button DockPanel.Dock="Right" Classes="link" VerticalAlignment="Center" Command="{Binding OpenFlights}"
+                Content="Все рейсы →" />
+        <TextBlock Classes="title" Text="У гейтов" />
+        <Border Classes="tag" Margin="9,0,0,0" HorizontalAlignment="Left">
+          <TextBlock Text="{Binding Apron.Occupied}" />
+        </Border>
+      </DockPanel>
+      <Panel Grid.Row="1" Margin="8,0">
+        <Grid ColumnDefinitions="79,*,64,57" ColumnSpacing="4" Margin="10,0">
+          <TextBlock Classes="label" Grid.Column="0" Text="РЕЙС" />
+          <TextBlock Classes="label" Grid.Column="1" Text="НАПРАВЛЕНИЕ" />
+          <TextBlock Classes="label" Grid.Column="2" Text="ВЫЛЕТ" />
+          <TextBlock Classes="label" Grid.Column="3" Text="ГЕЙТ" />
+        </Grid>
+      </Panel>
+      <ScrollViewer Grid.Row="2" Margin="8,0,8,7">
+        <ItemsControl ItemsSource="{Binding Apron.Nearby}" ItemTemplate="{StaticResource FlightCompact}" />
+      </ScrollViewer>
+      <Border Grid.Row="3" Background="{DynamicResource Line}" />
+      <NavigationPage Grid.Row="4" Name="Inspector" shell:AppShell.Region="{Binding Focus.Reader}"
+                      PageTransition="{x:Null}" />
+    </Grid>
+  </Border>
+</UserControl>
