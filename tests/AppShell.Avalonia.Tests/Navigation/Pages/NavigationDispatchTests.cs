@@ -133,4 +133,108 @@ public sealed class NavigationDispatchTests
         fixture.Section.StackDepth.Should().Be(3);
         navigation.Current.CurrentContent.Should().Be("second");
     }
+
+    [AvaloniaFact(Timeout = 15000)]
+    public async Task SelectSection_AfterQueuedUiWork_DoesNotOvertakeTheEarlierRequest()
+    {
+        // Arrange
+        await using var fixture = new SectionAttachmentFixture();
+        var navigation = fixture.Session.Navigation;
+        var shell = fixture.Shell;
+        var earlier = Dispatcher.UIThread.InvokeAsync(() => shell.SelectedSection);
+
+        // Act
+        var pending = navigation.SelectSectionAsync(new ShellSectionId("other"));
+        var observed = await earlier.GetTask().WaitAsync(SectionAttachmentFixture.Timeout);
+        var result = await pending.WaitAsync(SectionAttachmentFixture.Timeout);
+
+        // Assert
+        observed.Should().BeSameAs(fixture.Section);
+        result.Should().Be(NavigationResult.Completed);
+        shell.SelectedSection.Should().BeSameAs(fixture.OtherSection);
+    }
+
+    [AvaloniaFact(Timeout = 15000)]
+    public async Task Push_CanceledInTheSameUiTurn_DoesNotStartFactoryOrBlockNextRequest()
+    {
+        // Arrange
+        await using var fixture = new SectionAttachmentFixture();
+        using var cancel = new CancellationTokenSource();
+        var invoked = false;
+        var navigation = fixture.Session.Navigation;
+        var request = new ShellPageRequest(_ =>
+        {
+            invoked = true;
+            return ValueTask.FromResult(new ShellPageContent("canceled"));
+        });
+
+        // Act
+        var pending = navigation.PushAsync(request, cancel.Token);
+        cancel.Cancel();
+        var next = navigation.PushAsync(new ShellPageRequest("next"));
+
+        // Assert
+        var wait = () => pending.WaitAsync(SectionAttachmentFixture.Timeout);
+        var error = await wait.Should().ThrowAsync<OperationCanceledException>();
+        error.Which.CancellationToken.Should().Be(cancel.Token);
+        invoked.Should().BeFalse();
+        (await next.WaitAsync(SectionAttachmentFixture.Timeout)).Should().Be(NavigationResult.Completed);
+        fixture.Section.StackDepth.Should().Be(2);
+        navigation.Current.CurrentContent.Should().Be("next");
+    }
+
+    [AvaloniaTheory(Timeout = 15000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Push_CanceledBeforeAdmission_DoesNotAffectTheNextRequest(bool busy)
+    {
+        // Arrange
+        await using var fixture = new SectionAttachmentFixture();
+        var navigation = fixture.Session.Navigation;
+        var first = busy ? navigation.PushAsync(new ShellPageRequest("first")) : null;
+        var token = new CancellationToken(canceled: true);
+
+        // Act
+        var canceled = navigation.PushAsync(new ShellPageRequest("canceled"), token);
+        var next = navigation.PushAsync(new ShellPageRequest("next"));
+
+        // Assert
+        var wait = () => canceled.WaitAsync(SectionAttachmentFixture.Timeout);
+        var error = await wait.Should().ThrowAsync<OperationCanceledException>();
+        error.Which.CancellationToken.Should().Be(token);
+        if (first is not null)
+        {
+            (await first.WaitAsync(SectionAttachmentFixture.Timeout)).Should().Be(NavigationResult.Completed);
+        }
+
+        (await next.WaitAsync(SectionAttachmentFixture.Timeout)).Should().Be(NavigationResult.Completed);
+        fixture.Section.StackDepth.Should().Be(busy ? 3 : 2);
+        navigation.Current.CurrentContent.Should().Be("next");
+    }
+
+    [AvaloniaFact(Timeout = 15000)]
+    public async Task Push_SuspendedFactoryThrows_QueuedRequestKeepsItsOwnArguments()
+    {
+        // Arrange
+        await using var fixture = new SectionAttachmentFixture();
+        var navigation = fixture.Session.Navigation;
+        var error = new InvalidOperationException();
+        var first = new ShellPageRequest(async _ =>
+        {
+            await Task.Yield();
+            throw error;
+        });
+
+        // Act
+        var pending = navigation.PushAsync(first);
+        var next = navigation.PushAsync(new ShellPageRequest("next"));
+
+        // Assert
+        var wait = () => pending.WaitAsync(SectionAttachmentFixture.Timeout);
+        var failure = await wait.Should().ThrowAsync<InvalidOperationException>();
+        failure.Which.Should().BeSameAs(error);
+        (await next.WaitAsync(SectionAttachmentFixture.Timeout)).Should().Be(NavigationResult.Completed);
+        fixture.Section.StackDepth.Should().Be(2);
+        navigation.Current.CurrentContent.Should().Be("next");
+    }
 }
