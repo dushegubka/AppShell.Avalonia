@@ -13,6 +13,7 @@ using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Events.Delivery;
 using global::AppShell.Avalonia.Navigation.Lifetimes;
+using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Sections;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
@@ -72,9 +73,11 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal AppShell? AttachedShell { get; private set; }
     private WeakReference<AppShell>? _owner;
     private LifecycleHost? _lifecycle;
+    private IReadOnlyList<ShellNavigationItem>? _reconciledItems;
     internal CancellationTokenSource? Attachment { get; private set; }
     internal bool IsDisposed => _lifetime.IsClosed;
-    internal NavigationPage? ObservedSection { get; private set; }
+    private ActiveStackObserver? _stacks;
+    internal NavigationPage? ObservedSection => _stacks?.Current;
     internal NavigationPage? CurrentStack => Region is null ? AttachedShell?.SelectedSection : Region.Host;
     internal RegionNode? Region { get; set; }
     internal NavigationContext WindowSession => Region is { } node ? node.Parent.Session.WindowSession : this;
@@ -189,11 +192,27 @@ internal sealed class NavigationContext : IAsyncDisposable
         Navigator.SelectItemAsync(item, reselect);
 
     internal static Page? ActivePageOf(NavigationPage? section) =>
-        section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
+        section?.ModalStack.LastOrDefault() ?? section?.StackTop;
 
-    internal static bool IsPageOwned(AppShell host, Page page) =>
-        page.Parent is not null || page.Navigation is not null || host.NavigationItems.Any(item =>
-            item.Section.NavigationStack.Contains(page) || item.Section.ModalStack.Contains(page));
+    internal static bool IsPageOwned(AppShell host, Page page)
+    {
+        if (page.Parent is not null || page.Navigation is not null)
+        {
+            return true;
+        }
+
+        var items = host.NavigationItems;
+        for (var index = 0; index < items.Count; index++)
+        {
+            var section = items[index].Section;
+            if (section.HasStackPage(page) || section.ModalStack.Contains(page))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public event EventHandler<Exception>? PageCleanupFailed
     {
@@ -253,6 +272,7 @@ internal sealed class NavigationContext : IAsyncDisposable
         if (ReferenceEquals(AttachedShell, host))
         {
             AttachedShell = null;
+            _reconciledItems = null;
             Overlays.RefreshDismissal();
             var attachment = Attachment;
             Attachment = null;
@@ -311,49 +331,41 @@ internal sealed class NavigationContext : IAsyncDisposable
     {
         if (Region is null && AttachedShell is { } currentHost)
         {
-            Roots.ReconcileLoadedRoots(currentHost);
-            Navigator.Sections.ReconcilePreviousSections(currentHost.NavigationItems);
-            _lifecycle?.ReconcileSections(currentHost.NavigationItems);
-            Pages.Reconcile(currentHost.NavigationItems);
-            Roots.ReconcileOpeningRoots(currentHost);
+            // AppShell publishes a new immutable list only when the section collection is rebuilt.
+            var items = currentHost.NavigationItems;
+            if (!ReferenceEquals(items, _reconciledItems))
+            {
+                _roots?.ReconcileLoadedRoots(currentHost);
+                Navigator.Sections.ReconcilePreviousSections(currentHost.NavigationItems);
+                _lifecycle?.ReconcileSections(currentHost.NavigationItems);
+                Pages.Reconcile(currentHost.NavigationItems);
+
+                // A release callback can reinsert a section before its page options have been saved.
+                // Invalidate even a nested pass in that case, so the next selection restores those options.
+                _reconciledItems = ReferenceEquals(AttachedShell, currentHost) &&
+                                   ReferenceEquals(currentHost.NavigationItems, items)
+                    ? items
+                    : null;
+            }
+
+            // The request can change on an inactive section even when membership is stable.
+            _roots?.ReconcileOpeningRoots(currentHost);
         }
 
         var section = AttachedShell is null ? null : CurrentStack;
         EventTracker?.UpdateSections(AttachedShell);
         var oldSection = ObservedSection;
-        var sectionChanged = !ReferenceEquals(section, ObservedSection);
+        var sectionChanged = !ReferenceEquals(section, oldSection);
         if (sectionChanged)
         {
-            if (ObservedSection is { } previous)
-            {
-                previous.PropertyChanged -= OnSectionPropertyChanged;
-                previous.Pushed -= OnStackChanged;
-                previous.Popped -= OnStackChanged;
-                previous.PoppedToRoot -= OnStackChanged;
-                previous.PageInserted -= OnStackChanged;
-                previous.PageRemoved -= OnStackChanged;
-                previous.ModalPushed -= OnStackChanged;
-                previous.ModalPopped -= OnStackChanged;
-            }
-
             // Direct tab changes bypass the navigation queue, including tabs without an Id.
             if (Region is null && !Navigator.Sections.IsCommittingSelection)
             {
                 Navigator.BeginSelection();
             }
 
-            ObservedSection = section;
-            if (section is not null)
-            {
-                section.PropertyChanged += OnSectionPropertyChanged;
-                section.Pushed += OnStackChanged;
-                section.Popped += OnStackChanged;
-                section.PoppedToRoot += OnStackChanged;
-                section.PageInserted += OnStackChanged;
-                section.PageRemoved += OnStackChanged;
-                section.ModalPushed += OnStackChanged;
-                section.ModalPopped += OnStackChanged;
-            }
+            _stacks ??= new ActiveStackObserver(this);
+            _stacks.Observe(section);
         }
 
         Publish();
@@ -362,7 +374,7 @@ internal sealed class NavigationContext : IAsyncDisposable
             EventTracker?.SelectionChanged(oldSection, section);
         }
 
-        if (sectionChanged && section is ShellSection selected && Region is null)
+        if (sectionChanged && section is ShellSection { RootPageRequest: not null } selected && Region is null)
         {
             _ = Roots.EnsureSectionRootAsync(selected);
         }
@@ -373,32 +385,6 @@ internal sealed class NavigationContext : IAsyncDisposable
         if (Region is null && Navigator.Sections.HasPreviousSections)
         {
             Publish();
-        }
-    }
-
-    private void OnStackChanged(object? sender, EventArgs args) => Publish();
-
-    private void OnSectionPropertyChanged(object? sender, global::Avalonia.AvaloniaPropertyChangedEventArgs args)
-    {
-        if (sender is not NavigationPage section || !ReferenceEquals(section, ObservedSection))
-        {
-            return;
-        }
-
-        if (args.Property == AppShell.LifecycleProperty)
-        {
-            RefreshLifecycle();
-        }
-        else if (args.Property == NavigationPage.ContentProperty || args.Property == ShellSection.IdProperty ||
-                 args.Property == NavigationPage.IsNavigatingProperty && !section.IsNavigating)
-        {
-            Publish();
-        }
-        else if (args.Property == ShellSection.RootPageRequestProperty && section is ShellSection root &&
-                 AttachedShell is { } host)
-        {
-            Roots.ReconcileOpeningRoots(host);
-            _ = Roots.EnsureSectionRootAsync(root);
         }
     }
 
@@ -441,7 +427,7 @@ internal sealed class NavigationContext : IAsyncDisposable
             return;
         }
 
-        var page = section?.ModalStack.LastOrDefault() ?? section?.NavigationStack.LastOrDefault();
+        var page = ActivePageOf(section);
         Back.ObserveBackHandler(page);
         Regions?.Observe(page);
         if (Region is null)
@@ -450,13 +436,12 @@ internal sealed class NavigationContext : IAsyncDisposable
         }
 
         var content = page is ContentPage contentPage ? contentPage.Content : page;
-        Navigator.Publish(
-            (section as ShellSection)?.Id is { } id ? new ShellSectionId(id) : null, content,
-            Overlays.CanDismissTop || Back.CanHandle || Regions?.CanGoBack == true ||
-            Region?.CanClearRoot == true || section is not null &&
-            (section.ModalStack.Count > 0 || section.StackDepth > 1 ||
-             section is ShellSection selected && AttachedShell is { } host &&
-             Navigator.Sections.CanReturnToPreviousSection(host, selected)));
+        // A pop already guarantees Back availability. The actual request still runs the contextual command first.
+        var canGoBack = section is { StackDepth: > 1 } or { ModalStack.Count: > 0 } ||
+                        Overlays.CanDismissTop || Regions?.CanGoBack == true || Region?.CanClearRoot == true ||
+                        section is ShellSection selected && AttachedShell is { } host &&
+                        Navigator.Sections.CanReturnToPreviousSection(host, selected) || Back.CanHandle;
+        Navigator.Publish((section as ShellSection)?.Id is { } id ? new ShellSectionId(id) : null, content, canGoBack);
         RefreshLifecycle(page);
         Region?.Region.RefreshHistory();
     }

@@ -5,6 +5,7 @@ using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Guards;
+using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class SectionNavigation
@@ -55,7 +56,7 @@ internal sealed class SectionNavigation
             using var lifetime = cancellationToken.CanBeCanceled
                 ? CancellationTokenSource.CreateLinkedTokenSource(attachmentToken, cancellationToken)
                 : null;
-            var args = new NavigatingFromEventArgs(target.NavigationStack.LastOrDefault(), NavigationType.Replace);
+            var args = new NavigatingFromEventArgs(target.StackTop, NavigationType.Replace);
             await guard.CheckAsync(args, lifetime?.Token ?? attachmentToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (attachmentToken.IsCancellationRequested)
@@ -124,7 +125,9 @@ internal sealed class SectionNavigation
     internal async Task<NavigationResult> WaitForSelectedRootAsync(AppShell host, ShellSection section,
         CancellationTokenSource attachment, CancellationToken cancellationToken)
     {
-        var result = await _session.Roots.EnsureSectionRootAsync(section).WaitAsync(cancellationToken);
+        var result = section.RootPageRequest is null
+            ? NavigationResult.Completed
+            : await _session.Roots.EnsureSectionRootAsync(section).WaitAsync(cancellationToken);
         if (!ReferenceEquals(_session.AttachedShell, host) || !ReferenceEquals(_session.Attachment, attachment))
         {
             return NavigationResult.HostUnavailable;

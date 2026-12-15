@@ -94,7 +94,8 @@ public sealed class AppShell : TabControl
         AvaloniaProperty.RegisterDirect<AppShell, Dock>(nameof(FallbackTabStripPlacement),
             static shell => shell.FallbackTabStripPlacement);
 
-    private readonly AppShellSession _defaultSession = new();
+    private AppShellSession? _defaultSession;
+    private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _currentPageChanged;
     private readonly SelectionCommand _selectionCommand;
     private readonly NavigationBackCommand _backCommand;
     private Dock _fallbackTabStripPlacement = Dock.Top;
@@ -202,6 +203,7 @@ public sealed class AppShell : TabControl
 
     public AppShell()
     {
+        _currentPageChanged = OnCurrentPageChanged;
         Tabs = new SectionTabs(this);
         Sections = new SectionSelection(this);
         _selectionCommand = new SelectionCommand(this);
@@ -273,7 +275,10 @@ public sealed class AppShell : TabControl
         set => SetValue(SessionProperty, value);
     }
 
-    public INavigator ShellNavigation => (Session ?? _defaultSession).Navigation;
+    public INavigator ShellNavigation => EffectiveSession.Navigation;
+
+    private AppShellSession EffectiveSession =>
+        Session ?? LazyInitializer.EnsureInitialized(ref _defaultSession, static () => new AppShellSession());
 
     public double WideLayoutMinWidth
     {
@@ -519,13 +524,13 @@ public sealed class AppShell : TabControl
 
         if (_visibilityPage is not null)
         {
-            _visibilityPage.PropertyChanged -= OnCurrentPageChanged;
+            _visibilityPage.PropertyChanged -= _currentPageChanged;
         }
 
         _visibilityPage = page;
         if (page is not null)
         {
-            page.PropertyChanged += OnCurrentPageChanged;
+            page.PropertyChanged += _currentPageChanged;
         }
 
         UpdateNavigationVisibility();
@@ -578,7 +583,7 @@ public sealed class AppShell : TabControl
 
     private void AttachSession()
     {
-        var session = (Session ?? _defaultSession).Context;
+        var session = EffectiveSession.Context;
         session.Attach(this);
         var previous = AttachedSession;
         AttachedSession = session;
