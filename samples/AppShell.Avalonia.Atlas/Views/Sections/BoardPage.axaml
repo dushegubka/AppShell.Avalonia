@@ -1,0 +1,64 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+             xmlns:vm="using:AppShell.Avalonia.Atlas.ViewModels"
+             x:Class="AppShell.Avalonia.Atlas.Views.Sections.BoardPage"
+             x:DataType="vm:WorkspaceViewModel" NavigationPage.HasNavigationBar="False"
+             shell:AppShell.Lifecycle="{Binding Board.Lifecycle}">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Classes="page" Spacing="17">
+      <Button x:Name="BackToRadio" Classes="link" Command="{Binding $parent[shell:AppShell].BackCommand}"
+              IsVisible="{Binding Board.CanReturn}" Content="←  К радиограмме" />
+      <DockPanel>
+        <Panel DockPanel.Dock="Right">
+          <Button Classes="primary" Command="{Binding CreateMission}" AutomationProperties.Name="Новое задание"
+                  VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Classes="icon small" Stroke="White" Data="{StaticResource Icon.Plus}" />
+              <TextBlock Classes="wide" VerticalAlignment="Center" Text="Новое задание" />
+            </StackPanel>
+          </Button>
+        </Panel>
+        <TextBlock Classes="h1" Text="Задания" VerticalAlignment="Center" />
+      </DockPanel>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBox Text="{Binding Board.Query, Mode=TwoWay}" PlaceholderText="Поиск заданий"
+                 ToolTip.Tip="Поиск по названию, месту или участнику"
+                 AutomationProperties.Name="Поиск заданий" MaxLength="120">
+          <TextBox.InnerLeftContent>
+            <Path Classes="icon small" Margin="10,0,0,0" Data="{StaticResource Icon.Search}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+        <Button Grid.Column="1" Command="{Binding Board.FilterMissions}"
+                host:AppShellOverlayHost.PopupAnchor="mission-filter"
+                AutomationProperties.Name="Фильтр заданий" Background="{DynamicResource Paper}" BorderThickness="1"
+                BorderBrush="{DynamicResource Line}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{StaticResource Icon.Filter}" />
+            <TextBlock Classes="wide" VerticalAlignment="Center" Text="Фильтр" />
+            <Ellipse IsVisible="{Binding Board.HasFilter}" Width="8" Height="8" Fill="{DynamicResource Blue}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </StackPanel>
+    <Border Classes="card" Margin="14,0,14,20" Padding="12">
+      <Panel>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Board.Items}" ItemTemplate="{StaticResource MissionRow}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </ScrollViewer>
+        <StackPanel IsVisible="{Binding Board.IsEmpty}" Spacing="12" VerticalAlignment="Center">
+          <TextBlock Classes="h2" Text="Заданий не найдено" HorizontalAlignment="Center" />
+          <Button Classes="link" Content="Сбросить поиск и фильтр" Command="{Binding Board.Reset}"
+                  HorizontalAlignment="Center" />
+        </StackPanel>
+      </Panel>
+    </Border>
+  </DockPanel>
+</ContentPage>

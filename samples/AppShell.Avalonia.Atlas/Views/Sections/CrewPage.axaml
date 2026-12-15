@@ -1,0 +1,47 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Atlas.ViewModels"
+             xmlns:field="using:AppShell.Avalonia.Atlas.Fieldwork"
+             x:Class="AppShell.Avalonia.Atlas.Views.Sections.CrewPage"
+             x:DataType="vm:WorkspaceViewModel" NavigationPage.HasNavigationBar="False">
+  <ScrollViewer>
+    <StackPanel Classes="page">
+      <TextBlock Classes="h1" Text="Команда" />
+      <ItemsControl ItemsSource="{Binding Expedition.Crew}">
+        <ItemsControl.Styles>
+          <Style Selector="UniformGrid">
+            <Setter Property="Columns" Value="2" />
+          </Style>
+          <ContainerQuery Name="Atlas" Query="max-width:750">
+            <Style Selector="UniformGrid">
+              <Setter Property="Columns" Value="1" />
+            </Style>
+          </ContainerQuery>
+        </ItemsControl.Styles>
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="field:CrewMember">
+            <Border Classes="card" Padding="0" Margin="5">
+              <Button Classes="row" Padding="20" CornerRadius="14"
+                      Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).ShowMember}"
+                      CommandParameter="{Binding}">
+                <StackPanel Spacing="20">
+                  <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Person}"
+                                  HorizontalContentAlignment="Stretch" />
+                  <DockPanel>
+                    <TextBlock Classes="eyebrow" Text="ПОЗЫВНОЙ" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding CallSign}" TextAlignment="Right" Foreground="{DynamicResource Blue}" />
+                  </DockPanel>
+                </StackPanel>
+              </Button>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</ContentPage>

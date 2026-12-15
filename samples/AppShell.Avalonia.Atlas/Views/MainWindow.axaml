@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="using:AppShell.Avalonia.Controls"
+        xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
+        xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+        xmlns:vm="using:AppShell.Avalonia.Atlas.ViewModels"
+        xmlns:pages="using:AppShell.Avalonia.Atlas.Views.Sections"
+        x:Class="AppShell.Avalonia.Atlas.Views.MainWindow"
+        x:DataType="vm:WorkspaceViewModel" Title="Atlas   /   Полярная экспедиция"
+        Width="1340" Height="870" MinWidth="390" MinHeight="570"
+        WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Alt+Left" Command="{Binding #Shell.BackCommand}" />
+  </Window.KeyBindings>
+  <host:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True"
+                            BottomSheetSizing="Content" MaxBottomSheetHeight="560"
+                            Container.Name="Atlas" Container.Sizing="Width"
+                            MaxVisibleToasts="3" MaxVisibleInteractiveToasts="1">
+    <shell:AppShell x:Name="Shell" Theme="{StaticResource AtlasShell}" SelectedIndex="0"
+                    WideLayoutMinWidth="940" PageTransition="{x:Null}" Background="{DynamicResource Canvas}">
+      <sections:ShellSection Id="home" Header="Обзор" AutomationProperties.Name="Обзор"
+                             PageTransition="{x:Null}" ResetOnReselect="True">
+        <sections:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Overview}" />
+        </sections:ShellSection.Icon>
+        <pages:OverviewPage />
+      </sections:ShellSection>
+      <sections:ShellSection Id="missions" Header="Задания" AutomationProperties.Name="Задания"
+                             PageTransition="{x:Null}" ResetOnReselect="True">
+        <sections:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Tasks}" />
+        </sections:ShellSection.Icon>
+        <pages:BoardPage />
+      </sections:ShellSection>
+      <sections:ShellSection Id="crew" Header="Команда" AutomationProperties.Name="Команда"
+                             PageTransition="{x:Null}" ResetOnReselect="True">
+        <sections:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Crew}" />
+        </sections:ShellSection.Icon>
+        <pages:CrewPage />
+      </sections:ShellSection>
+      <sections:ShellSection Id="radio" Header="Радиограммы" AutomationProperties.Name="Радиограммы"
+                             PageTransition="{x:Null}" ResetOnReselect="True">
+        <sections:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Radio}" />
+        </sections:ShellSection.Icon>
+        <sections:ShellSection.Badge>
+          <Border Background="{DynamicResource Action}" Padding="7,2" CornerRadius="12"
+                  IsVisible="{Binding #Shell.((vm:WorkspaceViewModel)DataContext).Expedition.HasUnread}">
+            <TextBlock Text="{Binding #Shell.((vm:WorkspaceViewModel)DataContext).Expedition.UnreadCount}"
+                       Foreground="White" FontSize="12" />
+          </Border>
+        </sections:ShellSection.Badge>
+        <pages:InboxPage />
+      </sections:ShellSection>
+      <sections:ShellSection Id="journal" Header="Журнал" AutomationProperties.Name="Журнал"
+                             PageTransition="{x:Null}" ResetOnReselect="True">
+        <sections:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Journal}" />
+        </sections:ShellSection.Icon>
+        <pages:JournalPage />
+      </sections:ShellSection>
+    </shell:AppShell>
+  </host:AppShellOverlayHost>
+</Window>

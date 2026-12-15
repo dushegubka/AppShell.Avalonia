@@ -1,0 +1,51 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:vm="using:AppShell.Avalonia.Atlas.ViewModels"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="AppShell.Avalonia.Atlas.Views.Sections.InboxPage"
+             x:DataType="vm:WorkspaceViewModel" NavigationPage.HasNavigationBar="False">
+  <ContentPage.Styles>
+    <Style Selector="Border#Detail">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="18,0,0,0" />
+    </Style>
+    <ContainerQuery Name="Atlas" Query="max-width:820">
+      <Style Selector="Border#Messages, Border#Detail">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+      </Style>
+      <Style Selector="Border#Detail">
+        <Setter Property="Grid.Column" Value="0" />
+        <Setter Property="Margin" Value="0" />
+      </Style>
+      <Style Selector="Border#Detail.empty, Border#Messages.reading">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+  </ContentPage.Styles>
+  <DockPanel Margin="18,24,18,18">
+    <TextBlock DockPanel.Dock="Top" Classes="h1" Text="Радиограммы" Margin="4,0,0,20" />
+    <Grid Name="Panes" ColumnDefinitions="350,*">
+      <Border Name="Messages" Classes="card" Padding="6" Classes.reading="{Binding #Reader.IsVisible}">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Expedition.Signals}" ItemTemplate="{StaticResource SignalRow}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+      <Border Name="Detail" Classes="card" Padding="12" Classes.empty="{Binding !#Reader.IsVisible}">
+        <Grid>
+          <TextBlock IsVisible="{Binding !#Reader.IsVisible}" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" Classes="body" Text="Выберите радиограмму" />
+          <NavigationPage x:Name="Reader" shell:AppShell.Region="{Binding Inbox.Reader}"
+                          IsVisible="{Binding #Reader.CurrentPage, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
+                          PageTransition="{x:Null}" shell:AppShell.ClearRootOnBack="True" />
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</ContentPage>
