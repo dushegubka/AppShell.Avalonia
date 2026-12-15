@@ -23,7 +23,6 @@ internal sealed class ShellNavigation
     internal bool IsBlockedByCallback => _gate.CurrentCount == 0 && NavigationCallback.IsActive;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private NavigationDispatch? _idleDispatch;
 
     private PendingPageOpenings? _pendingOpenings;
 
@@ -279,12 +278,47 @@ internal sealed class ShellNavigation
 
         try
         {
-            // Only reuse a completed dispatch. A backend can throw while signalling an already queued job.
-            var dispatch = _idleDispatch ?? new NavigationDispatch(_session);
-            _idleDispatch = null;
-            var result = await dispatch.InvokeAsync(operation, cancellationToken).ConfigureAwait(false);
-            _idleDispatch = dispatch;
-            return result;
+            return await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (_session.AttachedShell is not { } host)
+                {
+                    return _session.Reject(NavigationResult.HostUnavailable);
+                }
+
+                if (_session.Region?.ParentNavigating == true)
+                {
+                    return _session.Reject(NavigationResult.Rejected);
+                }
+
+                if (_session.Regions is { } regions)
+                {
+                    regions.NavigationToken = cancellationToken;
+                }
+
+                // Native Navigating handlers are opaque. Carry reentry protection across every await.
+                using var callback = new NavigationCallback();
+                _session.EventTracker?.Begin(_session.CurrentStack);
+                try
+                {
+                    var result = await operation(host);
+                    _session.UpdateSelection();
+                    _session.EventTracker?.Finish(result);
+                    return result;
+                }
+                catch (Exception error)
+                {
+                    _session.EventTracker?.Finish(NavigationResult.Rejected, error);
+                    throw;
+                }
+                finally
+                {
+                    if (_session.Regions is { } current)
+                    {
+                        current.NavigationToken = default;
+                    }
+                }
+            }).ConfigureAwait(false);
         }
         finally
         {
