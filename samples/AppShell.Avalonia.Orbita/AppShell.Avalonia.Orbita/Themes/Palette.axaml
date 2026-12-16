@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Orbit.Paper" Color="#F5F4F0" />
+  <SolidColorBrush x:Key="Orbit.Sheet" Color="#FFFDF9" />
+  <SolidColorBrush x:Key="Orbit.Ink" Color="#171819" />
+  <SolidColorBrush x:Key="Orbit.Subtle" Color="#62625F" />
+  <SolidColorBrush x:Key="Orbit.Rule" Color="#C4C2BD" />
+  <SolidColorBrush x:Key="Orbit.HeavyRule" Color="#787975" />
+  <SolidColorBrush x:Key="Orbit.Accent" Color="#DF4516" />
+  <SolidColorBrush x:Key="Orbit.Active" Color="#BF370F" />
+  <SolidColorBrush x:Key="Orbit.Tint" Color="#F8E3D7" />
+  <SolidColorBrush x:Key="Orbit.Notice" Color="#087639" />
+  <SolidColorBrush x:Key="Orbit.Chart" Color="#242526" />
+  <SolidColorBrush x:Key="Orbit.ChartInk" Color="#F9F8F3" />
+  <SolidColorBrush x:Key="Orbit.GraphLine" Color="#FF642C" />
+  <SolidColorBrush x:Key="Orbit.Faint" Color="#E7E5DF" />
+  <SolidColorBrush x:Key="Orbit.GridDot" Color="#B3B2AB" />
+  <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFDF9" />
+  <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#300E1112" />
+  <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">24,24,0,0</CornerRadius>
+  <Thickness x:Key="AppShell.Overlay.Padding">20,10,20,20</Thickness>
+  <Thickness x:Key="AppShell.Overlay.ToastMargin">14,12,14,86</Thickness>
+  <x:String x:Key="AppShell.Overlay.BottomSheetLabel">Запись в журнал</x:String>
+  <x:String x:Key="AppShell.Overlay.DismissLabel">Закрыть</x:String>
+</ResourceDictionary>

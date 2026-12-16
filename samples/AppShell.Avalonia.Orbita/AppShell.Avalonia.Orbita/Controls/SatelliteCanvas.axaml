@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Orbita.ViewModels" xmlns:t="using:AppShell.Avalonia.Orbita.Telemetry"
+             x:Class="AppShell.Avalonia.Orbita.Controls.SatelliteCanvas" x:DataType="vm:MainViewModel">
+  <Grid ClipToBounds="True">
+    <Grid.Styles>
+      <Style Selector="Button.arrayLabel">
+        <Setter Property="FontSize" Value="20" />
+      </Style>
+      <ContainerQuery Name="Workspace" Query="max-width:909">
+        <Style Selector="Button.arrayLabel">
+          <Setter Property="FontSize" Value="31" />
+        </Style>
+      </ContainerQuery>
+    </Grid.Styles>
+    <Grid.Background>
+      <DrawingBrush TileMode="Tile" Stretch="None" DestinationRect="0,0,18,18" SourceRect="0,0,18,18">
+        <DrawingBrush.Drawing>
+          <GeometryDrawing Brush="#766D665B" Geometry="M 0,0 h 1.4 v 1.4 h -1.4 Z" />
+        </DrawingBrush.Drawing>
+      </DrawingBrush>
+    </Grid.Background>
+    <Grid x:Name="Viewport" ClipToBounds="True" Background="Transparent"
+          PointerPressed="BeginDrag" PointerMoved="Drag" PointerReleased="EndDrag" PointerCaptureLost="LostDrag">
+      <Viewbox x:Name="ObjectView" Margin="4,4,4,59">
+        <Canvas Width="1000" Height="630" x:Name="Scene" Background="Transparent">
+          <Canvas Width="1000" Height="333.33" Canvas.Top="148" RenderTransform="rotate(-28deg)">
+            <Image Source="/Assets/Vector12.png" Width="1000" Height="333.33"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <Button Classes="bare" Width="378" Height="110" Padding="0" Canvas.Left="7" Canvas.Top="141"
+                    AutomationProperties.Name="Открыть панель A" Command="{Binding InspectCommand}"
+                    CommandParameter="{x:Static t:SolarPanel.A}">
+              <Button.Template>
+                <ControlTemplate>
+                  <Border Background="Transparent" />
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
+            <Border Canvas.Left="7" Canvas.Top="141" Width="378" Height="110"
+                    BorderBrush="{DynamicResource Orbit.Accent}" BorderThickness="3"
+                    IsVisible="{Binding !IsPanelB}" IsHitTestVisible="False" />
+            <Border Canvas.Left="630" Canvas.Top="140" Width="364" Height="110"
+                    BorderBrush="{DynamicResource Orbit.Accent}" BorderThickness="3"
+                    IsVisible="{Binding IsPanelB}" IsHitTestVisible="False" />
+            <Button Classes="bare" Width="364" Height="110" Padding="0" Canvas.Left="630" Canvas.Top="140"
+                    AutomationProperties.Name="Открыть панель B"
+                    Command="{Binding InspectCommand}" CommandParameter="{x:Static t:SolarPanel.B}">
+              <Button.Template>
+                <ControlTemplate>
+                  <Border Background="Transparent" />
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
+          </Canvas>
+          <Path Data="M246 480 L174 351 H36" Stroke="#747570" StrokeThickness="1.7" IsHitTestVisible="False" />
+          <Ellipse Canvas.Left="240" Canvas.Top="474" Width="12" Height="12" Fill="#636360" Stroke="White"
+                   StrokeThickness="2" />
+          <Button Classes="bare arrayLabel" Canvas.Left="31" Canvas.Top="300" FontWeight="SemiBold" Content="Панель A"
+                  Command="{Binding InspectCommand}" CommandParameter="{x:Static t:SolarPanel.A}" />
+          <Path Data="M789 193 L734 93 H596" Stroke="{DynamicResource Orbit.Accent}" StrokeThickness="1.8"
+                IsHitTestVisible="False" />
+          <Ellipse Canvas.Left="782" Canvas.Top="186" Width="14" Height="14" Fill="{DynamicResource Orbit.Accent}"
+                   Stroke="White" StrokeThickness="2" />
+          <Button Classes="bare arrayLabel" Canvas.Left="590" Canvas.Top="44" FontWeight="SemiBold" Content="Панель B"
+                  Command="{Binding InspectCommand}" CommandParameter="{x:Static t:SolarPanel.B}" />
+        </Canvas>
+      </Viewbox>
+    </Grid>
+    <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="6,8,6,14" Padding="5,2" CornerRadius="10"
+            Background="{DynamicResource Orbit.Chart}">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button Classes="bare tool" x:Name="ToolRotate" Click="Rotate" ToolTip.Tip="Повернуть"
+                AutomationProperties.Name="Повернуть">
+          <Path Classes="icon" Stroke="White" Data="{StaticResource Icon.Rotate}" />
+        </Button>
+        <Button Classes="bare tool" x:Name="ToolPan" Click="Pan" ToolTip.Tip="Панорама"
+                AutomationProperties.Name="Панорама">
+          <Path Classes="icon" Stroke="White" Data="{StaticResource Icon.Pan}" />
+        </Button>
+        <Button Classes="bare tool" x:Name="ToolZoomOut" Click="ZoomOut" ToolTip.Tip="Уменьшить"
+                AutomationProperties.Name="Уменьшить">
+          <Path Classes="icon" Stroke="White" Data="{StaticResource Icon.ZoomOut}" />
+        </Button>
+        <Button Classes="bare tool" x:Name="ToolZoomIn" Click="ZoomIn" ToolTip.Tip="Увеличить"
+                AutomationProperties.Name="Увеличить">
+          <Path Classes="icon" Stroke="White" Data="{StaticResource Icon.ZoomIn}" />
+        </Button>
+        <Button Classes="bare tool" x:Name="ToolFit" Click="ResetView" ToolTip.Tip="Вписать"
+                AutomationProperties.Name="Вписать">
+          <Path Classes="icon" Stroke="White" Data="{StaticResource Icon.Fit}" />
+        </Button>
+        <Button Classes="bare tool" x:Name="ToolCube" Click="ChangeView" ToolTip.Tip="Сменить ракурс"
+                AutomationProperties.Name="Сменить ракурс">
+          <Path Classes="icon" Stroke="#FF652A" Data="{StaticResource Icon.Cube}" />
+        </Button>
+      </StackPanel>
+    </Border>
+    <Canvas Width="82" Height="80" IsHitTestVisible="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+            Margin="10,8" Name="Axes">
+      <Path Stroke="{DynamicResource Orbit.Ink}" StrokeThickness="1.4"
+            Data="M17 56V10 L13 16 M17 10 L21 16 M17 56 L62 38 L55 38 M62 38 L57 43 M17 56 L62 67 L56 62 M62 67 L54 68" />
+      <TextBlock Canvas.Left="23" Canvas.Top="3" FontSize="12" Text="Z" />
+      <TextBlock Canvas.Left="65" Canvas.Top="27" FontSize="12" Text="Y" />
+      <TextBlock Canvas.Left="66" Canvas.Top="59" FontSize="12" Text="X" />
+    </Canvas>
+  </Grid>
+</UserControl>

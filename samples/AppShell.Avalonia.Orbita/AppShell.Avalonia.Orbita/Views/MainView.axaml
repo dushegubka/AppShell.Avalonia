@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:sec="using:AppShell.Avalonia.Controls.Sections"
+             xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+             xmlns:vm="using:AppShell.Avalonia.Orbita.ViewModels"
+             xmlns:p="using:AppShell.Avalonia.Orbita.Presentation"
+             xmlns:views="using:AppShell.Avalonia.Orbita.Views"
+             xmlns:journal="using:AppShell.Avalonia.Orbita.Views.Journal"
+             x:Class="AppShell.Avalonia.Orbita.Views.MainView" x:DataType="vm:MainViewModel"
+             Background="{DynamicResource Orbit.Paper}">
+  <UserControl.Styles>
+    <Style Selector="shell|AppShell">
+      <Setter Property="TabStripPlacement" Value="Top" />
+    </Style>
+    <ContainerQuery Name="Workspace" Query="max-width:959">
+      <Style Selector="shell|AppShell">
+        <Setter Property="TabStripPlacement" Value="Bottom" />
+      </Style>
+    </ContainerQuery>
+    <Style Selector="shell|AppShell[TabStripPlacement=Bottom] TabItem /template/ StackPanel#ItemBody">
+      <Setter Property="Orientation" Value="Vertical" />
+      <Setter Property="Spacing" Value="3" />
+    </Style>
+    <Style Selector="shell|AppShell[TabStripPlacement=Bottom] TabItem">
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="shell|AppShell[TabStripPlacement=Bottom] TabItem:selected">
+      <Setter Property="Foreground" Value="{DynamicResource Orbit.Accent}" />
+    </Style>
+    <Style Selector="shell|AppShell[TabStripPlacement=Bottom] TabItem:selected Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource Orbit.Accent}" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Alt+Left" Command="{Binding BackCommand}" />
+  </UserControl.KeyBindings>
+  <host:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True" MaxVisibleToasts="1"
+                            MaxVisibleInteractiveToasts="1" BottomSheetSizing="Content"
+                            Container.Name="Workspace" Container.Sizing="WidthAndHeight">
+    <host:AppShellOverlayHost.ToastTemplate>
+      <DataTemplate x:DataType="host:OverlayPresentation">
+        <Decorator host:AppShellOverlayHost.PresentationContent="{Binding}" />
+      </DataTemplate>
+    </host:AppShellOverlayHost.ToastTemplate>
+    <shell:AppShell x:Name="Shell" SelectedIndex="0" PageTransition="{x:Null}" IsAdaptive="False"
+                    Theme="{StaticResource OrbitaShell}">
+      <sec:ShellSection Id="{x:Static p:WorkspaceNavigation.FleetSection}" Header="Аппараты" PageTransition="{x:Null}"
+                        ResetOnReselect="True">
+        <sec:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Satellite}" />
+        </sec:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <views:OverviewPage />
+        </ContentPage>
+      </sec:ShellSection>
+      <sec:ShellSection Id="orbits" Header="Орбиты" PageTransition="{x:Null}" ResetOnReselect="True">
+        <sec:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Orbit}" />
+        </sec:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <views:OrbitsPage />
+        </ContentPage>
+      </sec:ShellSection>
+      <sec:ShellSection Id="stations" Header="Станции" PageTransition="{x:Null}" ResetOnReselect="True">
+        <sec:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Dish}" />
+        </sec:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <views:StationsPage />
+        </ContentPage>
+      </sec:ShellSection>
+      <sec:ShellSection Id="{x:Static p:WorkspaceNavigation.JournalSection}" Header="Журнал" PageTransition="{x:Null}"
+                        ResetOnReselect="True">
+        <sec:ShellSection.Icon>
+          <Path Classes="icon" Data="{StaticResource Icon.Log}" />
+        </sec:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <journal:JournalPage DataContext="{Binding Journal}" />
+        </ContentPage>
+      </sec:ShellSection>
+    </shell:AppShell>
+  </host:AppShellOverlayHost>
+</UserControl>

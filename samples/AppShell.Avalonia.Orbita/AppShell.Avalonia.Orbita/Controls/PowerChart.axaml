@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Orbita.ViewModels"
+             x:Class="AppShell.Avalonia.Orbita.Controls.PowerChart" x:DataType="vm:MainViewModel">
+  <Border x:Name="Surface" CornerRadius="10">
+    <Grid x:Name="Frame" RowDefinitions="Auto,*,Auto" ColumnDefinitions="Auto,*" RowSpacing="6" ColumnSpacing="10">
+      <TextBlock Name="Unit" Classes="mono" FontSize="13" Text="кВт" />
+      <Canvas Grid.Row="1" Width="37">
+        <TextBlock x:Name="Tick1" Classes="mono" FontSize="13" Text="2,10" />
+        <TextBlock x:Name="Tick2" Classes="mono" FontSize="13" Text="2,00" />
+        <TextBlock x:Name="Tick3" Classes="mono" FontSize="13" Text="1,90" />
+        <TextBlock x:Name="Tick4" Classes="mono" FontSize="13" Text="1,80" />
+        <TextBlock x:Name="Tick5" Classes="mono" FontSize="13" Text="1,70" />
+      </Canvas>
+      <Canvas Grid.Column="1" Grid.Row="1" Name="Plot" SizeChanged="OnPlotResized">
+        <Path x:Name="Mesh" StrokeThickness="1" StrokeDashArray="2,3" />
+        <Rectangle Name="Selection" Fill="#22FF9B38" />
+        <Line Name="Boundary" Stroke="#D5A36A" StrokeDashArray="5,4" StrokeThickness="1.5" />
+        <TextBlock Name="Interval" Classes="mono" Foreground="#F6C785" FontSize="13" Text="14:26–14:32" />
+        <Polyline Name="Reference" StrokeThickness="1.7" StrokeDashArray="5,4" />
+        <Polyline x:Name="Curve" StrokeThickness="2.4" StrokeJoin="Round" />
+        <Ellipse Name="Last" Width="11" Height="11" Stroke="White" StrokeThickness="1.5" />
+        <Border Name="EndLabel" CornerRadius="4" Background="{DynamicResource Orbit.Accent}" Padding="8,4">
+          <TextBlock Name="ValueLabel" Classes="strong" FontSize="14" Foreground="White" />
+        </Border>
+      </Canvas>
+      <Grid Grid.Row="2" Grid.Column="1" Margin="-12,0,-10,0">
+        <TextBlock Name="Time1" Classes="mono" FontSize="13" HorizontalAlignment="Left" />
+        <TextBlock Name="Time2" Classes="mono" FontSize="13" HorizontalAlignment="Left" Text="14:17" />
+        <TextBlock Name="Time3" Classes="mono" FontSize="13" HorizontalAlignment="Center" Text="14:22" />
+        <TextBlock Name="Time4" Classes="mono" FontSize="13" HorizontalAlignment="Right" Text="14:27" />
+        <TextBlock Name="Time5" Classes="mono" FontSize="13" HorizontalAlignment="Right" Text="14:32" />
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

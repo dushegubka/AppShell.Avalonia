@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:jvm="using:AppShell.Avalonia.Orbita.ViewModels.Journal"
+             x:Class="AppShell.Avalonia.Orbita.Views.Journal.TransferToast" x:DataType="jvm:TransferViewModel">
+  <Border Background="{DynamicResource Orbit.Chart}" CornerRadius="8" Padding="12,5" MaxWidth="412">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+      <Border Width="23" Height="23" CornerRadius="12" BorderBrush="White" BorderThickness="1"
+              VerticalAlignment="Center">
+        <Path Classes="icon" Width="13" Height="13" Stroke="White" Data="{StaticResource Icon.Check}" />
+      </Border>
+      <TextBlock Grid.Column="1" Text="Запись передана" Foreground="White" FontSize="15" TextWrapping="Wrap" />
+      <Button Grid.Column="2" Classes="bare" Content="Отменить" FontWeight="SemiBold"
+              Foreground="{DynamicResource Orbit.GraphLine}" Command="{Binding UndoCommand}" />
+    </Grid>
+  </Border>
+</UserControl>
