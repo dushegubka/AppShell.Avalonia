@@ -2,7 +2,8 @@
              xmlns:tools="using:AppShell.Avalonia.Patchbay.ViewModels.Tools"
              xmlns:parts="using:AppShell.Avalonia.Patchbay.Views.Tools"
              x:Class="AppShell.Avalonia.Patchbay.Views.Tools.ToolPanel" x:DataType="tools:SidePanelViewModel"
-             MinWidth="260" MaxWidth="520" HorizontalAlignment="Stretch">
+             MinWidth="260" MaxWidth="520" MaxHeight="{DynamicResource Patchbay.ToolHeight}"
+             HorizontalAlignment="Stretch">
   <Border Background="{StaticResource Panel}" Padding="18,12,18,16" CornerRadius="9">
     <Grid RowDefinitions="Auto,1,*" RowSpacing="13">
       <DockPanel>
@@ -13,9 +14,9 @@
         <TextBlock Classes="title" Text="{Binding Title}" FontSize="18" />
       </DockPanel>
       <Border Grid.Row="1" Classes="line" />
-      <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <parts:Inspector Grid.Row="2" IsVisible="{Binding IsInspector}" />
+      <ScrollViewer Grid.Row="2" IsVisible="{Binding !IsInspector}" HorizontalScrollBarVisibility="Disabled">
         <Panel>
-          <parts:Inspector IsVisible="{Binding IsInspector}" />
           <parts:Lines IsVisible="{Binding IsLines}" />
           <parts:PlanView IsVisible="{Binding IsPlan}" />
           <parts:HelpView IsVisible="{Binding IsHelp}" />

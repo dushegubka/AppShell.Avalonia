@@ -20,25 +20,28 @@
             </GridSplitter.Template>
           </GridSplitter>
           <ctrl:RackPane Name="East" Grid.Column="2" Margin="4,12,15,0" DataContext="{Binding Right}" />
-          <Canvas Name="Wires" Grid.ColumnSpan="3" ClipToBounds="True" />
+          <Canvas Name="Wires" Grid.Column="0" Grid.ColumnSpan="3" ClipToBounds="True" />
         </Grid>
       </ScrollViewer>
     </Grid>
-    <Grid Grid.Row="1" Margin="12,7" ColumnDefinitions="*,Auto,*">
+    <Grid Grid.Row="1" Margin="9,7" ColumnDefinitions="Auto,*,Auto">
       <TextBlock Classes="subtle number" IsVisible="{Binding !Compact}" Text="{Binding Left.Usage}" />
-      <Border IsVisible="{Binding Compact}">
-        <Button Classes="flat" IsVisible="{Binding Board.Info.Connected}" Command="{Binding Panel.TraceCommand}"
+      <Border Grid.Column="0" IsVisible="{Binding Compact}">
+        <Button Classes="flat" MinWidth="58" Padding="4,0" IsVisible="{Binding Board.Info.Connected}"
+                Command="{Binding Panel.TraceCommand}"
                 Content="{Binding Board.Info.RemoteRack}" AutomationProperties.Name="К другому концу линии"
                 ToolTip.Tip="Проследить" />
       </Border>
-      <Border Grid.Column="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+      <Border Grid.Column="1" HorizontalAlignment="Center" Background="{StaticResource Panel}"
+              BorderBrush="{StaticResource Line}"
               BorderThickness="1" CornerRadius="8" Padding="2,0">
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Classes="flat square" AutomationProperties.Name="Уменьшить" ToolTip.Tip="Уменьшить" Name="ZoomOut"
                   Click="Reduce">
             <Path Classes="icon" Data="{StaticResource Icon.Minus}" />
           </Button>
-          <Button Classes="flat" Width="67" Name="ScaleLabel" Content="100 %" Click="Fit" ToolTip.Tip="Вписать" />
+          <Button Classes="flat" Width="60" Padding="4,0" Name="ScaleLabel" Content="100 %" Click="Fit"
+                  ToolTip.Tip="Вписать" />
           <Button Classes="flat square" AutomationProperties.Name="Увеличить" ToolTip.Tip="Увеличить" Name="ZoomIn"
                   Click="Enlarge">
             <Path Classes="icon" Data="{StaticResource Icon.Plus}" />

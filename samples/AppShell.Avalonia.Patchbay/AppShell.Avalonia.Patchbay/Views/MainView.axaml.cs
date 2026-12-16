@@ -28,6 +28,12 @@ public sealed partial class MainView : UserControl
     private void OnResized(object? sender, SizeChangedEventArgs args)
     {
         _workspace.Model.Resize(args.NewSize.Width);
+        // Keep the footer inside the visible sheet even when its outer scroll viewer measures at infinity.
+        const double SurfaceAllowance = 112;
+        const double SheetContentLimit = 620;
+        Resources["Patchbay.ToolHeight"] = _workspace.Model.Docked
+            ? double.PositiveInfinity
+            : Math.Clamp(args.NewSize.Height - SurfaceAllowance, 180, SheetContentLimit);
         UpdateDock();
     }
 

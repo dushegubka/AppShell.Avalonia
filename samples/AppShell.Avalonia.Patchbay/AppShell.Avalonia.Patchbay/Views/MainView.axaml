@@ -16,6 +16,14 @@
   </UserControl.KeyBindings>
   <host:AppShellOverlayHost Name="Layers" ShowBottomSheetHandle="True" BottomSheetSizing="Content"
                             MaxBottomSheetHeight="700" MaxVisibleToasts="2" MaxPendingToasts="4">
+    <host:AppShellOverlayHost.DialogTemplate>
+      <DataTemplate x:DataType="host:OverlayPresentation">
+        <Border Background="{StaticResource Panel}" Width="448" Padding="16" CornerRadius="12"
+                BorderThickness="1" BorderBrush="{StaticResource Line}">
+          <Decorator host:AppShellOverlayHost.PresentationContent="{Binding}" />
+        </Border>
+      </DataTemplate>
+    </host:AppShellOverlayHost.DialogTemplate>
     <shell:AppShell Name="Shell" SelectedIndex="0" Background="{StaticResource Canvas}"
                     PageTransition="{x:Null}" Padding="0" TabStripPlacement="Top" IsAdaptive="False">
       <!-- The single section still needs its item presenter on first layout to create SelectedContent. -->
