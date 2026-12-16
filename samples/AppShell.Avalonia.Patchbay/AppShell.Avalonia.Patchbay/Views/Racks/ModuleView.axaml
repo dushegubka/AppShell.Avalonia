@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:racks="using:AppShell.Avalonia.Patchbay.ViewModels.Racks"
+             x:Class="AppShell.Avalonia.Patchbay.Views.Racks.ModuleView" x:DataType="racks:ModuleViewModel">
+  <Border Background="{StaticResource Panel}" Padding="15" CornerRadius="10">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+      <DockPanel>
+        <TextBlock Classes="title" Text="{Binding Name}" />
+        <TextBlock Classes="number accent" Text="{Binding Unit}" HorizontalAlignment="Right" />
+      </DockPanel>
+      <TextBlock Grid.Row="1" Classes="subtle" Text="{Binding Type}" />
+      <ScrollViewer Grid.Row="2">
+        <ItemsControl ItemsSource="{Binding Ports}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="racks:PortViewModel">
+              <Button Classes="entry" Margin="0,0,0,5" Command="{Binding InspectCommand}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                  <TextBlock Classes="number" Text="{Binding Number}" FontSize="17" />
+                  <Border Grid.Column="1" Background="{Binding Color, Converter={StaticResource FiberBrush}}"
+                          IsVisible="{Binding Lit}" CornerRadius="5" Width="10" Height="10" />
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="{Binding Info.Title}" />
+                    <TextBlock Classes="subtle" Text="{Binding Info.Status}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                    <Path Classes="icon small" Data="{StaticResource Icon.Right}" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

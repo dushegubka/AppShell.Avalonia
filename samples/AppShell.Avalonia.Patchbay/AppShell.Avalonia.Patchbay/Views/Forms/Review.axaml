@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:forms="using:AppShell.Avalonia.Patchbay.ViewModels.Forms"
+             x:Class="AppShell.Avalonia.Patchbay.Views.Forms.Review" x:DataType="forms:ReviewViewModel" MaxWidth="440"
+             MinWidth="250" HorizontalAlignment="Stretch">
+  <StackPanel Spacing="18">
+    <TextBlock Classes="title" Text="Применить план?" />
+    <TextBlock Text="Изменения затронут демо во всех открытых окнах. Реальное оборудование не подключено."
+               Classes="subtle" TextWrapping="Wrap" />
+    <ScrollViewer MaxHeight="280">
+      <ItemsControl ItemsSource="{Binding Changes}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border Classes="box" Margin="0,0,0,5">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+      <Button Classes="wide" Content="Назад" Command="{Binding CancelCommand}" />
+      <Button Name="ConfirmPlan" Classes="wide primary" Grid.Column="1" Content="Применить"
+              Command="{Binding AcceptCommand}" />
+    </Grid>
+  </StackPanel>
+</UserControl>

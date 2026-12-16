@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tools="using:AppShell.Avalonia.Patchbay.ViewModels.Tools"
+             xmlns:plan="using:AppShell.Avalonia.Patchbay.Planning"
+             x:Class="AppShell.Avalonia.Patchbay.Views.Tools.Lines" x:DataType="tools:SidePanelViewModel">
+  <StackPanel Spacing="12">
+    <TextBox PlaceholderText="Номер линии, стойка или порт" Text="{Binding Filter, Mode=TwoWay}"
+             AutomationProperties.Name="Фильтр линий" />
+    <ItemsControl ItemsSource="{Binding Filtered}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="plan:Fiber">
+          <Button Classes="entry"
+                  Command="{Binding $parent[ItemsControl].((tools:SidePanelViewModel)DataContext).FindLineCommand}"
+                  CommandParameter="{Binding}" Margin="0,0,0,7" Padding="12">
+            <Grid ColumnDefinitions="4,*,Auto" ColumnSpacing="11">
+              <Border CornerRadius="2" Background="{Binding Jacket, Converter={StaticResource FiberBrush}}" />
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Classes="number" FontSize="16" Text="{Binding Label}" />
+                <TextBlock Classes="subtle" Text="{Binding A}" />
+                <TextBlock Classes="subtle" Text="{Binding B}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <Path Classes="icon small" Data="{StaticResource Icon.Right}" />
+              </StackPanel>
+            </Grid>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

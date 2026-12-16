@@ -1,0 +1,4 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AppShell.Avalonia.Patchbay.Views.MainWindow" Title="Patchbay   /   Оптическая коммутация"
+        Width="1510" Height="936" MinWidth="360" MinHeight="560" Background="#0C1016"
+        WindowStartupLocation="CenterScreen" />

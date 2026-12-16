@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tools="using:AppShell.Avalonia.Patchbay.ViewModels.Tools"
+             xmlns:parts="using:AppShell.Avalonia.Patchbay.Views.Tools"
+             x:Class="AppShell.Avalonia.Patchbay.Views.Tools.ToolPanel" x:DataType="tools:SidePanelViewModel"
+             MinWidth="260" MaxWidth="520" HorizontalAlignment="Stretch">
+  <Border Background="{StaticResource Panel}" Padding="18,12,18,16" CornerRadius="9">
+    <Grid RowDefinitions="Auto,1,*" RowSpacing="13">
+      <DockPanel>
+        <Button Classes="flat square" AutomationProperties.Name="Закрыть панель" ToolTip.Tip="Закрыть панель"
+                Command="{Binding CloseCommand}" DockPanel.Dock="Right">
+          <Path Classes="icon" Data="{StaticResource Icon.Close}" />
+        </Button>
+        <TextBlock Classes="title" Text="{Binding Title}" FontSize="18" />
+      </DockPanel>
+      <Border Grid.Row="1" Classes="line" />
+      <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+        <Panel>
+          <parts:Inspector IsVisible="{Binding IsInspector}" />
+          <parts:Lines IsVisible="{Binding IsLines}" />
+          <parts:PlanView IsVisible="{Binding IsPlan}" />
+          <parts:HelpView IsVisible="{Binding IsHelp}" />
+        </Panel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

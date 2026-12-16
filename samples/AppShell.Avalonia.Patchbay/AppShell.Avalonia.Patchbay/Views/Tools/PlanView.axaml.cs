@@ -1,0 +1,11 @@
+namespace AppShell.Avalonia.Patchbay.Views.Tools;
+
+using global::Avalonia.Controls;
+
+public sealed partial class PlanView : UserControl
+{
+    public PlanView()
+    {
+        InitializeComponent();
+    }
+}
