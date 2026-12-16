@@ -2,9 +2,6 @@
   <Folder Name="/samples/">
     <Project Path="samples/AppShell.Avalonia.Atlas/AppShell.Avalonia.Atlas.csproj" />
     <Project Path="samples/AppShell.Avalonia.Meridian/AppShell.Avalonia.Meridian.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Orbita/AppShell.Avalonia.Orbita.Android/AppShell.Avalonia.Orbita.Android.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Orbita/AppShell.Avalonia.Orbita.Windows/AppShell.Avalonia.Orbita.Windows.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Orbita/AppShell.Avalonia.Orbita/AppShell.Avalonia.Orbita.csproj" />
     <Project Path="samples/AppShell.Avalonia.SampleApp/AppShell.Avalonia.SampleApp.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -17,7 +14,6 @@
     <Project Path="tests/AppShell.Avalonia.Benchmarks/AppShell.Avalonia.Benchmarks.csproj" />
     <Project Path="tests/AppShell.Avalonia.Generators.Tests/AppShell.Avalonia.Generators.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Meridian.Tests/AppShell.Avalonia.Meridian.Tests.csproj" />
-    <Project Path="tests/AppShell.Avalonia.Orbita.Tests/AppShell.Avalonia.Orbita.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Tests/AppShell.Avalonia.Tests.csproj" />
   </Folder>
 </Solution>
