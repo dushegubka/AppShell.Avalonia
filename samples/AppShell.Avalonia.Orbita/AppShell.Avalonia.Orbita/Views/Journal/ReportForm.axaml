@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:jvm="using:AppShell.Avalonia.Orbita.ViewModels.Journal"
+             x:Class="AppShell.Avalonia.Orbita.Views.Journal.ReportForm" x:DataType="jvm:ReportViewModel"
+             Classes="report" MaxWidth="398" HorizontalAlignment="Stretch">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="9" Margin="0,0,0,2">
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Classes="heading" Text="Запись в журнал" />
+      <Button Grid.Column="1" Classes="bare tool" AutomationProperties.Name="Закрыть" Command="{Binding CancelCommand}">
+        <Path Classes="icon" Data="{StaticResource Icon.Close}" />
+      </Button>
+    </Grid>
+    <StackPanel Grid.Row="1" Spacing="8">
+      <TextBlock Classes="subtle" Text="{Binding Reading.Subject}" FontSize="17" />
+      <StackPanel Orientation="Horizontal" Spacing="9">
+        <Path Classes="icon small" Data="{StaticResource Icon.Time}" />
+        <TextBlock Classes="mono" Text="{Binding Interval}" />
+      </StackPanel>
+      <Border Classes="line" />
+    </StackPanel>
+    <StackPanel Grid.Row="2" Spacing="5">
+      <TextBlock Classes="strong" FontSize="16" Text="Событие" />
+      <ComboBox ItemsSource="{Binding Events}" SelectedItem="{Binding Kind, Mode=TwoWay}"
+                AutomationProperties.Name="Событие" />
+    </StackPanel>
+    <StackPanel Grid.Row="3" Spacing="5">
+      <TextBlock Classes="strong" FontSize="16" Text="Получатель" />
+      <ComboBox ItemsSource="{Binding Shifts}" SelectedItem="{Binding Recipient, Mode=TwoWay}"
+                AutomationProperties.Name="Получатель" />
+    </StackPanel>
+    <StackPanel Grid.Row="4" Spacing="5">
+      <TextBlock Classes="strong" FontSize="16" Text="Комментарий" />
+      <TextBox x:Name="Comment" Text="{Binding Comment, Mode=TwoWay}" AcceptsReturn="True" MaxLength="512"
+               MinHeight="68" MaxHeight="110" TextWrapping="Wrap" AutomationProperties.Name="Комментарий" />
+    </StackPanel>
+    <CheckBox Grid.Row="5" Content="Приложить график" IsChecked="{Binding IncludeChart, Mode=TwoWay}" FontSize="16" />
+    <Button Grid.Row="6" x:Name="Transfer" Classes="primary" Content="Передать смене" Command="{Binding SubmitCommand}" />
+  </Grid>
+</UserControl>

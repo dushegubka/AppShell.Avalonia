@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:jvm="using:AppShell.Avalonia.Orbita.ViewModels.Journal"
+             xmlns:c="using:AppShell.Avalonia.Orbita.Controls"
+             xmlns:j="using:AppShell.Avalonia.Orbita.Journal"
+             x:Class="AppShell.Avalonia.Orbita.Views.Journal.JournalPage" x:DataType="jvm:JournalViewModel">
+  <UserControl.Styles>
+    <Style Selector="Path.icon.filtered">
+      <Setter Property="Stroke" Value="{DynamicResource Orbit.Accent}" />
+    </Style>
+    <Style Selector="ListBoxItem.filter">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="2,6" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"
+                              HorizontalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBoxItem.filter:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Orbit.Faint}" />
+    </Style>
+    <Style Selector="ListBoxItem.filter:selected /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ListBoxItem.filter:selected">
+      <Setter Property="Background" Value="{DynamicResource Orbit.Ink}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="16,18,16,96" Spacing="16" MaxWidth="820">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Text="Журнал" Classes="title" />
+        <Button Grid.Column="1" Classes="bare tool" Command="{Binding ToggleSearchCommand}"
+                AutomationProperties.Name="Поиск" ToolTip.Tip="Найти запись">
+          <Path Classes="icon" Data="{StaticResource Icon.Search}" />
+        </Button>
+        <Button Grid.Column="2" Classes="bare tool" AutomationProperties.Name="Фильтр" ToolTip.Tip="Фильтр журнала">
+          <Path Classes="icon" Classes.filtered="{Binding WithChartOnly}" Data="{StaticResource Icon.Filter}" />
+          <Button.Flyout>
+            <Flyout>
+              <StackPanel Spacing="12">
+                <TextBlock Text="Фильтр журнала" Classes="strong" />
+                <CheckBox Content="Только с графиком" IsChecked="{Binding WithChartOnly, Mode=TwoWay}" />
+                <Button Content="Сбросить фильтры" Command="{Binding ResetCommand}" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </Grid>
+      <TextBox IsVisible="{Binding SearchOpen}" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Поиск по записям"
+               AutomationProperties.Name="Поиск по записям" />
+      <ListBox BorderThickness="1" CornerRadius="7" BorderBrush="{DynamicResource Orbit.HeavyRule}"
+               Background="Transparent" Padding="0" SelectedIndex="{Binding FilterIndex, Mode=TwoWay}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ScrollViewer.VerticalScrollBarVisibility="Disabled"
+               AutomationProperties.Name="Отбор записей">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Rows="1" />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBoxItem Classes="filter" Content="Все" />
+        <ListBoxItem Classes="filter" Content="Мои записи" />
+        <ListBoxItem Classes="filter" Content="{x:Static j:JournalLabels.SecondShift}" />
+      </ListBox>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+        <TextBlock Text="16 декабря" Classes="strong subtle" FontSize="17" />
+        <Border Grid.Column="1" Classes="line" VerticalAlignment="Center" />
+      </Grid>
+      <TextBlock IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Text="Нет подходящих записей"
+                 Classes="subtle" Margin="0,36" />
+      <ItemsControl ItemsSource="{Binding Entries}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="jvm:EntryViewModel">
+            <Grid ColumnDefinitions="18,*" ColumnSpacing="6">
+              <Border Grid.Column="0" Width="1" Background="{DynamicResource Orbit.Rule}" />
+              <Ellipse Width="11" Height="11" Fill="{DynamicResource Orbit.Accent}" VerticalAlignment="Top"
+                       Margin="0,22,0,0" IsVisible="{Binding IsMine}" />
+              <StackPanel Grid.Column="1">
+                <Button Classes="bare journalEntry" Command="{Binding ToggleCommand}"
+                        AutomationProperties.Name="{Binding Title}">
+                  <Grid>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="{Binding !IsExpanded}">
+                      <TextBlock Classes="mono subtle" Text="{Binding Time}" />
+                      <TextBlock Grid.Column="1" Classes="strong" Text="{Binding Title}" TextWrapping="Wrap" />
+                      <Path Grid.Column="2" Classes="icon small" Data="{StaticResource Icon.Next}" />
+                    </Grid>
+                    <StackPanel IsVisible="{Binding IsExpanded}" Spacing="10">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="mono subtle" Text="{Binding Time, StringFormat='{}{0} UTC'}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsMine}">
+                          <Path Classes="icon small" Stroke="{DynamicResource Orbit.Notice}"
+                                Data="{StaticResource Icon.Check}" />
+                          <TextBlock Text="Передано" />
+                        </StackPanel>
+                      </Grid>
+                      <TextBlock Text="{Binding Title}" Classes="heading" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Grid>
+                </Button>
+                <StackPanel IsVisible="{Binding IsExpanded}" Spacing="12" Margin="4,0,0,18">
+                  <Grid ColumnDefinitions="2*,Auto,3*" ColumnSpacing="10">
+                    <Image Source="/Assets/Vector12.png" Height="65" Stretch="Uniform" />
+                    <Border Grid.Column="1" Width="1" Height="29" Background="{DynamicResource Orbit.HeavyRule}" />
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                      <TextBlock Text="{Binding Subject}" Classes="strong" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Recipient}" IsVisible="{Binding IsMine}" Classes="subtle" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock IsVisible="{Binding HasComment}" Text="{Binding Comment}" TextWrapping="Wrap" />
+                  <c:PowerChart Reading="{Binding Vehicle}" Dark="True" Compact="True" ShortInterval="True"
+                                IsVisible="{Binding HasChart}" Height="152" />
+                </StackPanel>
+                <Border Classes="line" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

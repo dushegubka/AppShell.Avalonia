@@ -1,0 +1,107 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls"
+                    xmlns:vm="using:AppShell.Avalonia.Orbita.ViewModels"
+                    xmlns:c="using:AppShell.Avalonia.Orbita.Controls">
+  <ControlTheme x:Key="OrbitaTab" TargetType="TabItem">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="Foreground" Value="{DynamicResource Orbit.Ink}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" Padding="4,0" CornerRadius="5">
+          <Grid>
+            <StackPanel Name="ItemBody" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <ContentPresenter Content="{TemplateBinding Icon}" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+              <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                VerticalAlignment="Center" HorizontalAlignment="Center" />
+            </StackPanel>
+            <Border Name="Mark" Background="Transparent" Height="3" VerticalAlignment="Bottom" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ StackPanel#ItemBody">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="^:selected /template/ Border#Mark">
+      <Setter Property="Background" Value="{DynamicResource Orbit.Accent}" />
+    </Style>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Orbit.Faint}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="OrbitaShell" TargetType="shell:AppShell">
+    <Setter Property="ItemContainerTheme" Value="{StaticResource OrbitaTab}" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <UniformGrid Rows="1" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource Orbit.Paper}">
+          <Border Name="Header" BorderBrush="{DynamicResource Orbit.HeavyRule}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <c:Brand VerticalAlignment="Center" />
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                <StackPanel Name="Time" Orientation="Horizontal" Spacing="8">
+                  <Ellipse Fill="{DynamicResource Orbit.Notice}" Width="9" Height="9" />
+                  <TextBlock Classes="mono" Text="14:32 UTC" />
+                </StackPanel>
+                <Button Classes="bare tool" AutomationProperties.Name="Открыть журнал" ToolTip.Tip="Открыть журнал"
+                        Command="{Binding $parent[shell:AppShell].((vm:MainViewModel)DataContext).ShowJournalCommand}">
+                  <Path Classes="icon" Data="{StaticResource Icon.Bell}" />
+                </Button>
+                <Border Name="Operator" BorderBrush="{DynamicResource Orbit.Ink}" BorderThickness="1.5"
+                        CornerRadius="22"
+                        Width="38" Height="38" VerticalAlignment="Center" ToolTip.Tip="Алексей Климов · Смена А">
+                  <TextBlock Text="АК" Classes="strong" FontSize="14" HorizontalAlignment="Center" />
+                </Border>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Border Name="Nav" HorizontalAlignment="Stretch" MaxWidth="690"
+                  BorderBrush="{DynamicResource Orbit.Rule}"
+                  IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}">
+            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </Border>
+          <Panel Grid.Row="1" ClipToBounds="True">
+            <ContentPresenter Name="PART_SelectedContentHost2" IsVisible="False"
+                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+            <ContentPresenter Name="PART_SelectedContentHost" HorizontalContentAlignment="Stretch"
+                              VerticalContentAlignment="Stretch" />
+          </Panel>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ Border#Nav">
+      <Setter Property="Height" Value="61" />
+      <Setter Property="Margin" Value="194,0,243,0" />
+    </Style>
+    <Style Selector="^ /template/ Border#Header">
+      <Setter Property="Height" Value="62" />
+      <Setter Property="Padding" Value="24,0" />
+    </Style>
+    <Style Selector="^[TabStripPlacement=Bottom] /template/ Border#Nav">
+      <Setter Property="Grid.Row" Value="2" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Height" Value="66" />
+    </Style>
+    <Style Selector="^[TabStripPlacement=Bottom] /template/ Border#Header">
+      <Setter Property="Height" Value="54" />
+      <Setter Property="Padding" Value="16,0" />
+    </Style>
+    <Style Selector="^[TabStripPlacement=Bottom] /template/ StackPanel#Time">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

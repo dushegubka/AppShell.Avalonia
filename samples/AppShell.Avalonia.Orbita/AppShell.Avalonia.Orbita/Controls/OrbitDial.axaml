@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Orbita.ViewModels"
+             x:Class="AppShell.Avalonia.Orbita.Controls.OrbitDial" x:DataType="vm:MainViewModel">
+  <Viewbox Stretch="Uniform" MaxHeight="450">
+    <Canvas Width="340" Height="340">
+      <Path Stroke="{DynamicResource Orbit.HeavyRule}" StrokeThickness="1"
+            Data="M170.0,44.0L170.0,32.0 M181.8,35.5L182.0,32.5 M193.4,37.1L194.0,34.1 M204.2,42.5L205.7,36.7 M216.2,43.1L217.2,40.3 M227.1,47.6L228.3,44.9 M236.0,55.7L239.0,50.5 M247.4,59.4L249.2,57.0 M256.8,66.6L258.7,64.3 M259.1,80.9L267.6,72.4 M273.4,83.2L275.7,81.3 M280.6,92.6L283.0,90.8 M284.3,104.0L289.5,101.0 M292.4,112.9L295.1,111.7 M296.9,123.8L299.7,122.8 M297.5,135.8L303.3,134.3 M302.9,146.6L305.9,146.0 M304.5,158.2L307.5,158.0 M296.0,170.0L308.0,170.0 M304.5,181.8L307.5,182.0 M302.9,193.4L305.9,194.0 M297.5,204.2L303.3,205.7 M296.9,216.2L299.7,217.2 M292.4,227.1L295.1,228.3 M284.3,236.0L289.5,239.0 M280.6,247.4L283.0,249.2 M273.4,256.8L275.7,258.7 M259.1,259.1L267.6,267.6 M256.8,273.4L258.7,275.7 M247.4,280.6L249.2,283.0 M236.0,284.3L239.0,289.5 M227.1,292.4L228.3,295.1 M216.2,296.9L217.2,299.7 M204.2,297.5L205.7,303.3 M193.4,302.9L194.0,305.9 M181.8,304.5L182.0,307.5 M170.0,296.0L170.0,308.0 M158.2,304.5L158.0,307.5 M146.6,302.9L146.0,305.9 M135.8,297.5L134.3,303.3 M123.8,296.9L122.8,299.7 M112.9,292.4L111.7,295.1 M104.0,284.3L101.0,289.5 M92.6,280.6L90.8,283.0 M83.2,273.4L81.3,275.7 M80.9,259.1L72.4,267.6 M66.6,256.8L64.3,258.7 M59.4,247.4L57.0,249.2 M55.7,236.0L50.5,239.0 M47.6,227.1L44.9,228.3 M43.1,216.2L40.3,217.2 M42.5,204.2L36.7,205.7 M37.1,193.4L34.1,194.0 M35.5,181.8L32.5,182.0 M44.0,170.0L32.0,170.0 M35.5,158.2L32.5,158.0 M37.1,146.6L34.1,146.0 M42.5,135.8L36.7,134.3 M43.1,123.8L40.3,122.8 M47.6,112.9L44.9,111.7 M55.7,104.0L50.5,101.0 M59.4,92.6L57.0,90.8 M66.6,83.2L64.3,81.3 M80.9,80.9L72.4,72.4 M83.2,66.6L81.3,64.3 M92.6,59.4L90.8,57.0 M104.0,55.7L101.0,50.5 M112.9,47.6L111.7,44.9 M123.8,43.1L122.8,40.3 M135.8,42.5L134.3,36.7 M146.6,37.1L146.0,34.1 M158.2,35.5L158.0,32.5" />
+      <TextBlock Canvas.Left="147.0" Canvas.Top="7.0" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="0°" />
+      <TextBlock Canvas.Left="255.2" Canvas.Top="51.2" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="45°" />
+      <TextBlock Canvas.Left="300.0" Canvas.Top="158.0" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="90°" />
+      <TextBlock Canvas.Left="255.2" Canvas.Top="264.8" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="135°" />
+      <TextBlock Canvas.Left="147.0" Canvas.Top="309.0" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="180°" />
+      <TextBlock Canvas.Left="38.8" Canvas.Top="264.8" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="225°" />
+      <TextBlock Canvas.Left="-6.0" Canvas.Top="158.0" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="270°" />
+      <TextBlock Canvas.Left="38.8" Canvas.Top="51.2" Width="46" TextAlignment="Center" Classes="mono" FontSize="13"
+                 Text="315°" />
+      <Ellipse Canvas.Left="60" Canvas.Top="60" Width="220" Height="220" Stroke="{DynamicResource Orbit.Rule}"
+               Fill="#F9F8F5" />
+      <Path
+        Data="M69,128 Q142,71 250,94 L267,118 255,138 223,133 219,151 239,164 224,174 216,164 207,178 195,166 197,143 177,155 178,169 161,181 149,174 137,190 144,196 168,194 186,201 199,194 222,196 238,214 235,222 212,222 207,233 196,228 185,244 176,253 176,278 145,275 139,240 113,235 101,214 114,197 100,191 113,170 110,156 122,146 99,132 90,146 78,139 Z M128,163 L132,148 146,163 139,171 Z M110,116 L120,113 113,123 104,124 Z M179,127 L172,143 159,158 151,149 153,134 173,116 189,109 Z">
+        <Path.Fill>
+          <DrawingBrush TileMode="Tile" DestinationRect="0,0,3,3" SourceRect="0,0,3,3">
+            <DrawingBrush.Drawing>
+              <GeometryDrawing Brush="#827F76" Geometry="M0,0 h1.6 v1.6 h-1.6 Z" />
+            </DrawingBrush.Drawing>
+          </DrawingBrush>
+        </Path.Fill>
+      </Path>
+      <Path Data="M110,78 A110,110 0 0 1 173,60 Q120,159 171,280 A110,110 0 0 1 110,78" Fill="#16000000" />
+      <Path Data="M170,31V309 M31,170H309 M69,69L271,271 M69,271L271,69" Stroke="#8178746C" StrokeThickness="0.7"
+            StrokeDashArray="5,6" />
+      <Ellipse Width="220" Height="72" Canvas.Left="60" Canvas.Top="134" Stroke="{DynamicResource Orbit.Rule}"
+               StrokeThickness="0.8" />
+      <Ellipse Width="92" Height="220" Canvas.Left="124" Canvas.Top="60" Stroke="{DynamicResource Orbit.Rule}"
+               StrokeThickness="0.8" />
+      <Ellipse Canvas.Left="40" Canvas.Top="129" Width="260" Height="82" RenderTransform="rotate(-45deg)"
+               Stroke="{DynamicResource Orbit.Ink}" StrokeThickness="1.5" />
+      <Ellipse Canvas.Left="243" Canvas.Top="78" Width="14" Height="14" Stroke="White" StrokeThickness="2"
+               Fill="{DynamicResource Orbit.Accent}" />
+    </Canvas>
+  </Viewbox>
+</UserControl>

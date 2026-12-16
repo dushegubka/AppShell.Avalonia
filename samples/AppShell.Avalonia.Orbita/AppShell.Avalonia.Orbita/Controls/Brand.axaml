@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Orbita.ViewModels"
+             x:Class="AppShell.Avalonia.Orbita.Controls.Brand" x:DataType="vm:MainViewModel">
+  <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+    <Viewbox Height="34">
+      <Canvas Width="43" Height="38">
+        <Ellipse Width="36" Height="36" Canvas.Top="1" Fill="{DynamicResource Orbit.Accent}" />
+        <Line StartPoint="0,30" EndPoint="36,8" Stroke="{DynamicResource Orbit.Paper}" StrokeThickness="2" />
+        <Ellipse Width="7" Height="7" Canvas.Left="36" Canvas.Top="0" Fill="{DynamicResource Orbit.Accent}" />
+      </Canvas>
+    </Viewbox>
+    <TextBlock Text="ОРБИТА" FontSize="22" FontWeight="Bold" LetterSpacing="0.5" />
+  </StackPanel>
+</UserControl>

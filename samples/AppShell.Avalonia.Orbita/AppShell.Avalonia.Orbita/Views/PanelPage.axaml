@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Orbita.ViewModels"
+             xmlns:c="using:AppShell.Avalonia.Orbita.Controls" xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+             x:Class="AppShell.Avalonia.Orbita.Views.PanelPage" x:DataType="vm:MainViewModel"
+             xmlns:p="using:AppShell.Avalonia.Orbita.Presentation">
+  <UserControl.Styles>
+    <Style Selector="Image#DetailModel.mirror">
+      <Setter Property="RenderTransform" Value="scaleX(-1)" />
+    </Style>
+    <ContainerQuery Name="Workspace" Query="max-width:799">
+      <Style Selector="c|StatusBar">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+  <Grid RowDefinitions="*,Auto">
+    <Grid ClipToBounds="True" SizeChanged="FramePanel">
+      <Grid.Background>
+        <DrawingBrush TileMode="Tile" Stretch="None" DestinationRect="0,0,18,18" SourceRect="0,0,18,18">
+          <DrawingBrush.Drawing>
+            <GeometryDrawing Brush="#766D665B" Geometry="M 0,0 h 1.4 v 1.4 h -1.4 Z" />
+          </DrawingBrush.Drawing>
+        </DrawingBrush>
+      </Grid.Background>
+      <Canvas>
+        <Canvas x:Name="AssemblyView" Width="1770" Height="590" RenderTransformOrigin="0%,0%">
+          <Image Name="DetailModel" Classes.mirror="{Binding !IsPanelB}" Source="/Assets/Vector12.png"
+                 Width="1770" Height="590" RenderOptions.BitmapInterpolationMode="HighQuality" />
+          <Border Canvas.Left="1113" Canvas.Top="248" Width="648" Height="196" CornerRadius="2" BorderThickness="4"
+                  BorderBrush="{DynamicResource Orbit.Accent}" />
+        </Canvas>
+        <Polyline x:Name="Connector" Stroke="{DynamicResource Orbit.Paper}" StrokeThickness="3"
+                  IsHitTestVisible="False" IsVisible="{Binding Editing}" />
+        <Border x:Name="Anchor" Width="2" Height="2" Background="Transparent"
+                host:AppShellOverlayHost.PopupAnchor="{x:Static p:WorkspaceNavigation.PanelAnchor}" />
+        <Border x:Name="Pin">
+          <Button Classes="bare tool" AutomationProperties.Name="Добавить наблюдение"
+                  ToolTip.Tip="Запись в журнал" Command="{Binding ReportCommand}">
+            <Ellipse Width="22" Height="22" Stroke="White" StrokeThickness="3" Fill="{DynamicResource Orbit.Accent}" />
+          </Button>
+        </Border>
+      </Canvas>
+      <StackPanel Margin="18,12" VerticalAlignment="Top" HorizontalAlignment="Left" Spacing="6">
+        <Button Classes="bare" Command="{Binding BackCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon small" Data="{StaticResource Icon.Back}" />
+            <TextBlock Text="{Binding Vehicle.Name}" />
+          </StackPanel>
+        </Button>
+        <Border Background="#EEF5F4F0" Padding="8,4,12,8" CornerRadius="6">
+          <StackPanel Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Ellipse Fill="{DynamicResource Orbit.Accent}" Width="13" Height="13" />
+              <TextBlock Text="{Binding Reading.Name}" Classes="title" />
+            </StackPanel>
+            <TextBlock Text="{Binding Reading.Power}" Classes="mono subtle" FontSize="21" Margin="24,0,0,0" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <Button Classes="primary" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,28"
+              IsVisible="{Binding !Editing}" Command="{Binding ReportCommand}" Content="Запись в журнал" />
+    </Grid>
+    <c:StatusBar Grid.Row="1" />
+  </Grid>
+</UserControl>
