@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:forms="using:AppShell.Avalonia.Patchbay.ViewModels.Forms"
+             xmlns:inv="using:AppShell.Avalonia.Patchbay.Inventory"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             x:Class="AppShell.Avalonia.Patchbay.Views.Forms.RackSearch" x:DataType="forms:RackSearchViewModel"
+             MaxWidth="430" MinWidth="250" HorizontalAlignment="Stretch">
+  <StackPanel Spacing="13">
+    <DockPanel>
+      <Button Classes="flat square" AutomationProperties.Name="Закрыть" ToolTip.Tip="Закрыть"
+              Command="{Binding CancelCommand}" DockPanel.Dock="Right">
+        <Path Classes="icon" Data="{StaticResource Icon.Close}" />
+      </Button>
+      <TextBlock Classes="title" Text="Найти стойку" />
+    </DockPanel>
+    <TextBlock Classes="subtle" Text="Введите код с метки или выберите стойку из списка." TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+      <TextBox Name="TagInput" PlaceholderText="A-12" Text="{Binding Query, Mode=TwoWay}"
+               AutomationProperties.Name="Метка стойки"
+               MaxLength="40">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding ConfirmCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <Button Classes="primary square" AutomationProperties.Name="Открыть по коду" ToolTip.Tip="Открыть по коду"
+              Command="{Binding ConfirmCommand}" Grid.Column="1">
+        <Path Classes="icon" Data="{StaticResource Icon.Next}" />
+      </Button>
+    </Grid>
+    <TextBlock Foreground="{StaticResource Coral}"
+               IsVisible="{Binding Error, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+               Text="{Binding Error}" />
+    <ScrollViewer MaxHeight="310">
+      <ItemsControl ItemsSource="{Binding Matches}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="inv:Rack">
+            <Button Classes="entry" Margin="0,0,0,5" CommandParameter="{Binding}"
+                    Command="{Binding $parent[ItemsControl].((forms:RackSearchViewModel)DataContext).ChooseCommand}">
+              <Grid ColumnDefinitions="60,*,Auto">
+                <TextBlock Classes="number accent" Text="{Binding Name}" FontSize="16" />
+                <TextBlock Grid.Column="1" Text="{Binding Purpose}" />
+                <TextBlock Grid.Column="2" Classes="subtle" Text="{Binding Hall}" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </StackPanel>
+</UserControl>

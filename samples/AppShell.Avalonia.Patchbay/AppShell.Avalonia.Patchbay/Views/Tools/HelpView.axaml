@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AppShell.Avalonia.Patchbay.Views.Tools.HelpView">
+  <StackPanel Spacing="15">
+    <TextBlock Text="01   Выбор порта" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock
+      Text="Нажмите на разъём или кабель. «Проследить» открывает оба конца линии. Имя модуля над портами открывает его состав."
+      TextWrapping="Wrap" Classes="subtle" LineHeight="21" />
+    <TextBlock Text="02   Новая линия" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock
+      Text="Нажмите «Новая линия», выберите цвет и два свободных порта. Мышью можно перетянуть кабель на свободный порт или соединить два свободных порта. На телефоне переключайте стойки кнопками вверху."
+      TextWrapping="Wrap" Classes="subtle" LineHeight="21" />
+    <TextBlock Text="03   Черновики" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock Text="«Отложить» оставляет конец в плане. Из плана можно продолжить или удалить любое подключение."
+               TextWrapping="Wrap" Classes="subtle" LineHeight="21" />
+    <TextBlock Text="04   Проверка" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock
+      Text="Выберите шаг в плане, чтобы увидеть схему после него. «Сейчас» вернёт исходную схему, «План» покажет результат."
+      TextWrapping="Wrap" Classes="subtle" LineHeight="21" />
+    <TextBlock Text="05   Метки" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock
+      Text="Нажмите значок метки и введите B-07. Все данные демонстрационные и хранятся до завершения приложения."
+      TextWrapping="Wrap" Classes="subtle" LineHeight="21" />
+    <TextBlock Text="Горячие клавиши" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock
+      Text="Ctrl+K   Поиск стойки&#10;Ctrl+Z   Отменить шаг&#10;Alt+←    Назад в активной области&#10;Ctrl+N   Новая линия"
+      TextWrapping="Wrap" Classes="subtle" LineHeight="21" />
+  </StackPanel>
+</UserControl>

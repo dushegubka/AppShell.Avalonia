@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Patchbay.ViewModels"
+             xmlns:tools="using:AppShell.Avalonia.Patchbay.ViewModels.Tools"
+             xmlns:inv="using:AppShell.Avalonia.Patchbay.Inventory"
+             x:Class="AppShell.Avalonia.Patchbay.Controls.CommandBar" x:DataType="vm:MainViewModel">
+  <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"
+          Padding="12,9">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7">
+      <StackPanel Orientation="Horizontal" Spacing="11" Margin="3,0">
+        <Path Data="{StaticResource Icon.Brand}" Width="28" Height="25" Stretch="Fill" StrokeThickness="4"
+              StrokeLineCap="Round"
+              Stroke="{StaticResource Mint}" VerticalAlignment="Center" />
+        <TextBlock Text="Patchbay" FontSize="20" FontWeight="Bold" LetterSpacing="-0.5" />
+        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding !Compact}">
+          <Border Background="{StaticResource Line}" Width="1" Margin="10,5" />
+          <Button Classes="flat" Command="{Binding MapCommand}" ToolTip.Tip="Открыть план здания">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Classes="icon" Data="{StaticResource Icon.Layers}" />
+              <TextBlock Text="{x:Static inv:InventoryMap.Site}" />
+              <Path Classes="icon small" Data="{StaticResource Icon.Right}" />
+              <TextBlock Text="{Binding Active.Rack.Hall}" Foreground="{StaticResource Ink}" />
+            </StackPanel>
+          </Button>
+          <Border Background="{StaticResource Sea}" CornerRadius="5" Padding="7,4" VerticalAlignment="Center">
+            <TextBlock Text="ДЕМО" FontSize="10" FontWeight="SemiBold" Classes="accent" LetterSpacing="1.1" />
+          </Border>
+        </StackPanel>
+      </StackPanel>
+      <Button Grid.Column="1" IsVisible="{Binding Docked}" Width="270" HorizontalAlignment="Center"
+              Background="{StaticResource Canvas}"
+              Foreground="{StaticResource Muted}" Command="{Binding SearchCommand}"
+              HorizontalContentAlignment="Stretch">
+        <DockPanel>
+          <Path Classes="icon" Data="{StaticResource Icon.Search}" />
+          <TextBlock DockPanel.Dock="Right" FontSize="11" Classes="number" Text="Ctrl K" />
+          <TextBlock Margin="9,0" Text="Поиск стойки" />
+        </DockPanel>
+      </Button>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
+        <Button Classes="flat square" AutomationProperties.Name="Ввод метки стойки" ToolTip.Tip="Ввод метки стойки"
+                Command="{Binding SearchCommand}" Name="FindTag">
+          <Path Classes="icon" Data="{StaticResource Icon.Tag}" />
+        </Button>
+        <Button Classes="flat square" AutomationProperties.Name="Справка" ToolTip.Tip="Справка"
+                Command="{Binding ShowCommand}" CommandParameter="{x:Static tools:SideTool.Help}"
+                IsVisible="{Binding Compact}">
+          <Path Classes="icon" Data="{StaticResource Icon.Help}" />
+        </Button>
+        <Button Classes="primary" Name="NewLine" ToolTip.Tip="Новая линия · Ctrl+N"
+                AutomationProperties.Name="Новая линия"
+                Command="{Binding Board.BeginCommand}" MinHeight="40">
+          <StackPanel Orientation="Horizontal">
+            <Path Classes="icon" Data="{StaticResource Icon.New}" />
+            <TextBlock Margin="7,0,1,0" Text="Новая линия" IsVisible="{Binding !Compact}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

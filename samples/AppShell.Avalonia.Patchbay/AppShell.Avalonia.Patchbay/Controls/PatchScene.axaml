@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Patchbay.ViewModels"
+             xmlns:ctrl="using:AppShell.Avalonia.Patchbay.Controls"
+             x:Class="AppShell.Avalonia.Patchbay.Controls.PatchScene" x:DataType="vm:MainViewModel">
+  <Grid Background="{StaticResource GridDots}" RowDefinitions="*,Auto" ClipToBounds="True">
+    <Grid Name="Viewport">
+      <ScrollViewer Name="Pan" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+        <Grid Name="Stage" ColumnDefinitions="*,150,*" Background="Transparent">
+          <ctrl:RackPane Name="West" Margin="15,12,4,0" DataContext="{Binding Left}" />
+          <GridSplitter Name="Divider" Grid.Column="1" Width="6" ResizeBehavior="PreviousAndNext"
+                        ResizeDirection="Columns"
+                        HorizontalAlignment="Center" Background="Transparent" Margin="0,75,0,15">
+            <GridSplitter.Template>
+              <ControlTemplate>
+                <Border Background="{TemplateBinding Background}">
+                  <Border Background="{StaticResource Muted}" Height="37" Width="3" CornerRadius="2"
+                          VerticalAlignment="Bottom" />
+                </Border>
+              </ControlTemplate>
+            </GridSplitter.Template>
+          </GridSplitter>
+          <ctrl:RackPane Name="East" Grid.Column="2" Margin="4,12,15,0" DataContext="{Binding Right}" />
+          <Canvas Name="Wires" Grid.ColumnSpan="3" ClipToBounds="True" />
+        </Grid>
+      </ScrollViewer>
+    </Grid>
+    <Grid Grid.Row="1" Margin="12,7" ColumnDefinitions="*,Auto,*">
+      <TextBlock Classes="subtle number" IsVisible="{Binding !Compact}" Text="{Binding Left.Usage}" />
+      <Border IsVisible="{Binding Compact}">
+        <Button Classes="flat" IsVisible="{Binding Board.Info.Connected}" Command="{Binding Panel.TraceCommand}"
+                Content="{Binding Board.Info.RemoteRack}" AutomationProperties.Name="К другому концу линии"
+                ToolTip.Tip="Проследить" />
+      </Border>
+      <Border Grid.Column="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+              BorderThickness="1" CornerRadius="8" Padding="2,0">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes="flat square" AutomationProperties.Name="Уменьшить" ToolTip.Tip="Уменьшить" Name="ZoomOut"
+                  Click="Reduce">
+            <Path Classes="icon" Data="{StaticResource Icon.Minus}" />
+          </Button>
+          <Button Classes="flat" Width="67" Name="ScaleLabel" Content="100 %" Click="Fit" ToolTip.Tip="Вписать" />
+          <Button Classes="flat square" AutomationProperties.Name="Увеличить" ToolTip.Tip="Увеличить" Name="ZoomIn"
+                  Click="Enlarge">
+            <Path Classes="icon" Data="{StaticResource Icon.Plus}" />
+          </Button>
+          <Border Background="{StaticResource Line}" Width="1" Height="18" />
+          <Button Classes="flat square" AutomationProperties.Name="Вписать" ToolTip.Tip="Вписать" Click="Fit">
+            <Path Classes="icon" Data="{StaticResource Icon.Focus}" />
+          </Button>
+          <Button Classes="flat square" AutomationProperties.Name="Поменять стойки местами"
+                  ToolTip.Tip="Поменять стойки местами" Command="{Binding SwapCommand}" IsVisible="{Binding Compact}">
+            <Path Classes="icon" Data="{StaticResource Icon.Swap}" />
+          </Button>
+        </StackPanel>
+      </Border>
+      <TextBlock Grid.Column="2" Classes="subtle number" HorizontalAlignment="Right"
+                 IsVisible="{Binding !Compact}" Text="{Binding Right.Usage}" />
+    </Grid>
+  </Grid>
+</UserControl>
