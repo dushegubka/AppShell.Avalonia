@@ -1,13 +1,5 @@
 <Solution>
   <Folder Name="/samples/">
-    <Project Path="samples/AppShell.Avalonia.Atlas/AppShell.Avalonia.Atlas.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Clinic/AppShell.Avalonia.Clinic.Android/AppShell.Avalonia.Clinic.Android.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Clinic/AppShell.Avalonia.Clinic.Windows/AppShell.Avalonia.Clinic.Windows.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Clinic/AppShell.Avalonia.Clinic/AppShell.Avalonia.Clinic.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Meridian/AppShell.Avalonia.Meridian.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Patchbay/AppShell.Avalonia.Patchbay.Android/AppShell.Avalonia.Patchbay.Android.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Patchbay/AppShell.Avalonia.Patchbay.Windows/AppShell.Avalonia.Patchbay.Windows.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Patchbay/AppShell.Avalonia.Patchbay/AppShell.Avalonia.Patchbay.csproj" />
     <Project Path="samples/AppShell.Avalonia.SampleApp/AppShell.Avalonia.SampleApp.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -15,13 +7,9 @@
     <Project Path="src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/AppShell.Avalonia.Atlas.Tests/AppShell.Avalonia.Atlas.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Benchmarks.Tests/AppShell.Avalonia.Benchmarks.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Benchmarks/AppShell.Avalonia.Benchmarks.csproj" />
-    <Project Path="tests/AppShell.Avalonia.Clinic.Tests/AppShell.Avalonia.Clinic.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Generators.Tests/AppShell.Avalonia.Generators.Tests.csproj" />
-    <Project Path="tests/AppShell.Avalonia.Meridian.Tests/AppShell.Avalonia.Meridian.Tests.csproj" />
-    <Project Path="tests/AppShell.Avalonia.Patchbay.Tests/AppShell.Avalonia.Patchbay.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Tests/AppShell.Avalonia.Tests.csproj" />
   </Folder>
 </Solution>
