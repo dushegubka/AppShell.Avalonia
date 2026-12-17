@@ -19,11 +19,34 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
         try
         {
             handler?.Invoke(error);
-            Failed?.Invoke(this, error);
         }
         catch (Exception callbackError)
         {
-            System.Diagnostics.Trace.TraceError(callbackError.ToString());
+            ReportObserverError(callbackError);
+        }
+
+        foreach (var subscriber in Delegate.EnumerateInvocationList(Failed))
+        {
+            try
+            {
+                subscriber(this, error);
+            }
+            catch (Exception callbackError)
+            {
+                ReportObserverError(callbackError);
+            }
+        }
+    }
+
+    private static void ReportObserverError(Exception error)
+    {
+        try
+        {
+            System.Diagnostics.Trace.TraceError(error.ToString());
+        }
+        catch (Exception)
+        {
+            // Formatting and trace listeners are user code too. Keep delivering the original error.
         }
     }
 
