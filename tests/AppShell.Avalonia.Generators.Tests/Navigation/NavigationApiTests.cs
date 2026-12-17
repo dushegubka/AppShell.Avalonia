@@ -22,6 +22,16 @@ public sealed class NavigationApiTests
     ];
 
     [Theory]
+    [InlineData("pages.PushAsync(target, 42)", true)]
+    [InlineData("pages.ReplaceAsync(target, 42, options, token)", true)]
+    [InlineData("pages.ReplaceStackAsync(target, 42, cancellationToken: token)", true)]
+    [InlineData("pages.PushAsync(target)", false)]
+    [InlineData("pages.PushAsync(target, \"42\")", false)]
+    [InlineData("nav.PushAsync(target, 42)", true)]
+    [InlineData("nav.PushAsync(picker, 7)", true)]
+    [InlineData("nav.PushForResultAsync(picker, 7)", true)]
+    [InlineData("nav.GoBackAsync(token)", true)]
+    [InlineData("_ = nav.CanGoBack", true)]
     [InlineData("n.PushAsync(target)", false)]
     [InlineData("n.ReplaceStackAsync(target)", false)]
     [InlineData("n.PushAsync(target, token)", false)]
@@ -60,6 +70,19 @@ public sealed class NavigationApiTests
     [InlineData(
         "n.ReplaceAsync(target, 42, PageOptions.ReuseExisting(1) with { ActivateRegion = false } with { Group = null })",
         "ASHELL021")]
+    [InlineData(
+        "PageNavigationExtensions.PushAsync(target: target, input: 42, options: new PageOptions { Section = new AppShell.Avalonia.Navigation.Sections.ShellSectionId(\"main\") }, nav: n)",
+        "ASHELL020")]
+    [InlineData("pages.ReplaceStackAsync(target, 42, PageOptions.ReuseExisting(42))", "ASHELL021")]
+    [InlineData("pages.ReplaceAsync(target, 42, PageOptions.ReuseExisting(42))", "ASHELL021")]
+    [InlineData("pages.PushAsync(target, 42, new PageOptions { DuplicatePolicy = ShellPageDuplicatePolicy.Join })",
+        "ASHELL018")]
+    [InlineData("nav.PushForResultAsync(picker, 7, PageOptions.ReuseExisting(42))", "ASHELL019")]
+    [InlineData("results.PushForResultAsync(picker, 7, PageOptions.ReuseExisting(42))", "ASHELL019")]
+    [InlineData(
+        "pages.PushAsync(target, 42, new PageOptions { Section = new AppShell.Avalonia.Navigation.Sections.ShellSectionId(\"main\") })",
+        null)]
+    [InlineData("nav.ReplaceAsync(target, 42, PageOptions.ReuseExisting(42))", "ASHELL021")]
     [InlineData("n.ReplaceAsync(target, 42, options with { Reuse = ShellPageReuse.ReuseCurrent })", "ASHELL021")]
     [InlineData("n.PushAsync(target, 42, options with { Reuse = ShellPageReuse.ReuseCurrent })", null)]
     [InlineData("n.ReplaceAsync(target, 42, PageOptions.ReuseExisting(42) with { ActivateRegion = false })",
@@ -110,22 +133,34 @@ public sealed class NavigationApiTests
     }
 
     [Fact]
-    public void Navigator_ExplicitImplementationsRemainValid()
+    public void Navigator_ExplicitImplementationsUseOnlyThreePageOperations()
     {
         // Arrange
         const string Source = """
                               using AppShell.Avalonia.Navigation.Contracts;
                               using AppShell.Avalonia.Navigation.Pages;
+                              using AppShell.Avalonia.Navigation.Registration;
                               using System.Threading;
                               using System.Threading.Tasks;
 
-                              interface ICustomNavigator : INavigator
+                              sealed class Fake : IPageNavigator, IBackNavigator
                               {
-                                  bool INavigator.CanGoBack => false;
-                                  Task<NavigationResult> INavigator.GoBackAsync(CancellationToken token) => throw null;
-                                  Task<NavigationResult> INavigator.PushAsync(ShellPageRequest page, CancellationToken token) => throw null;
-                                  Task<NavigationResult> INavigator.ReplaceAsync(ShellPageRequest page, CancellationToken token) => throw null;
-                                  Task<NavigationResult> INavigator.ReplaceStackAsync(ShellPageRequest page, CancellationToken token) => throw null;
+                                  bool IBackNavigator.CanGoBack => false;
+
+                                  Task<NavigationResult> IBackNavigator.GoBackAsync(CancellationToken token) =>
+                                      Task.FromResult(NavigationResult.NoHistory);
+
+                                  Task<NavigationResult> IPageNavigator.NavigateAsync(
+                                      PageOperation operation, ShellPageRequest page, CancellationToken token) =>
+                                      Task.FromResult(NavigationResult.Completed);
+
+                                  Task<NavigationResult> IPageNavigator.NavigateAsync(
+                                      PageOperation operation, ShellPageTarget target, PageOptions options,
+                                      CancellationToken token) => Task.FromResult(NavigationResult.Completed);
+
+                                  Task<NavigationResult> IPageNavigator.NavigateAsync<T>(
+                                      PageOperation operation, ShellPageTarget<T> target, T input,
+                                      PageOptions options, CancellationToken token) => Task.FromResult(NavigationResult.Completed);
                               }
                               """;
 
@@ -134,6 +169,55 @@ public sealed class NavigationApiTests
 
         // Assert
         diagnostics.Where(item => item.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("pages.NavigateAsync(PageOperation.Push, target, 42)")]
+    [InlineData("nav.NavigateAsync(PageOperation.Replace, target, 42)")]
+    [InlineData("n.NavigateAsync(PageOperation.ReplaceStack, target, 42)")]
+    [InlineData("_ = nav.Overlays")]
+    public void Consumer_CannotCallImplementationMembers(string expression)
+    {
+        // Arrange
+        var compilation = Compile(expression);
+
+        // Act
+        var errors = compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(item => item.Severity == DiagnosticSeverity.Error);
+
+        // Assert
+        errors.Should().Contain(item => item.Id == "CS0122" || item.Id == "CS1061");
+    }
+
+    [Fact]
+    public void GeneratedRegistration_PageCallsDoNotRequireNewImports()
+    {
+        // Arrange
+        const string Source = """
+                              using AppShell.Avalonia.Navigation.Pages;
+                              using AppShell.Avalonia.Navigation.Session;
+                              using AppShell.Avalonia.Navigation.Regions;
+
+                              internal static class Consumer
+                              {
+                                  public static void Open(AppShellSession session, NavigationRegion region, ShellPageRequest page)
+                                  {
+                                      _ = session.Navigation.PushAsync(page);
+                                      _ = region.ReplaceAsync(page);
+                                      _ = region.ReplaceStackAsync(page);
+                                  }
+                              }
+                              """;
+        var token = TestContext.Current.CancellationToken;
+        var compilation = CompileSource(Source);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
+
+        // Act
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var updated, out var diagnostics, token);
+
+        // Assert
+        diagnostics.Should().BeEmpty();
+        updated.GetDiagnostics(token).Where(item => item.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
     }
 
     private static CSharpCompilation Compile(string expression)
@@ -146,7 +230,8 @@ public sealed class NavigationApiTests
                        using System.Threading;
                        class Caller
                        {
-                           void Open(NavigationRegion n, IPageNavigator pages, ShellPageTarget<int> target,
+                           void Open(NavigationRegion n, INavigator nav, IPageNavigator pages,
+                               IPageResultNavigator results, ShellPageTarget<int> target,
                                ShellPageTarget<int, string> picker, object model, PageOptions options, CancellationToken token)
                            {
                                {{expression}};

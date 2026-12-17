@@ -38,26 +38,49 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
             var contract = start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Contracts.INavigator");
             var region =
                 start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Regions.NavigationRegion");
-            var pages = start.Compilation.GetTypeByMetadataName(
-                "AppShell.Avalonia.Navigation.Contracts.IPageNavigator");
+            var results = start.Compilation.GetTypeByMetadataName(
+                "AppShell.Avalonia.Navigation.Contracts.IPageResultNavigator");
+            var extensions = start.Compilation.GetTypeByMetadataName(
+                "AppShell.Avalonia.Navigation.Contracts.PageNavigationExtensions");
             if (options is not null && contract is not null && region is not null)
             {
-                start.RegisterOperationAction(ctx => Check(ctx, options, contract, region, pages),
+                start.RegisterOperationAction(ctx => Check(ctx, options, contract, region, results, extensions),
                     OperationKind.Invocation);
             }
         });
     }
 
     private static void Check(OperationAnalysisContext context, INamedTypeSymbol options,
-        INamedTypeSymbol contract, INamedTypeSymbol region, INamedTypeSymbol? pages)
+        INamedTypeSymbol contract, INamedTypeSymbol region, INamedTypeSymbol? results, INamedTypeSymbol? extensions)
     {
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod;
-        var local = SymbolEqualityComparer.Default.Equals(method.ContainingType, region);
-        if (!local && !SymbolEqualityComparer.Default.Equals(method.ContainingType, contract) &&
-            !SymbolEqualityComparer.Default.Equals(method.ContainingType, pages))
+        if (method.Name is not ("PushAsync" or "PushViewModelAsync" or "PushForResultAsync" or "ReplaceAsync" or
+            "ReplaceStackAsync"))
         {
             return;
+        }
+
+        var declaringType = method.ContainingType;
+        var local = SymbolEqualityComparer.Default.Equals(declaringType, region);
+        if (!local && !SymbolEqualityComparer.Default.Equals(declaringType, contract) &&
+            !SymbolEqualityComparer.Default.Equals(declaringType, results))
+        {
+            // Roslyn 4.14 sees the static method. Newer compilers expose the enclosing extension block.
+            if (extensions is null || !SymbolEqualityComparer.Default.Equals(declaringType, extensions) &&
+                !SymbolEqualityComparer.Default.Equals(declaringType?.ContainingType, extensions))
+            {
+                return;
+            }
+
+            var receiver = call.Instance ??
+                           call.Arguments.FirstOrDefault(static arg => arg.Parameter?.Ordinal == 0)?.Value;
+            if (receiver is IConversionOperation { IsImplicit: true } conversion)
+            {
+                receiver = conversion.Operand;
+            }
+
+            local = SymbolEqualityComparer.Default.Equals(receiver?.Type, region);
         }
 
         foreach (var argument in call.Arguments)
