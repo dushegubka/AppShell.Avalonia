@@ -19,16 +19,19 @@ internal static class LinkRegistration
 
     internal static bool HasLinks(INamedTypeSymbol view) => GeneratorSymbols.HasAttribute(view, AttributeName);
 
-    internal static void Register(IncrementalGeneratorInitializationContext context)
+    internal static void Register(IncrementalGeneratorInitializationContext context,
+        IncrementalValueProvider<ImmutableHashSet<string>> pageConflicts,
+        IncrementalValueProvider<ImmutableHashSet<string>> formConflicts)
     {
         var views = context.SyntaxProvider.ForAttributeWithMetadataName(AttributeName, static (_, _) => true,
             static (target, _) => ((INamedTypeSymbol)target.TargetSymbol, target.SemanticModel.Compilation));
-        context.RegisterSourceOutput(views.Collect().Combine(ApplicationRegistration.Namespace(context)),
-            static (output, pair) => Emit(output, pair.Left, pair.Right));
+        var links = views.Collect().Combine(ApplicationRegistration.Namespace(context));
+        context.RegisterSourceOutput(links.Combine(pageConflicts.Combine(formConflicts)),
+            static (output, pair) => Emit(output, pair.Left.Left, pair.Left.Right, pair.Right.Left, pair.Right.Right));
     }
 
     private static void Emit(SourceProductionContext output, ImmutableArray<(INamedTypeSymbol, Compilation)> views,
-        string rootNamespace)
+        string rootNamespace, ImmutableHashSet<string> pageConflicts, ImmutableHashSet<string> formConflicts)
     {
         if (views.IsEmpty)
         {
@@ -110,7 +113,15 @@ internal static class LinkRegistration
                     continue;
                 }
 
-                var target = GeneratedSource.TargetName(view.Name, page is null ? "View" : "Page");
+                var target = page is null
+                    ? GeneratedSource.TargetName(view, compilation, Overlay, "View")
+                    : GeneratedSource.TargetName(view, compilation, Page, "Page");
+                if (target is null || (page is null ? formConflicts : pageConflicts).Contains(target))
+                {
+                    // The view registration reports the invalid name on the original attribute.
+                    continue;
+                }
+
                 if (page is null)
                 {
                     overlays.Append($"DeepLinkTargets.MapForm({args}AppShellOverlays.{target}, {binding}{suffix});");

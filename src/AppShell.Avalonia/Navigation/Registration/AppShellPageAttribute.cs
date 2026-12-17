@@ -5,4 +5,6 @@ namespace AppShell.Avalonia.Navigation.Registration;
 public sealed class AppShellPageAttribute<TViewModel> : Attribute
     where TViewModel : class
 {
+    /// <summary>Optional C# member name in AppShellPages. URI names are configured separately.</summary>
+    public string? Name { get; set; }
 }

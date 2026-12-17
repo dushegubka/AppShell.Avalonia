@@ -22,3 +22,7 @@ ASHELL018 | AppShell | Warning | Navigation options require a key
 ASHELL019 | AppShell | Warning | A result page cannot reuse a stack entry
 ASHELL020 | AppShell | Warning | A region cannot select a window section
 ASHELL021 | AppShell | Warning | Replacement operations cannot reuse a stack entry
+ASHELL022 | AppShell | Warning | A page address cannot be used as content or as a view model
+ASHELL023 | AppShell | Warning | A newly constructed address has no registration
+ASHELL024 | AppShell | Warning | Repeated While replaces the preceding lifecycle condition
+ASHELL025 | AppShell | Error | Invalid generated target name

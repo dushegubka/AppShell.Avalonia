@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis;
 
 internal static class PageRegistration
 {
-    private const string PageAttribute = "AppShell.Avalonia.Navigation.Registration.AppShellPageAttribute`1";
+    internal const string PageAttribute = "AppShell.Avalonia.Navigation.Registration.AppShellPageAttribute`1";
     private const string PageType = "Avalonia.Controls.Page";
     private const string InputContextType = "AppShell.Avalonia.Navigation.Pages.PageContext`1";
     private const string ResultContextType = "AppShell.Avalonia.Navigation.Pages.PageContext`2";
@@ -42,7 +42,8 @@ internal static class PageRegistration
         "The generated page target name '{0}' conflicts with another page target or its containing type",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    internal static void Register(IncrementalGeneratorInitializationContext context)
+    internal static IncrementalValueProvider<ImmutableHashSet<string>> Register(
+        IncrementalGeneratorInitializationContext context)
     {
         var pages = context.SyntaxProvider.ForAttributeWithMetadataName(
             PageAttribute, static (_, _) => true, static (target, cancellationToken) =>
@@ -57,6 +58,7 @@ internal static class PageRegistration
 
         context.RegisterSourceOutput(pages.Collect().Combine(ApplicationRegistration.Namespace(context)),
             static (output, pair) => Emit(output, pair.Left, pair.Right));
+        return GeneratedSource.Conflicts(pages.Select(static (page, _) => page.TargetName), TargetsTypeName);
     }
 
     private static void Emit(SourceProductionContext output, ImmutableArray<PageCandidate> candidates,
@@ -129,7 +131,13 @@ internal static class PageRegistration
                 continue;
             }
 
-            var targetName = GeneratedSource.TargetName(candidate.Page.Name, "Page");
+            var targetName = candidate.TargetName;
+            if (targetName is null)
+            {
+                output.ReportDiagnostic(Diagnostic.Create(GeneratedSource.InvalidTargetName, candidate.Location));
+                continue;
+            }
+
             if (targetName == TargetsTypeName || !targetNames.Add(targetName))
             {
                 output.ReportDiagnostic(Diagnostic.Create(_duplicateTarget, candidate.Location, targetName));

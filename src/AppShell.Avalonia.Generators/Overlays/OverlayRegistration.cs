@@ -32,14 +32,18 @@ internal static class OverlayRegistration
         "The generated overlay target name '{0}' conflicts with another target or its containing type",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    internal static void Register(IncrementalGeneratorInitializationContext context)
+    internal static IncrementalValueProvider<ImmutableHashSet<string>> Register(
+        IncrementalGeneratorInitializationContext context)
     {
         var overlays = context.SyntaxProvider.ForAttributeWithMetadataName(OverlayAttribute, static (_, _) => true,
             static (target, cancellationToken) =>
             {
                 var attribute = target.Attributes[0];
+                var view = (INamedTypeSymbol)target.TargetSymbol;
                 return (
-                    View: (INamedTypeSymbol)target.TargetSymbol,
+                    View: view,
+                    TargetName: GeneratedSource.TargetName(view, target.SemanticModel.Compilation, OverlayAttribute,
+                        "View"),
                     Model: attribute.AttributeClass!.TypeArguments[0],
                     target.SemanticModel.Compilation,
                     Location: attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ??
@@ -47,10 +51,13 @@ internal static class OverlayRegistration
             });
         context.RegisterSourceOutput(overlays.Collect().Combine(ApplicationRegistration.Namespace(context)),
             static (output, pair) => Emit(output, pair.Left, pair.Right));
+        return GeneratedSource.Conflicts(overlays.Select(static (overlay, _) => overlay.TargetName),
+            OverlayTargetsType);
     }
 
     private static void Emit(SourceProductionContext output,
-        ImmutableArray<(INamedTypeSymbol View, ITypeSymbol Model, Compilation Compilation, Location Location)>
+        ImmutableArray<(INamedTypeSymbol View, string? TargetName, ITypeSymbol Model, Compilation Compilation, Location
+                Location)>
             candidates, string rootNamespace)
     {
         var registerLinks = candidates.Any(static candidate => LinkRegistration.HasLinks(candidate.View))
@@ -101,7 +108,13 @@ internal static class OverlayRegistration
                 continue;
             }
 
-            var targetName = GeneratedSource.TargetName(candidate.View.Name, "View");
+            var targetName = candidate.TargetName;
+            if (targetName is null)
+            {
+                output.ReportDiagnostic(Diagnostic.Create(GeneratedSource.InvalidTargetName, candidate.Location));
+                continue;
+            }
+
             if (targetName == OverlayTargetsType || !targetNames.Add(targetName))
             {
                 output.ReportDiagnostic(Diagnostic.Create(_duplicateOverlayTarget, candidate.Location, targetName));
