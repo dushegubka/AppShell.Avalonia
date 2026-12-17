@@ -13,7 +13,7 @@ internal sealed class SessionLifetime : IAsyncDisposable
     private readonly CancellationTokenSource _source = new();
     private TopLevel? _window;
     private Task _pendingCreation = Task.CompletedTask;
-    private Task _drain = Task.CompletedTask;
+    private volatile TaskCompletionSource<Task>? _shutdown;
 
     internal SessionLifetime(NavigationContext owner)
     {
@@ -22,7 +22,7 @@ internal sealed class SessionLifetime : IAsyncDisposable
     }
 
     internal CancellationToken Token { get; }
-    internal bool IsClosed { get; private set; }
+    internal bool IsClosed => _shutdown is not null;
 
     internal void TrackCreation(Task task) => _pendingCreation = task;
 
@@ -52,13 +52,38 @@ internal sealed class SessionLifetime : IAsyncDisposable
             throw new InvalidOperationException(RecursiveEventDisposal);
         }
 
+        if (_shutdown is { } pending)
+        {
+            await pending.Task.Unwrap().ConfigureAwait(false);
+            return;
+        }
+
         try
         {
-            await Dispatcher.UIThread.InvokeAsync(Close).GetTask().ConfigureAwait(false);
+            // The desktop lifetime can stop the dispatcher as soon as the last Closed handler returns.
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                Close();
+            }
+            else
+            {
+                var queued = Dispatcher.UIThread.InvokeAsync(Close, DispatcherPriority.Normal, Token).GetTask();
+                try
+                {
+                    await queued.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (queued.IsCanceled && IsClosed)
+                {
+                    // Closed ran first and cancelled this pending dispatch. Both calls share the drain below.
+                }
+            }
         }
         finally
         {
-            await _drain.ConfigureAwait(false);
+            if (_shutdown is { } shutdown)
+            {
+                await shutdown.Task.Unwrap().ConfigureAwait(false);
+            }
         }
     }
 
@@ -71,7 +96,9 @@ internal sealed class SessionLifetime : IAsyncDisposable
             return;
         }
 
-        IsClosed = true;
+        // An observer can call DisposeAsync again before the final page releases have been queued.
+        var shutdown = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _shutdown = shutdown;
         Observe(null);
         var openingRoots = _owner.PendingRootCreations();
         try
@@ -93,12 +120,12 @@ internal sealed class SessionLifetime : IAsyncDisposable
             }
             finally
             {
-                ReleasePages(openingRoots);
+                ReleasePages(openingRoots, shutdown);
             }
         }
     }
 
-    private void ReleasePages(Task[] openingRoots)
+    private void ReleasePages(Task[] openingRoots, TaskCompletionSource<Task> shutdown)
     {
         try
         {
@@ -106,7 +133,7 @@ internal sealed class SessionLifetime : IAsyncDisposable
         }
         finally
         {
-            _drain = DrainAsync(openingRoots);
+            shutdown.SetResult(DrainAsync(openingRoots));
         }
     }
 

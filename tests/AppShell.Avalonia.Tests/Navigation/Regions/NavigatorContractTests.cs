@@ -100,7 +100,8 @@ public sealed class NavigatorContractTests
         f.Host.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which.Number.Should().Be(3);
         (await reader.GoBackAsync()).Should().Be(NavigationResult.Completed);
         f.Host.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which.Number.Should().Be(1);
-        (await reader.Root.PushAsync(AppShellPages.RegionMessage, 4)).Should().Be(NavigationResult.Completed);
+        var root = reader.Root.Should().BeAssignableTo<INavigator>().Which;
+        (await root.PushAsync(AppShellPages.RegionMessage, 4)).Should().Be(NavigationResult.Completed);
         f.Window.Section.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which.Number.Should()
             .Be(4);
     }

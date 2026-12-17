@@ -21,7 +21,7 @@ public sealed class AsyncDeliveryTests
         await using var fixture = new PageScopeNavigationFixture();
         var publishing = new AsyncLocal<bool>();
         var observed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>((_, _) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>((_, _) =>
         {
             observed.SetResult(publishing.Value);
             return Task.CompletedTask;

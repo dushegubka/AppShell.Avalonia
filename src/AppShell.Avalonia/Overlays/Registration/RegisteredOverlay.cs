@@ -46,6 +46,7 @@ internal static class RegisteredOverlay
                 var data = provider.GetRequiredService<OverlayScopeContext>();
                 data.Owner = services.Owner;
                 data.Data = context;
+                context.RegisteredViewType = target.ViewType;
 
                 if (provider.GetRequiredService(target.ViewType) is not Control view ||
                     !target.ViewType.IsInstanceOfType(view))

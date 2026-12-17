@@ -8,11 +8,17 @@ using Pages;
 /// <summary>A generated page with no required navigation input.</summary>
 public sealed class ShellPageTarget : IPageTarget
 {
+    /// <summary>Creates a registration identity. Save and register this exact instance with MapWithPageScope.
+    /// Use the generated address for an existing registration.</summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public ShellPageTarget(Type viewModelType)
     {
         ArgumentNullException.ThrowIfNull(viewModelType);
         ViewModelType = viewModelType;
     }
+
+    /// <summary>Create one address for manual registration. Use the same instance for all navigation calls.</summary>
+    public static ShellPageTarget ForRegistration<TModel>() where TModel : class => new(typeof(TModel));
 
     internal Type ViewModelType { get; }
     internal object? Identity { get; private init; }

@@ -25,6 +25,45 @@ using global::AppShell.Avalonia.Navigation.Sections;
 
 public sealed class DeclarativeShellTests
 {
+    [AvaloniaFact]
+    public void TabPlacement_LegacyRead_ReportsActualSide()
+    {
+        // Arrange
+        var shell = new AppShell { TabStripPlacement = Dock.Right };
+        var window = new Window { Width = 480, Height = 400, Content = shell };
+        window.Styles.Add(new ShellTheme());
+        try
+        {
+            // Act
+            window.Show();
+            window.UpdateLayout();
+
+            // Assert
+            shell.TabPlacement.Should().Be(TabPlacement.Right);
+            shell.ClearValue(TabControl.TabStripPlacementProperty);
+            shell.TabPlacement.Should().Be(TabPlacement.Bottom);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void OverflowTemplate_CanBeReusedIndependentlyByTwoShells()
+    {
+        // Arrange
+        var theme = new Uri("avares://AppShell.Avalonia/Themes/AppShellTheme.axaml");
+        var resources = new ResourceInclude(theme) { Source = theme };
+
+        // Act
+        var panel = resources.Loaded["AppShell.NavigationOverflowPanelTemplate"].Should()
+            .BeAssignableTo<global::Avalonia.Controls.ITemplate<Panel>>().Which;
+
+        // Assert
+        panel.Build().Should().NotBeSameAs(panel.Build());
+    }
+
     [AvaloniaTheory]
     [InlineData(Dock.Top)]
     [InlineData(Dock.Bottom)]

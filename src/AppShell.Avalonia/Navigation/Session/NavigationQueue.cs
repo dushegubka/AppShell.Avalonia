@@ -6,7 +6,8 @@ using Pages;
 /// <summary>One waiting budget per stack, shared by dispatch, region attachment and deep links.</summary>
 internal sealed class NavigationQueue
 {
-    private int _limit = 64;
+    internal const int DefaultLimit = 64;
+    private int _limit = DefaultLimit;
     private int _waiting;
 
     internal int Limit

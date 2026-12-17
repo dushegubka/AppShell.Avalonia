@@ -7,7 +7,7 @@ using System.Windows.Input;
 /// manages the group and measures the parent panel. For manual groups call Resize with the available width.</summary>
 /// <remarks>Only the owner can change a declarative group's membership, width or pane availability.
 /// Back visits visible nested groups in order of most recent selection. It skips groups without a return target.</remarks>
-public sealed class PaneGroup
+public sealed class PaneGroup : IPaneGroupState
 {
     private readonly List<NavigationPane> _companions = [];
     private const string ManagedGroup = "Use the Pane attached properties to configure a group owned by a panel.";
@@ -33,6 +33,7 @@ public sealed class PaneGroup
     internal PaneBackCommand Back { get; }
 
     public NavigationPane Primary { get; private set; }
+    IPaneState IPaneGroupState.Primary => Primary;
 
     /// <summary>Returns from the innermost active pane before leaving the enclosing group.</summary>
     public ICommand BackCommand => Back;
@@ -79,6 +80,24 @@ public sealed class PaneGroup
         }
 
         return Primary;
+    }
+
+    internal NavigationPane? FindChild(global::Avalonia.Controls.Control child)
+    {
+        if (Primary.Element == child)
+        {
+            return Primary;
+        }
+
+        foreach (var pane in _companions)
+        {
+            if (pane.Element == child)
+            {
+                return pane;
+            }
+        }
+
+        return null;
     }
 
     internal void Remove(NavigationPane pane)

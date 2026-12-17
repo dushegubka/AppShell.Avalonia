@@ -5,7 +5,7 @@ using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
 
-public sealed class NavigationPane : INotifyPropertyChanged
+public sealed class NavigationPane : IPaneState
 {
     private const string RequiredPrimary = "The primary pane must remain available.";
     private readonly PaneGroup _group;

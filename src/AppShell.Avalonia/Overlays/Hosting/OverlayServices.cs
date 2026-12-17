@@ -21,7 +21,8 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     private readonly TimeProvider _timeProvider;
     private readonly OverlayServices? _session;
     private readonly CancellationToken _pageLifetime;
-    private TimeSpan _defaultToastDuration = TimeSpan.FromSeconds(4);
+    internal static readonly TimeSpan DefaultDuration = TimeSpan.FromSeconds(4);
+    private TimeSpan _defaultToastDuration = DefaultDuration;
     private AppShellOverlayHost? _host;
     private bool _closed;
     private readonly object _registeredGate = new();
@@ -134,8 +135,8 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
 
     async Task<bool> IDialogService.ConfirmAsync(string message, CancellationToken cancellationToken)
     {
-        var result = await ((IDialogService)this).ShowAsync<string, bool>(
-            message, static context => new ConfirmationPrompt(context), cancellationToken).ConfigureAwait(false);
+        var result = await ((IDialogService)this).ConfirmDetailedAsync(message, cancellationToken)
+            .ConfigureAwait(false);
         return result is OverlayResult<bool>.Completed { Value: true };
     }
 
@@ -222,11 +223,15 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         }, null, cancellationToken, canGuardDismissal: true);
     }
 
-    async Task<bool> IBottomSheetService.SetDetentAsync(int index, CancellationToken cancellationToken) =>
+    Task<bool> IBottomSheetService.SetDetentAsync(int index, CancellationToken cancellationToken) =>
+        TrySetDetentAsync(null, index, cancellationToken);
+
+    internal async Task<bool> TrySetDetentAsync(OverlayPresentation? expected, int index, CancellationToken token) =>
         await Dispatcher.UIThread.InvokeAsync(() => !_pageLifetime.IsCancellationRequested &&
-                                                    (_session ?? this)._host?.Resize.SetBottomSheetDetent(index) ==
-                                                    true,
-            DispatcherPriority.Normal, cancellationToken);
+                                                    Session.Host is { } host &&
+                                                    (expected is null || ReferenceEquals(expected, host.BottomSheet)) &&
+                                                    host.Resize.SetBottomSheetDetent(index), DispatcherPriority.Normal,
+            token);
 
     Task<OverlayResult<TResult>> IToastService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration,
@@ -396,7 +401,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         }, null, cancellationToken, canGuardDismissal: true, canFailAfterShow: anchored is not null, nested: nested);
     }
 
-    private static void ValidateModalPresentation(ModalPresentation presentation)
+    internal static void ValidateModalPresentation(ModalPresentation presentation)
     {
         ArgumentNullException.ThrowIfNull(presentation);
         switch (presentation)

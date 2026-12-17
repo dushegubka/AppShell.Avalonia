@@ -7,6 +7,37 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 public sealed class DeepLinkRouterTests
 {
     [Fact]
+    public async Task Matches_RecognizesThePatternWithoutAuthorizingOrOpeningIt()
+    {
+        // Arrange
+        var calls = 0;
+        var uri = new Uri("orders://details/42");
+        var links = new ShellDeepLinks().MapRoute<int>("orders://details/{id}", (_, _) =>
+        {
+            calls++;
+            return Task.FromResult(NavigationResult.Completed);
+        });
+        var intercepted = 0;
+        links.Intercept = (_, _) =>
+        {
+            intercepted++;
+            return ValueTask.FromResult(DeepLinkDecision.Reject);
+        };
+
+        // Act
+        var match = links.Matches(uri);
+        intercepted.Should().Be(0);
+        var outcome = await links.OpenDetailedAsync(uri, TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Assert
+        match.Should().BeTrue();
+        intercepted.Should().Be(1);
+        calls.Should().Be(0);
+        outcome.Status.Should().Be(DeepLinkStatus.Rejected);
+    }
+
+    [Fact]
     public void Indexer_MatchesWithoutOpening()
     {
         // Arrange

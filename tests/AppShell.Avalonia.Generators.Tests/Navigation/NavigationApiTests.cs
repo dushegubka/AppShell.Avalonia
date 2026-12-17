@@ -12,6 +12,7 @@ public sealed class NavigationApiTests
     private static readonly MetadataReference[] _references =
     [
         MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+        MetadataReference.CreateFromFile(System.Reflection.Assembly.Load("System.ObjectModel").Location),
         MetadataReference.CreateFromFile(typeof(IServiceProvider).Assembly.Location),
         MetadataReference.CreateFromFile(System.Reflection.Assembly.Load("System.Runtime").Location),
         MetadataReference.CreateFromFile(typeof(global::Avalonia.Controls.ContentPage).Assembly.Location),
@@ -241,7 +242,7 @@ public sealed class NavigationApiTests
         return CompileSource(source);
     }
 
-    private static CSharpCompilation CompileSource(string source)
+    internal static CSharpCompilation CompileSource(string source)
     {
         var syntax = CSharpSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken);
         return CSharpCompilation.Create("UserApp", [syntax], _references,

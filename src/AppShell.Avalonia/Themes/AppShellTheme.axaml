@@ -6,6 +6,17 @@
   <x:Double x:Key="AppShell.NavigationItemSpacing">6</x:Double>
   <x:String x:Key="AppShell.NavigationOverflowLabel">More</x:String>
 
+  <ItemsPanelTemplate x:Key="AppShell.NavigationOverflowPanelTemplate">
+    <overflow:NavigationOverflowPanel Orientation="Horizontal"
+                                      OverflowLabel="{DynamicResource AppShell.NavigationOverflowLabel}">
+      <overflow:NavigationOverflowPanel.Styles>
+        <Style Selector="Button#PART_OverflowButton.active-section">
+          <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundAccentBrush}" />
+        </Style>
+      </overflow:NavigationOverflowPanel.Styles>
+    </overflow:NavigationOverflowPanel>
+  </ItemsPanelTemplate>
+
   <ControlTheme x:Key="{x:Type shell:AppShell}" TargetType="shell:AppShell"
                 BasedOn="{StaticResource {x:Type TabControl}}">
     <Setter Property="NavigationItemTemplate">
@@ -31,18 +42,7 @@
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="^[TabStripPlacement=Top], ^[TabStripPlacement=Bottom]">
-      <Setter Property="ItemsPanel">
-        <ItemsPanelTemplate>
-          <overflow:NavigationOverflowPanel Orientation="Horizontal"
-                                         OverflowLabel="{DynamicResource AppShell.NavigationOverflowLabel}">
-            <overflow:NavigationOverflowPanel.Styles>
-              <Style Selector="Button#PART_OverflowButton.active-section">
-                <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundAccentBrush}" />
-              </Style>
-            </overflow:NavigationOverflowPanel.Styles>
-          </overflow:NavigationOverflowPanel>
-        </ItemsPanelTemplate>
-      </Setter>
+      <Setter Property="ItemsPanel" Value="{StaticResource AppShell.NavigationOverflowPanelTemplate}" />
     </Style>
   </ControlTheme>
 </ResourceDictionary>

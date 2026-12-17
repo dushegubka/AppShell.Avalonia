@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Generators.Emission;
 
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -81,8 +82,50 @@ internal static class GeneratedSource
             .AddRange(node.GetLeadingTrivia().Where(static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia)))
             .Add(SyntaxFactory.Whitespace(Indentation));
 
-    internal static string TargetName(string name, string suffix)
+    internal static readonly DiagnosticDescriptor InvalidTargetName = new("ASHELL025",
+        "Invalid generated target name", "Use a nonempty C# identifier for the generated target name",
+        "AppShell", DiagnosticSeverity.Error, isEnabledByDefault: true);
+
+    // Do not emit links to a member suppressed by a name conflict in a different registration.
+    internal static IncrementalValueProvider<ImmutableHashSet<string>> Conflicts(
+        IncrementalValuesProvider<string?> names, string container) =>
+        names.Collect().Select((items, _) =>
+        {
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            var conflicts = ImmutableHashSet.CreateBuilder<string>(StringComparer.Ordinal);
+            conflicts.Add(container);
+            foreach (var item in items)
+            {
+                if (item is not null && !used.Add(item))
+                {
+                    conflicts.Add(item);
+                }
+            }
+
+            return conflicts.ToImmutable();
+        });
+
+    internal static string? TargetName(INamedTypeSymbol view, Compilation compilation, string attribute, string suffix)
     {
+        var marker = compilation.GetTypeByMetadataName(attribute);
+        var registration = view.GetAttributes().FirstOrDefault(candidate =>
+            SymbolEqualityComparer.Default.Equals(candidate.AttributeClass?.OriginalDefinition, marker));
+        if (registration is not null)
+        {
+            foreach (var pair in registration.NamedArguments)
+            {
+                if (pair.Key == "Name")
+                {
+                    return pair.Value.Value is string alias && SyntaxFacts.IsValidIdentifier(alias) &&
+                           SyntaxFacts.GetKeywordKind(alias) == SyntaxKind.None &&
+                           SyntaxFactory.ParseToken(alias).ValueText == alias
+                        ? alias
+                        : null;
+                }
+            }
+        }
+
+        var name = view.Name;
         if (name.Length > suffix.Length && name.EndsWith(suffix, StringComparison.Ordinal))
         {
             name = name.Substring(0, name.Length - suffix.Length);

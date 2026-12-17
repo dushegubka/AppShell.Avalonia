@@ -9,7 +9,6 @@ using global::AppShell.Avalonia.Navigation.Session;
 /// Use one instance per application. Closing a window releases only its own session.</summary>
 public sealed class ShellWindows<TRequest>
 {
-    private const string ReusedWindow = "The window factory must return a new window.";
     private readonly Func<TRequest, AppShellSession, Window> _createWindow;
     private readonly Func<AppShellSession> _createSession;
     private readonly Dictionary<Window, AppShellSession> _sessions = [];
@@ -39,16 +38,16 @@ public sealed class ShellWindows<TRequest>
         var session = _createSession();
         if (_sessions.ContainsValue(session))
         {
-            throw new InvalidOperationException(ReusedWindow);
+            throw new InvalidOperationException(WindowServiceExtensions.ReusedWindow);
         }
 
         Window? window = null;
         try
         {
             var created = _createWindow(request, session);
-            if (created.IsVisible || !_sessions.TryAdd(created, session))
+            if (created.PlatformImpl is null || created.IsVisible || !_sessions.TryAdd(created, session))
             {
-                throw new InvalidOperationException(ReusedWindow);
+                throw new InvalidOperationException(WindowServiceExtensions.ReusedWindow);
             }
 
             PublishSessions();
@@ -59,22 +58,13 @@ public sealed class ShellWindows<TRequest>
         }
         catch
         {
-            if (window is { IsVisible: true })
-            {
-                try
-                {
-                    window.Close();
-                }
-                catch (Exception closeError)
-                {
-                    System.Diagnostics.Trace.TraceError(closeError.ToString());
-                }
-            }
-
-            // If Closing vetoed the rollback, the visible window still owns its session.
-            if (window is null || !window.IsVisible && Remove(window, out _))
+            if (window is null)
             {
                 _ = ReleaseAsync(session);
+            }
+            else if (_sessions.ContainsKey(window))
+            {
+                WindowServiceExtensions.CloseAfterFailure(window);
             }
 
             throw;

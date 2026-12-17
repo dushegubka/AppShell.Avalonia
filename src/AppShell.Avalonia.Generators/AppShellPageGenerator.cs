@@ -12,8 +12,8 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         ApplicationRegistration.Register(context);
-        LinkRegistration.Register(context);
-        PageRegistration.Register(context);
-        OverlayRegistration.Register(context);
+        var pages = PageRegistration.Register(context);
+        var forms = OverlayRegistration.Register(context);
+        LinkRegistration.Register(context, pages, forms);
     }
 }

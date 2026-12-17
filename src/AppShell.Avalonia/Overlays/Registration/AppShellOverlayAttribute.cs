@@ -5,4 +5,6 @@ namespace AppShell.Avalonia.Overlays.Registration;
 public sealed class AppShellOverlayAttribute<TViewModel> : Attribute
     where TViewModel : class
 {
+    /// <summary>Optional C# member name in AppShellOverlays. URI names are configured separately.</summary>
+    public string? Name { get; set; }
 }

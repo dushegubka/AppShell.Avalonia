@@ -5,21 +5,55 @@ using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
-using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
 
 public sealed class BottomSheetDetentTests
 {
     [AvaloniaFact]
+    public async Task Detents_ClosedOwnerCannotResizeTheNextSheet()
+    {
+        // Arrange
+        await using var f = new BottomSheetFixture();
+        var timeout = TimeSpan.FromSeconds(5);
+        var detents = new BottomSheetDetents([0.3, 0.8]);
+        var ready = new TaskCompletionSource<OverlayContext<int, int>>(TaskCreationOptions
+            .RunContinuationsAsynchronously);
+        var shown = f.Session.BottomSheets.ShowAsync<int, int>(1, context =>
+        {
+            ready.SetResult(context);
+            return "first";
+        }, detents);
+        var form = await ready.Task.WaitAsync(timeout);
+        await f.LayoutAsync();
+        var first = form.BottomSheet!;
+        (await first.TrySetDetentAsync(1).WaitAsync(timeout)).Should().BeTrue();
+        form.Complete(1);
+        await shown.WaitAsync(timeout);
+        var active = f.Session.BottomSheets.ShowAsync<int, int>(2, _ => "second", detents);
+        await f.LayoutAsync();
+
+        // Act
+        var moved = await first.TrySetDetentAsync(1).WaitAsync(timeout);
+
+        // Assert
+        moved.Should().BeFalse();
+        form.BottomSheet.Should().BeNull();
+        f.Drawer.DrawerLength.Should().BeApproximately(f.Drawer.Bounds.Height * 0.3, 1);
+        (await f.Session.BottomSheets.TrySetCurrentDetentAsync(1).WaitAsync(timeout)).Should().BeTrue();
+        active.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
     public async Task Detents_SetTheInitialHeightAndResizeTheSameSheet()
     {
         await using var fixture = new BottomSheetFixture();
         var editor = new TextBox { Text = "draft" };
-        var detents = new BottomSheetDetents([0.35, 0.75], 0);
+        var detents = new BottomSheetDetents([0.35, 0.75]);
         var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor, detents);
         await fixture.LayoutAsync();
 
@@ -64,7 +98,7 @@ public sealed class BottomSheetDetentTests
             new BottomSheetDetents([0.35, 0.75], 1));
         await fixture.LayoutAsync();
         var originalHeight = fixture.Drawer.DrawerLength;
-        fixture.Window.FocusManager!.GetFocusedElement().Should().BeSameAs(editor);
+        fixture.Window.FocusManager.GetFocusedElement().Should().BeSameAs(editor);
 
         var keyboardTop = fixture.Window.ClientSize.Height - 150;
         inputPane.SetOcclusion(new Rect(0, keyboardTop, fixture.Window.ClientSize.Width, 150));

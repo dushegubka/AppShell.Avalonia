@@ -22,7 +22,7 @@ public sealed class PaneOwnershipTests
 
         // Act
         var state = Pane.GetState(detail)!;
-        Action write = () => state.IsAvailable = true;
+        Action write = () => ((NavigationPane)state).IsAvailable = true;
         write.Should().Throw<InvalidOperationException>();
         state.Select();
 
@@ -69,7 +69,7 @@ public sealed class PaneOwnershipTests
         try
         {
             // Act
-            var group = Pane.GetGroup(host)!;
+            var group = (PaneGroup)Pane.GetGroup(host)!;
             Action add = () => group.Add(1800);
             Action resize = () => group.Resize(99);
             // Assert
@@ -96,5 +96,24 @@ public sealed class PaneOwnershipTests
         group.Resize(450);
         // Assert
         (selectedBeforeCollapse, reader.IsSelected).Should().Be((true, true));
+    }
+
+    [AvaloniaFact]
+    public void Detach_ClearedStateProperty_DoesNotLeaveAnOrphanInTheHost()
+    {
+        // Arrange
+        var root = new Panel();
+        var primary = new Border();
+        Pane.SetIsPrimary(primary, true);
+        root.Children.Add(primary);
+        var original = Pane.GetState(primary)!;
+
+        // Act
+        primary.ClearValue(Pane.StateProperty);
+        root.Children.Remove(primary);
+
+        // Assert
+        original.IsAvailable.Should().BeFalse();
+        Pane.GetGroup(root).Should().BeNull();
     }
 }
