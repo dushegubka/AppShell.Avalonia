@@ -31,7 +31,7 @@ public sealed class RegionOverlayTests
         await Dispatcher.UIThread.InvokeAsync(f.Window.Window.UpdateLayout, DispatcherPriority.Background);
         var anchor = new Button { Content = "Anchor" };
         var key = new PopupAnchorId("region-anchor");
-        AppShellOverlayHost.SetPopupAnchor(anchor, key.Value);
+        AppShellOverlayHost.SetPopupAnchor(anchor, key);
         await f.Reader.PushAsync(new ShellPageRequest(anchor)).WaitAsync(RegionFixture.Timeout);
         await Dispatcher.UIThread.InvokeAsync(f.Window.Window.UpdateLayout, DispatcherPriority.Background);
         using var cancel = new CancellationTokenSource();

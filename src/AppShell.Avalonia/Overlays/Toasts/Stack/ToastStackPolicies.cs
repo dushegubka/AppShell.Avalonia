@@ -26,33 +26,14 @@ public static class ToastStackPolicies
     /// <param name="appliesTo">A quick UI-thread predicate. Null selects every toast.</param>
     /// <param name="execution">Selects inline or background policy evaluation.</param>
     /// <param name="selectData">Optionally copies immutable application data on the UI thread for the decision.</param>
+    /// <param name="defaultDuration">Visible time for matching text toasts without an explicit duration.
+    /// Null inherits the session's default. Interactive toasts still require an explicit duration to expire.</param>
     public static IToastPlanPolicy Custom(
         Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
         Func<ToastStackItem, bool>? appliesTo = null,
         ToastStackExecution execution = ToastStackExecution.Inline,
-        Func<ToastStackItem, object?>? selectData = null) =>
-        CreatePlanPolicy(decide, appliesTo, execution, selectData, defaultDuration: null);
-
-    /// <summary>Creates a display policy with a default duration for its matching text toasts.</summary>
-    /// <param name="defaultDuration">Visible time for matching text toasts without an explicit duration.</param>
-    /// <param name="decide">Computes a complete display plan for the matching toasts in the snapshot.</param>
-    /// <param name="appliesTo">A quick UI-thread predicate. Null selects every toast.</param>
-    /// <param name="execution">Selects inline or background policy evaluation.</param>
-    /// <param name="selectData">Optionally copies immutable application data on the UI thread for the decision.</param>
-    public static IToastPlanPolicy Custom(
-        TimeSpan defaultDuration,
-        Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
-        Func<ToastStackItem, bool>? appliesTo = null,
-        ToastStackExecution execution = ToastStackExecution.Inline,
-        Func<ToastStackItem, object?>? selectData = null) =>
-        CreatePlanPolicy(decide, appliesTo, execution, selectData, defaultDuration);
-
-    private static IToastPlanPolicy CreatePlanPolicy(
-        Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide,
-        Func<ToastStackItem, bool>? appliesTo,
-        ToastStackExecution execution,
-        Func<ToastStackItem, object?>? selectData,
-        TimeSpan? defaultDuration)
+        Func<ToastStackItem, object?>? selectData = null,
+        TimeSpan? defaultDuration = null)
     {
         ArgumentNullException.ThrowIfNull(decide);
         if (!Enum.IsDefined(execution))

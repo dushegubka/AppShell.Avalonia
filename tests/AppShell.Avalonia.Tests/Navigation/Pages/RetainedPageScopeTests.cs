@@ -67,7 +67,7 @@ public sealed class RetainedPageScopeTests
         // Arrange
         await using var fixture = new SectionAttachmentFixture();
         var nav = fixture.Session.Navigation;
-        var root = await nav.GetCurrentPageAsync();
+        var root = await nav.GetCurrentPageScopeAsync();
         var removed = new List<ShellPageScope>();
         var lifetimes = new List<PageScopeNavigationTrackingLifetime>();
         for (var index = 0; index < 12; index++)
@@ -75,7 +75,7 @@ public sealed class RetainedPageScopeTests
             var lifetime = new PageScopeNavigationTrackingLifetime();
             lifetimes.Add(lifetime);
             await nav.PushAsync(new ShellPageRequest(new ShellPageContent(new ContentPage(), Lifetime: lifetime)));
-            removed.Add((await nav.GetCurrentPageAsync())!);
+            removed.Add((await nav.GetCurrentPageScopeAsync())!);
         }
 
         lifetimes.Should().OnlyContain(lifetime => !lifetime.Released);
@@ -92,7 +92,7 @@ public sealed class RetainedPageScopeTests
         // Assert
         lifetimes.Should().OnlyContain(lifetime => lifetime.Released);
         statuses.Should().OnlyContain(value => value == NavigationResult.UnknownPage);
-        (await nav.GetCurrentPageAsync()).Should().BeSameAs(root);
+        (await nav.GetCurrentPageScopeAsync()).Should().BeSameAs(root);
     }
 
     [AvaloniaFact(Timeout = 10000)]
@@ -101,9 +101,9 @@ public sealed class RetainedPageScopeTests
         // Arrange
         await using var fixture = new SectionAttachmentFixture();
         var navigation = fixture.Session.Navigation;
-        var root = await navigation.GetCurrentPageAsync();
+        var root = await navigation.GetCurrentPageScopeAsync();
         fixture.Shell.SelectedIndex = 1;
-        var removed = await navigation.GetCurrentPageAsync();
+        var removed = await navigation.GetCurrentPageScopeAsync();
         fixture.Shell.SelectedIndex = 0;
 
         // Act
@@ -114,8 +114,8 @@ public sealed class RetainedPageScopeTests
         fixture.Shell.SelectedItem = fixture.OtherSection;
 
         // Assert
-        (await navigation.GetCurrentPageAsync()).Should().NotBeSameAs(removed);
+        (await navigation.GetCurrentPageScopeAsync()).Should().NotBeSameAs(removed);
         fixture.Shell.SelectedItem = fixture.Section;
-        (await navigation.GetCurrentPageAsync()).Should().BeSameAs(root);
+        (await navigation.GetCurrentPageScopeAsync()).Should().BeSameAs(root);
     }
 }

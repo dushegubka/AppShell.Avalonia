@@ -17,7 +17,7 @@ public sealed class PageOverlayLifetimeTests
         // Arrange
         await using var fixture = new PageScopeNavigationFixture();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest("editor"));
-        var owner = (await fixture.Session.Navigation.GetCurrentPageAsync())!;
+        var owner = (await fixture.Session.Navigation.GetCurrentPageScopeAsync())!;
         var sessionDialog =
             fixture.Session.Dialogs.ShowAsync<string, bool>("session dialog", static context => context.Input);
         var pageDialog = owner.Dialogs.ShowAsync<string, bool>("page dialog", static context => context.Input);

@@ -21,11 +21,12 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
     private IDisposable? _subscription;
     private readonly List<EventRun> _active = [];
     private bool _closed;
+    private readonly NavigationSubscriptionStatistics? _statistics;
     private long _dropped;
 
     internal AsyncEventSubscription(Func<TEvent, CancellationToken, Task> handler, EventConcurrency concurrency,
         EventExecution execution, int maxConcurrency, int queueCapacity, Action<Exception>? onError,
-        ShellLifecycle? lifecycle)
+        ShellLifecycle? lifecycle, NavigationSubscriptionStatistics? statistics)
     {
         ArgumentNullException.ThrowIfNull(handler);
         if (!Enum.IsDefined(concurrency))
@@ -44,12 +45,13 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
         _mode = concurrency;
         _execution = execution;
         _lifecycle = lifecycle;
+        _statistics = statistics;
         _limit = concurrency == EventConcurrency.Parallel ? maxConcurrency : 1;
         _capacity = concurrency == EventConcurrency.SkipWhileBusy ? 0 : queueCapacity;
         _onError = onError;
     }
 
-    public long DroppedCount => Interlocked.Read(ref _dropped);
+    public long DroppedCount => _statistics?.DroppedCount ?? Interlocked.Read(ref _dropped);
     internal Task Completion => _completion.Task;
 
     internal void Connect(INavigationEvents events)
@@ -82,7 +84,7 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
                 {
                     _queue.Dequeue();
                     _queue.Enqueue(value);
-                    _dropped++;
+                    RecordDrop();
                     return;
                 }
 
@@ -93,7 +95,7 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
             }
             else if (_queue.Count - (_limit - _active.Count) >= _capacity)
             {
-                _dropped++;
+                RecordDrop();
                 return;
             }
 
@@ -102,6 +104,18 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
             {
                 Schedule();
             }
+        }
+    }
+
+    private void RecordDrop()
+    {
+        if (_statistics is null)
+        {
+            _dropped++;
+        }
+        else
+        {
+            _statistics.RecordDrop();
         }
     }
 
@@ -149,7 +163,7 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
                 {
                     if (!_closed)
                     {
-                        _dropped++;
+                        RecordDrop();
                     }
                 }
 

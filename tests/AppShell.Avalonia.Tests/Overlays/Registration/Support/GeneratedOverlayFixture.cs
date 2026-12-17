@@ -24,7 +24,7 @@ internal sealed class GeneratedOverlayFixture : IAsyncDisposable
         Session = _scope.ServiceProvider.GetRequiredService<AppShellSession>();
         var anchor = new Button
             { Content = "Anchor", HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Left };
-        AppShellOverlayHost.SetPopupAnchor(anchor, Anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(anchor, Anchor);
         Host = new AppShellOverlayHost { Session = Session, Content = anchor };
         _window = new Window { Width = 480, Height = 400, Content = Host };
         _window.Styles.Add(new ShellTheme());

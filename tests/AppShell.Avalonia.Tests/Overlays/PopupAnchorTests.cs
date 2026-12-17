@@ -27,7 +27,7 @@ public sealed class PopupAnchorTests
             Template = new FuncControlTemplate<AppShellOverlayHost>((_, _) => parent)
         };
         var key = new PopupAnchorId("editor");
-        AppShellOverlayHost.SetPopupAnchor(anchor, key.Value);
+        AppShellOverlayHost.SetPopupAnchor(anchor, key);
         var window = new Window { Width = 480, Height = 400, Content = host };
         window.Styles.Add(new ShellTheme());
         window.Show();
@@ -49,7 +49,8 @@ public sealed class PopupAnchorTests
             disabled.IsEnabled = false;
 
             var result = await popup.WaitAsync(TimeSpan.FromSeconds(1));
-            Assert.Equal(OverlayDismissal.AnchorUnavailable, Assert.IsType<OverlayResult<string>.Closed>(result).Reason);
+            Assert.Equal(OverlayDismissal.AnchorUnavailable,
+                Assert.IsType<OverlayResult<string>.Closed>(result).Reason);
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == "Draft");
         }

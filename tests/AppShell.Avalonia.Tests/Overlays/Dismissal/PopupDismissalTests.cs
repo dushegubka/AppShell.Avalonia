@@ -20,7 +20,7 @@ public sealed class PopupDismissalTests
         // Arrange
         await using var fixture = new ModalDismissalFixture();
         var anchor = new PopupAnchorId("test");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Shell, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Shell, anchor);
         fixture.Shell.Popups.DismissOn = ModalDismissal.Escape;
         var shown = fixture.Session.Popups.ShowAsync<int, string>(anchor, 1, fixture.CreateEditor);
         await fixture.LayoutAsync();
@@ -46,7 +46,7 @@ public sealed class PopupDismissalTests
         // Arrange
         await using var fixture = new ModalDismissalFixture();
         var anchor = new PopupAnchorId("test");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Shell, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Shell, anchor);
         if (customTemplate)
         {
             fixture.Host.PopupTemplate = new FuncDataTemplate<OverlayPresentation>((presentation, _) =>
@@ -83,7 +83,7 @@ public sealed class PopupDismissalTests
         // Arrange
         await using var fixture = new ModalDismissalFixture();
         var anchor = new PopupAnchorId("test");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Shell, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Shell, anchor);
         var notified = false;
         fixture.Host.PropertyChanged += (_, change) =>
         {

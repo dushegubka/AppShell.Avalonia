@@ -14,6 +14,39 @@ using global::AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
 
 public sealed class ToastTimingTests
 {
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ShowAt_PositionFirst_PreservesCoordinatesAndAwaitsDismissal(bool keyed)
+    {
+        // Arrange
+        await using var fixture = new ToastTimingFixture(1);
+        using var stop = new CancellationTokenSource();
+        var position = new Point(38, 72);
+        var key = new ToastKey("notice");
+        var toasts = fixture.Session.Toasts;
+        var timeout = TimeSpan.FromSeconds(5);
+
+        // Act
+        var pending = keyed
+            ? toasts.ShowAtAsync(position, key, "ready", cancellationToken: stop.Token)
+            : toasts.ShowAtAsync(position, "ready", cancellationToken: stop.Token);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        pending.IsCompleted.Should().BeFalse();
+        fixture.Host.Toasts.Should().ContainSingle().Which.ToastPosition.Should().Be(position);
+        if (keyed)
+        {
+            (await toasts.UpdateAsync(key, "updated").WaitAsync(timeout)).Should().BeTrue();
+            fixture.Host.Toasts.Single().ToastPosition.Should().Be(position);
+        }
+
+        stop.Cancel();
+        (await pending.WaitAsync(timeout)).Should().Be(OverlayDismissal.Cancelled);
+        fixture.Host.Toasts.Should().BeEmpty();
+    }
+
     [AvaloniaFact]
     public async Task Update_KeepsTheSameToastAndChangesItsRemainingDuration()
     {
@@ -54,9 +87,9 @@ public sealed class ToastTimingTests
         _ = (keyed, positioned) switch
         {
             (false, false) => toasts.ShowAsync("message"),
-            (false, true) => toasts.ShowAtAsync("message", position),
+            (false, true) => toasts.ShowAtAsync(position, "message"),
             (true, false) => toasts.ShowAsync(key, "message"),
-            (true, true) => toasts.ShowAtAsync(key, "message", position)
+            (true, true) => toasts.ShowAtAsync(position, key, "message")
         };
         Dispatcher.UIThread.RunJobs();
 

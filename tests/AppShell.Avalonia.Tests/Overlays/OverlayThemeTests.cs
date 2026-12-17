@@ -39,10 +39,11 @@ public sealed class OverlayThemeTests
         {
             var another = session.Toasts.ShowAsync("Other", TimeSpan.FromMinutes(1));
             var selected = positioned
-                ? session.Toasts.ShowAtAsync("Selected notification", new Point(180, 90), TimeSpan.FromMinutes(1))
+                ? session.Toasts.ShowAtAsync(new Point(180, 90), "Selected notification", TimeSpan.FromMinutes(1))
                 : session.Toasts.ShowAsync("Selected notification", TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
-            var label = host.GetVisualDescendants().OfType<TextBlock>().Single(item => item.Text == "Selected notification");
+            var label = host.GetVisualDescendants().OfType<TextBlock>()
+                .Single(item => item.Text == "Selected notification");
             var point = label.TranslatePoint(new Point(42, 8), window)!.Value;
 
             // Act
@@ -173,7 +174,7 @@ public sealed class OverlayThemeTests
             // Act
             var point = new Point(x, y);
             _ = session.Toasts.ShowAsync("Corner toast", duration: TimeSpan.FromMinutes(1));
-            _ = session.Toasts.ShowAtAsync("Positioned toast", point, duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAtAsync(point, "Positioned toast", duration: TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
 
             // Assert
@@ -211,7 +212,7 @@ public sealed class OverlayThemeTests
             _ = session.Toasts.ShowAsync("First", duration: TimeSpan.FromMinutes(1));
             _ = session.Toasts.ShowAsync("Second", duration: TimeSpan.FromMinutes(1));
             var independentPosition = new Point(260, 100);
-            _ = session.Toasts.ShowAtAsync("Independent", independentPosition, duration: TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAtAsync(independentPosition, "Independent", duration: TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
             var first = FindContainer(0);
             var second = FindContainer(1);
@@ -274,7 +275,7 @@ public sealed class OverlayThemeTests
         try
         {
             // Act
-            _ = session.Toasts.ShowAtAsync("Positioned", new Point(50, 50), TimeSpan.FromMinutes(1));
+            _ = session.Toasts.ShowAtAsync(new Point(50, 50), "Positioned", TimeSpan.FromMinutes(1));
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
 
             // Assert

@@ -24,8 +24,8 @@ public sealed class ToastPolicyDurationTests
         var policyDuration = TimeSpan.FromSeconds(12);
         await using var fixture = new ToastTimingFixture(2, sessionDuration);
         fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(
+            static (snapshot, _) => new([snapshot.Items.Single().Id], []),
             appliesTo: static toast => Equals(toast.Content, "review"),
-            decide: static (snapshot, _) => new([snapshot.Items.Single().Id], []),
             defaultDuration: policyDuration);
 
         // Act
@@ -36,9 +36,9 @@ public sealed class ToastPolicyDurationTests
         _ = (keyed, positioned) switch
         {
             (false, false) => toasts.ShowAsync("review"),
-            (false, true) => toasts.ShowAtAsync("review", position),
+            (false, true) => toasts.ShowAtAsync(position, "review"),
             (true, false) => toasts.ShowAsync(key, "review"),
-            (true, true) => toasts.ShowAtAsync(key, "review", position)
+            (true, true) => toasts.ShowAtAsync(position, key, "review")
         };
         Dispatcher.UIThread.RunJobs();
 
@@ -55,7 +55,7 @@ public sealed class ToastPolicyDurationTests
         await using var fixture = new ToastTimingFixture(1, sessionDuration);
         Func<ToastStackSnapshot, CancellationToken, ToastStackPlan> decide =
             static (snapshot, _) => new([snapshot.Items.Single().Id], []);
-        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(decide, default);
+        fixture.Host.ToastStackPolicy = ToastStackPolicies.Custom(decide, defaultDuration: null);
 
         // Act
         _ = fixture.Session.Toasts.ShowAsync("review");

@@ -9,18 +9,38 @@ using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 public sealed class PopToTests
 {
     [AvaloniaFact]
+    public async Task GetCurrentPageScope_SharesThePageIdentityAndHonorsCancellation()
+    {
+        // Arrange
+        await using var f = new PageScopeNavigationFixture();
+        var nav = f.Session.Navigation;
+        var timeout = PageScopeNavigationFixture.Timeout;
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        // Act
+        var root = await nav.GetCurrentPageScopeAsync().WaitAsync(timeout);
+        Func<Task> read = () => nav.GetCurrentPageScopeAsync(cancelled.Token).WaitAsync(timeout);
+
+        // Assert
+        root.Should().BeSameAs(f.RootScope);
+        await read.Should().ThrowAsync<OperationCanceledException>();
+        (await nav.GetCurrentPageAsync().WaitAsync(timeout)).Should().BeSameAs(root);
+    }
+
+    [AvaloniaFact]
     public async Task PopTo_MatchesPageInstanceAndReleasesRemovedPages()
     {
         // Arrange
         await using var fixture = new PageScopeNavigationFixture();
         const string SharedContent = "same content";
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(SharedContent));
-        var target = (await fixture.Session.Navigation.GetCurrentPageAsync())!;
+        var target = (await fixture.Session.Navigation.GetCurrentPageScopeAsync())!;
         var targetPage = fixture.Section.CurrentPage;
         var released = new PageScopeNavigationTrackingLifetime();
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
             new ShellPageContent(SharedContent, Lifetime: released))));
-        var duplicate = (await fixture.Session.Navigation.GetCurrentPageAsync())!;
+        var duplicate = (await fixture.Session.Navigation.GetCurrentPageScopeAsync())!;
         await fixture.Session.Navigation.PushAsync(new ShellPageRequest("last page"));
 
         // Act

@@ -37,10 +37,11 @@ public interface IToastService
         CancellationToken cancellationToken = default);
 
     /// <summary>Positions a toast from the overlay host's top-left safe-area corner in layout units.</summary>
-    Task<OverlayDismissal> ShowAtAsync(string message, Point position, TimeSpan? duration = null,
+    Task<OverlayDismissal> ShowAtAsync(Point position, string message, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
 
-    Task<OverlayDismissal> ShowAtAsync(ToastKey key, string message, Point position, TimeSpan? duration = null,
+    /// <summary>Position a keyed toast. Reusing the key replaces the preceding toast in this session.</summary>
+    Task<OverlayDismissal> ShowAtAsync(Point position, ToastKey key, string message, TimeSpan? duration = null,
         CancellationToken cancellationToken = default);
 
     Task<OverlayResult<TResult>> ShowAtAsync<TInput, TResult>(Point position, TInput input,
