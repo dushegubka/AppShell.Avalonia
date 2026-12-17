@@ -33,7 +33,9 @@ public static class AsyncNavigationEventExtensions
     extension(ShellLifecycle lifecycle)
     {
         /// <summary>Subscribe while eligible. Cancellation drains running work before releasing the page scope.</summary>
-        public void Subscribe<TEvent>(
+        /// <returns>Drop statistics for this subscription across active periods.
+        /// The lifecycle owns cancellation and unsubscription.</returns>
+        public NavigationSubscriptionStatistics Subscribe<TEvent>(
             INavigationEvents events,
             Func<TEvent, CancellationToken, Task> handler,
             EventConcurrency concurrency,
@@ -45,13 +47,16 @@ public static class AsyncNavigationEventExtensions
         {
             ArgumentNullException.ThrowIfNull(events);
             ArgumentNullException.ThrowIfNull(handler);
+            var statistics = new NavigationSubscriptionStatistics();
             lifecycle.Run(async token =>
             {
                 await using var subscription = Register(events, handler, concurrency, execution,
-                    queueCapacity, maxConcurrency, error => lifecycle.ReportError(error, onError), lifecycle);
+                    queueCapacity, maxConcurrency, error => lifecycle.ReportError(error, onError), lifecycle,
+                    statistics);
                 using var registration = token.Register(static state => ((IDisposable)state!).Dispose(), subscription);
                 await Task.Delay(Timeout.Infinite, token);
             }, policy ?? LifecyclePolicies.UntilRemoved);
+            return statistics;
         }
 
         /// <summary>Use Subscribe with an asynchronous handler to bind its lifetime to this lifecycle.</summary>
@@ -66,11 +71,12 @@ public static class AsyncNavigationEventExtensions
 
     private static IAsyncEventSubscription Register<TEvent>(INavigationEvents events,
         Func<TEvent, CancellationToken, Task> handler, EventConcurrency concurrency, EventExecution execution,
-        int queueCapacity, int maxConcurrency, Action<Exception>? onError, ShellLifecycle? lifecycle)
+        int queueCapacity, int maxConcurrency, Action<Exception>? onError, ShellLifecycle? lifecycle,
+        NavigationSubscriptionStatistics? statistics = null)
         where TEvent : ShellNavigationEvent
     {
         var subscription = new AsyncEventSubscription<TEvent>(handler, concurrency, execution,
-            maxConcurrency, queueCapacity, onError, lifecycle);
+            maxConcurrency, queueCapacity, onError, lifecycle, statistics);
         subscription.Connect(events);
         if (events is NavigationEventSource source)
         {
