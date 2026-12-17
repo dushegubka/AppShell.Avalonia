@@ -64,7 +64,12 @@ public sealed class RepeatedNavigationTests
         // Assert
         var results = await Task.WhenAll(attempts).WaitAsync(PageScopeNavigationFixture.Timeout);
         results.Should().Equal(NavigationResult.Completed,
-            policy == ShellPageDuplicatePolicy.Reject ? NavigationResult.Rejected : NavigationResult.Completed);
+            policy switch
+            {
+                ShellPageDuplicatePolicy.Ignore => NavigationResult.Ignored,
+                ShellPageDuplicatePolicy.Reject => NavigationResult.Rejected,
+                _ => NavigationResult.Completed
+            });
         created.Should().Be(expected);
         fixture.Section.NavigationStack.Should().HaveCount(1 + expected);
 

@@ -7,8 +7,8 @@ public enum ShellPageDuplicatePolicy
     Allow,
 
     /// <summary>
-    /// Acknowledge the repeat as a successful no-op. Calls that request a page result receive
-    /// NotOpened(Rejected) because there is no separate page to supply an answer.
+    /// Return NavigationResult.Ignored without waiting for the original request or opening a page.
+    /// Calls that request a page result receive NotOpened(Ignored).
     /// </summary>
     Ignore,
 

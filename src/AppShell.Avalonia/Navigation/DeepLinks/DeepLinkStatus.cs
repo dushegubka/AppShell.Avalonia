@@ -8,5 +8,8 @@ public enum DeepLinkStatus
     Rejected,
     RedirectLoop,
     ResultTypeMismatch,
-    Unavailable
+    Unavailable,
+
+    /// <summary>The destination ignored a duplicate while an earlier opening was still pending.</summary>
+    Ignored
 }

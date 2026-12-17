@@ -15,6 +15,7 @@ internal sealed class PageOpening
         "Reuse is only supported when pushing a page. Remove Reuse from replacement options.";
 
     private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
+    private static readonly Task<NavigationResult> _ignored = Task.FromResult(NavigationResult.Ignored);
     private readonly NavigationContext _session;
     private readonly ShellPageRequest _page;
     private readonly PageOptions? _options;
@@ -62,7 +63,9 @@ internal sealed class PageOpening
         if (bindPage is null && options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
         {
             return session.Navigator.PendingOpenings.RunAsync(session, page, operation,
-                opening.DispatchAsync, static status => status, cancellationToken);
+                opening.DispatchAsync,
+                static status => status == NavigationResult.Ignored ? _ignored : Task.FromResult(status),
+                cancellationToken);
         }
 
         return opening.DispatchAsync();

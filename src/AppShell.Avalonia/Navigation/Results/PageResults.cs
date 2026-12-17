@@ -48,8 +48,8 @@ internal sealed class PageResults
             // No page belongs to a skipped caller. Only Join shares the original result task.
             return _session.Navigator.PendingOpenings.RunAsync(_session, request, PageOperation.Push,
                 OpenWithResultAsync,
-                static status => (status, Task.FromResult<ShellPageResult<TResult>>(
-                    new ShellPageResult<TResult>.NotOpened(NavigationResult.Rejected))), openingCancellationToken);
+                static status => Task.FromResult((status, Task.FromResult<ShellPageResult<TResult>>(
+                    new ShellPageResult<TResult>.NotOpened(status)))), openingCancellationToken);
         }
 
         return OpenWithResultAsync();
@@ -100,6 +100,15 @@ internal sealed class PageResults
         void Dismiss(ShellPageDismissal reason) =>
             completion.TrySetResult(new ShellPageResult<TResult>.Closed(reason));
 
+        // The removal callback can clear the captured page while PopPageAsync is awaiting.
+        void DismissIfRemoved()
+        {
+            if (page is null)
+            {
+                Dismiss(ShellPageDismissal.Dismissed);
+            }
+        }
+
         Task<NavigationResult> CloseAsync(ShellPageResult<TResult> result) =>
             _session.Navigator.DispatchAsync(async _ =>
             {
@@ -126,10 +135,7 @@ internal sealed class PageResults
                 {
                     target.Navigating -= CancelIfUnavailable;
                     closing = false;
-                    if (page is null)
-                    {
-                        Dismiss(ShellPageDismissal.Dismissed);
-                    }
+                    DismissIfRemoved();
                 }
 
                 Task CancelIfUnavailable(NavigatingFromEventArgs args)
