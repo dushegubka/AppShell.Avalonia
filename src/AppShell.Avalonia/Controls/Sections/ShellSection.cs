@@ -8,6 +8,17 @@ using global::AppShell.Avalonia.Navigation.Pages;
 /// <summary>A top-level destination with its own native navigation stack.</summary>
 public sealed class ShellSection : NavigationPage
 {
+    public static readonly StyledProperty<ShellSection?> BackTargetProperty =
+        AvaloniaProperty.Register<ShellSection, ShellSection?>(nameof(BackTarget));
+
+    /// <summary>Optional section selected by Back at the root after explicit return history is exhausted.
+    /// Must be a different enabled section in the same shell. Normal leave guards apply.</summary>
+    public ShellSection? BackTarget
+    {
+        get => GetValue(BackTargetProperty);
+        set => SetValue(BackTargetProperty, value);
+    }
+
     public static readonly StyledProperty<string?> IdProperty =
         AvaloniaProperty.Register<ShellSection, string?>(nameof(Id));
 

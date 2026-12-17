@@ -10,7 +10,7 @@ using global::Avalonia.Layout;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -30,7 +30,7 @@ public sealed class OverlayThemeTests
         await using var session = new AppShellSession();
         var host = new AppShellOverlayHost { Session = session, ToastSwipeDirection = direction };
         var window = new Window { Width = 600, Height = 450, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         host.Theme = (ControlTheme)window.FindResource(typeof(AppShellOverlayHost))!;
@@ -84,7 +84,7 @@ public sealed class OverlayThemeTests
             RequestedThemeVariant = ThemeVariant.Light
         };
         var application = Application.Current!;
-        var fluent = new FluentTheme();
+        var baseTheme = new ShellTheme();
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         var overlayTheme = new ResourceInclude(theme) { Source = theme };
 
@@ -99,7 +99,7 @@ public sealed class OverlayThemeTests
             host.Resources["AppShell.Overlay.ToastSpacing"] = 20d;
         }
 
-        application.Styles.Add(fluent);
+        application.Styles.Add(baseTheme);
         application.Resources.MergedDictionaries.Add(overlayTheme);
         try
         {
@@ -113,7 +113,7 @@ public sealed class OverlayThemeTests
             var toastList = Assert.Single(host.GetVisualDescendants().OfType<ItemsControl>(),
                 control => control.Name == "ToastPresenter");
 
-            var light = overrideTheme ? Brushes.Linen : GetFluentSurface(window);
+            var light = overrideTheme ? Brushes.Linen : GetThemeSurface(window);
             Assert.Equal(light.Color, Assert.IsAssignableFrom<ISolidColorBrush>(surface.Background).Color);
             Assert.Equal(new Thickness(overrideTheme ? 30 : 16), presenter.Margin);
             Assert.Equal(new Thickness(overrideTheme ? 24 : 12), toastList.Margin);
@@ -122,7 +122,7 @@ public sealed class OverlayThemeTests
             window.RequestedThemeVariant = ThemeVariant.Dark;
             await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
 
-            var dark = overrideTheme ? Brushes.Navy : GetFluentSurface(window);
+            var dark = overrideTheme ? Brushes.Navy : GetThemeSurface(window);
             Assert.NotEqual(light.Color, dark.Color);
             Assert.Equal(dark.Color, Assert.IsAssignableFrom<ISolidColorBrush>(surface.Background).Color);
 
@@ -147,7 +147,7 @@ public sealed class OverlayThemeTests
         {
             window.Close();
             application.Resources.MergedDictionaries.Remove(overlayTheme);
-            application.Styles.Remove(fluent);
+            application.Styles.Remove(baseTheme);
         }
     }
 
@@ -163,7 +163,7 @@ public sealed class OverlayThemeTests
         await using var session = new AppShellSession();
         var host = new AppShellOverlayHost { Session = session, ToastCorner = corner };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         host.Theme = window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
@@ -201,7 +201,7 @@ public sealed class OverlayThemeTests
         await using var session = new AppShellSession();
         var host = new AppShellOverlayHost { Session = session };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         host.Theme = window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
@@ -262,7 +262,7 @@ public sealed class OverlayThemeTests
         await using var session = new AppShellSession();
         var host = new AppShellOverlayHost { Session = session };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Styles.Add(new Style(static selector => selector.OfType<ItemsControl>())
         {
             Setters = { new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent) }
@@ -288,7 +288,7 @@ public sealed class OverlayThemeTests
         }
     }
 
-    private static ISolidColorBrush GetFluentSurface(Window window) =>
+    private static ISolidColorBrush GetThemeSurface(Window window) =>
         Assert.IsAssignableFrom<ISolidColorBrush>(
             window.FindResource(window.ActualThemeVariant, "SystemControlBackgroundAltHighBrush"));
 }

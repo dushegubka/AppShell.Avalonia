@@ -55,5 +55,9 @@ internal sealed class SelectionCommand : ICommand
             Invalidate();
             _shell.AttachedSession?.OnSectionAvailabilityChanged();
         }
+        else if (args.Property == ShellSection.BackTargetProperty && ReferenceEquals(sender, _shell.SelectedSection))
+        {
+            _shell.AttachedSession?.Publish();
+        }
     }
 }

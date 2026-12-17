@@ -322,11 +322,24 @@ internal sealed class SectionNavigation
         return result;
     }
 
-    private ShellNavigationItem? FindPreviousSection(AppShell host, ShellSection section) =>
-        section.StackDepth == 1 && _previousSections?.TryGetValue(section, out var previous) == true &&
-        TabbedPage.GetIsTabEnabled(previous)
-            ? FindSectionItem(host.NavigationItems, previous)
+    private ShellNavigationItem? FindPreviousSection(AppShell host, ShellSection section)
+    {
+        if (section.StackDepth != 1)
+        {
+            return null;
+        }
+
+        if (_previousSections?.TryGetValue(section, out var previous) == true &&
+            TabbedPage.GetIsTabEnabled(previous) && FindSectionItem(host.NavigationItems, previous) is { } item)
+        {
+            return item;
+        }
+
+        return section.BackTarget is { } target && !ReferenceEquals(target, section) &&
+               TabbedPage.GetIsTabEnabled(target)
+            ? FindSectionItem(host.NavigationItems, target)
             : null;
+    }
 
     private static ShellNavigationItem? FindSectionItem(IReadOnlyList<ShellNavigationItem> items,
         ShellSection section)

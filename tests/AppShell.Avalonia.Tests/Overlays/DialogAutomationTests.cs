@@ -6,7 +6,7 @@ using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -20,7 +20,7 @@ public sealed class DialogAutomationTests
         await using var session = new AppShellSession();
         var host = new AppShellOverlayHost { Session = session };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         host.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(AppShellOverlayHost)));

@@ -4,7 +4,7 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -13,7 +13,7 @@ using global::AppShell.Avalonia.Overlays.Hosting;
 
 internal sealed class LifetimeWindow : IAsyncDisposable
 {
-    private readonly FluentTheme _theme = new();
+    private readonly ShellTheme _theme = new();
 
     public LifetimeWindow()
     {
@@ -25,7 +25,6 @@ internal sealed class LifetimeWindow : IAsyncDisposable
         Window.Resources.MergedDictionaries.Add(new ResourceInclude(overlays) { Source = overlays });
         Window.Content = Host;
 
-        // A per-window FluentTheme retains even an empty Window in Avalonia 12.2.1 Headless.
         var app = Application.Current!;
         app.Styles.Add(_theme);
         try

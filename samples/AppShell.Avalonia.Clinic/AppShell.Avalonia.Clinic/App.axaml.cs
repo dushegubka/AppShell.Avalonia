@@ -1,4 +1,7 @@
 using Avalonia;
+using Avalonia.Controls;
+using AppShell.Avalonia.Navigation.Session;
+using AppShell.Avalonia.Navigation.Windows;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using AppShell.Avalonia.Clinic.Access;
@@ -9,8 +12,9 @@ using AppShell.Avalonia.Clinic.Views;
 
 namespace AppShell.Avalonia.Clinic;
 
-public sealed class App : Application, IWindows
+public sealed class App : Application
 {
+    private ShellWindows<Role>? _windows;
     private readonly ClinicStore _store = new();
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -19,7 +23,8 @@ public sealed class App : Application, IWindows
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow(new Workspace(_store, Role.Psychiatrist, this));
+            _windows = new ShellWindows<Role>(CreateWindow, ClinicNavigation.CreateSession);
+            desktop.MainWindow = new MainWindow(new Workspace(_store, Role.Psychiatrist, _windows));
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime android)
         {
@@ -33,14 +38,13 @@ public sealed class App : Application, IWindows
         base.OnFrameworkInitializationCompleted();
     }
 
-    public void Open(Role role)
+    private Window CreateWindow(Role role, AppShellSession session)
     {
-        var window = new MainWindow(new Workspace(_store, role, this))
+        return new MainWindow(new Workspace(_store, role, _windows, session))
         {
             Width = 1080,
             Height = 820,
             Title = Workplace.For(role).Name
         };
-        window.Show();
     }
 }

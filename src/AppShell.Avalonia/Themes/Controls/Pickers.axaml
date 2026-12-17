@@ -1,0 +1,220 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTheme x:Key="{x:Type DatePicker}" TargetType="DatePicker">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="36" />
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Button Name="PART_FlyoutButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <Grid Name="PART_ButtonContentGrid" ColumnDefinitions="*,Auto,*,Auto,*">
+              <TextBlock Grid.Column="0" Name="PART_DayTextBlock" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+              <Rectangle Grid.Column="1" Name="PART_FirstSpacer" Width="1" Margin="4,0"
+                         Fill="{DynamicResource Shell.Edge}" />
+              <TextBlock Grid.Column="2" Name="PART_MonthTextBlock" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+              <Rectangle Grid.Column="3" Name="PART_SecondSpacer" Width="1" Margin="4,0"
+                         Fill="{DynamicResource Shell.Edge}" />
+              <TextBlock Grid.Column="4" Name="PART_YearTextBlock" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+            </Grid>
+          </Button>
+          <Popup Name="PART_Popup" IsLightDismissEnabled="True" Placement="Bottom">
+            <DatePickerPresenter Name="PART_PickerPresenter" />
+          </Popup>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type DatePickerPresenter}" TargetType="DatePickerPresenter">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="36" />
+
+    <Setter Property="Width" Value="304" />
+    <!-- Avalonia positions the selected row using the presenter's maximum height. -->
+    <Setter Property="MaxHeight" Value="314" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <StackPanel Spacing="8">
+            <Grid>
+              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="36"
+                      CornerRadius="7" />
+              <Grid Name="PART_PickerContainer" ColumnDefinitions="*,Auto,*,Auto,*">
+                <Grid Name="PART_DayHost" Grid.Column="0" RowDefinitions="Auto,*,Auto">
+                  <RepeatButton Name="PART_DayUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
+                                AutomationProperties.Name="Day −" />
+                  <DateTimePickerPanel Grid.Row="1" Name="PART_DaySelector" PanelType="Day" ItemHeight="36"
+                                       Height="180" ClipToBounds="True" />
+                  <RepeatButton Grid.Row="2" Name="PART_DayDownButton" HorizontalAlignment="Stretch" Content="⌄"
+                                Padding="0" AutomationProperties.Name="Day +" />
+                </Grid>
+                <Border Name="PART_FirstSpacer" Grid.Column="1" Width="2" />
+                <Grid Name="PART_MonthHost" Grid.Column="2" RowDefinitions="Auto,*,Auto">
+                  <RepeatButton Name="PART_MonthUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
+                                AutomationProperties.Name="Month −" />
+                  <DateTimePickerPanel Grid.Row="1" Name="PART_MonthSelector" PanelType="Month" ItemHeight="36"
+                                       Height="180" ClipToBounds="True" />
+                  <RepeatButton Grid.Row="2" Name="PART_MonthDownButton" HorizontalAlignment="Stretch" Content="⌄"
+                                Padding="0" AutomationProperties.Name="Month +" />
+                </Grid>
+                <Border Name="PART_SecondSpacer" Grid.Column="3" Width="2" />
+                <Grid Name="PART_YearHost" Grid.Column="4" RowDefinitions="Auto,*,Auto">
+                  <RepeatButton Name="PART_YearUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
+                                AutomationProperties.Name="Year −" />
+                  <DateTimePickerPanel Grid.Row="1" Name="PART_YearSelector" PanelType="Year" ItemHeight="36"
+                                       Height="180" ClipToBounds="True" />
+                  <RepeatButton Grid.Row="2" Name="PART_YearDownButton" HorizontalAlignment="Stretch" Content="⌄"
+                                Padding="0" AutomationProperties.Name="Year +" />
+                </Grid>
+              </Grid>
+            </Grid>
+            <UniformGrid Rows="1">
+              <Button Name="PART_DismissButton" Content="×" AutomationProperties.Name="Cancel"
+                      HorizontalAlignment="Stretch" />
+              <Button Name="PART_AcceptButton" Content="✓" AutomationProperties.Name="Accept"
+                      HorizontalAlignment="Stretch" />
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type TimePicker}" TargetType="TimePicker">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="36" />
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Button Name="PART_FlyoutButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <Grid Name="PART_FlyoutButtonContentGrid" ColumnDefinitions="*,Auto,*,Auto,*,Auto,*">
+              <Border Name="PART_FirstPickerHost" Grid.Column="0">
+                <TextBlock Name="PART_HourTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <Rectangle Grid.Column="1" Name="PART_FirstColumnDivider" Width="1" Margin="4,0"
+                         Fill="{DynamicResource Shell.Edge}" />
+              <Border Name="PART_SecondPickerHost" Grid.Column="2">
+                <TextBlock Name="PART_MinuteTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <Rectangle Grid.Column="3" Name="PART_SecondColumnDivider" Width="1" Margin="4,0"
+                         Fill="{DynamicResource Shell.Edge}" />
+              <Border Name="PART_ThirdPickerHost" Grid.Column="4">
+                <TextBlock Name="PART_SecondTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <Rectangle Grid.Column="5" Name="PART_ThirdColumnDivider" Width="1" Margin="4,0"
+                         Fill="{DynamicResource Shell.Edge}" />
+              <Border Name="PART_FourthPickerHost" Grid.Column="6">
+                <TextBlock Name="PART_PeriodTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+          </Button>
+          <Popup Name="PART_Popup" IsLightDismissEnabled="True" Placement="Bottom">
+            <TimePickerPresenter Name="PART_PickerPresenter" />
+          </Popup>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type TimePickerPresenter}" TargetType="TimePickerPresenter">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="36" />
+
+    <Setter Property="Width" Value="304" />
+    <!-- Avalonia positions the selected row using the presenter's maximum height. -->
+    <Setter Property="MaxHeight" Value="314" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <StackPanel Spacing="8">
+            <Grid>
+              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="36"
+                      CornerRadius="7" />
+              <Grid Name="PART_PickerContainer" ColumnDefinitions="*,Auto,*,Auto,*,Auto,*">
+                <Grid Name="PART_HourHost" Grid.Column="0" RowDefinitions="Auto,*,Auto">
+                  <RepeatButton Name="PART_HourUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
+                                AutomationProperties.Name="Hour −" />
+                  <DateTimePickerPanel Grid.Row="1" Name="PART_HourSelector" PanelType="Hour" ItemHeight="36"
+                                       Height="180" ClipToBounds="True" />
+                  <RepeatButton Grid.Row="2" Name="PART_HourDownButton" HorizontalAlignment="Stretch" Content="⌄"
+                                Padding="0" AutomationProperties.Name="Hour +" />
+                </Grid>
+                <Border Name="PART_FirstSpacer" Grid.Column="1" Width="2" />
+                <Grid Name="PART_MinuteHost" Grid.Column="2" RowDefinitions="Auto,*,Auto">
+                  <RepeatButton Name="PART_MinuteUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
+                                AutomationProperties.Name="Minute −" />
+                  <DateTimePickerPanel Grid.Row="1" Name="PART_MinuteSelector" PanelType="Minute" ItemHeight="36"
+                                       Height="180" ClipToBounds="True" />
+                  <RepeatButton Grid.Row="2" Name="PART_MinuteDownButton" HorizontalAlignment="Stretch" Content="⌄"
+                                Padding="0" AutomationProperties.Name="Minute +" />
+                </Grid>
+                <Border Name="PART_SecondSpacer" Grid.Column="3" Width="2" />
+                <Grid Name="PART_SecondHost" Grid.Column="4" RowDefinitions="Auto,*,Auto">
+                  <RepeatButton Name="PART_SecondUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
+                                AutomationProperties.Name="Second −" />
+                  <DateTimePickerPanel Grid.Row="1" Name="PART_SecondSelector" PanelType="Second" ItemHeight="36"
+                                       Height="180" ClipToBounds="True" />
+                  <RepeatButton Grid.Row="2" Name="PART_SecondDownButton" HorizontalAlignment="Stretch" Content="⌄"
+                                Padding="0" AutomationProperties.Name="Second +" />
+                </Grid>
+                <Border Name="PART_ThirdSpacer" Grid.Column="5" Width="2" />
+                <Grid Name="PART_PeriodHost" Grid.Column="6" RowDefinitions="Auto,*,Auto">
+                  <RepeatButton Name="PART_PeriodUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
+                                AutomationProperties.Name="Period −" />
+                  <DateTimePickerPanel Grid.Row="1" Name="PART_PeriodSelector" PanelType="TimePeriod" ItemHeight="36"
+                                       Height="180" ClipToBounds="True" />
+                  <RepeatButton Grid.Row="2" Name="PART_PeriodDownButton" HorizontalAlignment="Stretch" Content="⌄"
+                                Padding="0" AutomationProperties.Name="Period +" />
+                </Grid>
+              </Grid>
+            </Grid>
+            <UniformGrid Rows="1">
+              <Button Name="PART_DismissButton" Content="×" AutomationProperties.Name="Cancel"
+                      HorizontalAlignment="Stretch" />
+              <Button Name="PART_AcceptButton" Content="✓" AutomationProperties.Name="Accept"
+                      HorizontalAlignment="Stretch" />
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+</ResourceDictionary>

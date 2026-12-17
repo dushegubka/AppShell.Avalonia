@@ -324,7 +324,7 @@ internal static class NavigationVerification
         var delivery = (DeliveryAddressView)window.OverlayHost.BottomSheet!.Content;
         SampleVerification.Require(delivery.DataContext is DeliveryAddressForm { Address: "42 Market Street" },
             GeneratedDataError);
-        // Headless verifies the form and its lifetime independently of the Fluent animation clock.
+        // Headless verifies the form and its lifetime independently of the animation clock.
         var pane = delivery.GetVisualAncestors().OfType<Panel>()
             .Single(panel => panel.Name == "PART_PaneRoot" && panel.TemplatedParent is SplitView);
         pane.Transitions = null;

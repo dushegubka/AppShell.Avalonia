@@ -60,6 +60,7 @@ public sealed partial class WorkListViewModel : ViewModelBase, IDisposable
     };
 
     public bool CanAdd => Module == Module.People && _role == Role.Registrar;
+    public bool CanClose => Module != (_desk.Directory ? Module.Desk : WorkspaceAccess.Home(_role));
     public bool CanWindow => Module == Module.Roles && _desk.CanWindow;
     public bool NoResults => !Busy && Items.Count == 0;
     public bool IsRoles => Module == Module.Roles;
@@ -82,6 +83,11 @@ public sealed partial class WorkListViewModel : ViewModelBase, IDisposable
 
     private void LayoutChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
+        if (Module is Module.Actions or Module.Law)
+        {
+            OnPropertyChanged(nameof(Subtitle));
+        }
+
         if (Module == Module.Metrics)
         {
             OnPropertyChanged(nameof(IsReport));

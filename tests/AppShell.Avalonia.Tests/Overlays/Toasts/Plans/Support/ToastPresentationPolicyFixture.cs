@@ -1,7 +1,7 @@
 namespace AppShell.Avalonia.Tests.Overlays.Toasts.Plans.Support;
 
 using global::Avalonia.Controls;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Hosting;
 using global::AppShell.Avalonia.Overlays.Results;
@@ -15,7 +15,7 @@ internal sealed class ToastPresentationPolicyFixture : IAsyncDisposable
         Session = new AppShellSession();
         Host = new AppShellOverlayHost { Session = Session };
         _window = new Window { Width = 480, Height = 400, Content = Host };
-        _window.Styles.Add(new FluentTheme());
+        _window.Styles.Add(new ShellTheme());
         _window.Show();
     }
 

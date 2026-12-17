@@ -1,0 +1,333 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTheme x:Key="{x:Type ScrollViewer}" TargetType="ScrollViewer">
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto">
+          <ScrollContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  Padding="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          <ScrollBar Grid.Row="0" Grid.Column="1" Name="PART_VerticalScrollBar" Orientation="Vertical"
+                     Visibility="{TemplateBinding VerticalScrollBarVisibility}" />
+          <ScrollBar Grid.Row="1" Grid.Column="0" Name="PART_HorizontalScrollBar" Orientation="Horizontal"
+                     Visibility="{TemplateBinding HorizontalScrollBarVisibility}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style
+      Selector="^[HorizontalScrollBarVisibility=Auto] /template/ ScrollContentPresenter, ^[HorizontalScrollBarVisibility=Visible] /template/ ScrollContentPresenter, ^[HorizontalScrollBarVisibility=Hidden] /template/ ScrollContentPresenter">
+      <Setter Property="CanHorizontallyScroll" Value="True" />
+    </Style>
+    <Style Selector="^ /template/ ScrollContentPresenter">
+      <Setter Property="CanVerticallyScroll" Value="True" />
+    </Style>
+    <Style Selector="^[VerticalScrollBarVisibility=Disabled] /template/ ScrollContentPresenter">
+      <Setter Property="CanVerticallyScroll" Value="False" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <Track Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}"
+                 Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+                 ViewportSize="{TemplateBinding ViewportSize}">
+            <Track.Thumb>
+              <Thumb Background="{TemplateBinding Foreground}" Opacity="0.24" CornerRadius="3" Margin="2" />
+            </Track.Thumb>
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[Orientation=Vertical]">
+      <Setter Property="Width" Value="9" />
+    </Style>
+    <Style Selector="^[Orientation=Horizontal]">
+      <Setter Property="Height" Value="9" />
+    </Style>
+    <Style Selector="^[Orientation=Vertical] /template/ Thumb">
+      <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <Style Selector="^[Orientation=Horizontal] /template/ Thumb">
+      <Setter Property="MinWidth" Value="24" />
+    </Style>
+    <Style Selector="^[Orientation=Vertical] /template/ Track">
+      <Setter Property="IsDirectionReversed" Value="True" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Thumb">
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type Thumb}" TargetType="Thumb">
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ItemsControl}" TargetType="ItemsControl">
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ListBox}" TargetType="ListBox">
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ScrollViewer Name="PART_ScrollViewer"
+                        HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                        VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </ScrollViewer>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ListBoxItem}" TargetType="ListBoxItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="9,7" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    </Style>
+    <Style Selector="^:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ComboBoxItem}" TargetType="ComboBoxItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="9,7" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    </Style>
+    <Style Selector="^:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="MaxDropDownHeight" Value="320" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <DockPanel>
+            <Path DockPanel.Dock="Right" Data="M0 0 L5 5 L10 0" Stroke="{TemplateBinding Foreground}"
+                  StrokeThickness="1.6" VerticalAlignment="Center" Margin="8,0,3,0" />
+            <Popup Name="PART_Popup" IsLightDismissEnabled="True" Placement="Bottom"
+                   IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                   MinWidth="{Binding $parent[ComboBox].Bounds.Width}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+              <Border Padding="5" CornerRadius="10" Background="{DynamicResource Shell.Surface}"
+                      BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="1">
+                <ScrollViewer Name="PART_ScrollViewer"
+                              HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                              VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                  <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ScrollViewer>
+              </Border>
+            </Popup>
+            <Grid>
+              <TextBlock Name="Placeholder" Text="{TemplateBinding PlaceholderText}"
+                         Foreground="{DynamicResource Shell.Muted}" IsVisible="False" />
+              <ContentPresenter Name="Selection" Content="{TemplateBinding SelectionBoxItem}"
+                                ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                VerticalContentAlignment="Center" />
+              <TextBox Name="PART_EditableTextBox" Text="{TemplateBinding Text, Mode=TwoWay}"
+                       IsVisible="{TemplateBinding IsEditable}" />
+            </Grid>
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:focus-within /template/ Border#Field">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BoxShadow" Value="0 0 0 1 #7785EC" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.56" />
+    </Style>
+    <Style Selector="^[SelectedIndex=-1] /template/ TextBlock#Placeholder">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^[IsEditable=True] /template/ ContentPresenter#Selection">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Shell.Selected}" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <DockPanel>
+            <ContentPresenter Content="{TemplateBinding InnerLeftContent}" />
+            <ContentPresenter DockPanel.Dock="Right" Content="{TemplateBinding InnerRightContent}" />
+            <Grid>
+              <TextBlock Name="Prompt" Text="{TemplateBinding PlaceholderText}"
+                         Foreground="{TemplateBinding PlaceholderForeground}"
+                         TextWrapping="{TemplateBinding TextWrapping}" TextAlignment="{TemplateBinding TextAlignment}"
+                         VerticalAlignment="{TemplateBinding VerticalContentAlignment}" IsVisible="False"
+                         IsHitTestVisible="False" />
+              <ScrollViewer Name="PART_ScrollViewer"
+                            HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                            VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                <TextPresenter Name="PART_TextPresenter" Text="{TemplateBinding Text}"
+                               TextAlignment="{TemplateBinding TextAlignment}"
+                               TextWrapping="{TemplateBinding TextWrapping}" LineHeight="{TemplateBinding LineHeight}"
+                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                               PasswordChar="{TemplateBinding PasswordChar}"
+                               RevealPassword="{TemplateBinding RevealPassword}"
+                               SelectionBrush="{TemplateBinding SelectionBrush}"
+                               SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                               CaretBrush="{TemplateBinding CaretBrush}" />
+              </ScrollViewer>
+            </Grid>
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:focus-within /template/ Border#Field">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BoxShadow" Value="0 0 0 1 #7785EC" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.56" />
+    </Style>
+    <Style Selector="^:empty /template/ TextBlock#Prompt">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^[TextWrapping=Wrap]">
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type NumericUpDown}" TargetType="NumericUpDown">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ButtonSpinner Name="PART_Spinner" ShowButtonSpinner="{TemplateBinding ShowButtonSpinner}"
+                       AllowSpin="{TemplateBinding AllowSpin}">
+          <TextBox Name="PART_TextBox" PlaceholderText="{TemplateBinding PlaceholderText}"
+                   IsReadOnly="{TemplateBinding IsReadOnly}" Background="{TemplateBinding Background}"
+                   BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                   CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}" />
+        </ButtonSpinner>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ButtonSpinner}" TargetType="ButtonSpinner">
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" IsVisible="{TemplateBinding ShowButtonSpinner}"
+                      Spacing="3">
+            <RepeatButton Name="PART_DecreaseButton" Content="−" Width="37" Padding="0"
+                          AutomationProperties.Name="Decrease" />
+            <RepeatButton Name="PART_IncreaseButton" Content="+" Width="37" Padding="0"
+                          AutomationProperties.Name="Increase" />
+          </StackPanel>
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+</ResourceDictionary>

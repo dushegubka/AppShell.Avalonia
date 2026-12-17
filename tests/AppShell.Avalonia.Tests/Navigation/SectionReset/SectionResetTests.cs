@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Tests.Navigation.SectionReset;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -28,7 +28,7 @@ public sealed class SectionResetTests
         var shell = new AppShell { Session = session };
         shell.Items.Add(section);
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
         try

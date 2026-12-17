@@ -4,7 +4,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Controls.Platform;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -21,7 +21,7 @@ internal sealed class BottomSheetFixture : IAsyncDisposable
         Window.Width = 480;
         Window.Height = 400;
         Window.Content = Host;
-        Window.Styles.Add(new FluentTheme());
+        Window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         Window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         Host.Theme = Window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;

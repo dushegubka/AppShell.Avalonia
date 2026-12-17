@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Controls;
@@ -28,7 +28,7 @@ internal sealed class ShellWindow : IAsyncDisposable
         Shell = new AppShell { Session = Session };
         Shell.Items.Add(Section);
         Window = new Window { Width = 480, Height = 400, Content = Shell };
-        Window.Styles.Add(new FluentTheme());
+        Window.Styles.Add(new ShellTheme());
         Shell.Theme = Window.FindResource(typeof(TabControl)).Should().BeOfType<ControlTheme>().Which;
         Window.Show();
     }

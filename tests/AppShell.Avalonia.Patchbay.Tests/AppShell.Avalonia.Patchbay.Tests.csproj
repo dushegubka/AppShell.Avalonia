@@ -10,7 +10,6 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
     <ProjectReference Include="../../samples/AppShell.Avalonia.Patchbay/AppShell.Avalonia.Patchbay/AppShell.Avalonia.Patchbay.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>

@@ -2,9 +2,7 @@
              xmlns:vm="using:AppShell.Avalonia.Clinic.ViewModels"
              xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
              xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
-             xmlns:ui="using:AppShell.Avalonia.Clinic.Views.Visit"
              xmlns:shell="using:AppShell.Avalonia.Controls"
-             xmlns:sec="using:AppShell.Avalonia.Controls.Sections"
              xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
              xmlns:dialogs="using:AppShell.Avalonia.Overlays.Dialogs"
              x:Class="AppShell.Avalonia.Clinic.Views.MainView" x:DataType="vm:MainViewModel"
@@ -41,55 +39,75 @@
         </DataTemplate>
       </host:AppShellOverlayHost.DialogTemplate>
       <InputPaneAwareDecorator Behavior="Resize">
-        <shell:AppShell Name="Shell" SelectedIndex="0" Background="{StaticResource Canvas}" Padding="0"
-                        PageTransition="{x:Null}" TabStripPlacement="Top" IsAdaptive="False">
+        <shell:AppShell Name="Shell" Background="{StaticResource Canvas}" Padding="0" SelectedIndex="0"
+                        PageTransition="{x:Null}" NavigationItemTemplate="{x:Null}" TabStripPlacement="Left"
+                        IsAdaptive="False" ItemsSource="{Binding Navigation.Sections.Items}">
           <shell:AppShell.Styles>
-            <Style Selector="shell|AppShell /template/ ItemsPresenter#PART_ItemsPresenter">
-              <Setter Property="Height" Value="0" />
-              <Setter Property="ClipToBounds" Value="True" />
-              <Setter Property="IsHitTestVisible" Value="False" />
-            </Style>
             <Style Selector="shell|AppShell TabItem">
-              <Setter Property="Focusable" Value="False" />
-              <Setter Property="MinHeight" Value="0" />
-              <Setter Property="Height" Value="0" />
+              <Setter Property="IsVisible"
+                      Value="{Binding $self.Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Setter Property="Background" Value="Transparent" />
+              <Setter Property="Foreground" Value="{StaticResource Ghost}" />
+              <Setter Property="Width" Value="48" />
+              <Setter Property="Height" Value="46" />
+              <Setter Property="CornerRadius" Value="13" />
+              <Setter Property="HorizontalAlignment" Value="Center" />
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="Template">
+                <ControlTemplate>
+                  <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}" ToolTip.Tip="{TemplateBinding Header}">
+                    <Path Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center"
+                          VerticalAlignment="Center" StrokeThickness="1.65" StrokeLineCap="Round" StrokeJoin="Round"
+                          Data="{TemplateBinding Icon}" Stroke="{TemplateBinding Foreground}" />
+                  </Border>
+                </ControlTemplate>
+              </Setter>
+            </Style>
+            <Style Selector="shell|AppShell TabItem:focus-visible">
+              <Setter Property="BorderBrush" Value="White" /><Setter Property="BorderThickness" Value="2" />
+            </Style>
+            <Style Selector="shell|AppShell TabItem:pointerover">
+              <Setter Property="Background" Value="#343F66" />
+            </Style>
+            <Style Selector="shell|AppShell TabItem:selected">
+              <Setter Property="Background" Value="{StaticResource Accent}" />
+              <Setter Property="Foreground" Value="White" />
             </Style>
           </shell:AppShell.Styles>
-          <sec:ShellSection Id="clinic" Header="Клиника" PageTransition="{x:Null}">
-            <ContentPage shell:AppShell.BackHandler="{Binding ReturnToCardCommand}"
-                         NavigationPage.HasNavigationBar="False" Background="{StaticResource Canvas}">
-              <Grid ColumnDefinitions="Auto,*">
-                <ctrl:Rail IsVisible="{Binding !Mobile}" />
+          <shell:AppShell.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </shell:AppShell.ItemsPanel>
+          <shell:AppShell.Template>
+            <ControlTemplate>
+              <Grid ColumnDefinitions="Auto,*" x:DataType="vm:MainViewModel">
+                <Border Width="76" Background="{StaticResource Rail}" IsVisible="{Binding !Mobile}">
+                  <Grid RowDefinitions="76,*,Auto">
+                    <ctrl:Brand VerticalAlignment="Center" />
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden"
+                                  HorizontalScrollBarVisibility="Disabled">
+                      <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" Margin="0,9" />
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="2" Spacing="5" Margin="0,9,0,18">
+                      <Border Classes="line" Width="34" Background="#414B6A" Margin="0,0,0,9" />
+                      <Button Classes="rail" AutomationProperties.Name="Изнутри" ToolTip.Tip="Изнутри"
+                              Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Inside}">
+                        <Path Classes="icon actionIcon" Data="{StaticResource I.Layers}" />
+                      </Button>
+                      <Button Classes="rail" AutomationProperties.Name="Памятка" ToolTip.Tip="Памятка"
+                              Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Help}">
+                        <Path Classes="icon actionIcon" Data="{StaticResource I.Help}" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Border>
                 <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
                   <ctrl:HeaderBar />
-                  <Grid Grid.Row="1">
-                    <Grid Name="DeskGrid" ColumnDefinitions="Auto,Auto,*,Auto,Auto" IsEnabled="{Binding !HasWork}">
-                      <ctrl:Schedule Name="SchedulePanel" IsVisible="{Binding ShowQueue}" />
-                      <GridSplitter Name="LeftGrip" Grid.Column="1" Width="4" Background="Transparent"
-                                    ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
-                      <Grid Grid.Column="2" Name="PatientArea" IsVisible="{Binding ShowCard}">
-                        <ui:PatientPage IsVisible="{Binding HasPatient}" />
-                        <StackPanel IsVisible="{Binding !HasPatient}" Spacing="16" HorizontalAlignment="Center"
-                                    VerticalAlignment="Center">
-                          <ctrl:Brand />
-                          <TextBlock Text="{Binding User.Name}" Classes="title" HorizontalAlignment="Center" />
-                          <TextBlock Text="Учебный режим · только вымышленные данные" Classes="subtle"
-                                     TextWrapping="Wrap" />
-                          <Button Classes="full primary" Content="Открыть рабочее место"
-                                  Command="{Binding HomeCommand}" />
-                          <Button Classes="full" Content="Сменить роль" Command="{Binding OpenCommand}"
-                                  CommandParameter="{x:Static work:Module.Roles}" />
-                        </StackPanel>
-                      </Grid>
-                      <GridSplitter Name="RightGrip" Grid.Column="3" Width="5" Background="Transparent"
-                                    ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
-                      <ui:VisitPad Grid.Column="4" Name="EditorPanel" IsVisible="{Binding ShowEditor}" />
-                    </Grid>
-                    <NavigationPage shell:AppShell.Region="{Binding Navigation.WorkspaceRegion}"
-                                    PageTransition="{x:Null}"
-                                    shell:AppShell.ClearRootOnBack="True" IsHitTestVisible="{Binding HasWork}"
-                                    Background="Transparent" />
-                  </Grid>
+                  <ContentPresenter Name="PART_SelectedContentHost" Grid.Row="1"
+                                    Content="{TemplateBinding SelectedSection}" />
                   <StackPanel Grid.Row="2">
                     <ctrl:InsideBar IsVisible="{Binding Inside}" />
                     <Panel IsVisible="{Binding !HasWork}">
@@ -106,8 +124,8 @@
                   </StackPanel>
                 </Grid>
               </Grid>
-            </ContentPage>
-          </sec:ShellSection>
+            </ControlTemplate>
+          </shell:AppShell.Template>
         </shell:AppShell>
       </InputPaneAwareDecorator>
     </host:AppShellOverlayHost>

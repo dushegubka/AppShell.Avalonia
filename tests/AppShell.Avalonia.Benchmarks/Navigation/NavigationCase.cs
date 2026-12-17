@@ -56,7 +56,7 @@ internal sealed class NavigationCase : IAsyncDisposable
             _first = new ShellSection { Id = First, Header = First, Content = root, PageTransition = null };
             _second = new ShellSection { Id = Second, Header = Second, Content = other, PageTransition = null };
             var shell = new Shell { Session = _session, IsAdaptive = false };
-            if (mode == Mode.ShellFluent)
+            if (mode == Mode.ShellBaseTabs)
             {
                 shell.Theme = (ControlTheme)owner.FindResource(typeof(TabControl))!;
             }
@@ -203,7 +203,7 @@ internal sealed class NavigationCase : IAsyncDisposable
     public void ValidateLayout()
     {
         var shellTheme = Tabs is Shell { NavigationItemTemplate: not null };
-        if (shellTheme != (_mode is not (Mode.ShellFluent or Mode.Native)) ||
+        if (shellTheme != (_mode is not (Mode.ShellBaseTabs or Mode.Native)) ||
             Tabs.ContainerFromIndex(Tabs.SelectedIndex) is not TabItem { Bounds.Width: > 0, Bounds.Height: > 0 } ||
             Target.Bounds is not { Width: > 0, Height: > 0 } || !Target.IsEffectivelyVisible ||
             Tabs.PageTransition is not null || _first.PageTransition is not null || _second.PageTransition is not null)

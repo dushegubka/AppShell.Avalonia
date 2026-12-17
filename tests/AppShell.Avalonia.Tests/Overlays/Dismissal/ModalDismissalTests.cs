@@ -148,7 +148,7 @@ public sealed class ModalDismissalTests
     [AvaloniaTheory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task FluentSheet_OnlyPermittedTouchDismisses(bool swipe, bool backdrop)
+    public async Task DefaultSheet_OnlyPermittedTouchDismisses(bool swipe, bool backdrop)
     {
         // Arrange
         await using var fixture = new ModalDismissalFixture();

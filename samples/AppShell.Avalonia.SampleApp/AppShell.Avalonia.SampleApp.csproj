@@ -29,7 +29,6 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" Condition="'$(AppShellSampleAndroid)' != 'true'" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Avalonia.Headless" Condition="'$(AppShellSampleAndroid)' != 'true'" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />

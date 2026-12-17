@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Benchmarks.Navigation;
 internal enum Mode
 {
     Native,
-    ShellFluent,
+    ShellBaseTabs,
     Shell,
     One,
     Eight,

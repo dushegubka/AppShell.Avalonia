@@ -5,7 +5,6 @@ using global::AppShell.Avalonia.Clinic.Access;
 using global::AppShell.Avalonia.Clinic.Operations;
 using global::AppShell.Avalonia.Clinic.Composition;
 using global::AppShell.Avalonia.Clinic.Views;
-using global::AppShell.Avalonia.Clinic.ViewModels.Work;
 using global::AppShell.Avalonia.Clinic.Views.Visit;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -26,7 +25,7 @@ public sealed class CompactTests
         {
             Dispatcher.UIThread.RunJobs();
             var model = workspace.Model;
-            model.Display(Lane.Editor);
+            model.EditorPane.Select();
             model.Editor.Notes = "Сохранить";
 
             // Act
@@ -34,7 +33,7 @@ public sealed class CompactTests
                 .WaitAsync(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
 
             // Assert
-            model.AtCard.Should().BeTrue();
+            model.Panes.Primary.IsSelected.Should().BeTrue();
             model.PatientId.Should().Be(3);
             model.Editor.Notes.Should().Be("Сохранить");
         }
@@ -54,7 +53,7 @@ public sealed class CompactTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            workspace.Model.Display(Lane.Editor);
+            workspace.Model.EditorPane.Select();
             Dispatcher.UIThread.RunJobs();
             var editor = window.GetVisualDescendants().OfType<VisitPad>().Single();
             var field = editor.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "Conclusion");

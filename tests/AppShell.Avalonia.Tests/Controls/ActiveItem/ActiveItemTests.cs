@@ -8,7 +8,7 @@ using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -33,7 +33,7 @@ public sealed class ActiveItemTests
         var button = new Button { Command = shell.SelectItemCommand, CommandParameter = settings };
         shell.Template = new FuncControlTemplate<AppShell>((_, _) => button);
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Show();
         try
         {
@@ -77,7 +77,7 @@ public sealed class ActiveItemTests
         var replacement = new ShellSection { Id = "replacement" };
         var shell = new AppShell { ItemsSource = new[] { first }, ActiveItem = first };
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.DetachedFromVisualTree += (_, _) => shell.ItemsSource = new[] { replacement };
         window.Show();
         try
@@ -104,7 +104,7 @@ public sealed class ActiveItemTests
         var first = new ShellSection { Id = "first" };
         var shell = new AppShell { Session = session, ItemsSource = new[] { first }, ActiveItem = first };
         var window = new Window { Width = 480, Height = 400 };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         session.Navigation.Changed += (_, snapshot) =>
         {
             if (snapshot.Section == new ShellSectionId("first"))
@@ -142,7 +142,7 @@ public sealed class ActiveItemTests
         var items = new ObservableCollection<ShellSection> { first, second };
         var shell = new AppShell { ItemsSource = items, ActiveItem = first };
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
         try

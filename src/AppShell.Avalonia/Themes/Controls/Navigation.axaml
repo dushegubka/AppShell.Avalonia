@@ -1,0 +1,110 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTheme x:Key="{x:Type TabControl}" TargetType="TabControl">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel Background="{TemplateBinding Background}">
+          <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                          ItemsPanel="{TemplateBinding ItemsPanel}" />
+          <Grid Margin="{TemplateBinding Padding}" ClipToBounds="True">
+            <ContentPresenter Name="PART_SelectedContentHost" HorizontalContentAlignment="Stretch"
+                              VerticalContentAlignment="Stretch" />
+            <ContentPresenter Name="PART_SelectedContentHost2" IsVisible="False" HorizontalContentAlignment="Stretch"
+                              VerticalContentAlignment="Stretch" />
+          </Grid>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[TabStripPlacement=Left], ^[TabStripPlacement=Right]">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <StackPanel />
+        </ItemsPanelTemplate>
+      </Setter>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type TabItem}" TargetType="TabItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="16,10" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
+                            ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalContentAlignment="Center"
+                            HorizontalContentAlignment="Center" RecognizesAccessKey="True" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+      <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ContentPage}" TargetType="ContentPage">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel Background="{TemplateBinding Background}">
+          <ContentPresenter Name="PART_TopCommandBar" DockPanel.Dock="Top" Content="{TemplateBinding TopCommandBar}" />
+          <ContentPresenter Name="PART_BottomCommandBar" DockPanel.Dock="Bottom"
+                            Content="{TemplateBinding BottomCommandBar}" />
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Padding="{TemplateBinding Padding}" />
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type NavigationPage}" TargetType="NavigationPage">
+    <Setter Property="BarHeight" Value="46" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel Background="{TemplateBinding Background}">
+          <Border Name="PART_NavigationBar" DockPanel.Dock="Top" Height="{TemplateBinding EffectiveBarHeight}">
+            <DockPanel>
+              <Button Name="PART_BackButton" AutomationProperties.Name="Back"
+                      IsVisible="{TemplateBinding IsBackButtonEffectivelyVisible}" Padding="10,6"
+                      VerticalAlignment="Center">
+                <Grid>
+                  <Path Name="PART_BackButtonDefaultIcon" Data="M8 0 L0 8 L8 16 M0 8 H18"
+                        Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" />
+                  <ContentPresenter Name="PART_BackButtonContentPresenter" IsVisible="False" />
+                </Grid>
+              </Button>
+              <ContentPresenter Name="PART_TopCommandBar" DockPanel.Dock="Right" />
+              <ContentPresenter Content="{Binding $parent[NavigationPage].CurrentPage.Header}"
+                                VerticalAlignment="Center" Margin="12,0" TextElement.FontWeight="SemiBold" />
+            </DockPanel>
+          </Border>
+          <ContentPresenter Name="PART_BottomCommandBar" DockPanel.Dock="Bottom" />
+          <Grid Name="PART_ContentHost" ClipToBounds="True">
+            <ContentPresenter Name="PART_PageBackPresenter" IsVisible="False" />
+            <ContentPresenter Name="PART_PagePresenter" />
+            <ContentPresenter Name="PART_ModalBackPresenter" IsVisible="False" />
+            <ContentPresenter Name="PART_ModalPresenter" IsVisible="False" />
+          </Grid>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+</ResourceDictionary>

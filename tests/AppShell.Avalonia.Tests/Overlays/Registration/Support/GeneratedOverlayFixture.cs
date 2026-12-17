@@ -4,7 +4,7 @@ using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Controls;
@@ -27,7 +27,7 @@ internal sealed class GeneratedOverlayFixture : IAsyncDisposable
         AppShellOverlayHost.SetPopupAnchor(anchor, Anchor.Value);
         Host = new AppShellOverlayHost { Session = Session, Content = anchor };
         _window = new Window { Width = 480, Height = 400, Content = Host };
-        _window.Styles.Add(new FluentTheme());
+        _window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         _window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         Host.Theme = Assert.IsType<ControlTheme>(_window.FindResource(typeof(AppShellOverlayHost)));

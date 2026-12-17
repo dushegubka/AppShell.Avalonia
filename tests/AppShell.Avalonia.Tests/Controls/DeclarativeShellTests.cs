@@ -13,7 +13,7 @@ using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -37,7 +37,7 @@ public sealed class DeclarativeShellTests
         shell.Items.Add(new ShellSection { Header = "Home" });
         var viewport = new Border { Width = 480, Child = shell };
         var window = new Window { Content = viewport, Width = 1040, Height = 400 };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Show();
         try
         {
@@ -72,7 +72,7 @@ public sealed class DeclarativeShellTests
         shell.Items.Add(new ShellSection { Header = "Home" });
         var viewport = new Border { Width = 480, Child = shell };
         var window = new Window { Content = viewport, Width = 1040, Height = 400 };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Styles.Add(new Style(static selector => selector.OfType<AppShell>())
         {
             Setters = { new Setter(TabControl.TabStripPlacementProperty, Dock.Right) }
@@ -103,8 +103,8 @@ public sealed class DeclarativeShellTests
     {
         var template = LoadDeclarativeShellTemplate();
         var application = Application.Current!;
-        var fluent = new FluentTheme();
-        application.Styles.Add(fluent);
+        var baseTheme = new ShellTheme();
+        application.Styles.Add(baseTheme);
         var shell = Assert.IsType<AppShell>(template.Build(null));
         var documents = new ShellSection
         {
@@ -181,7 +181,7 @@ public sealed class DeclarativeShellTests
         finally
         {
             window.Close();
-            application.Styles.Remove(fluent);
+            application.Styles.Remove(baseTheme);
         }
     }
 
@@ -190,8 +190,8 @@ public sealed class DeclarativeShellTests
     {
         var template = LoadDeclarativeShellTemplate();
         var application = Application.Current!;
-        var fluent = new FluentTheme();
-        application.Styles.Add(fluent);
+        var baseTheme = new ShellTheme();
+        application.Styles.Add(baseTheme);
         var shell = Assert.IsType<AppShell>(template.Build(null));
         var window = new Window { Width = 480, Height = 400, Content = shell };
         var theme = new Uri("avares://AppShell.Avalonia/Themes/AppShellTheme.axaml");
@@ -228,7 +228,7 @@ public sealed class DeclarativeShellTests
         finally
         {
             window.Close();
-            application.Styles.Remove(fluent);
+            application.Styles.Remove(baseTheme);
         }
     }
 
@@ -240,8 +240,8 @@ public sealed class DeclarativeShellTests
     {
         var template = LoadDeclarativeShellTemplate();
         var application = Application.Current!;
-        var fluent = new FluentTheme();
-        application.Styles.Add(fluent);
+        var baseTheme = new ShellTheme();
+        application.Styles.Add(baseTheme);
         var shell = Assert.IsType<AppShell>(template.Build(null));
         if (useHeaderControl)
         {
@@ -290,7 +290,7 @@ public sealed class DeclarativeShellTests
         finally
         {
             window.Close();
-            application.Styles.Remove(fluent);
+            application.Styles.Remove(baseTheme);
         }
     }
 

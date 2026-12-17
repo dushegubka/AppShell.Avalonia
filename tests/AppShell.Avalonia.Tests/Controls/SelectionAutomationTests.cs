@@ -6,7 +6,7 @@ using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 
@@ -21,7 +21,7 @@ public sealed class SelectionAutomationTests
         var items = new ObservableCollection<ShellSection> { documents, settings };
         var shell = new AppShell { ItemsSource = items, ActiveItem = documents };
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
         try

@@ -1,0 +1,54 @@
+namespace AppShell.Avalonia.Tests.Navigation.Panes;
+
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Navigation.Panes;
+using global::Avalonia.Controls;
+using global::Avalonia.Headless.XUnit;
+
+public sealed class PaneColumnTests
+{
+    [AvaloniaFact]
+    public void CollapseAndRestore_PreservesSharedWidthAndContents()
+    {
+        // Arrange
+        var group = new PaneGroup();
+        var companion = group.Add(600);
+        group.Resize(900);
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,240") };
+        var detail = new TextBox { Text = "draft" };
+        Grid.SetColumn(detail, 1);
+        PaneColumn.SetPane(detail, companion);
+        var main = new Border();
+        PaneColumn.SetPane(main, group.Primary);
+        grid.ColumnDefinitions[0].MinWidth = 315;
+        grid.Children.Add(main);
+        grid.Children.Add(detail);
+        var window = new Window { Width = 900, Height = 400 };
+        window.Styles.Add(new global::AppShell.Avalonia.Themes.ShellTheme());
+        window.Content = grid;
+        try
+        {
+            window.Show();
+            grid.ColumnDefinitions[1].Width = new GridLength(290);
+
+            // Act
+            group.Resize(400);
+            detail.IsVisible.Should().BeFalse();
+            companion.Select();
+            main.IsVisible.Should().BeFalse();
+            grid.ColumnDefinitions[1].Width.IsStar.Should().BeTrue();
+            group.Resize(900);
+
+            // Assert
+            grid.ColumnDefinitions[1].Width.Value.Should().Be(290);
+            main.IsVisible.Should().BeTrue();
+            grid.ColumnDefinitions[0].MinWidth.Should().Be(315);
+            detail.IsVisible.Should().BeTrue();
+            detail.Text.Should().Be("draft");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+}

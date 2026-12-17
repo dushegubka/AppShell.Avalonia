@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Tests.Overlays.Nesting.Support;
 using global::Avalonia.Controls;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +34,7 @@ internal sealed class NestedModalFixture : IAsyncDisposable
 
         Host = new AppShellOverlayHost { Session = Session, Content = new Button { Content = "Open" } };
         _window = new Window { Width = 760, Height = 520, Content = Host };
-        _window.Styles.Add(new FluentTheme());
+        _window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         _window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         Host.Theme = _window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;
