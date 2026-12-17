@@ -81,4 +81,95 @@ public sealed class ShellWindowsTests
             preview?.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Window_OpenedThrows_NoOrphanWindow()
+    {
+        // Arrange
+        var window = new Window();
+        window.Opened += (_, _) => throw new InvalidOperationException();
+        var windows = new ShellWindows<int>((_, _) => window);
+        try
+        {
+            // Act
+            Action show = () => windows.Open(4);
+            show.Should().Throw<InvalidOperationException>();
+
+            // Assert
+            (windows.Sessions.Count, window.IsVisible).Should().Be((0, false));
+        }
+        finally
+        {
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void Sessions_OpeningAnotherWindow_PreservesExistingSnapshot()
+    {
+        // Arrange
+        var opened = new List<Window>();
+        var windows = new ShellWindows<int>((id, _) =>
+        {
+            var window = new Window { Tag = id };
+            opened.Add(window);
+            return window;
+        });
+        try
+        {
+            windows.Open(1);
+            windows.Open(2);
+            var snapshot = windows.Sessions;
+            using var sessions = snapshot.GetEnumerator();
+            sessions.MoveNext().Should().BeTrue();
+
+            // Act
+            windows.Open(3);
+            var hasNext = sessions.MoveNext();
+
+            // Assert
+            hasNext.Should().BeTrue();
+            snapshot.Should().HaveCount(2);
+            windows.Sessions.Should().HaveCount(3);
+        }
+        finally
+        {
+            foreach (var window in opened)
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void Open_FailedWindowVetoesClose_SessionRemainsOwnedUntilClosed()
+    {
+        // Arrange
+        static void Veto(object? sender, WindowClosingEventArgs args) => args.Cancel = true;
+
+        var window = new Window();
+        window.Opened += (_, _) => throw new FormatException();
+        window.Closing += Veto;
+        var windows = new ShellWindows<int>((_, _) => window);
+        try
+        {
+            // Act
+            Action open = () => windows.Open(3);
+            open.Should().Throw<FormatException>();
+
+            // Assert
+            window.IsVisible.Should().BeTrue();
+            windows.Sessions.Should().ContainSingle();
+        }
+        finally
+        {
+            window.Closing -= Veto;
+            window.Close();
+        }
+
+        windows.Sessions.Should().BeEmpty();
+    }
 }

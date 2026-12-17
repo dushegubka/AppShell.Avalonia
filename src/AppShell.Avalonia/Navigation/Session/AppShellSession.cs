@@ -32,6 +32,14 @@ public sealed class AppShellSession : IAsyncDisposable
     public IPopupService Popups => Context.Overlays;
     public IToastService Toasts => Context.Overlays;
 
+    /// <summary>Maximum requests waiting for this stack, excluding the current transition.
+    /// The default is 64. Zero allows only immediate dispatch. Overflow returns NavigationResult.QueueFull.</summary>
+    public int MaxPendingNavigations
+    {
+        get => Context.Queue.Limit;
+        init => Context.Queue.Limit = value;
+    }
+
     public TimeSpan DefaultToastDuration
     {
         get => Context.DefaultToastDuration;

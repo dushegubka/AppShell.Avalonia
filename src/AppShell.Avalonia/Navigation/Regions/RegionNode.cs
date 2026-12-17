@@ -165,7 +165,7 @@ internal sealed class RegionNode : IAsyncDisposable
             foreach (var visual in _ancestors)
             {
                 if (!visual.IsVisible &&
-                    (visual is not Control child || Pane.GetState(child) is not { IsAvailable: true }))
+                    (visual is not Control child || Pane.GetState(child) is not { CanSelect: true }))
                 {
                     return;
                 }

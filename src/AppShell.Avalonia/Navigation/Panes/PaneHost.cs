@@ -13,7 +13,7 @@ internal sealed class PaneHost : AvaloniaObject
     private static readonly AttachedProperty<PaneHost?> _hostProperty =
         AvaloniaProperty.RegisterAttached<PaneHost, Panel, PaneHost?>("Host");
 
-    private readonly PaneGroup _group = new();
+    private readonly PaneGroup _group;
     private readonly Panel _panel;
     private readonly List<Visual> _path = [];
     private PaneBackCommand? _parent;
@@ -23,7 +23,8 @@ internal sealed class PaneHost : AvaloniaObject
     private PaneHost(Panel panel)
     {
         _panel = panel;
-        _group.Resize(panel.Bounds.Width);
+        _group = new PaneGroup(this);
+        _group.SetWidth(panel.Bounds.Width);
         panel.SetValue(_hostProperty, this);
         panel.SetValue(Pane.GroupProperty, _group);
         panel.SizeChanged += Resized;
@@ -36,7 +37,10 @@ internal sealed class PaneHost : AvaloniaObject
     }
 
     internal PaneBackCommand Back => _group.Back;
-    internal bool IsVisible => _panel.IsEffectivelyVisible;
+    internal bool IsVisible => _panel.IsAttachedToVisualTree() && _panel.IsEffectivelyVisible;
+    internal bool HasPrimary => _primary is not null;
+
+    internal void Activate() => _parent?.Activate(this);
 
     private void Attached(object? sender, VisualTreeAttachmentEventArgs args) => ConnectParent();
 
@@ -50,6 +54,7 @@ internal sealed class PaneHost : AvaloniaObject
         }
 
         UpdateParent();
+        Back.Refresh();
     }
 
     private void PathChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
@@ -60,7 +65,7 @@ internal sealed class PaneHost : AvaloniaObject
         }
         else if (args.Property == Visual.IsVisibleProperty)
         {
-            _parent?.Refresh();
+            Back.Refresh();
         }
     }
 
@@ -96,9 +101,10 @@ internal sealed class PaneHost : AvaloniaObject
         _path.Clear();
         _parent?.Unregister(this);
         _parent = null;
+        Back.Refresh();
     }
 
-    private void Resized(object? sender, SizeChangedEventArgs args) => _group.Resize(args.NewSize.Width);
+    private void Resized(object? sender, SizeChangedEventArgs args) => _group.SetWidth(args.NewSize.Width);
 
     internal static void Register(Panel panel, Control child)
     {
@@ -117,8 +123,8 @@ internal sealed class PaneHost : AvaloniaObject
         NavigationPane state;
         if (width is { } threshold)
         {
-            state = host._group.Add(threshold);
-            state.IsAvailable = Pane.GetIsAvailable(child);
+            state = host._group.AddPane(threshold);
+            state.SetAvailable(Pane.GetIsAvailable(child));
         }
         else
         {
@@ -131,9 +137,11 @@ internal sealed class PaneHost : AvaloniaObject
             state = host._group.AttachPrimary();
         }
 
+        state.Element = child;
         host._count++;
         child.SetValue(Pane.StateProperty, state);
         PaneColumn.SetPane(child, state);
+        host._group.Update();
         if (Pane.GetSelectOnChange(child) is not null)
         {
             state.Select();

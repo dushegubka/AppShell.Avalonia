@@ -220,7 +220,7 @@ internal sealed class StackReplacement
         // A throwing NavigatedFrom prevented PageRemoved from refreshing Back.
         try
         {
-            _session.Publish();
+            _session.Publish(duringCleanup: true);
         }
         catch (Exception observerError)
         {

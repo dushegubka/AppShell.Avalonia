@@ -10,6 +10,7 @@ using Registration;
 internal sealed class RegionRoute
 {
     private readonly INavigator _parent;
+    private readonly Session.NavigationQueue _queue;
     private readonly Func<(NavigationRegion Region, ShellPageRequest Owner)> _create;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private WeakReference<NavigationRegion>? _last;
@@ -17,6 +18,7 @@ internal sealed class RegionRoute
     internal RegionRoute(INavigator parent, Func<(NavigationRegion Region, ShellPageRequest Owner)> create)
     {
         _parent = parent;
+        _queue = (parent as NavigationRegion)?.Session.Queue ?? new Session.NavigationQueue();
         _create = create;
     }
 
@@ -24,10 +26,10 @@ internal sealed class RegionRoute
         T input, CancellationToken token)
     {
         var lifetime = (_parent as NavigationRegion)?.Session.WindowToken ?? links.Session?.WindowToken ?? default;
-        var admission = await Session.NavigationCallback.EnterAsync(_gate, token, lifetime).ConfigureAwait(false);
+        var admission = await _queue.EnterAsync(_gate, token, lifetime).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
-            return admission;
+            return (_parent as NavigationRegion)?.Session.Reject(admission) ?? admission;
         }
 
         try

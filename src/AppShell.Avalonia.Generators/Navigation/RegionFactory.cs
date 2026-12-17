@@ -6,27 +6,13 @@ using Microsoft.CodeAnalysis;
 /// <summary>Only generate direct construction when every dependency is known at compile time.</summary>
 internal static class RegionFactory
 {
-    private static bool HasRequiredMembers(INamedTypeSymbol model)
-    {
-        for (INamedTypeSymbol? type = model; type is not null; type = type.BaseType)
-        {
-            if (type.GetMembers().Any(static member => member is IPropertySymbol { IsRequired: true }
-                    or IFieldSymbol { IsRequired: true }))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     internal static string Target(PageCandidate candidate, INamedTypeSymbol? contract, string targetType,
         string? pageFactory)
     {
         var name = GeneratorSymbols.TypeName(candidate.Model);
         var registration = "new(typeof(" + name + "))";
         if (candidate.Model is not INamedTypeSymbol { IsAbstract: false, TypeKind: TypeKind.Class } model ||
-            pageFactory is null || HasRequiredMembers(model))
+            pageFactory is null || GeneratorSymbols.HasRequiredMembers(model))
         {
             return registration;
         }
@@ -54,7 +40,8 @@ internal static class RegionFactory
             {
                 arguments.Add("data");
             }
-            else if (SymbolEqualityComparer.Default.Equals(parameter.Type, navigation))
+            else if (SymbolEqualityComparer.Default.Equals(parameter.Type, navigation) ||
+                     navigation.Interfaces.Contains(parameter.Type, SymbolEqualityComparer.Default))
             {
                 arguments.Add("navigation");
             }

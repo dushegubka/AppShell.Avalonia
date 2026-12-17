@@ -8,5 +8,8 @@ public enum NavigationResult
     UnknownSection,
     HostUnavailable,
     UnknownPage,
-    InputRequired
+    InputRequired,
+
+    /// <summary>The stack has reached its limit of waiting requests. The new request was not started.</summary>
+    QueueFull
 }

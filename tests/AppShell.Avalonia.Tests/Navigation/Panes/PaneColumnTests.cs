@@ -89,4 +89,110 @@ public sealed class PaneColumnTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Grid_ChangeColumn_AppliesConstraintsToCurrentColumn()
+    {
+        // Arrange
+        var root = new Grid { Width = 450, ColumnDefinitions = new ColumnDefinitions("*,120,90") };
+        var detail = new Border();
+        var main = new Border();
+        Pane.SetIsPrimary(main, true);
+        Pane.SetMinSharedWidth(detail, 600);
+        Grid.SetColumn(detail, 1);
+        root.Children.Add(main);
+        root.Children.Add(detail);
+        var window = PaneTests.Show(root);
+        try
+        {
+            root.ColumnDefinitions[1].Width.Value.Should().Be(0);
+            // Act
+            Grid.SetColumn(detail, 2);
+            window.UpdateLayout();
+
+            // Assert
+            (root.ColumnDefinitions[1].Width.Value, root.ColumnDefinitions[2].Width.Value).Should().Be((120d, 0d));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReplaceDefinition_WhileCollapsed_ReleasesOldAndConstrainsNewColumn(bool replaceCollection)
+    {
+        // Arrange
+        var root = new Grid { Width = 450, ColumnDefinitions = new ColumnDefinitions("*,120") };
+        var detail = new Border();
+        var main = new Border();
+        Pane.SetIsPrimary(main, true);
+        Pane.SetMinSharedWidth(detail, 600);
+        Grid.SetColumn(detail, 1);
+        root.Children.Add(main);
+        root.Children.Add(detail);
+        var previous = root.ColumnDefinitions[1];
+        var window = PaneTests.Show(root);
+        try
+        {
+            // Act
+            if (replaceCollection)
+            {
+                root.ColumnDefinitions = new ColumnDefinitions("*,180");
+            }
+            else
+            {
+                root.ColumnDefinitions[1] = new ColumnDefinition(new GridLength(180));
+            }
+
+            window.UpdateLayout();
+
+            // Assert
+            previous.Width.Value.Should().Be(120);
+            root.ColumnDefinitions[1].Width.Value.Should().Be(0);
+            root.Width = 800;
+            window.UpdateLayout();
+            root.ColumnDefinitions[1].Width.Value.Should().Be(180);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DetachCollapsedPane_RestoresOriginalColumnUntilReattached()
+    {
+        // Arrange
+        var root = new Grid { Width = 450, ColumnDefinitions = new ColumnDefinitions("*,120") };
+        var detail = new Border();
+        var primary = new Border();
+        Pane.SetIsPrimary(primary, true);
+        Pane.SetMinSharedWidth(detail, 600);
+        Grid.SetColumn(detail, 1);
+        root.Children.Add(primary);
+        root.Children.Add(detail);
+        var window = PaneTests.Show(root);
+        try
+        {
+            root.ColumnDefinitions[1].Width.Value.Should().Be(0);
+
+            // Act
+            window.Content = null;
+
+            // Assert
+            root.ColumnDefinitions[1].Width.Value.Should().Be(120);
+            detail.IsVisible.Should().BeTrue();
+            window.Content = root;
+            window.UpdateLayout();
+            root.ColumnDefinitions[1].Width.Value.Should().Be(0);
+            detail.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

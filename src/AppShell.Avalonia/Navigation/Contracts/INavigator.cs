@@ -15,7 +15,7 @@ using global::AppShell.Avalonia.Overlays.Popups;
 using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Navigation and presentations for the owning window or the current nested stack.</summary>
-public interface INavigator
+public interface INavigator : IBackNavigator, IPageNavigator
 {
     /// <summary>The containing navigator, or null at the window root and before region attachment.</summary>
     INavigator? Parent { get; }
@@ -23,8 +23,21 @@ public interface INavigator
     /// <summary>The window navigator. Access before the first region attachment throws InvalidOperationException.</summary>
     INavigator Root { get; }
 
+    // Retain the original slots for consumers implementing INavigator explicitly.
+    new bool CanGoBack { get; }
+    bool IBackNavigator.CanGoBack => CanGoBack;
+
+    /// <inheritdoc cref="IBackNavigator.GoBackAsync"/>
+    new Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default);
+
+    Task<NavigationResult> IBackNavigator.GoBackAsync(CancellationToken cancellationToken) =>
+        GoBackAsync(cancellationToken);
+
     NavigationSnapshot Current { get; }
-    bool CanGoBack { get; }
+
+    /// <summary>Reports a committed snapshot on the UI thread. Observer failures are isolated
+    /// and do not change the result of a transition. During disposal or recovery from a failed stack
+    /// replacement, the first failure is also reported through the existing cleanup path.</summary>
     event EventHandler<NavigationSnapshot>? Changed;
 
     INavigationEvents NavigationEvents { get; }
@@ -40,11 +53,26 @@ public interface INavigator
 
     Task<NavigationResult> ResetSectionAsync(ShellSectionId section, CancellationToken cancellationToken = default);
 
-    /// <summary>Handles overlays and the active branch. A refusal stops Back. Only NoHistory bubbles up.</summary>
-    Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default);
-
     Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default);
     Task<NavigationResult> PopToAsync(ShellPageScope target, CancellationToken cancellationToken = default);
+
+    /// <inheritdoc cref="IPageNavigator.PushAsync"/>
+    new Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default);
+
+    Task<NavigationResult> IPageNavigator.PushAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
+        PushAsync(page, cancellationToken);
+
+    /// <inheritdoc cref="IPageNavigator.ReplaceAsync"/>
+    new Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default);
+
+    Task<NavigationResult> IPageNavigator.ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken) =>
+        ReplaceAsync(page, cancellationToken);
+
+    /// <inheritdoc cref="IPageNavigator.ReplaceStackAsync"/>
+    new Task<NavigationResult> ReplaceStackAsync(ShellPageRequest page, CancellationToken cancellationToken = default);
+
+    Task<NavigationResult> IPageNavigator.ReplaceStackAsync(ShellPageRequest page,
+        CancellationToken cancellationToken) => ReplaceStackAsync(page, cancellationToken);
 
     Task<NavigationResult> PushAsync(ShellPageTarget target, PageOptions? options = null,
         CancellationToken cancellationToken = default);
@@ -52,12 +80,9 @@ public interface INavigator
     Task<NavigationResult> ReplaceAsync(ShellPageTarget target, PageOptions? options = null,
         CancellationToken cancellationToken = default);
 
-    /// <inheritdoc cref="ReplaceStackAsync(ShellPageRequest,CancellationToken)"/>
+    /// <inheritdoc cref="IPageNavigator.ReplaceStackAsync(ShellPageRequest,CancellationToken)"/>
     Task<NavigationResult> ReplaceStackAsync(ShellPageTarget target, PageOptions? options = null,
         CancellationToken cancellationToken = default);
-
-    /// <summary>Open a prepared ShellPageContent or a deferred request including leave checks and lifetime.</summary>
-    Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default);
 
     Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null, CancellationToken cancellationToken = default)
         where TPage : Page;
@@ -77,30 +102,8 @@ public interface INavigator
     Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target, TInput input,
         PageOptions? options = null, CancellationToken cancellationToken = default);
 
-    Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default);
-
     Task<NavigationResult> ReplaceAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
         PageOptions? options = null, CancellationToken cancellationToken = default);
-
-    /// <summary>Replaces a section's entire non-modal stack with one new root in a single transition.</summary>
-    /// <param name="page">The new root and its options. The selected section is used by default.</param>
-    /// <param name="cancellationToken">Cancels the operation before Avalonia replaces the current page.</param>
-    /// <returns>The navigation outcome. An open native modal also returns <see cref="NavigationResult.Rejected"/>.</returns>
-    /// <remarks>
-    /// <para>Before replacing the stack, AppShell checks each page from the top down to the root.
-    /// On each page, <see cref="ShellPageContent.CanLeaveAsync"/> runs before <c>CanLeaveCommand</c>
-    /// when both are set. The first refusal stops the checks, returns <see cref="NavigationResult.Rejected"/>
-    /// and leaves the entire stack intact. Avalonia raises <c>Navigating</c> only on the current page.</para>
-    /// <para>If page creation or a leave check throws, the original stack stays intact and the exception
-    /// propagates. If <c>NavigatedFrom</c> or <c>NavigatedTo</c> throws after the replacement, AppShell
-    /// finishes removing the old history and rethrows the original exception. The new page remains
-    /// the root. Back cannot return to a removed page.</para>
-    /// <para>If a hidden page throws from <c>NavigatedFrom</c> during removal, Avalonia 12.2.1 can
-    /// expose a stale <c>NavigationStack</c> until the next stack change. Use <c>StackDepth</c> and
-    /// <c>CurrentPage</c> to inspect the actual state in that case.</para>
-    /// </remarks>
-    /// <exception cref="OperationCanceledException">The caller canceled the operation before replacement.</exception>
-    Task<NavigationResult> ReplaceStackAsync(ShellPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>Replaces a section's entire non-modal stack with a registered page in a single transition.</summary>
     /// <typeparam name="TInput">The input type declared by the registered page.</typeparam>

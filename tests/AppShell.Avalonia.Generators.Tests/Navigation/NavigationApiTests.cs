@@ -84,6 +84,33 @@ public sealed class NavigationApiTests
         }
     }
 
+    [Fact]
+    public void Navigator_ExplicitImplementationsRemainValid()
+    {
+        // Arrange
+        const string Source = """
+                              using AppShell.Avalonia.Navigation.Contracts;
+                              using AppShell.Avalonia.Navigation.Pages;
+                              using System.Threading;
+                              using System.Threading.Tasks;
+
+                              interface ICustomNavigator : INavigator
+                              {
+                                  bool INavigator.CanGoBack => false;
+                                  Task<NavigationResult> INavigator.GoBackAsync(CancellationToken token) => throw null;
+                                  Task<NavigationResult> INavigator.PushAsync(ShellPageRequest page, CancellationToken token) => throw null;
+                                  Task<NavigationResult> INavigator.ReplaceAsync(ShellPageRequest page, CancellationToken token) => throw null;
+                                  Task<NavigationResult> INavigator.ReplaceStackAsync(ShellPageRequest page, CancellationToken token) => throw null;
+                              }
+                              """;
+
+        // Act
+        var diagnostics = CompileSource(Source).GetDiagnostics(TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.Where(item => item.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+    }
+
     private static CSharpCompilation Compile(string expression)
     {
         var source = $$"""
@@ -101,6 +128,11 @@ public sealed class NavigationApiTests
                            }
                        }
                        """;
+        return CompileSource(source);
+    }
+
+    private static CSharpCompilation CompileSource(string source)
+    {
         var syntax = CSharpSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken);
         return CSharpCompilation.Create("UserApp", [syntax], _references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));

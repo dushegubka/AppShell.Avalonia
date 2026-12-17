@@ -41,6 +41,15 @@ public sealed class NavigationRegion : INavigator
     internal NavigationContext Session { get; }
     internal bool IsWindow => _attached is null;
     private RegionPages Pages => _pages ?? LazyInitializer.EnsureInitialized(ref _pages, () => new RegionPages(this));
+
+    /// <summary>Maximum requests waiting for this stack, excluding the current transition.
+    /// The default is 64. Zero allows only immediate dispatch. Overflow returns NavigationResult.QueueFull.</summary>
+    public int MaxPendingNavigations
+    {
+        get => Session.Queue.Limit;
+        init => Session.Queue.Limit = value;
+    }
+
     public NavigationRegionId Id { get; } = new(Guid.NewGuid());
 
     public INavigator? Parent => Session.Region?.Parent;
@@ -114,7 +123,7 @@ public sealed class NavigationRegion : INavigator
     public Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
         Open(page, PageOperation.Replace, cancellationToken);
 
-    /// <inheritdoc cref="INavigator.ReplaceStackAsync(ShellPageRequest,CancellationToken)"/>
+    /// <inheritdoc cref="IPageNavigator.ReplaceStackAsync(ShellPageRequest,CancellationToken)"/>
     public Task<NavigationResult> ReplaceStackAsync(ShellPageRequest page,
         CancellationToken cancellationToken = default) =>
         Open(page, PageOperation.ReplaceStack, cancellationToken);
@@ -166,9 +175,10 @@ public sealed class NavigationRegion : INavigator
         Func<PageContext<TInput, TResult>, ShellPageContent> contentFactory,
         CancellationToken openingCancellationToken = default)
     {
-        if (!await WaitForHostAsync(openingCancellationToken).ConfigureAwait(false))
+        var admission = await WaitForHostAsync(openingCancellationToken).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return new ShellPageResult<TResult>.NotOpened(NavigationResult.HostUnavailable);
+            return new ShellPageResult<TResult>.NotOpened(admission);
         }
 
         return await Session.Navigator.PushForResultAsync(input, contentFactory, openingCancellationToken)
@@ -187,10 +197,11 @@ public sealed class NavigationRegion : INavigator
     private async Task<NavigationResult> WaitAndOpenAsync(ShellPageRequest request, PageOperation operation,
         CancellationToken token, PageSource source)
     {
-        return await WaitForHostAsync(token).ConfigureAwait(false)
+        var admission = await WaitForHostAsync(token).ConfigureAwait(false);
+        return admission == NavigationResult.Completed
             ? await PageOpening.OpenAsync(Session, request, token, operation: operation, source: source)
                 .ConfigureAwait(false)
-            : NavigationResult.HostUnavailable;
+            : admission;
     }
 
     internal event Action? HistoryChanged;
@@ -206,24 +217,43 @@ public sealed class NavigationRegion : INavigator
         }
     }
 
-    internal async ValueTask<bool> WaitForHostAsync(CancellationToken token)
+    internal async ValueTask<NavigationResult> WaitForHostAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (Session.IsDisposed || _stopping)
         {
-            return false;
+            return NavigationResult.HostUnavailable;
         }
 
         if (_attached is { } pending && !pending.Task.IsCompletedSuccessfully)
         {
             // A guard may be waiting for a host that only this navigation can reveal.
-            if (NavigationCallback.IsActive || !await pending.Task.WaitAsync(token).ConfigureAwait(false))
+            if (NavigationCallback.IsActive)
             {
-                return false;
+                return NavigationResult.HostUnavailable;
+            }
+
+            if (!Session.Queue.TryReserve())
+            {
+                return Session.Reject(NavigationResult.QueueFull);
+            }
+
+            try
+            {
+                if (!await pending.Task.WaitAsync(token).ConfigureAwait(false))
+                {
+                    return NavigationResult.HostUnavailable;
+                }
+            }
+            finally
+            {
+                Session.Queue.Release();
             }
         }
 
-        return !_stopping && !Session.IsDisposed && (IsWindow || Session.AttachedShell is not null);
+        return !_stopping && !Session.IsDisposed && (IsWindow || Session.AttachedShell is not null)
+            ? NavigationResult.Completed
+            : NavigationResult.HostUnavailable;
     }
 
     /// <summary>Ends pending requests and releases this region's pages. The window root belongs to its session.</summary>

@@ -16,15 +16,23 @@ internal sealed class PaneBackCommand : ICommand
     public event EventHandler? CanExecuteChanged;
 
     public bool CanExecute(object? parameter) =>
-        _group.Primary is { IsAvailable: true, IsVisible: false } || ActiveChild() is not null;
+        _group.Host is not { IsVisible: false } && (CanReturn || ActiveChild() is not null);
+
+    private bool CanReturn => _group.Host is not { HasPrimary: false } &&
+                              !_group.Primary.IsVisible && _group.Primary.CanSelect;
 
     public void Execute(object? parameter)
     {
+        if (_group.Host is { IsVisible: false })
+        {
+            return;
+        }
+
         if (ActiveChild() is { } child)
         {
             child.Execute(null);
         }
-        else if (!_group.Primary.IsVisible)
+        else if (CanReturn)
         {
             _group.Primary.Select();
         }
@@ -35,6 +43,16 @@ internal sealed class PaneBackCommand : ICommand
         (_children ??= []).Add(child);
         child.Back.CanExecuteChanged += ChildChanged;
         Refresh();
+    }
+
+    internal void Activate(PaneHost child)
+    {
+        if (_children is { Count: > 1 } children && children[^1] != child && children.Remove(child))
+        {
+            children.Add(child);
+        }
+
+        _group.Host?.Activate();
     }
 
     internal void Unregister(PaneHost child)

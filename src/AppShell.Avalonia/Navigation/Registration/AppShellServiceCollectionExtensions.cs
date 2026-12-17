@@ -31,6 +31,8 @@ public static class AppShellServiceCollectionExtensions
             provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
         services.TryAddScoped(static _ => new AppShellPageNavigationContext());
         services.TryAddScoped<INavigator>(static provider => Owner(provider).Navigation);
+        services.TryAddScoped<IBackNavigator>(static provider => provider.GetRequiredService<INavigator>());
+        services.TryAddScoped<IPageNavigator>(static provider => provider.GetRequiredService<INavigator>());
         services.TryAddScoped<INavigationEvents>(static provider => Owner(provider).NavigationEvents);
         services.TryAddScoped<IDialogService>(static provider => Owner(provider).Dialogs);
         services.TryAddScoped<IModalService>(static provider => Owner(provider).Modals);
