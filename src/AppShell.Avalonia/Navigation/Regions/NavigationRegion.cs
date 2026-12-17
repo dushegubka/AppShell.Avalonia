@@ -98,8 +98,9 @@ public sealed class NavigationRegion : INavigator
         CancellationToken cancellationToken = default) =>
         Session.WindowSession.Navigator.ResetSectionAsync(section, cancellationToken);
 
-    public Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default) =>
-        Session.Navigator.GetCurrentPageAsync(cancellationToken);
+    /// <inheritdoc cref="INavigator.GetCurrentPageScopeAsync"/>
+    public Task<ShellPageScope?> GetCurrentPageScopeAsync(CancellationToken cancellationToken = default) =>
+        Session.Navigator.GetCurrentPageScopeAsync(cancellationToken);
 
     public Task<NavigationResult> PopToAsync(ShellPageScope target, CancellationToken cancellationToken = default) =>
         Session.Navigator.PopToAsync(target, cancellationToken);

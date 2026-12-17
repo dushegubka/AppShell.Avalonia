@@ -26,7 +26,7 @@ public sealed class NavigationOverheadTests
         await using var fixture = new SectionAttachmentFixture();
         var navigation = fixture.Session.Navigation;
         var request = new ShellPageRequest("detail");
-        await navigation.GetCurrentPageAsync();
+        await navigation.GetCurrentPageScopeAsync();
         await MeasureAsync(navigation, request, push);
         var small = await MeasureAsync(navigation, request, push);
         for (var index = 0; index < 32; index++)
@@ -35,7 +35,7 @@ public sealed class NavigationOverheadTests
             AppShell.SetLifecycle(section, new ShellLifecycle());
             fixture.Shell.Items.Add(section);
             fixture.Shell.SelectedItem = section;
-            (await navigation.GetCurrentPageAsync()).Should().NotBeNull();
+            (await navigation.GetCurrentPageScopeAsync()).Should().NotBeNull();
         }
 
         fixture.Shell.SelectedIndex = 0;
@@ -57,13 +57,13 @@ public sealed class NavigationOverheadTests
         await using var fixture = new SectionAttachmentFixture();
         var navigation = fixture.Session.Navigation;
         var request = new ShellPageRequest("detail");
-        await navigation.GetCurrentPageAsync();
+        await navigation.GetCurrentPageScopeAsync();
         await MeasureAsync(navigation, request, true);
         var shallow = await MeasureAsync(navigation, request, true);
         for (var index = 0; index < 80; index++)
         {
             await fixture.Section.PushAsync(new ContentPage());
-            (await navigation.GetCurrentPageAsync()).Should().NotBeNull();
+            (await navigation.GetCurrentPageScopeAsync()).Should().NotBeNull();
         }
 
         await MeasureAsync(navigation, request, true);
@@ -86,7 +86,7 @@ public sealed class NavigationOverheadTests
         var request = new ShellPageRequest("detail");
         await MeasureAsync(navigation, request, true);
         fixture.Shell.SelectedItem = fixture.OtherSection;
-        (await navigation.GetCurrentPageAsync()).Should().NotBeNull();
+        (await navigation.GetCurrentPageScopeAsync()).Should().NotBeNull();
         fixture.Shell.SelectedItem = fixture.Section;
         for (var index = 0; index < 128; index++)
         {
@@ -94,7 +94,7 @@ public sealed class NavigationOverheadTests
         }
 
         fixture.Window.UpdateLayout();
-        (await navigation.GetCurrentPageAsync()).Should().NotBeNull();
+        (await navigation.GetCurrentPageScopeAsync()).Should().NotBeNull();
 
         // Act
         var before = GC.GetAllocatedBytesForCurrentThread();

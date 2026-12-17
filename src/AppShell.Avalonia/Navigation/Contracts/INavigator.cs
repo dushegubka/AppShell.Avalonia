@@ -47,7 +47,11 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
 
     Task<NavigationResult> ResetSectionAsync(ShellSectionId section, CancellationToken cancellationToken = default);
 
-    Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default);
+    /// <summary>Returns the active page's scope, or null when the stack has no active page.</summary>
+    /// <remarks>Each page instance has its own scope. Removing the page ends its overlay lifetime.</remarks>
+    Task<ShellPageScope?> GetCurrentPageScopeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Return to a retained page in this stack. Stale or foreign scopes yield UnknownPage.</summary>
     Task<NavigationResult> PopToAsync(ShellPageScope target, CancellationToken cancellationToken = default);
 
     Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null, CancellationToken cancellationToken = default)

@@ -87,7 +87,7 @@ internal sealed class ShellNavigation
             Func<PageContext<TInput, TResult>, ShellPageRequest> createRequest, CancellationToken token) =>
         _results.OpenPageForResultAsync(input, createRequest, PageSource.Request, token);
 
-    public async Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default) =>
+    public async Task<ShellPageScope?> GetCurrentPageScopeAsync(CancellationToken cancellationToken = default) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();

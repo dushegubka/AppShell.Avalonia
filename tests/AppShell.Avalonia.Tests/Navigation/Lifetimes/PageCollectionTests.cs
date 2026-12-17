@@ -57,7 +57,7 @@ public sealed class PageCollectionTests
         probe.Watch(page.Service);
         probe.Watch(life);
         probe.Watch(subscriber);
-        probe.Watch((await navigation.GetCurrentPageAsync())!);
+        probe.Watch((await navigation.GetCurrentPageScopeAsync())!);
 
         (await navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
         await window.Session.WhenPagesReleasedAsync();

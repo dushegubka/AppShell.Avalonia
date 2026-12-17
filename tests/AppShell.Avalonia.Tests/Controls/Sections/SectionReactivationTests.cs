@@ -55,7 +55,7 @@ public sealed class SectionReactivationTests
         var id = new ShellSectionId("lazy");
         await fixture.Session.Navigation.SelectSectionAsync(id);
         await section.PushModalAsync(new ContentPage { Content = "old modal" });
-        var modalOwner = (await fixture.Session.Navigation.GetCurrentPageAsync())!;
+        var modalOwner = (await fixture.Session.Navigation.GetCurrentPageScopeAsync())!;
 
         // Act
         fixture.Shell.Items.Remove(section);

@@ -23,7 +23,7 @@ public sealed class AppShellPageRegistration
 
     /// <summary>Maps the types and adds scoped DI registrations for types not yet registered.</summary>
     /// <param name="fromInstance">
-    /// Optional factory that creates a fresh page for an existing ViewModel. AppShell owns that page's disposal.
+    /// Optional factory for an existing ViewModel. The caller owns that model, and AppShell disposes the fresh page.
     /// Avalonia uses its data templates if the factory is omitted.
     /// </param>
     public void Map<
@@ -43,7 +43,8 @@ public sealed class AppShellPageRegistration
 
     /// <summary>Maps a page factory that receives its ViewModel and the page's service provider.</summary>
     /// <param name="createPage">
-    /// Creates a fresh page outside the DI container. AppShell owns the page while DI owns services obtained from the provider.
+    /// Creates a fresh page outside the DI container. AppShell disposes the page. Services belong to the supplying
+    /// DI scope. PageScopeFactory creates a scope per opening, while PageServices borrows the application's provider.
     /// </param>
     public void MapWithPageScope<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]

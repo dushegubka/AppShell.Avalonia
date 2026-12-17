@@ -1,11 +1,21 @@
 namespace AppShell.Avalonia.Navigation.Contracts;
 
+using System.ComponentModel;
+using Lifetimes;
 using Pages;
 using Registration;
 
 /// <summary>Open a page, replace the top or replace the stack of a window or region.</summary>
 public static class PageNavigationExtensions
 {
+    extension(INavigator nav)
+    {
+        /// <summary>Use GetCurrentPageScopeAsync to obtain this page's scope.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public Task<ShellPageScope?> GetCurrentPageAsync(CancellationToken cancellationToken = default) =>
+            nav.GetCurrentPageScopeAsync(cancellationToken);
+    }
+
     extension(IPageNavigator nav)
     {
         /// <summary>Push a page onto the current stack.</summary>
