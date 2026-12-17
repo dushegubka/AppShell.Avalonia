@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Windows;
 
+using System.Windows.Input;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -20,6 +21,12 @@ public sealed class ShellWindows<TRequest>
         _createWindow = createWindow;
         _createSession = createSession ?? (() => new AppShellSession());
     }
+
+    private ICommand? _openCommand;
+
+    /// <summary>Bind in a desktop view with a non-null command parameter of type TRequest.
+    /// No string conversion or global window lookup is performed.</summary>
+    public ICommand OpenCommand => _openCommand ??= new OpenWindowCommand<TRequest>(this);
 
     public IReadOnlyCollection<AppShellSession> Sessions => _sessions.Values;
 

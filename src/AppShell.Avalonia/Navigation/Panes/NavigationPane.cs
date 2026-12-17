@@ -9,15 +9,16 @@ public sealed class NavigationPane : INotifyPropertyChanged
     private readonly PaneGroup _group;
     private readonly PaneCommand _select;
     private bool _available = true;
+    private bool _detached;
 
     internal NavigationPane(PaneGroup group, double minSharedWidth)
     {
         _group = group;
         MinSharedWidth = minSharedWidth;
-        _select = new PaneCommand(this, false);
+        _select = new PaneCommand(this);
     }
 
-    public double MinSharedWidth { get; }
+    public double MinSharedWidth { get; private set; }
     public bool IsVisible => IsSelected || IsShared;
     public bool IsSelected { get; private set; }
     public bool IsShared { get; private set; }
@@ -29,7 +30,7 @@ public sealed class NavigationPane : INotifyPropertyChanged
         get => _available;
         set
         {
-            if (_available == value)
+            if (_detached || _available == value)
             {
                 return;
             }
@@ -47,6 +48,21 @@ public sealed class NavigationPane : INotifyPropertyChanged
     }
 
     public void Select() => _group.Select(this);
+
+    internal void SetThreshold(double width)
+    {
+        MinSharedWidth = width;
+        _group.Update();
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MinSharedWidth)));
+    }
+
+    internal void Detach()
+    {
+        _detached = true;
+        _available = false;
+        SetState(false, false);
+        _select.Refresh();
+    }
 
     internal void SetState(bool selected, bool shared)
     {

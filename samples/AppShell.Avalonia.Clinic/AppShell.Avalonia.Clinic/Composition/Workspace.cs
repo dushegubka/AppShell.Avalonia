@@ -13,7 +13,7 @@ public sealed class Workspace : IAsyncDisposable
 
     public Workspace(ClinicStore store, Role role, ShellWindows<Role>? windows, AppShellSession? session = null)
     {
-        Model = new MainViewModel(store, role, new ClinicNavigation(session), windows);
+        Model = new MainViewModel(store, role, new ClinicNavigation(session, windows));
     }
 
     public static Workspace Create() => new(new ClinicStore(), Role.Psychiatrist, null);

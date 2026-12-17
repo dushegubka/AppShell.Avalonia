@@ -9,7 +9,6 @@ public enum Intent
     Staff,
     Delivery,
     Role,
-    Window,
     NewPerson,
     Inside,
     Section

@@ -3,11 +3,12 @@ namespace AppShell.Avalonia.Navigation.Panes;
 using System.Windows.Input;
 
 /// <summary>Coordinates a primary pane and independent companions without reparenting their controls.
-/// Bind BackCommand to AppShell.BackHandler on the owning page. Call Resize with the available width.</summary>
+/// Bind BackCommand to AppShell.BackHandler on the owning page. In XAML, <see cref="Pane"/>
+/// manages the group and measures the parent panel. For manual groups call Resize with the available width.</summary>
 public sealed class PaneGroup
 {
     private readonly List<NavigationPane> _companions = [];
-    private readonly PaneCommand _back;
+    internal PaneBackCommand Back { get; }
     private double _width;
     private NavigationPane _selected;
 
@@ -15,12 +16,14 @@ public sealed class PaneGroup
     {
         Primary = new NavigationPane(this, double.PositiveInfinity);
         _selected = Primary;
-        _back = new PaneCommand(Primary, true);
+        Back = new PaneBackCommand(this);
         Update();
     }
 
-    public NavigationPane Primary { get; }
-    public ICommand BackCommand => _back;
+    public NavigationPane Primary { get; private set; }
+
+    /// <summary>Returns from the innermost active pane before leaving the enclosing group.</summary>
+    public ICommand BackCommand => Back;
 
     /// <summary>Below this width the companion replaces the primary when selected.
     /// At and above it the companion stays visible alongside the active content.</summary>
@@ -43,6 +46,26 @@ public sealed class PaneGroup
         }
     }
 
+    internal NavigationPane AttachPrimary()
+    {
+        if (!Primary.IsAvailable)
+        {
+            Primary = new NavigationPane(this, double.PositiveInfinity);
+            Update();
+        }
+
+        return Primary;
+    }
+
+    internal void Remove(NavigationPane pane)
+    {
+        if (pane == Primary || _companions.Remove(pane))
+        {
+            pane.Detach();
+            Update();
+        }
+    }
+
     internal void Select(NavigationPane pane)
     {
         if (pane.IsAvailable && _selected != pane)
@@ -56,7 +79,7 @@ public sealed class PaneGroup
     {
         if (!_selected.IsAvailable)
         {
-            _selected = Primary;
+            _selected = Primary.IsAvailable ? Primary : _companions.FirstOrDefault(item => item.IsAvailable) ?? Primary;
         }
 
         var sharing = false;
@@ -67,9 +90,9 @@ public sealed class PaneGroup
             pane.SetState(_selected == pane && !shared, shared);
         }
 
-        var primary = _selected == Primary || _selected.MinSharedWidth <= _width;
+        var primary = Primary.IsAvailable && (_selected == Primary || _selected.MinSharedWidth <= _width);
         Primary.SetState(primary, primary && sharing);
-        _back.Refresh();
+        Back.Refresh();
     }
 
     private static void ValidateWidth(double width)

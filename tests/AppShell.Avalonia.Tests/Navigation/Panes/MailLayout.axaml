@@ -1,0 +1,23 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:panes="using:AppShell.Avalonia.Navigation.Panes"
+             xmlns:tests="using:AppShell.Avalonia.Tests.Navigation.Panes"
+             x:Class="AppShell.Avalonia.Tests.Navigation.Panes.MailLayout"
+             x:DataType="tests:Mailbox"
+             NavigationPage.HasNavigationBar="False"
+             shell:AppShell.BackHandler="{Binding #Body.(panes:Pane.Group).BackCommand}">
+  <Grid RowDefinitions="*,Auto">
+    <Grid Name="Body" ColumnDefinitions="180,Auto,*,Auto,300">
+      <Border Name="Folders" panes:Pane.MinSharedWidth="640" />
+      <GridSplitter Grid.Column="1" Width="4" IsVisible="{Binding #Folders.(panes:Pane.State).IsShared}" />
+      <Border Grid.Column="2" Name="Messages" panes:Pane.IsPrimary="True" />
+      <GridSplitter Grid.Column="3" Width="4" IsVisible="{Binding #Reader.(panes:Pane.State).IsShared}" />
+      <TextBox Grid.Column="4" Name="Reader"
+               panes:Pane.MinSharedWidth="1000"
+               panes:Pane.IsAvailable="{Binding CanRead}"
+               panes:Pane.SelectOnChange="{Binding SelectedMessage}" />
+    </Grid>
+    <Button Grid.Row="1" Name="OpenReader" Command="{Binding #Reader.(panes:Pane.State).SelectCommand}" />
+  </Grid>
+</ContentPage>

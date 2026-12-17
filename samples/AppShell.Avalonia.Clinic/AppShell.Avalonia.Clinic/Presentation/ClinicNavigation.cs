@@ -1,5 +1,8 @@
 namespace AppShell.Avalonia.Clinic.Presentation;
 
+using System.Windows.Input;
+using global::AppShell.Avalonia.Clinic.Access;
+using global::AppShell.Avalonia.Navigation.Windows;
 using global::AppShell.Avalonia.Clinic.Operations;
 using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -44,9 +47,11 @@ public sealed class ClinicNavigation : ObservableObject, IAsyncDisposable
         new ModalPresentation.Adaptive(685, ModalPlacement.BottomSheet, ModalPlacement.Dialog);
 
     private readonly bool _ownsSession;
+    private readonly ShellWindows<Role>? _windows;
 
-    public ClinicNavigation(AppShellSession? session = null)
+    public ClinicNavigation(AppShellSession? session = null, ShellWindows<Role>? windows = null)
     {
+        _windows = windows;
         _ownsSession = session is null;
         Session = session ?? CreateSession();
         _events = Session.NavigationEvents.Subscribe<ShellNavigationEvent>(Observe);
@@ -103,6 +108,20 @@ public sealed class ClinicNavigation : ObservableObject, IAsyncDisposable
         var area = local is null ? Root : local.Source == Chart.Id ? CaseHistory : Workspace;
         _recent.Enqueue(string.Format(EntryFormat, ++EventCount, area, (local?.Event ?? change).GetType().Name));
         OnPropertyChanged(string.Empty);
+    }
+
+    internal ICommand? OpenWindowCommand => _windows?.OpenCommand;
+
+    public Task OpenWorkplaceAsync(MainViewModel source, Role role, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (_windows is null)
+        {
+            return source.ChangeRoleAsync(role, token);
+        }
+
+        _windows.Open(role);
+        return Task.CompletedTask;
     }
 
     public Task BackAsync(CancellationToken token) => Session.Navigation.GoBackAsync(token);

@@ -47,7 +47,6 @@ public sealed partial class MainView : UserControl
 
     private void Resized(object? sender, SizeChangedEventArgs args)
     {
-        _workspace.Model.Resize(args.NewSize.Width, args.NewSize.Height);
         Resources["FormLimit"] = Math.Clamp(args.NewSize.Height - 114, 210, 620);
     }
 

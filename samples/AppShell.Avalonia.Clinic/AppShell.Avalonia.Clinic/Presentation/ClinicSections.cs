@@ -4,7 +4,6 @@ using global::AppShell.Avalonia.Clinic.ViewModels;
 using global::AppShell.Avalonia.Clinic.ViewModels.Work;
 using global::AppShell.Avalonia.Clinic.Views.Visit;
 using global::AppShell.Avalonia.Clinic.Views.Work;
-using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Sections;
@@ -78,21 +77,19 @@ public sealed class ClinicSections : IDisposable
 
     private ShellPageContent CreateRoot(Module module)
     {
-        var page = new ContentPage();
-        NavigationPage.SetHasNavigationBar(page, false);
         if (module == Module.Desk)
         {
-            page.Content = new DeskView { DataContext = _desk };
-            AppShell.SetBackHandler(page, _desk.Panes.BackCommand);
-        }
-        else
-        {
-            var model = new WorkListViewModel(_desk, module);
-            _pages.Add(module, model);
-            page.Content = new WorkView { DataContext = model };
-            model.Refresh();
+            return new ShellPageContent(new DeskView { DataContext = _desk });
         }
 
+        var model = new WorkListViewModel(_desk, module);
+        _pages.Add(module, model);
+        var page = new ContentPage
+        {
+            Content = new WorkView(model.IsRoles ? _desk.Navigation.OpenWindowCommand : null) { DataContext = model }
+        };
+        NavigationPage.SetHasNavigationBar(page, false);
+        model.Refresh();
         return new ShellPageContent(page);
     }
 

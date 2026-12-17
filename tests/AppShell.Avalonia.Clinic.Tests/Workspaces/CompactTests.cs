@@ -25,7 +25,9 @@ public sealed class CompactTests
         {
             Dispatcher.UIThread.RunJobs();
             var model = workspace.Model;
-            model.EditorPane.Select();
+            var editor = window.GetVisualDescendants().OfType<VisitPad>().Single();
+            OpenEditor(window);
+            editor.IsEffectivelyVisible.Should().BeTrue();
             model.Editor.Notes = "Сохранить";
 
             // Act
@@ -33,7 +35,8 @@ public sealed class CompactTests
                 .WaitAsync(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
 
             // Assert
-            model.Panes.Primary.IsSelected.Should().BeTrue();
+            editor.IsEffectivelyVisible.Should().BeFalse();
+            window.GetVisualDescendants().OfType<PatientPage>().Single().IsEffectivelyVisible.Should().BeTrue();
             model.PatientId.Should().Be(3);
             model.Editor.Notes.Should().Be("Сохранить");
         }
@@ -53,7 +56,7 @@ public sealed class CompactTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            workspace.Model.EditorPane.Select();
+            OpenEditor(window);
             Dispatcher.UIThread.RunJobs();
             var editor = window.GetVisualDescendants().OfType<VisitPad>().Single();
             var field = editor.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "Conclusion");
@@ -71,6 +74,45 @@ public sealed class CompactTests
             point.GetValueOrDefault().Y.Should().BeGreaterThanOrEqualTo(-1);
             (point.GetValueOrDefault().Y + field.Bounds.Height).Should()
                 .BeLessThanOrEqualTo(scroll.Viewport.Height + 1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void OpenEditor(Window window)
+    {
+        var button = window.GetVisualDescendants().OfType<Button>().Single(item => item.Name == "OpenEditor");
+        button.Command!.Execute(button.CommandParameter);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public async Task Schedule_ReopenCurrentRecord_ReturnsToCardWithoutLosingData()
+    {
+        // Arrange
+        var workspace = Workspace.Create();
+        var window = new MainWindow(workspace) { Width = 390, Height = 820 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var model = workspace.Model;
+            model.Editor.Notes = "Сохранить";
+            var selectQueue = window.GetVisualDescendants().OfType<Button>().Single(item => item.Name == "OpenQueue");
+            selectQueue.Command!.Execute(null);
+            var card = window.GetVisualDescendants().OfType<PatientPage>().Single();
+            card.IsEffectivelyVisible.Should().BeFalse();
+
+            // Act
+            await model.SelectAsync(model.PatientId, TestContext.Current.CancellationToken)
+                .WaitAsync(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+
+            // Assert
+            card.IsEffectivelyVisible.Should().BeTrue();
+            model.Editor.Notes.Should().Be("Сохранить");
         }
         finally
         {

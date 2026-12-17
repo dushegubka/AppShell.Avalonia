@@ -1,82 +1,95 @@
 <ContentPage xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:panes="using:AppShell.Avalonia.Navigation.Panes"
              xmlns:shell="using:AppShell.Avalonia.Controls"
              xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
              xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:mail="using:AppShell.Avalonia.SampleApp.ViewModels.Mail"
              x:Class="AppShell.Avalonia.SampleApp.Views.Mail.InboxPage"
              x:DataType="mail:InboxViewModel"
-             NavigationPage.HasNavigationBar="False">
-    <ContentPage.Styles>
-        <Style Selector="Button">
-            <Setter Property="MinHeight" Value="44" />
-        </Style>
-    </ContentPage.Styles>
-    <ContentPage.DataContext>
-        <mail:InboxViewModel />
-    </ContentPage.DataContext>
-    <ContentPage.DataTemplates>
-        <DataTemplate DataType="mail:MailMessage" x:DataType="mail:MailMessage">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="16" Spacing="12">
-                    <TextBlock Text="Attachment" Opacity="0.7" />
-                    <TextBlock Text="{Binding Attachment}" FontSize="23" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding FirstLine}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding SecondLine}" TextWrapping="Wrap" />
+             NavigationPage.HasNavigationBar="False"
+             shell:AppShell.BackHandler="{Binding #Mailbox.(panes:Pane.Group).BackCommand}">
+  <ContentPage.Styles>
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="44" />
+    </Style>
+  </ContentPage.Styles>
+  <ContentPage.DataContext>
+    <mail:InboxViewModel />
+  </ContentPage.DataContext>
+  <ContentPage.DataTemplates>
+    <DataTemplate DataType="mail:MailMessage" x:DataType="mail:MailMessage">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="16" Spacing="12">
+          <TextBlock Text="Attachment" Opacity="0.7" />
+          <TextBlock Text="{Binding Attachment}" FontSize="23" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding FirstLine}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding SecondLine}" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+  </ContentPage.DataTemplates>
+  <Grid RowDefinitions="Auto,*" Margin="16,8,16,16" RowSpacing="12">
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Content="Back" Command="{Binding $parent[shell:AppShell].BackCommand}" />
+      <TextBlock Text="Inbox" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+    </DockPanel>
+    <hosting:AppShellOverlayHost Grid.Row="1" Region="{Binding Reader}">
+      <Grid Name="Mailbox" ColumnDefinitions="230,Auto,*">
+        <StackPanel panes:Pane.IsPrimary="True" Spacing="8">
+          <Button x:Name="FirstMessage" Command="{Binding OpenFirst}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch" Padding="16,12">
+            <StackPanel>
+              <TextBlock Text="{Binding First.Sender}" Opacity="0.75" />
+              <TextBlock Text="{Binding First.Subject}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="SecondMessage" Command="{Binding OpenSecond}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch" Padding="16,12">
+            <StackPanel>
+              <TextBlock Text="{Binding Second.Sender}" Opacity="0.75" />
+              <TextBlock Text="{Binding Second.Subject}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </StackPanel>
+          </Button>
+
+          <TextBlock x:Name="EmptyReader" IsHitTestVisible="False"
+                     IsVisible="{Binding #ReaderHost.CurrentPage, Converter={x:Static converters:ObjectConverters.IsNull}}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                     Text="Select a message to read it here." Opacity="0.7" />
+
+        </StackPanel>
+        <GridSplitter Grid.Column="1" Width="4" Margin="6,0"
+                      ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                      IsVisible="{Binding #Preview.(panes:Pane.State).IsShared}" />
+        <DockPanel Grid.Column="2" x:Name="Preview" panes:Pane.MinSharedWidth="640"
+                   panes:Pane.IsAvailable="{Binding #ReaderHost.CurrentPage, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+          <ItemsControl DockPanel.Dock="Left" shell:AppShell.RegionHistory="{Binding Reader}"
+                        shell:AppShell.PaneWidth="280" shell:AppShell.MaxPanes="2">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="mail:MessageViewModel">
+                <StackPanel Width="240" Margin="8,16,16,0" Spacing="10">
+                  <TextBlock Text="{Binding Message.Sender}" Opacity="0.7" />
+                  <TextBlock Text="{Binding Message.Subject}" FontWeight="SemiBold"
+                             FontSize="19" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Message.Body}" TextWrapping="Wrap" />
                 </StackPanel>
-            </ScrollViewer>
-        </DataTemplate>
-    </ContentPage.DataTemplates>
-    <Grid RowDefinitions="Auto,Auto,*" Margin="16,8,16,16" RowSpacing="12">
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Back" Command="{Binding $parent[shell:AppShell].BackCommand}" />
-            <TextBlock Text="Inbox" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid>
+            <NavigationPage x:Name="ReaderHost" shell:AppShell.Region="{Binding Reader}"
+                            IsVisible="{Binding #ReaderHost.CurrentPage, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
+                            PageTransition="{x:Null}" shell:AppShell.ClearRootOnBack="True">
+              <NavigationPage.Styles>
+                <Style Selector="ContentPage">
+                  <Setter Property="NavigationPage.HasNavigationBar" Value="False" />
+                </Style>
+              </NavigationPage.Styles>
+            </NavigationPage>
+
+          </Grid>
         </DockPanel>
-        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
-            <Button x:Name="FirstMessage" Command="{Binding OpenFirst}" HorizontalAlignment="Stretch">
-                <StackPanel>
-                    <TextBlock Text="{Binding First.Sender}" Opacity="0.75" />
-                    <TextBlock Text="{Binding First.Subject}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                </StackPanel>
-            </Button>
-            <Button Grid.Column="1" x:Name="SecondMessage" Command="{Binding OpenSecond}" HorizontalAlignment="Stretch">
-                <StackPanel>
-                    <TextBlock Text="{Binding Second.Sender}" Opacity="0.75" />
-                    <TextBlock Text="{Binding Second.Subject}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                </StackPanel>
-            </Button>
-        </Grid>
-        <hosting:AppShellOverlayHost Grid.Row="2" Region="{Binding Reader}">
-            <DockPanel>
-                <ItemsControl DockPanel.Dock="Left" shell:AppShell.RegionHistory="{Binding Reader}"
-                              shell:AppShell.PaneWidth="280" shell:AppShell.MaxPanes="2">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="mail:MessageViewModel">
-                            <StackPanel Width="240" Margin="8,16,16,0" Spacing="10">
-                                <TextBlock Text="{Binding Message.Sender}" Opacity="0.7" />
-                                <TextBlock Text="{Binding Message.Subject}" FontWeight="SemiBold"
-                                           FontSize="19" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Message.Body}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Grid>
-                    <NavigationPage x:Name="ReaderHost" shell:AppShell.Region="{Binding Reader}"
-                                    IsVisible="{Binding #ReaderHost.CurrentPage, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
-                                    PageTransition="{x:Null}" shell:AppShell.ClearRootOnBack="True">
-                        <NavigationPage.Styles>
-                            <Style Selector="ContentPage">
-                                <Setter Property="NavigationPage.HasNavigationBar" Value="False" />
-                            </Style>
-                        </NavigationPage.Styles>
-                    </NavigationPage>
-                    <TextBlock x:Name="EmptyReader" IsHitTestVisible="False"
-                               IsVisible="{Binding #ReaderHost.CurrentPage, Converter={x:Static converters:ObjectConverters.IsNull}}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="Select a message to read it here." Opacity="0.7" />
-                </Grid>
-            </DockPanel>
-        </hosting:AppShellOverlayHost>
-    </Grid>
+      </Grid>
+    </hosting:AppShellOverlayHost>
+  </Grid>
 </ContentPage>

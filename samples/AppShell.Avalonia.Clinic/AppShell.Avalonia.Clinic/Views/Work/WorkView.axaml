@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
+             xmlns:views="using:AppShell.Avalonia.Clinic.Views.Work"
              xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
              x:Class="AppShell.Avalonia.Clinic.Views.Work.WorkView" x:DataType="work:WorkListViewModel">
   <Border Background="{StaticResource Canvas}" Padding="12">
@@ -19,7 +20,9 @@
         </DockPanel>
         <TextBlock Grid.Row="1" Text="{Binding Subtitle}" Classes="subtle wrap" />
         <StackPanel Grid.Row="2" Spacing="5">
-          <ctrl:AnnualReport IsVisible="{Binding IsReport}" />
+          <Panel Classes="wideOnly">
+            <ctrl:AnnualReport IsVisible="{Binding IsReport}" />
+          </Panel>
           <TextBox Name="Query" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{Binding Placeholder}"
                    AutomationProperties.Name="Фильтр" />
         </StackPanel>
@@ -36,20 +39,17 @@
                           CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}" Padding="6,14"
                           Focusable="{Binding Clickable}">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11">
-                      <Border Classes="disc" Width="37" Height="37" Classes.aqua="{Binding Highlight}"
-                              IsVisible="{Binding !$parent[ListBox].((work:WorkListViewModel)DataContext).Desk.Mobile}">
+                      <Border Classes="disc wideOnly" Width="37" Height="37" Classes.aqua="{Binding Highlight}">
                         <TextBlock HorizontalAlignment="Center" Text="{Binding Initials}" FontSize="11"
                                    Classes="strong" Foreground="{StaticResource Text}" />
                       </Border>
                       <StackPanel Grid.Column="1" Spacing="5">
                         <TextBlock Classes="strong" FontSize="15" Text="{Binding Title}" TextWrapping="Wrap" />
                         <TextBlock Classes="subtle" Text="{Binding Description}" TextWrapping="Wrap" />
-                        <TextBlock Classes="blue small" Text="{Binding Badge}"
-                                   IsVisible="{Binding $parent[ListBox].((work:WorkListViewModel)DataContext).Desk.Mobile}" />
+                        <TextBlock Classes="blue small compactOnly" Text="{Binding Badge}" />
                       </StackPanel>
                       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="7">
-                        <Border Classes="badge" MaxWidth="175"
-                                IsVisible="{Binding !$parent[ListBox].((work:WorkListViewModel)DataContext).Desk.Mobile}">
+                        <Border Classes="badge wideOnly" MaxWidth="175">
                           <TextBlock Classes="blue" Text="{Binding Badge}" FontSize="12" />
                         </Border>
                         <Path Classes="icon mini" Data="{StaticResource I.Right}" IsVisible="{Binding Clickable}" />
@@ -58,11 +58,11 @@
                               Margin="5,0,0,-13" />
                     </Grid>
                   </Button>
-                  <Button Classes="bare square" AutomationProperties.Name="Открыть в новом окне"
-                          ToolTip.Tip="Открыть в новом окне"
-                          Command="{Binding $parent[ListBox].((work:WorkListViewModel)DataContext).NewWindowCommand}"
-                          Grid.Column="1" CommandParameter="{Binding}"
-                          IsVisible="{Binding $parent[ListBox].((work:WorkListViewModel)DataContext).CanWindow}"
+                  <Button Classes="bare square" AutomationProperties.Name="{x:Static work:Catalog.RoleWindow}"
+                          ToolTip.Tip="{x:Static work:Catalog.RoleWindow}"
+                          Command="{Binding $parent[views:WorkView].OpenWindow}" Grid.Column="1"
+                          CommandParameter="{Binding Role}"
+                          IsVisible="{Binding $self.Command, Converter={x:Static ObjectConverters.IsNotNull}}"
                           VerticalAlignment="Center">
                     <Path Classes="icon actionIcon" Data="{StaticResource I.Pop}" />
                   </Button>

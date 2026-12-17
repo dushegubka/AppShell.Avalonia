@@ -1,5 +1,6 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <ControlTheme x:Key="{x:Type Window}" TargetType="Window">
+<ResourceDictionary xmlns:embedding="using:Avalonia.Controls.Embedding"
+                    xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTheme x:Key="Shell.Root" TargetType="TopLevel">
     <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
     <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
     <Setter Property="FontSize" Value="14" />
@@ -19,6 +20,10 @@
     </Setter>
 
   </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type Window}" TargetType="Window" BasedOn="{StaticResource Shell.Root}" />
+  <ControlTheme x:Key="{x:Type embedding:EmbeddableControlRoot}" TargetType="embedding:EmbeddableControlRoot"
+                BasedOn="{StaticResource Shell.Root}" />
 
   <ControlTheme x:Key="{x:Type OverlayPopupHost}" TargetType="OverlayPopupHost">
     <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
@@ -305,6 +310,8 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type MenuItem}" TargetType="MenuItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="MinHeight" Value="40" />
     <Setter Property="Padding" Value="10,8" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Template">
@@ -312,7 +319,7 @@
         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                 Padding="{TemplateBinding Padding}">
-          <DockPanel>
+          <DockPanel VerticalAlignment="Center">
             <ContentPresenter Content="{TemplateBinding Icon}" Margin="0,0,8,0" />
             <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
                               ContentTemplate="{TemplateBinding HeaderTemplate}" RecognizesAccessKey="True" />

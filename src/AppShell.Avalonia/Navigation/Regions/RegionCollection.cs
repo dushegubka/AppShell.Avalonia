@@ -127,6 +127,8 @@ internal sealed class RegionCollection
         }
     }
 
+    internal bool HasActiveRegionIn(Control pane) => _active is { IsVisible: true } active && active.BelongsTo(pane);
+
     internal void Activate(RegionNode node)
     {
         if (_active is not null && _active.Owner == node.Owner)

@@ -8,7 +8,8 @@ namespace AppShell.Avalonia.SampleApp.Platforms.Android;
     Label = "AppShell SampleApp",
     Theme = "@style/Theme.AppCompat.Light.NoActionBar",
     MainLauncher = true,
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
+                           ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode)]
 public sealed class MainActivity : AvaloniaMainActivity
 {
 }

@@ -5,18 +5,16 @@ using System.Windows.Input;
 internal sealed class PaneCommand : ICommand
 {
     private readonly NavigationPane _pane;
-    private readonly bool _back;
     private bool _enabled;
 
-    internal PaneCommand(NavigationPane pane, bool back)
+    internal PaneCommand(NavigationPane pane)
     {
         _pane = pane;
-        _back = back;
         _enabled = CanExecute(null);
     }
 
     public event EventHandler? CanExecuteChanged;
-    public bool CanExecute(object? parameter) => _back ? !_pane.IsVisible : _pane.IsAvailable;
+    public bool CanExecute(object? parameter) => _pane.IsAvailable;
 
     public void Execute(object? parameter)
     {

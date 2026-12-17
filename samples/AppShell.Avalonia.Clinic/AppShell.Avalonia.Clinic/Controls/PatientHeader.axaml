@@ -4,7 +4,7 @@
              x:Class="AppShell.Avalonia.Clinic.Controls.PatientHeader" x:DataType="vm:MainViewModel">
   <Border Background="{StaticResource Profile}" CornerRadius="19" ClipToBounds="True">
     <Grid>
-      <Image IsVisible="{Binding !Short}" Source="{x:Static art:ContourArt.Image}" Stretch="Fill"
+      <Image Classes="tallOnly" Source="{x:Static art:ContourArt.Image}" Stretch="Fill"
              HorizontalAlignment="Right" Width="276" VerticalAlignment="Stretch"
              Opacity=".55" IsHitTestVisible="False">
         <Image.OpacityMask>
@@ -15,7 +15,7 @@
           </LinearGradientBrush>
         </Image.OpacityMask>
       </Image>
-      <Grid Margin="14,12" IsVisible="{Binding Short}" ColumnDefinitions="42,*" ColumnSpacing="10">
+      <Grid Margin="14,12" Classes="shortOnly" ColumnDefinitions="42,*" ColumnSpacing="10">
         <Border Background="{StaticResource Seal}" Classes="disc">
           <TextBlock Text="{Binding Person.Initials}" Classes="strong" Foreground="White" HorizontalAlignment="Center" />
         </Border>
@@ -28,7 +28,7 @@
           </StackPanel>
         </StackPanel>
       </Grid>
-      <Grid IsVisible="{Binding !Short}" Margin="19,17" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+      <Grid Classes="tallOnly" Margin="19,17" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
         <DockPanel>
           <TextBlock DockPanel.Dock="Right" Text="{Binding Person.AreaLabel}" Classes="small" FontWeight="Medium" />
           <TextBlock Text="{Binding Person.Card}" Classes="label" Foreground="{StaticResource Active}" />

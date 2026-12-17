@@ -45,11 +45,16 @@ internal static class RegionVerification
         window.Width = 380;
         window.UpdateLayout();
         SampleVerification.WaitUntil(() => history.ItemCount == 0 && host.StackDepth == 2, UnexpectedPanes);
+        SampleVerification.Require(!first.IsEffectivelyVisible && host.IsEffectivelyVisible, UnexpectedPanes);
+        window.Width = 1080;
+        SampleVerification.WaitUntil(() => first.IsEffectivelyVisible && host.IsEffectivelyVisible, UnexpectedPanes);
         OverlaysVerification.Activate(second);
         SampleVerification.WaitUntil(() => host.StackDepth == 1 && host.CurrentPage != message, UnexpectedStack);
+        window.Width = 380;
+        SampleVerification.WaitUntil(() => !first.IsEffectivelyVisible && host.IsEffectivelyVisible, UnexpectedPanes);
         SampleVerification.Require(SampleVerification.Complete(window.Session.Navigation.GoBackAsync()) ==
                                    NavigationResult.Completed && host.StackDepth == 0 && section.StackDepth == 1 &&
-                                   hint.IsVisible && !host.IsVisible,
+                                   hint.IsVisible && !host.IsVisible && first.IsEffectivelyVisible,
             UnexpectedStack);
     }
 }

@@ -30,7 +30,7 @@ public sealed partial class WorkListViewModel : ViewModelBase, IDisposable
         _desk = desk;
         _role = desk.Role;
         Module = module;
-        desk.PropertyChanged += LayoutChanged;
+        desk.PropertyChanged += PatientChanged;
         if (module == Module.Team)
         {
             desk.Store.Team.Changed += OnOfficeChange;
@@ -61,11 +61,10 @@ public sealed partial class WorkListViewModel : ViewModelBase, IDisposable
 
     public bool CanAdd => Module == Module.People && _role == Role.Registrar;
     public bool CanClose => Module != (_desk.Directory ? Module.Desk : WorkspaceAccess.Home(_role));
-    public bool CanWindow => Module == Module.Roles && _desk.CanWindow;
     public bool NoResults => !Busy && Items.Count == 0;
     public bool IsRoles => Module == Module.Roles;
     private Indicators? _indicators;
-    public bool IsReport => Module == Module.Metrics && !_desk.Mobile;
+    public bool IsReport => Module == Module.Metrics;
     public IReadOnlyList<AnnualActivity> Activity => _indicators?.Activity ?? [];
     public string DocumentCount => _indicators?.Documents.ToString("N0", DemoCalendar.Culture) ?? Catalog.Unknown;
 
@@ -81,16 +80,11 @@ public sealed partial class WorkListViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(NoResults))]
     public partial bool Busy { get; private set; }
 
-    private void LayoutChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    private void PatientChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
         if (Module is Module.Actions or Module.Law)
         {
             OnPropertyChanged(nameof(Subtitle));
-        }
-
-        if (Module == Module.Metrics)
-        {
-            OnPropertyChanged(nameof(IsReport));
         }
     }
 
@@ -196,9 +190,6 @@ public sealed partial class WorkListViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    private void NewWindow(WorkRow row) => _desk.NewWindow(row.Role);
-
-    [RelayCommand]
     private Task AddAsync(CancellationToken token) => _desk.EditAsync(null, token);
 
     [RelayCommand]
@@ -208,7 +199,7 @@ public sealed partial class WorkListViewModel : ViewModelBase, IDisposable
     {
         if (!_stop.IsCancellationRequested)
         {
-            _desk.PropertyChanged -= LayoutChanged;
+            _desk.PropertyChanged -= PatientChanged;
             _desk.Store.Team.Changed -= OnOfficeChange;
             _desk.Store.Exchange.Changed -= OnOfficeChange;
             _stop.Cancel();

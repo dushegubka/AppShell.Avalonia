@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Panes;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Navigation.Panes;
 using global::Avalonia.Controls;
+using global::Avalonia;
 using global::Avalonia.Headless.XUnit;
 
 public sealed class PaneColumnTests
@@ -45,6 +46,43 @@ public sealed class PaneColumnTests
             grid.ColumnDefinitions[0].MinWidth.Should().Be(315);
             detail.IsVisible.Should().BeTrue();
             detail.Text.Should().Be("draft");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void BoundWidth_UpdateWhileCollapsed_UsesCurrentWidthWhenSharedAgain()
+    {
+        // Arrange
+        var grid = new Grid { Width = 900, ColumnDefinitions = new ColumnDefinitions("*,240") };
+        var first = new Border();
+        var last = new Border();
+        var source = new ColumnDefinition(new GridLength(240));
+        var width = ColumnDefinition.WidthProperty;
+        using var binding = grid.ColumnDefinitions[1].Bind(width, source.GetObservable(width));
+        Pane.SetIsPrimary(first, true);
+        Pane.SetMinSharedWidth(last, 600);
+        Grid.SetColumn(last, 1);
+        grid.Children.Add(first);
+        grid.Children.Add(last);
+        var window = PaneTests.Show(grid);
+        try
+        {
+            // Act
+            grid.Width = 430;
+            window.UpdateLayout();
+            source.Width = new GridLength(286);
+            grid.ColumnDefinitions[1].Width.Value.Should().Be(0);
+            grid.Width = 900;
+            window.UpdateLayout();
+
+            // Assert
+            grid.ColumnDefinitions[1].Width.Value.Should().Be(286);
+            source.Width = new GridLength(312);
+            grid.ColumnDefinitions[1].Width.Value.Should().Be(312);
         }
         finally
         {
