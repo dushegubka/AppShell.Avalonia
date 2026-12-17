@@ -50,7 +50,8 @@ public sealed class RegionGeneratedTests
         message.Released.Should().BeFalse();
         await message.Navigation.ReplaceStackAsync(AppShellPages.RegionMessage, 35).WaitAsync(RegionFixture.Timeout);
         message.Released.Should().BeTrue();
-        await reader.Root.PushAsync(new ShellPageRequest("settings")).WaitAsync(RegionFixture.Timeout);
+        var root = reader.Root.Should().BeAssignableTo<INavigator>().Which;
+        await root.PushAsync(new ShellPageRequest("settings")).WaitAsync(RegionFixture.Timeout);
         owner.Section.StackDepth.Should().Be(2);
         host.StackDepth.Should().Be(1);
     }

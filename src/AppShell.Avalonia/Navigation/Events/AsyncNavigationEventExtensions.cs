@@ -9,7 +9,7 @@ public static class AsyncNavigationEventExtensions
     {
         /// <summary>Register synchronously. The callback never executes inline with navigation.
         /// Sequential and Parallel refuse new arrivals when all slots and the bounded queue are full.</summary>
-        public IAsyncEventSubscription SubscribeAsync<TEvent>(
+        public IAsyncEventSubscription Subscribe<TEvent>(
             Func<TEvent, CancellationToken, Task> handler,
             EventConcurrency concurrency,
             EventExecution execution,
@@ -20,12 +20,20 @@ public static class AsyncNavigationEventExtensions
             ArgumentNullException.ThrowIfNull(events);
             return Register(events, handler, concurrency, execution, queueCapacity, maxConcurrency, onError, null);
         }
+
+        /// <summary>Use Subscribe with an asynchronous handler. Registration is synchronous.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public IAsyncEventSubscription SubscribeAsync<TEvent>(
+            Func<TEvent, CancellationToken, Task> handler, EventConcurrency concurrency, EventExecution execution,
+            int queueCapacity = 32, int maxConcurrency = 4, Action<Exception>? onError = null)
+            where TEvent : ShellNavigationEvent =>
+            events.Subscribe(handler, concurrency, execution, queueCapacity, maxConcurrency, onError);
     }
 
     extension(ShellLifecycle lifecycle)
     {
         /// <summary>Subscribe while eligible. Cancellation drains running work before releasing the page scope.</summary>
-        public void SubscribeAsync<TEvent>(
+        public void Subscribe<TEvent>(
             INavigationEvents events,
             Func<TEvent, CancellationToken, Task> handler,
             EventConcurrency concurrency,
@@ -45,6 +53,15 @@ public static class AsyncNavigationEventExtensions
                 await Task.Delay(Timeout.Infinite, token);
             }, policy ?? LifecyclePolicies.UntilRemoved);
         }
+
+        /// <summary>Use Subscribe with an asynchronous handler to bind its lifetime to this lifecycle.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public void SubscribeAsync<TEvent>(INavigationEvents events, Func<TEvent, CancellationToken, Task> handler,
+            EventConcurrency concurrency, EventExecution execution, LifecyclePolicy? policy = null,
+            int queueCapacity = 32, int maxConcurrency = 4, Action<Exception>? onError = null)
+            where TEvent : ShellNavigationEvent =>
+            lifecycle.Subscribe(events, handler, concurrency, execution, policy, queueCapacity, maxConcurrency,
+                onError);
     }
 
     private static IAsyncEventSubscription Register<TEvent>(INavigationEvents events,

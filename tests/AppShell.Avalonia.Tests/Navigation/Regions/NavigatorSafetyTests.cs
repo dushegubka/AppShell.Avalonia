@@ -211,10 +211,10 @@ public sealed class NavigatorSafetyTests
         await using var lifetime = region;
 
         // Act
-        Action get = () => _ = region.Root;
+        var root = region.Root;
 
         // Assert
-        get.Should().Throw<InvalidOperationException>();
+        root.Should().BeNull();
     }
 
     [AvaloniaFact]

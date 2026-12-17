@@ -59,10 +59,13 @@ public sealed class LifecycleOperation : INotifyPropertyChanged
     public static LifecycleOperation WhileActive(Func<CancellationToken, Task> operation) =>
         new(operation, false, LifecyclePolicies.WhileActive);
 
+    /// <summary>Prepare a managed operation while the page is current. Assign the returned operation
+    /// to its property before calling ShellLifecycle.Add, which can start it synchronously.</summary>
     public static LifecycleOperation WhileCurrent(Func<CancellationToken, Task> operation) =>
         new(operation, false, LifecyclePolicies.WhileCurrent);
 
-    /// <summary>Override eligibility. Leaving the policy cancels the running attempt.</summary>
+    /// <summary>Replace the eligibility predicate, including the default. Combine conditions in one predicate.
+    /// Leaving the policy cancels the running attempt.</summary>
     public LifecycleOperation While(LifecyclePolicy policy)
     {
         CheckConfiguration();

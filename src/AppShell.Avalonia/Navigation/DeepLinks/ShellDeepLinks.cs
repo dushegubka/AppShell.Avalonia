@@ -159,7 +159,13 @@ public sealed class ShellDeepLinks
 
     public bool Remove(string pattern) => _table.Remove(pattern);
 
-    public bool CanOpen(Uri link) => TryResolve(link, out _);
+    /// <summary>Match a registered route and parse its input. Does not run Intercept or grant access.
+    /// Use OpenDetailedAsync to check the actual outcome of opening a link.</summary>
+    public bool Matches(Uri link) => TryResolve(link, out _);
+
+    /// <inheritdoc cref="Matches"/>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public bool CanOpen(Uri link) => Matches(link);
 
     public bool TryResolve(Uri link, [NotNullWhen(true)] out DeepLinkMatch? match)
     {

@@ -21,6 +21,18 @@ public sealed class PageLeaveRequest
     /// <summary>Rejects this navigation.</summary>
     public void Deny() => _decision.TrySetResult(false);
 
+    /// <summary>Defer immediately and use the asynchronous decision. Cancellation or an exception
+    /// denies the transition and propagates to the command awaiting this task.</summary>
+    public async Task DecideAsync(Func<CancellationToken, Task<bool>> decide)
+    {
+        ArgumentNullException.ThrowIfNull(decide);
+        using var deferral = GetDeferral();
+        CancellationToken.ThrowIfCancellationRequested();
+        var allowed = await decide(CancellationToken).WaitAsync(CancellationToken).ConfigureAwait(false);
+        CancellationToken.ThrowIfCancellationRequested();
+        _decision.TrySetResult(allowed);
+    }
+
     /// <summary>Acquires a deferral before the command returns. Disposing an unanswered deferral rejects navigation.</summary>
     public IDisposable GetDeferral()
     {

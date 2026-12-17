@@ -10,6 +10,29 @@ using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 public sealed class OperationPolicyTests
 {
     [AvaloniaFact]
+    public async Task WhileCurrent_OnAnActiveOwner_SeesTheAssignedHandleDuringStartup()
+    {
+        // Arrange
+        await using var fixture = new PageScopeNavigationFixture();
+        var life = new ShellLifecycle();
+        AppShell.SetLifecycle(fixture.Section, life);
+        LifecycleOperation? registered = null;
+        LifecycleOperation? observed = null;
+
+        // Act
+        registered = LifecycleOperation.WhileCurrent(_ =>
+        {
+            observed = registered;
+            return Task.CompletedTask;
+        });
+        life.Add(registered);
+
+        // Assert
+        await registered.WaitAsync().WaitAsync(PageScopeNavigationFixture.Timeout);
+        observed.Should().BeSameAs(registered);
+    }
+
+    [AvaloniaFact]
     public async Task RestartWhileCanceling_UsesCurrentPolicyAndDiscardsOldFailure()
     {
         // Arrange

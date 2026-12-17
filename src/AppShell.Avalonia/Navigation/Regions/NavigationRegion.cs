@@ -24,7 +24,6 @@ using global::Avalonia.Threading;
 /// A replacement host must be empty and idle. Close native modal pages before moving a stack.</remarks>
 public sealed class NavigationRegion : INavigator
 {
-    private const string NotAttached = "Use Root after the region is attached to its window.";
     private volatile TaskCompletionSource<bool>? _attached;
     private volatile bool _stopping;
     private RegionPages? _pages;
@@ -56,8 +55,8 @@ public sealed class NavigationRegion : INavigator
 
     public INavigator? Parent => Session.Region?.Parent;
 
-    /// <summary>The owning window. Before first attachment it is unknown and access throws.</summary>
-    public INavigator Root => IsWindow ? this : Parent?.Root ?? throw new InvalidOperationException(NotAttached);
+    /// <summary>The owning window, or null when the region has no owner.</summary>
+    public INavigator? Root => IsWindow ? this : Parent?.Root;
 
     public NavigationSnapshot Current => Session.Navigator.Current;
     public bool CanGoBack => Session.Navigator.CanGoBack;

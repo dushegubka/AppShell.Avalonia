@@ -21,7 +21,7 @@ public sealed class AsyncIsolationTests
         var calls = 0;
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var resumed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        life.SubscribeAsync<NavigationRejected>(fixture.Session.NavigationEvents, (_, token) =>
+        life.Subscribe<NavigationRejected>(fixture.Session.NavigationEvents, (_, token) =>
         {
             if (++calls == 1)
             {

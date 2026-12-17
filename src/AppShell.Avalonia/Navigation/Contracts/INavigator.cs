@@ -19,8 +19,8 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
     /// <summary>The containing navigator, or null at the window root and before region attachment.</summary>
     INavigator? Parent { get; }
 
-    /// <summary>The window navigator. Access before the first region attachment throws InvalidOperationException.</summary>
-    INavigator Root { get; }
+    /// <summary>The owning window, or null until the region has an owner. A window returns itself.</summary>
+    INavigator? Root { get; }
 
     NavigationSnapshot Current { get; }
     bool IBackNavigator.CanGoBack => Current.CanGoBack;
