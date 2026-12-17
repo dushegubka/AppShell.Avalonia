@@ -13,6 +13,7 @@ public sealed class ShellWindows<TRequest>
     private readonly Func<TRequest, AppShellSession, Window> _createWindow;
     private readonly Func<AppShellSession> _createSession;
     private readonly Dictionary<Window, AppShellSession> _sessions = [];
+    private volatile IReadOnlyCollection<AppShellSession> _snapshot = Array.Empty<AppShellSession>();
 
     public ShellWindows(Func<TRequest, AppShellSession, Window> createWindow,
         Func<AppShellSession>? createSession = null)
@@ -28,7 +29,9 @@ public sealed class ShellWindows<TRequest>
     /// No string conversion or global window lookup is performed.</summary>
     public ICommand OpenCommand => _openCommand ??= new OpenWindowCommand<TRequest>(this);
 
-    public IReadOnlyCollection<AppShellSession> Sessions => _sessions.Values;
+    /// <summary>A snapshot of sessions at the time of access. Opening or closing a window does not
+    /// invalidate an existing enumeration. A session in the snapshot may subsequently close.</summary>
+    public IReadOnlyCollection<AppShellSession> Sessions => _snapshot;
 
     public AppShellSession Open(TRequest request)
     {
@@ -48,6 +51,7 @@ public sealed class ShellWindows<TRequest>
                 throw new InvalidOperationException(ReusedWindow);
             }
 
+            PublishSessions();
             window = created;
             window.Closed += Closed;
             window.Show();
@@ -55,7 +59,20 @@ public sealed class ShellWindows<TRequest>
         }
         catch
         {
-            if (window is null || Remove(window, out _))
+            if (window is { IsVisible: true })
+            {
+                try
+                {
+                    window.Close();
+                }
+                catch (Exception closeError)
+                {
+                    System.Diagnostics.Trace.TraceError(closeError.ToString());
+                }
+            }
+
+            // If Closing vetoed the rollback, the visible window still owns its session.
+            if (window is null || !window.IsVisible && Remove(window, out _))
             {
                 _ = ReleaseAsync(session);
             }
@@ -64,10 +81,18 @@ public sealed class ShellWindows<TRequest>
         }
     }
 
+    private void PublishSessions() => _snapshot = Array.AsReadOnly(_sessions.Values.ToArray());
+
     private bool Remove(Window window, out AppShellSession? session)
     {
+        if (!_sessions.Remove(window, out session))
+        {
+            return false;
+        }
+
         window.Closed -= Closed;
-        return _sessions.Remove(window, out session);
+        PublishSessions();
+        return true;
     }
 
     private void Closed(object? sender, EventArgs args)
