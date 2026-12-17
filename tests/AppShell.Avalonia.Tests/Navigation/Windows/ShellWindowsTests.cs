@@ -54,4 +54,31 @@ public sealed class ShellWindowsTests
         open.Should().Throw<InvalidOperationException>();
         windows.Sessions.Should().BeEmpty();
     }
+
+    [AvaloniaFact]
+    public void OpenCommand_TypedParameter_CreatesOnlyRequestedWindow()
+    {
+        // Arrange
+        Window? preview = null;
+        var windows = new ShellWindows<int>((id, _) => preview = new Window { Tag = id });
+        var open = windows.OpenCommand;
+        try
+        {
+            // Act
+            open.CanExecute("7").Should().BeFalse();
+            open.Execute("7");
+            windows.Sessions.Should().BeEmpty();
+            open.CanExecute(7).Should().BeTrue();
+            open.Execute(7);
+
+            // Assert
+            windows.Sessions.Should().ContainSingle();
+            preview!.Tag.Should().Be(7);
+            preview.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            preview?.Close();
+        }
+    }
 }
