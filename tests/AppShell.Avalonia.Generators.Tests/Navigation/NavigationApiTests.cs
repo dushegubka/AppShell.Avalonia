@@ -51,6 +51,31 @@ public sealed class NavigationApiTests
     }
 
     [Theory]
+    [InlineData(
+        "n.ReplaceAsync(target, 42, PageOptions.JoinDuplicates(42) with { Reuse = ShellPageReuse.ReuseCurrent })",
+        "ASHELL021")]
+    [InlineData(
+        "n.ReplaceAsync(target, 42, new PageOptions { Key = new ShellPageKey(1), Reuse = ShellPageReuse.ReuseCurrent } with { ActivateRegion = false })",
+        "ASHELL021")]
+    [InlineData(
+        "n.ReplaceAsync(target, 42, PageOptions.ReuseExisting(1) with { ActivateRegion = false } with { Group = null })",
+        "ASHELL021")]
+    [InlineData("n.ReplaceAsync(target, 42, options with { Reuse = ShellPageReuse.ReuseCurrent })", "ASHELL021")]
+    [InlineData("n.PushAsync(target, 42, options with { Reuse = ShellPageReuse.ReuseCurrent })", null)]
+    [InlineData("n.ReplaceAsync(target, 42, PageOptions.ReuseExisting(42) with { ActivateRegion = false })",
+        "ASHELL021")]
+    [InlineData("n.ReplaceAsync(target, 42, PageOptions.ReuseExisting(42) with { Reuse = ShellPageReuse.AlwaysPush })",
+        null)]
+    [InlineData("n.ReplaceAsync(target, 42, PageOptions.ReuseExisting(42))", "ASHELL021")]
+    [InlineData("n.ReplaceStackAsync(target, 42, PageOptions.ReuseExisting(42))", "ASHELL021")]
+    [InlineData("n.ReplaceAsync(new ShellPageRequest(model) { Options = PageOptions.ReuseExisting(42) })", "ASHELL021")]
+    [InlineData("pages.ReplaceStackAsync(new ShellPageRequest(model) { Options = PageOptions.ReuseExisting(42) })",
+        "ASHELL021")]
+    [InlineData(
+        "n.ReplaceAsync(target, 42, new PageOptions { Key = new ShellPageKey(42), Reuse = ShellPageReuse.ReuseCurrent })",
+        "ASHELL021")]
+    [InlineData("n.ReplaceAsync(target, 42, PageOptions.JoinDuplicates(42))", null)]
+    [InlineData("n.PushAsync(target, 42, PageOptions.ReuseExisting(42))", null)]
     [InlineData("n.PushAsync(target, 1, new PageOptions { DuplicatePolicy = ShellPageDuplicatePolicy.Join })",
         "ASHELL018")]
     [InlineData("n.PushAsync(target, 1, new PageOptions { Reuse = ShellPageReuse.ReuseCurrent })", "ASHELL018")]
@@ -121,8 +146,8 @@ public sealed class NavigationApiTests
                        using System.Threading;
                        class Caller
                        {
-                           void Open(NavigationRegion n, ShellPageTarget<int> target,
-                               ShellPageTarget<int, string> picker, object model, CancellationToken token)
+                           void Open(NavigationRegion n, IPageNavigator pages, ShellPageTarget<int> target,
+                               ShellPageTarget<int, string> picker, object model, PageOptions options, CancellationToken token)
                            {
                                {{expression}};
                            }

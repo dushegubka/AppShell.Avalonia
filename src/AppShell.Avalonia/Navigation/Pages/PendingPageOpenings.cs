@@ -15,7 +15,7 @@ internal sealed class PendingPageOpenings
     internal void BeginSelection() => Interlocked.Increment(ref _selectionVersion);
 
     internal Task<T> RunAsync<T>(NavigationContext session, ShellPageRequest page, PageOperation operation,
-        Func<Task<T>> start, Func<NavigationResult, T> skip, CancellationToken token)
+        Func<Task<T>> start, Func<NavigationResult, Task<T>> skip, CancellationToken token)
     {
         if (page.Options is not { } options || (options.LinkRequestKey ?? options.Key) is not { Value: not null } key)
         {
@@ -36,11 +36,11 @@ internal sealed class PendingPageOpenings
         if (session.Navigator.IsBlockedByCallback ||
             options.DuplicatePolicy == ShellPageDuplicatePolicy.Join && _executing.Value is { IsCompleted: false })
         {
-            return Task.FromResult(skip(session.Reject(NavigationResult.Rejected)));
+            return skip(session.Reject(NavigationResult.Rejected));
         }
 
         var selection = options.Section is null ? Volatile.Read(ref _selectionVersion) : 0;
-        var identity = new PendingPageKey(key, options.Section, selection, options.Group, page.RegisteredPageType,
+        var identity = new PendingPageKey(key, options.Section, selection, options.Group, page.Destination,
             typeof(T), operation, session.Attachment);
         TaskCompletionSource<T>? owner = null;
         lock (_pending)
@@ -62,9 +62,9 @@ internal sealed class PendingPageOpenings
         if (owner is null)
         {
             // User callbacks must never run under the reservation lock.
-            return Task.FromResult(skip(options.DuplicatePolicy == ShellPageDuplicatePolicy.Ignore
-                ? NavigationResult.Completed
-                : session.Reject(NavigationResult.Rejected)));
+            return skip(options.DuplicatePolicy == ShellPageDuplicatePolicy.Ignore
+                ? NavigationResult.Ignored
+                : session.Reject(NavigationResult.Rejected));
         }
 
         _ = CompleteAsync(identity, owner, start);

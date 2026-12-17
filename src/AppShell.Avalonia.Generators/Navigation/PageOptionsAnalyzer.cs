@@ -21,8 +21,12 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
         "A region cannot select a section", "Use the window navigator to open a page in a specific section",
         "AppShell", DiagnosticSeverity.Warning, true);
 
+    private static readonly DiagnosticDescriptor _replacementReuse = new("ASHELL021",
+        "Replacing a page cannot reuse a stack entry", "Remove Reuse from replacement options or use PushAsync",
+        "AppShell", DiagnosticSeverity.Warning, true);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [_missingKey, _resultReuse, _localSection];
+        [_missingKey, _resultReuse, _localSection, _replacementReuse];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -34,78 +38,145 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
             var contract = start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Contracts.INavigator");
             var region =
                 start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Regions.NavigationRegion");
+            var pages = start.Compilation.GetTypeByMetadataName(
+                "AppShell.Avalonia.Navigation.Contracts.IPageNavigator");
             if (options is not null && contract is not null && region is not null)
             {
-                start.RegisterOperationAction(ctx => Check(ctx, options, contract, region), OperationKind.Invocation);
+                start.RegisterOperationAction(ctx => Check(ctx, options, contract, region, pages),
+                    OperationKind.Invocation);
             }
         });
     }
 
     private static void Check(OperationAnalysisContext context, INamedTypeSymbol options,
-        INamedTypeSymbol contract, INamedTypeSymbol region)
+        INamedTypeSymbol contract, INamedTypeSymbol region, INamedTypeSymbol? pages)
     {
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod;
         var local = SymbolEqualityComparer.Default.Equals(method.ContainingType, region);
-        if (!local && !SymbolEqualityComparer.Default.Equals(method.ContainingType, contract))
+        if (!local && !SymbolEqualityComparer.Default.Equals(method.ContainingType, contract) &&
+            !SymbolEqualityComparer.Default.Equals(method.ContainingType, pages))
         {
             return;
         }
 
         foreach (var argument in call.Arguments)
         {
-            if (argument.IsImplicit || !SymbolEqualityComparer.Default.Equals(argument.Parameter?.Type, options))
+            if (argument.IsImplicit || FindOptions(argument, options) is not { } value)
             {
                 continue;
             }
 
-            var location = argument.Syntax.GetLocation();
-            var value = argument.Value;
-            var reuse = value is IInvocationOperation { TargetMethod.Name: "ReuseExisting" };
-            var key = reuse;
-            var duplicates = false;
-            if (value is IObjectCreationOperation { Initializer: { } initializer })
-            {
-                foreach (var operation in initializer.Initializers)
-                {
-                    if (operation is not ISimpleAssignmentOperation
-                        {
-                            Target: IPropertyReferenceOperation property
-                        } assignment)
-                    {
-                        continue;
-                    }
+            CheckOptions(context, method, value, options, local);
+        }
+    }
 
-                    var enabled = assignment.Value.ConstantValue is { HasValue: true, Value: int number } &&
-                                  number != 0;
-                    switch (property.Property.Name)
+    private static void CheckOptions(OperationAnalysisContext context, IMethodSymbol method, IOperation value,
+        INamedTypeSymbol options, bool local)
+    {
+        var location = value.Syntax.GetLocation();
+        bool? reuse = null;
+        bool? key = null;
+        bool? duplicates = null;
+        bool? section = null;
+
+        // Walk from the last assignment to the first. Unknown inputs can supply an inherited key.
+        while (value is IWithOperation copy)
+        {
+            Read(copy.Initializer);
+            value = copy.Operand;
+        }
+
+        if (value is IObjectCreationOperation creation)
+        {
+            if (creation.Initializer is { } initializer)
+            {
+                Read(initializer);
+            }
+
+            key ??= false;
+        }
+        else if (value is IInvocationOperation { TargetMethod.Name: "ReuseExisting" } factory &&
+                 SymbolEqualityComparer.Default.Equals(factory.TargetMethod.ContainingType, options))
+        {
+            reuse ??= true;
+        }
+
+        if (local && section == true)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(_localSection, location));
+        }
+
+        if (key == false && (reuse == true || duplicates == true))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(_missingKey, location));
+        }
+
+        if (reuse == true && method.Name is "ReplaceAsync" or "ReplaceStackAsync")
+        {
+            context.ReportDiagnostic(Diagnostic.Create(_replacementReuse, location));
+        }
+        else if (reuse == true &&
+                 (method.Name == "PushForResultAsync" || method.Name == "PushAsync" && method.Arity == 2))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(_resultReuse, location));
+        }
+
+        void Read(IObjectOrCollectionInitializerOperation initializer)
+        {
+            foreach (var member in initializer.Initializers)
+            {
+                if (member is not ISimpleAssignmentOperation
                     {
-                        case "Key":
-                            key = assignment.Value.ConstantValue is not { HasValue: true, Value: null };
-                            break;
-                        case "Reuse":
-                            reuse = enabled;
-                            break;
-                        case "DuplicatePolicy":
-                            duplicates = enabled;
-                            break;
-                        case "Section" when local && assignment.Value.ConstantValue is not
-                            { HasValue: true, Value: null }:
-                            context.ReportDiagnostic(Diagnostic.Create(_localSection, location));
-                            break;
-                    }
+                        Target: IPropertyReferenceOperation property
+                    } assignment)
+                {
+                    continue;
+                }
+
+                var constant = assignment.Value.ConstantValue;
+                var enabled = constant is { HasValue: true, Value: int number } && number != 0;
+                switch (property.Property.Name)
+                {
+                    case "Key":
+                        key ??= constant is not { HasValue: true, Value: null };
+                        break;
+                    case "Reuse":
+                        reuse ??= enabled;
+                        break;
+                    case "DuplicatePolicy":
+                        duplicates ??= enabled;
+                        break;
+                    case "Section":
+                        section ??= constant is not { HasValue: true, Value: null };
+                        break;
                 }
             }
+        }
+    }
 
-            if (!key && (reuse || duplicates))
-            {
-                context.ReportDiagnostic(Diagnostic.Create(_missingKey, location));
-            }
+    private static IOperation? FindOptions(IArgumentOperation argument, INamedTypeSymbol options)
+    {
+        if (SymbolEqualityComparer.Default.Equals(argument.Parameter?.Type, options))
+        {
+            return argument.Value;
+        }
 
-            if (reuse && (method.Name == "PushForResultAsync" || method.Name == "PushAsync" && method.Arity == 2))
+        if (argument.Parameter?.Type.Name == "ShellPageRequest" &&
+            argument.Value is IObjectCreationOperation { Initializer: { } request })
+        {
+            foreach (var member in request.Initializers)
             {
-                context.ReportDiagnostic(Diagnostic.Create(_resultReuse, location));
+                if (member is ISimpleAssignmentOperation
+                    {
+                        Target: IPropertyReferenceOperation { Property.Name: "Options" }
+                    } assignment)
+                {
+                    return assignment.Value;
+                }
             }
         }
+
+        return null;
     }
 }

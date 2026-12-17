@@ -9,6 +9,7 @@ internal static class LinkDispatch
     internal static DeepLinkResult From(NavigationResult status) => new(status switch
     {
         NavigationResult.Completed => DeepLinkStatus.Opened,
+        NavigationResult.Ignored => DeepLinkStatus.Ignored,
         NavigationResult.Rejected or NavigationResult.QueueFull => DeepLinkStatus.Rejected,
         NavigationResult.HostUnavailable => DeepLinkStatus.Unavailable,
         _ => DeepLinkStatus.NotFound

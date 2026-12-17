@@ -21,3 +21,4 @@ ASHELL017 | AppShell | Error | Invalid deep link target or navigation options
 ASHELL018 | AppShell | Warning | Navigation options require a key
 ASHELL019 | AppShell | Warning | A result page cannot reuse a stack entry
 ASHELL020 | AppShell | Warning | A region cannot select a window section
+ASHELL021 | AppShell | Warning | Replacement operations cannot reuse a stack entry

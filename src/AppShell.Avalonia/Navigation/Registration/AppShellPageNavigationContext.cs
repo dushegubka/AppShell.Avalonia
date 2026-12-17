@@ -8,7 +8,19 @@ internal sealed class AppShellPageNavigationContext
     private const string MissingData =
         "The page must be opened through its generated target to receive navigation data.";
 
-    public NavigationContext? Owner { get; set; }
+    // A region can detach before its page scope releases the last deferred dependency.
+    public NavigationContext? Window { get; private set; }
+
+    public NavigationContext? Owner
+    {
+        get;
+        set
+        {
+            field = value;
+            Window = value?.WindowSession;
+        }
+    }
+
     public object? Data { get; set; }
     public ShellPageGroup? Group { get; set; }
 

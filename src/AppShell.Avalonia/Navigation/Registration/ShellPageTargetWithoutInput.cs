@@ -15,6 +15,7 @@ public sealed class ShellPageTarget : IPageTarget
     }
 
     internal Type ViewModelType { get; }
+    internal object? Identity { get; private init; }
     internal Func<NavigationRegion, ShellPageContent>? Factory { get; private init; }
 
     public static ShellPageTarget Create<TModel>(Func<INavigator, TModel> modelFactory,
@@ -24,6 +25,8 @@ public sealed class ShellPageTarget : IPageTarget
         ArgumentNullException.ThrowIfNull(pageFactory);
         return new ShellPageTarget(typeof(TModel))
         {
+            // A keyed stack entry must not keep this factory or its captures alive.
+            Identity = new object(),
             Factory = region => RegionPageFactory.Create(region.Session, modelFactory(region), pageFactory)
         };
     }

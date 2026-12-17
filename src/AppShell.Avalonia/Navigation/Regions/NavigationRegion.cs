@@ -189,6 +189,7 @@ public sealed class NavigationRegion : INavigator
         PageSource source = PageSource.Request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        PageOpening.ValidateReplacement(operation, request.Options);
         return IsWindow || !_stopping && _attached is { Task.IsCompletedSuccessfully: true } && !Session.IsDisposed
             ? PageOpening.OpenAsync(Session, request, token, operation: operation, source: source)
             : WaitAndOpenAsync(request, operation, token, source);

@@ -8,7 +8,7 @@ internal readonly record struct PendingPageKey(
     ShellSectionId? Section,
     long SelectionVersion,
     ShellPageGroup? Group,
-    Type? RegisteredPageType,
+    object? Destination,
     Type ResultType,
     PageOperation Operation,
     CancellationTokenSource? Attachment);

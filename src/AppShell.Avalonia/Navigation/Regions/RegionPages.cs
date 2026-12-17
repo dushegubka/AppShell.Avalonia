@@ -26,6 +26,7 @@ internal sealed class RegionPages
         PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
+        PageOpening.ValidateReplacement(operation, options);
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -34,7 +35,7 @@ internal sealed class RegionPages
 
         if (Find(target.ViewModelType) is { } mapping && ReferenceEquals(mapping.Target, target))
         {
-            var registered = PageRequestFactory.Registered(Context, mapping.PageType, options, null);
+            var registered = PageRequestFactory.Registered(Context, mapping, options, null);
             return await PageOpening.OpenAsync(Context, registered, token, operation: operation, source: PageSource.Di)
                 .ConfigureAwait(false);
         }
@@ -47,7 +48,7 @@ internal sealed class RegionPages
         var request = new ShellPageRequest(_ => ValueTask.FromResult(factory(_region)))
         {
             Options = options,
-            RegisteredPageType = target.ViewModelType
+            Destination = target.Identity
         };
         return await PageOpening.OpenAsync(Context, request, token, operation: operation).ConfigureAwait(false);
     }
@@ -70,7 +71,7 @@ internal sealed class RegionPages
             return Context.Reject(NavigationResult.InputRequired);
         }
 
-        var request = PageRequestFactory.Registered(Context, mapping.PageType, options, null);
+        var request = PageRequestFactory.Registered(Context, mapping, options, null);
         return await PageOpening.OpenAsync(Context, request, token, source: PageSource.Di).ConfigureAwait(false);
     }
 
@@ -94,8 +95,8 @@ internal sealed class RegionPages
         var source = PageSource.MappingFactory;
         if (mapping?.FromScopedInstance is { } scopedFactory)
         {
-            request = PageRequestFactory.Mapped(Context, services => scopedFactory(services, viewModel), options,
-                title: title, canLeave: canLeave);
+            request = PageRequestFactory.Mapped(Context, viewModel, scopedFactory, options,
+                destination: mapping, title: title, canLeave: canLeave);
         }
         else if (mapping?.FromInstance is { } factory)
         {
@@ -108,13 +109,13 @@ internal sealed class RegionPages
                 }
 
                 return ValueTask.FromResult(new ShellPageContent(page, title, CanLeaveAsync: canLeave));
-            }) { Options = options };
+            }) { Options = options, Destination = mapping };
         }
         else
         {
             source = PageSource.Request;
             request = new ShellPageRequest(new ShellPageContent(viewModel, title, CanLeaveAsync: canLeave))
-                { Options = options };
+                { Options = options, Destination = viewModel.GetType() };
         }
 
         return await PageOpening.OpenAsync(Context, request, token, source: source).ConfigureAwait(false);
@@ -124,6 +125,7 @@ internal sealed class RegionPages
         PageOptions? options, PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
+        PageOpening.ValidateReplacement(operation, options);
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -133,7 +135,7 @@ internal sealed class RegionPages
         var data = new PageContext<TInput>(input);
         if (Find(target.ViewModelType) is { } mapping && ReferenceEquals(mapping.Target, target))
         {
-            var registered = PageRequestFactory.Registered(Context, mapping.PageType, options, data);
+            var registered = PageRequestFactory.Registered(Context, mapping, options, data);
             return await PageOpening.OpenAsync(Context, registered, token, operation: operation, source: PageSource.Di)
                 .ConfigureAwait(false);
         }
@@ -146,7 +148,7 @@ internal sealed class RegionPages
         var request = new ShellPageRequest(_ => ValueTask.FromResult(factory(_region, data)))
         {
             Options = options,
-            RegisteredPageType = target.ViewModelType
+            Destination = target.Identity
         };
         return await PageOpening.OpenAsync(Context, request, token, operation: operation).ConfigureAwait(false);
     }
@@ -165,7 +167,7 @@ internal sealed class RegionPages
         if (Find(target.ViewModelType) is { } mapping && ReferenceEquals(mapping.Target, target))
         {
             return await Context.Navigator.OpenRegisteredForResultAsync<TInput, TResult>(input,
-                    context => PageRequestFactory.Registered(Context, mapping.PageType, options, context), token)
+                    context => PageRequestFactory.Registered(Context, mapping, options, context), token)
                 .ConfigureAwait(false);
         }
 
@@ -178,7 +180,7 @@ internal sealed class RegionPages
             context => new ShellPageRequest(_ => ValueTask.FromResult(factory(_region, context)))
             {
                 Options = options,
-                RegisteredPageType = target.ViewModelType
+                Destination = target.Identity
             }, token).ConfigureAwait(false);
 
         static (NavigationResult, Task<ShellPageResult<TResult>>) NotOpened(NavigationResult reason) =>

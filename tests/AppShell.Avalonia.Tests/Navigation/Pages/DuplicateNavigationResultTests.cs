@@ -37,8 +37,11 @@ public sealed class DuplicateNavigationResultTests
             second = window.Navigation.PushForResultAsync(AppShellPages.TicketScanner, "QR", options);
             if (policy != ShellPageDuplicatePolicy.Join)
             {
+                var reason = policy == ShellPageDuplicatePolicy.Ignore
+                    ? NavigationResult.Ignored
+                    : NavigationResult.Rejected;
                 (await second.WaitAsync(PageScopeNavigationFixture.Timeout))
-                    .Should().Be(new ShellPageResult<int>.NotOpened(NavigationResult.Rejected));
+                    .Should().Be(new ShellPageResult<int>.NotOpened(reason));
             }
         }
         finally

@@ -3,11 +3,10 @@ namespace AppShell.Avalonia.Navigation.Lifetimes;
 using System.Runtime.CompilerServices;
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::AppShell.Avalonia.Navigation.Pages;
 
 internal sealed class DetachedPageOptions
 {
-    private readonly ConditionalWeakTable<Page, PageOptions> _pages = new();
+    private readonly ConditionalWeakTable<Page, OwnedPage> _pages = new();
 
     public DetachedPageOptions(NavigationPage section)
     {
@@ -15,9 +14,15 @@ internal sealed class DetachedPageOptions
         section.PropertyChanged += OnSectionChanged;
     }
 
-    public PageOptions? Find(Page page) => _pages.TryGetValue(page, out var options) ? options : null;
+    public OwnedPage? Find(Page page) => _pages.TryGetValue(page, out var entry) ? entry : null;
 
-    public void Remember(Page page, PageOptions options) => _pages.AddOrUpdate(page, options);
+    public void Remember(Page page, OwnedPage entry)
+    {
+        // Keep only the identity and options, never the closing scope or leave callback.
+        _pages.AddOrUpdate(page, entry is { Scope: null, Guard: null }
+            ? entry
+            : entry with { Scope = null, Guard = null });
+    }
 
     public void StopObserving(NavigationPage section)
     {
