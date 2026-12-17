@@ -8,12 +8,8 @@ using global::AppShell.Avalonia.Navigation.Pages;
 /// <summary>A registered page that accepts an input value.</summary>
 public sealed class ShellPageTarget<TInput> : IPageTarget
 {
-    /// <summary>Creates a registration identity. Save and register this exact instance with MapWithPageScope.
-    /// Use the generated address for an existing registration.</summary>
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public ShellPageTarget(Type viewModelType)
+    private ShellPageTarget(Type viewModelType)
     {
-        ArgumentNullException.ThrowIfNull(viewModelType);
         ViewModelType = viewModelType;
     }
 

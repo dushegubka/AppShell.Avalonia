@@ -32,7 +32,7 @@ public sealed class DeepLinkCompatibilityTests
         links.Options = new DeepLinkOptions();
         links.MapRoute("/other", static (_, _) => Task.FromResult(NavigationResult.Completed));
 
-        links.CanOpen(uri).Should().BeTrue();
+        links.Matches(uri).Should().BeTrue();
         (await links.OpenAsync(uri, token)).Should().Be(NavigationResult.Completed);
         (await links.OpenDetailedAsync(uri, token)).Navigation.Should().Be(NavigationResult.Completed);
     }

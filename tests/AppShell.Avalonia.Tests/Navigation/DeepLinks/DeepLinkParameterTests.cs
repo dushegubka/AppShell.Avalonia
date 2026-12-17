@@ -26,10 +26,10 @@ public sealed class DeepLinkParameterTests
         links.Options = links.Options with { Duplicates = DeepLinkDuplicates.First, IgnoreUnknownParameters = true };
         links.TryResolve(new Uri(uri + "&debug=1"), out var first).Should().BeTrue();
         first!.Input.Should().Be(new OrderLink(store, 12, Page: 2));
-        links.CanOpen(new Uri(path + "?order_id=11")).Should().BeFalse();
-        links.CanOpen(new Uri(path + "?coupon=bad")).Should().BeFalse();
-        links.CanOpen(new Uri(path + "?day=9999")).Should().BeFalse();
-        links.CanOpen(new Uri(path + "?groups=1&groups=bad")).Should().BeFalse();
+        links.Matches(new Uri(path + "?order_id=11")).Should().BeFalse();
+        links.Matches(new Uri(path + "?coupon=bad")).Should().BeFalse();
+        links.Matches(new Uri(path + "?day=9999")).Should().BeFalse();
+        links.Matches(new Uri(path + "?groups=1&groups=bad")).Should().BeFalse();
 
         var input = new OrderLink(store, 12, "reviews", Coupon: new LinkCode(15), Groups: [1, 3]);
         var empty = new OrderLink(store, 42, Tag: [], Groups: []);
@@ -43,7 +43,7 @@ public sealed class DeepLinkParameterTests
         links.TryResolve(generated, out var resolved).Should().BeTrue();
         resolved!.Input.Should().BeEquivalentTo(input);
         ((OrderLink)resolved.Input!).ReceiptUrl!.AbsoluteUri.Should().Be(receipt.AbsoluteUri);
-        links.CanOpen(new Uri(path + "?receiptUrl=not-a-url")).Should().BeFalse();
+        links.Matches(new Uri(path + "?receiptUrl=not-a-url")).Should().BeFalse();
         window.Section.NavigationStack.Should().ContainSingle();
     }
 

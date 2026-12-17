@@ -223,7 +223,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         }, null, cancellationToken, canGuardDismissal: true);
     }
 
-    Task<bool> IBottomSheetService.SetDetentAsync(int index, CancellationToken cancellationToken) =>
+    Task<bool> IBottomSheetService.TrySetCurrentDetentAsync(int index, CancellationToken cancellationToken) =>
         TrySetDetentAsync(null, index, cancellationToken);
 
     internal async Task<bool> TrySetDetentAsync(OverlayPresentation? expected, int index, CancellationToken token) =>

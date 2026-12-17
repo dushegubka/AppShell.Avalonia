@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using global::Avalonia.Headless.XUnit;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
 
@@ -26,7 +27,7 @@ public sealed class OverlayCapabilityTests
 
         // Act
         var toast = await ready.Task.WaitAsync(_timeout);
-        Action assign = () => toast.CanDismissAsync = _ => ValueTask.FromResult(false);
+        Action assign = () => ((IDismissalGuard)toast).CanDismissAsync = _ => ValueTask.FromResult(false);
 
         // Assert
         toast.Dismissal.Should().BeNull();

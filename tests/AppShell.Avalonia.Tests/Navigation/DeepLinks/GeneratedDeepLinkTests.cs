@@ -86,7 +86,7 @@ public sealed class GeneratedDeepLinkTests
             .BeEquivalentTo(input);
         second.Section.NavigationStack.Should().ContainSingle();
         links.Remove("/stores/{store}/orders/{order_id}/{tab?}").Should().BeTrue();
-        second.Navigation.Links.CanOpen(uri).Should().BeTrue();
+        second.Navigation.Links.Matches(uri).Should().BeTrue();
     }
 
     [AvaloniaFact]

@@ -44,7 +44,7 @@ public sealed class AsyncDeliveryTests
         using var release = new ManualResetEventSlim();
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<PagePushed>((_, token) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<PagePushed>((_, token) =>
         {
             Interlocked.Increment(ref calls);
             entered.TrySetResult(Dispatcher.UIThread.CheckAccess());
@@ -81,7 +81,7 @@ public sealed class AsyncDeliveryTests
         // Arrange
         await using var fixture = new PageScopeNavigationFixture();
         var seen = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>((_, _) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>((_, _) =>
         {
             seen.SetResult(Dispatcher.UIThread.CheckAccess());
             return Task.CompletedTask;
@@ -101,7 +101,7 @@ public sealed class AsyncDeliveryTests
         // Arrange
         await using var fixture = new PageScopeNavigationFixture();
         var calls = 0;
-        var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>((_, _) =>
+        var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>((_, _) =>
         {
             calls++;
             return Task.CompletedTask;
@@ -125,7 +125,7 @@ public sealed class AsyncDeliveryTests
         await using var fixture = new PageScopeNavigationFixture();
         var done = new TaskCompletionSource<NavigationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var navigation = fixture.Session.Navigation;
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<PagePushed>(
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<PagePushed>(
             async (_, token) => { done.SetResult(await navigation.GoBackAsync(token)); }, execution: EventExecution.UI,
             concurrency: EventConcurrency.Sequential);
 

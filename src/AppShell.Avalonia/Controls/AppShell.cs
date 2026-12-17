@@ -24,12 +24,6 @@ using global::AppShell.Avalonia.Overlays.Modals;
 /// <summary>Hosts top-level pages and adapts tab placement to the width of the shell.</summary>
 public sealed class AppShell : TabControl
 {
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public static readonly DirectProperty<AppShell, TabPlacement> TabPlacementProperty =
-        AvaloniaProperty.RegisterDirect<AppShell, TabPlacement>(nameof(TabPlacement),
-            static shell => shell.TabPlacement,
-            static (shell, value) => shell.TabPlacement = value);
-
     public static readonly StyledProperty<IDataTemplate?> SectionTemplateProperty =
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(SectionTemplate));
 
@@ -168,26 +162,6 @@ public sealed class AppShell : TabControl
     public static void SetClearRootOnBack(NavigationPage host, bool value) =>
         host.SetValue(ClearRootOnBackProperty, value);
 
-    // Legacy XAML uses these fields. Both spellings share a single source and a single observer.
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public static readonly AttachedProperty<NavigationRegion?> RegionHistoryProperty = RegionHistory.SourceProperty;
-
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public static readonly AttachedProperty<double> PaneWidthProperty = RegionHistory.MinPaneWidthProperty;
-
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public static readonly AttachedProperty<int> MaxPanesProperty = RegionHistory.MaxVisiblePanesProperty;
-
-    public static NavigationRegion? GetRegionHistory(ItemsControl host) => host.GetValue(RegionHistoryProperty);
-
-    public static void SetRegionHistory(ItemsControl host, NavigationRegion? value) =>
-        host.SetValue(RegionHistoryProperty, value);
-
-    public static double GetPaneWidth(ItemsControl host) => host.GetValue(PaneWidthProperty);
-    public static void SetPaneWidth(ItemsControl host, double value) => host.SetValue(PaneWidthProperty, value);
-    public static int GetMaxPanes(ItemsControl host) => host.GetValue(MaxPanesProperty);
-    public static void SetMaxPanes(ItemsControl host, int value) => host.SetValue(MaxPanesProperty, value);
-
     static AppShell()
     {
         RegionProperty.Changed.AddClassHandler<NavigationPage>(RegionBinding.Changed);
@@ -212,20 +186,6 @@ public sealed class AppShell : TabControl
 
     public static void SetCanLeaveCommand(Page page, ICommand? command) =>
         page.SetValue(CanLeaveCommandProperty, command);
-
-    /// <summary>Compatibility alias. Use TabStripPlacement to read or set the effective side.</summary>
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public TabPlacement TabPlacement
-    {
-        get => ToTabPlacement(TabStripPlacement);
-        set => TabStripPlacement = value switch
-        {
-            TabPlacement.Bottom => Dock.Bottom,
-            TabPlacement.Left => Dock.Left,
-            TabPlacement.Right => Dock.Right,
-            _ => Dock.Top
-        };
-    }
 
     /// <summary>Builds a section the first time its item is seen. Kept until that item leaves the source.</summary>
     public IDataTemplate? SectionTemplate
@@ -393,10 +353,6 @@ public sealed class AppShell : TabControl
             change.Property == WideLayoutMinWidthProperty)
         {
             UpdatePlacement();
-        }
-        else if (change.Property == TabStripPlacementProperty)
-        {
-            RaisePropertyChanged(TabPlacementProperty, ToTabPlacement(change.GetOldValue<Dock>()), TabPlacement);
         }
     }
 
@@ -632,12 +588,4 @@ public sealed class AppShell : TabControl
             BackCommand.Execute(null);
         }
     }
-
-    private static TabPlacement ToTabPlacement(Dock side) => side switch
-    {
-        Dock.Bottom => TabPlacement.Bottom,
-        Dock.Left => TabPlacement.Left,
-        Dock.Right => TabPlacement.Right,
-        _ => TabPlacement.Top
-    };
 }

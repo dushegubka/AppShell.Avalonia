@@ -345,7 +345,7 @@ public sealed partial class MainView : UserControl
     }
 
     private async void ShowPositionedToast(object? sender, RoutedEventArgs args) =>
-        await Session.Toasts.ShowAtAsync(PositionedToastText, new Point(24, 96));
+        await Session.Toasts.ShowAtAsync(new Point(24, 96), PositionedToastText);
 
     private async void ConfirmAction(object? sender, RoutedEventArgs args)
     {

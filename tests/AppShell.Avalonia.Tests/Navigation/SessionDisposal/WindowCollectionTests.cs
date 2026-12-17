@@ -37,7 +37,7 @@ public sealed class WindowCollectionTests
         var events = fixture.Session.NavigationEvents;
         var subscription = events.Subscribe<PagePushed>(_ => GC.KeepAlive(synchronous));
         var handled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var asyncSubscription = events.SubscribeAsync<PagePushed>((_, _) =>
+        var asyncSubscription = events.Subscribe<PagePushed>((_, _) =>
         {
             GC.KeepAlive(asynchronous);
             handled.TrySetResult();

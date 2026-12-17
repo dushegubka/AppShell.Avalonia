@@ -72,7 +72,7 @@ public sealed class DeepLinkRouterTests
             ArgumentOutOfRangeException.ThrowIfNegative(count);
             return count;
         }), static (_, _) => Task.FromResult(NavigationResult.Completed));
-        links.CanOpen(new Uri("/count/-1", UriKind.Relative)).Should().BeFalse();
+        links.Matches(new Uri("/count/-1", UriKind.Relative)).Should().BeFalse();
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class DeepLinkRouterTests
         });
         links.MapRoute("/items/new", static (_, _) => Task.FromResult(NavigationResult.Rejected));
         var uri = new Uri("/items/new", UriKind.Relative);
-        links.CanOpen(uri).Should().BeTrue();
+        links.Matches(uri).Should().BeTrue();
         opened.Should().BeEmpty();
 
         (await links.OpenAsync(uri, TestContext.Current.CancellationToken)).Should().Be(NavigationResult.Rejected);
@@ -134,7 +134,7 @@ public sealed class DeepLinkRouterTests
     {
         var links = new ShellDeepLinks().MapRoute<string>("https://store.example/products/{key}", static (_, _) =>
             throw new InvalidOperationException());
-        links.CanOpen(new Uri(text)).Should().BeFalse();
+        links.Matches(new Uri(text)).Should().BeFalse();
     }
 
     [Fact]
@@ -157,8 +157,8 @@ public sealed class DeepLinkRouterTests
                 { IgnoreCase = true, IgnoreTrailingSlash = true, MaxUriLength = 28, MaxParameters = 1 }
         };
         links.MapRoute<int>("/users/{id:int}", static (_, _) => Task.FromResult(NavigationResult.Completed));
-        links.CanOpen(new Uri("/Users/12/", UriKind.Relative)).Should().BeTrue();
-        links.CanOpen(new Uri("/users/000000000000000000000000000001", UriKind.Relative)).Should().BeFalse();
-        links.CanOpen(new Uri("/users/1?a=b", UriKind.Relative)).Should().BeFalse();
+        links.Matches(new Uri("/Users/12/", UriKind.Relative)).Should().BeTrue();
+        links.Matches(new Uri("/users/000000000000000000000000000001", UriKind.Relative)).Should().BeFalse();
+        links.Matches(new Uri("/users/1?a=b", UriKind.Relative)).Should().BeFalse();
     }
 }

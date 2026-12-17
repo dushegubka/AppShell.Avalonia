@@ -10,7 +10,7 @@ internal static class RegionFactory
         string? pageFactory)
     {
         var name = GeneratorSymbols.TypeName(candidate.Model);
-        var registration = "new(typeof(" + name + "))";
+        var registration = targetType + ".ForRegistration<" + name + ">()";
         if (candidate.Model is not INamedTypeSymbol { IsAbstract: false, TypeKind: TypeKind.Class } model ||
             pageFactory is null || GeneratorSymbols.HasRequiredMembers(model))
         {

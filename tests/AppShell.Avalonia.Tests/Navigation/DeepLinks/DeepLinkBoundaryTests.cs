@@ -12,7 +12,7 @@ public sealed class DeepLinkBoundaryTests
         var links = new ShellDeepLinks { Options = new DeepLinkOptions { MaxUriLength = 16 } };
         links.MapScalar<int>("store://items/{id}", static (_, _) => Task.FromResult(NavigationResult.Completed));
         var uri = new Uri("store://items/12345");
-        links.CanOpen(uri).Should().BeFalse();
+        links.Matches(uri).Should().BeFalse();
         (await links.OpenAsync(uri, TestContext.Current.CancellationToken)).Should().Be(NavigationResult.UnknownPage);
     }
 
@@ -61,6 +61,6 @@ public sealed class DeepLinkBoundaryTests
     {
         var links = new ShellDeepLinks().MapRoute<string>("/files/{*rest}", static (_, _) =>
             Task.FromResult(NavigationResult.Completed));
-        links.CanOpen(new Uri(value, UriKind.Relative)).Should().BeFalse();
+        links.Matches(new Uri(value, UriKind.Relative)).Should().BeFalse();
     }
 }

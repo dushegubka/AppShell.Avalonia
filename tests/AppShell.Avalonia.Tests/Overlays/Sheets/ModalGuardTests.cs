@@ -21,7 +21,7 @@ public sealed class ModalGuardTests
         var editor = new TextBox { Text = "draft" };
         var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, context =>
         {
-            context.CanDismissAsync = async _ =>
+            context.Dismissal!.CanDismissAsync = async _ =>
             {
                 if (++attempts != 1)
                 {
@@ -62,7 +62,7 @@ public sealed class ModalGuardTests
         var declined = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var shown = fixture.Session.Dialogs.ShowAsync<int, string>(1, context =>
         {
-            context.CanDismissAsync = async request =>
+            context.Dismissal!.CanDismissAsync = async request =>
             {
                 var confirmed = await request.ConfirmAsync("Discard draft?");
                 if (!confirmed)
@@ -108,7 +108,7 @@ public sealed class ModalGuardTests
         var shown = fixture.Session.Dialogs.ShowAsync<int, string>(1, context =>
         {
             form = context;
-            context.CanDismissAsync = _ =>
+            context.Dismissal!.CanDismissAsync = _ =>
             {
                 attempted.TrySetResult();
                 return ValueTask.FromResult(false);
@@ -132,7 +132,7 @@ public sealed class ModalGuardTests
         var attempts = 0;
         var shown = fixture.Session.Dialogs.ShowAsync<int, string>(1, context =>
         {
-            context.CanDismissAsync = _ => ++attempts == 1
+            context.Dismissal!.CanDismissAsync = _ => ++attempts == 1
                 ? throw new InvalidOperationException()
                 : ValueTask.FromResult(true);
             return "draft";
@@ -157,7 +157,7 @@ public sealed class ModalGuardTests
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, context =>
         {
-            context.CanDismissAsync = async request =>
+            context.Dismissal!.CanDismissAsync = async request =>
             {
                 using var callback =
                     request.CancellationToken.Register(static () => throw new InvalidOperationException());

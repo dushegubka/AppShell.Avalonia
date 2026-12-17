@@ -91,7 +91,7 @@ internal static class OverlayOperation
                     current.PresentationFailed = completion.Fail;
                 }
 
-                if (canGuardDismissal && context.CanDismissAsync is { } guard)
+                if (context.Dismissal?.CanDismissAsync is { } guard)
                 {
                     current.DismissalGuard = new ModalDismissalGuard(current, guard);
                 }

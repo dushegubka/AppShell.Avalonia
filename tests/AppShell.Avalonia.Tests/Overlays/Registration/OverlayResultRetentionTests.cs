@@ -35,7 +35,7 @@ public sealed class OverlayResultRetentionTests
         {
             var editor = new TextBox();
             probe.Watch(editor);
-            context.CanDismissAsync = _ => ValueTask.FromResult(string.IsNullOrEmpty(editor.Text));
+            context.Dismissal!.CanDismissAsync = _ => ValueTask.FromResult(string.IsNullOrEmpty(editor.Text));
             created.SetResult(context);
             return editor;
         });

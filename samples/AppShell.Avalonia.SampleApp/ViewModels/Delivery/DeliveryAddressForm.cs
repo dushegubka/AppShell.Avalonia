@@ -12,7 +12,10 @@ public sealed class DeliveryAddressForm
     {
         _context = context;
         Address = context.Input;
-        context.CanDismissAsync = CanDismissAsync;
+        if (context.Dismissal is { } dismissal)
+        {
+            dismissal.CanDismissAsync = CanDismissAsync;
+        }
     }
 
     public string? Address { get; set; }

@@ -150,8 +150,8 @@ public sealed class RegionBoundaryTests
         // Arrange
         await using var f = new RegionFixture();
         var history = new ItemsControl();
-        AppShell.SetRegionHistory(history, f.Reader);
-        AppShell.SetPaneWidth(history, 100);
+        RegionHistory.SetSource(history, f.Reader);
+        RegionHistory.SetMinPaneWidth(history, 100);
         f.Layout.Children.Insert(0, history);
         await f.Reader.PushViewModelAsync("old").WaitAsync(RegionFixture.Timeout);
         await f.Reader.PushAsync(new ShellPageRequest(new ContentPage { Content = new Border() }));
