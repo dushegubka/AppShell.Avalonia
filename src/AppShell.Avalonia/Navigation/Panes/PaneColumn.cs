@@ -18,6 +18,7 @@ public sealed class PaneColumn : AvaloniaObject
 
     private readonly Control _child;
     private readonly NavigationPane _pane;
+    private Grid? _grid;
     private ColumnDefinition? _column;
     private IDisposable? _width;
     private IDisposable? _min;
@@ -64,16 +65,53 @@ public sealed class PaneColumn : AvaloniaObject
 
     private void Connect()
     {
-        if (_child.GetVisualParent() is Grid grid && Grid.GetColumn(_child) < grid.ColumnDefinitions.Count)
+        if (_child.GetVisualParent() is Grid grid)
         {
-            _column = grid.ColumnDefinitions[Grid.GetColumn(_child)];
+            _grid = grid;
+            _child.PropertyChanged += ColumnChanged;
+            grid.LayoutUpdated += LayoutUpdated;
+            ResolveColumn();
         }
 
         _pane.PropertyChanged += LayoutChanged;
         Apply();
     }
 
+    private void ColumnChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == Grid.ColumnProperty && ResolveColumn())
+        {
+            Apply();
+        }
+    }
+
+    // ColumnDefinitions is a CLR property. Assigning a new collection does not raise PropertyChanged.
+    private void LayoutUpdated(object? sender, EventArgs args)
+    {
+        if (ResolveColumn())
+        {
+            Apply();
+        }
+    }
+
+    private bool ResolveColumn()
+    {
+        var index = Grid.GetColumn(_child);
+        var columns = _grid?.ColumnDefinitions;
+        var current = columns is not null && index < columns.Count ? columns[index] : null;
+        if (ReferenceEquals(_column, current))
+        {
+            return false;
+        }
+
+        Restore();
+        _column = current;
+        return true;
+    }
+
     private void LayoutChanged(object? sender, PropertyChangedEventArgs args) => Apply();
+
+    internal static void Refresh(Control child) => child.GetValue(_stateProperty)?.Apply();
 
     private void Apply()
     {
@@ -82,8 +120,9 @@ public sealed class PaneColumn : AvaloniaObject
         {
             Show();
         }
-        else
+        else if (_pane.Element is null || _child.IsVisible)
         {
+            // Leave an already hidden declarative child unmasked so a binding can re-enable Back.
             _hidden ??= _child.SetValue(Visual.IsVisibleProperty, false, BindingPriority.Animation);
         }
 
@@ -128,9 +167,16 @@ public sealed class PaneColumn : AvaloniaObject
 
     private void Disconnect()
     {
+        if (_grid is not null)
+        {
+            _child.PropertyChanged -= ColumnChanged;
+            _grid.LayoutUpdated -= LayoutUpdated;
+            _grid = null;
+        }
+
         _pane.PropertyChanged -= LayoutChanged;
         Restore();
-        Show();
         _column = null;
+        Show();
     }
 }

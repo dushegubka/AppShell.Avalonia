@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Navigation.Panes;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.VisualTree;
 
 /// <summary>Declares adaptive panes on direct children of an Avalonia panel.
 /// One child is primary. A companion is shared when its parent's width reaches MinSharedWidth.
@@ -57,7 +58,7 @@ public sealed class Pane : AvaloniaObject
     /// <summary>Selection command and observable state for the declared child.</summary>
     public static NavigationPane? GetState(Control child) => child.GetValue(StateProperty);
 
-    /// <summary>The panel's local group. Bind its BackCommand to the page's AppShell.BackHandler.</summary>
+    /// <summary>Panel-owned group. Bind BackCommand to AppShell.BackHandler. Only manually created groups accept Add or Resize.</summary>
     public static PaneGroup? GetGroup(Panel host) => host.GetValue(GroupProperty);
 
     private static void DefinitionChanged(Control child, AvaloniaPropertyChangedEventArgs args)
@@ -69,7 +70,7 @@ public sealed class Pane : AvaloniaObject
             return;
         }
 
-        child.PropertyChanged -= ParentChanged;
+        child.PropertyChanged -= ChildChanged;
         if (child.Parent is Panel previous)
         {
             PaneHost.Unregister(previous, child);
@@ -77,7 +78,7 @@ public sealed class Pane : AvaloniaObject
 
         if (GetIsPrimary(child) || GetMinSharedWidth(child) is not null)
         {
-            child.PropertyChanged += ParentChanged;
+            child.PropertyChanged += ChildChanged;
             if (child.Parent is Panel host)
             {
                 PaneHost.Register(host, child);
@@ -85,9 +86,25 @@ public sealed class Pane : AvaloniaObject
         }
     }
 
-    private static void ParentChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    private static void ChildChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (args.Property != StyledElement.ParentProperty || sender is not Control child)
+        if (sender is not Control child)
+        {
+            return;
+        }
+
+        if (args.Property == Visual.IsVisibleProperty && GetState(child) is { } state &&
+            child.IsVisible != state.IsVisible && child.Parent is Panel panel)
+        {
+            if (child.IsVisible && child.IsAttachedToVisualTree())
+            {
+                PaneColumn.Refresh(child);
+            }
+
+            GetGroup(panel)?.Update();
+        }
+
+        if (args.Property != StyledElement.ParentProperty)
         {
             return;
         }
@@ -107,7 +124,7 @@ public sealed class Pane : AvaloniaObject
     {
         if (GetState(child) is { } pane)
         {
-            pane.IsAvailable = GetIsAvailable(child);
+            pane.SetAvailable(GetIsAvailable(child));
         }
     }
 
