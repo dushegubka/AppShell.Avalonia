@@ -1,0 +1,260 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.4" />
+  </Style>
+  <Style Selector="TextBlock.strong">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.small">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{StaticResource Soft}" />
+  </Style>
+  <Style Selector="TextBlock.subtle">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{StaticResource Soft}" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.25" />
+    <Setter Property="Foreground" Value="{StaticResource Soft}" />
+  </Style>
+  <Style Selector="TextBlock.blue">
+    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="TextBlock.green">
+    <Setter Property="Foreground" Value="{StaticResource Teal}" />
+  </Style>
+  <Style Selector="TextBlock.wrap">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="None" />
+    <Setter Property="LineHeight" Value="21" />
+  </Style>
+  <Style Selector="Path.icon">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Stroke" Value="{StaticResource Soft}" />
+    <Setter Property="StrokeThickness" Value="1.65" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+  </Style>
+  <Style Selector="Path.actionIcon">
+    <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+  </Style>
+  <Style Selector="Path.mini">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+  </Style>
+  <Style Selector="Path.big">
+    <Setter Property="Width" Value="21" />
+    <Setter Property="Height" Value="21" />
+  </Style>
+  <Style Selector="Border.line">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{StaticResource Hair}" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Background" Value="{StaticResource Paper}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.badge">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="9,5" />
+    <Setter Property="Background" Value="{StaticResource Ice}" />
+  </Style>
+  <Style Selector="Border.disc">
+    <Setter Property="Background" Value="{StaticResource Ice}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="Width" Value="42" />
+    <Setter Property="Height" Value="42" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.block">
+    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="Background" Value="{StaticResource Tint}" />
+    <Setter Property="Padding" Value="14" />
+  </Style>
+  <Style Selector="Button">
+    <Setter Property="Background" Value="{StaticResource Ice}" />
+    <Setter Property="Foreground" Value="{StaticResource Active}" />
+    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="13,7" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.bare">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Soft}" />
+    <Setter Property="Padding" Value="8,5" />
+  </Style>
+  <Style Selector="Button.square">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="MinHeight" Value="42" />
+  </Style>
+  <Style Selector="Button.outline">
+    <Setter Property="Background" Value="{StaticResource Paper}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+  </Style>
+  <Style Selector="Button.full">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="43" />
+  </Style>
+  <Style Selector="Button.flatRow">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="Button.slot">
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="Padding" Value="10,13" />
+  </Style>
+  <Style Selector="Button.chosen">
+    <Setter Property="Background" Value="{StaticResource Ice}" />
+    <Setter Property="Foreground" Value="{StaticResource Active}" />
+  </Style>
+  <Style Selector="Button.slot.chosen">
+    <Setter Property="Background" Value="#EEF0FF" />
+    <Setter Property="BorderBrush" Value="#BCC7FC" />
+  </Style>
+  <Style Selector="Button.rail">
+    <Setter Property="Width" Value="48" />
+    <Setter Property="Height" Value="46" />
+    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Ghost}" />
+  </Style>
+  <Style Selector="Button.rail.chosen">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#E9EDFF" />
+    <Setter Property="BorderBrush" Value="#B8C2F6" />
+    <Setter Property="Foreground" Value="{StaticResource Active}" />
+  </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#D8E0FC" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Active}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.rail:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#343F66" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="Button.bare:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Muted}" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="MinHeight" Value="43" />
+    <Setter Property="Background" Value="{StaticResource Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CaretBrush" Value="{StaticResource Accent}" />
+    <Setter Property="Padding" Value="12,10" />
+  </Style>
+  <Style Selector="TextBox.note">
+    <Setter Property="MinHeight" Value="90" />
+    <Setter Property="MaxHeight" Value="148" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AcceptsReturn" Value="True" />
+    <Setter Property="MaxLength" Value="1800" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="0" />
+  </Style>
+  <Style Selector="Border.aqua">
+    <Setter Property="Background" Value="{StaticResource Aqua}" />
+  </Style>
+  <Style Selector="Border.sky">
+    <Setter Property="Background" Value="{StaticResource Sky}" />
+  </Style>
+  <Style Selector="Border.rose">
+    <Setter Property="Background" Value="{StaticResource Pink}" />
+  </Style>
+  <Style Selector="Border.lilac">
+    <Setter Property="Background" Value="{StaticResource Lilac}" />
+  </Style>
+  <Style Selector="Border.amber">
+    <Setter Property="Background" Value="{StaticResource Apricot}" />
+  </Style>
+  <Style Selector="Button.bare.primary">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.bare:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Muted}" />
+  </Style>
+  <Style Selector="Border.year">
+    <Setter Property="Background" Value="#CDD4FA" />
+  </Style>
+  <Style Selector="Border.year.current">
+    <Setter Property="Background" Value="{StaticResource Accent}" />
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Soft}" />
+  </Style>
+  <Style Selector="Button.rail:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Muted}" />
+  </Style>
+</Styles>

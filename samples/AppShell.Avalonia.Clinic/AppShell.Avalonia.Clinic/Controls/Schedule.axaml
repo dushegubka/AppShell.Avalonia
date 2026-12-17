@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Clinic.ViewModels"
+             xmlns:visit="using:AppShell.Avalonia.Clinic.ViewModels.Visit"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             x:Class="AppShell.Avalonia.Clinic.Controls.Schedule" x:DataType="vm:MainViewModel">
+  <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0"
+          Padding="16,20,16,10">
+    <Grid RowDefinitions="Auto,Auto,Auto,1,Auto,*,Auto" RowSpacing="13">
+      <DockPanel>
+        <Button Classes="square" AutomationProperties.Name="Открыть пациентов" ToolTip.Tip="Открыть пациентов"
+                Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.People}" DockPanel.Dock="Right">
+          <Path Classes="icon actionIcon" Data="{StaticResource I.Plus}" />
+        </Button>
+        <TextBlock Classes="title" Text="{x:Static work:Catalog.Timetable}" />
+      </DockPanel>
+      <DockPanel Grid.Row="1">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Classes="bare square" AutomationProperties.Name="Неделей раньше" ToolTip.Tip="Неделей раньше"
+                  Command="{Binding Schedule.PreviousCommand}" Width="30" Height="32" MinHeight="30">
+            <Path Classes="icon actionIcon" Data="{StaticResource I.Left}" />
+          </Button>
+          <Button Classes="bare square" AutomationProperties.Name="Неделей позже" ToolTip.Tip="Неделей позже"
+                  Command="{Binding Schedule.NextCommand}" Width="30" Height="32" MinHeight="30">
+            <Path Classes="icon actionIcon" Data="{StaticResource I.Right}" />
+          </Button>
+        </StackPanel>
+        <TextBlock Text="{Binding Schedule.Month}" Classes="strong" />
+      </DockPanel>
+      <ItemsControl Grid.Row="2" ItemsSource="{Binding Schedule.Days}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="7" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="visit:DayItem">
+            <Button Classes="bare" Classes.primary="{Binding Selected}" HorizontalAlignment="Stretch" Height="60"
+                    Margin="1,0" Padding="0"
+                    Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Schedule.ChooseCommand}"
+                    CommandParameter="{Binding Date}">
+              <StackPanel Spacing="4">
+                <TextBlock HorizontalAlignment="Center" FontSize="10" Opacity=".82" Text="{Binding Weekday}" />
+                <TextBlock HorizontalAlignment="Center" FontSize="15" Classes="strong" Text="{Binding Number}" />
+                <Ellipse Width="4" Height="4" Fill="{Binding $parent[Button].Foreground}" IsVisible="{Binding IsToday}" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Grid.Row="3" Classes="line" />
+      <DockPanel Grid.Row="4">
+        <Button DockPanel.Dock="Right" Classes="bare" Command="{Binding Schedule.TodayCommand}" MinHeight="25"
+                Padding="2" FontSize="12"
+                Foreground="{StaticResource Accent}" Content="{x:Static work:Catalog.Today}" />
+        <TextBlock Classes="label" Text="ПРИЁМЫ" />
+        <TextBlock Classes="small" Text="{Binding Schedule.Slots.Count}" Margin="9,0" />
+      </DockPanel>
+      <Grid Grid.Row="5">
+        <TextBlock Classes="subtle" IsVisible="{Binding Schedule.Empty}" HorizontalAlignment="Center"
+                   Text="На этот день записей нет" />
+        <ScrollViewer IsVisible="{Binding !Schedule.Empty}">
+          <ItemsControl ItemsSource="{Binding Schedule.Slots}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="visit:AppointmentItem">
+                <Button Classes="flatRow slot" Classes.chosen="{Binding Selected}"
+                        Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).SelectCommand}"
+                        CommandParameter="{Binding Person.Id}" AutomationProperties.Name="{Binding Person.ShortName}">
+                  <Grid ColumnDefinitions="42,36,*,12" ColumnSpacing="9">
+                    <TextBlock Text="{Binding Time}" Classes="strong" Classes.blue="{Binding Selected}" FontSize="13" />
+                    <Border Grid.Column="1" Classes="disc" Classes.rose="{Binding Pink}" Classes.sky="{Binding Blue}"
+                            Classes.aqua="{Binding Green}" Width="36" Height="36">
+                      <TextBlock HorizontalAlignment="Center" Text="{Binding Person.Initials}" Classes="strong"
+                                 FontSize="12" />
+                    </Border>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                      <TextBlock Text="{Binding Person.ShortName}" Classes="strong" FontSize="13" />
+                      <TextBlock Text="{Binding Label}" Classes="small" FontSize="11" Classes.green="{Binding Active}" />
+                    </StackPanel>
+                    <Panel Grid.Column="3">
+                      <Path Classes="icon mini" Data="{StaticResource I.Check}" IsVisible="{Binding Done}"
+                            Stroke="{StaticResource Teal}" />
+                      <Ellipse IsVisible="{Binding Waiting}" Width="7" Height="7" Fill="#E3A050" />
+                      <Ellipse IsVisible="{Binding Active}" Width="8" Height="8" Fill="#21B690" />
+                    </Panel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+      <Border Grid.Row="6" Classes="block" Padding="12,9">
+        <DockPanel>
+          <Path Classes="icon" Data="{StaticResource I.Clock}" Stroke="{StaticResource Accent}" />
+          <TextBlock Classes="subtle" Margin="8,0" Text="{Binding Schedule.Progress}" />
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:visit="using:AppShell.Avalonia.Clinic.ViewModels.Visit"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             x:Class="AppShell.Avalonia.Clinic.Views.Visit.DocumentView" x:DataType="visit:DocumentViewModel">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10" Background="{StaticResource Paper}">
+    <DockPanel>
+      <Button Classes="bare square" AutomationProperties.Name="К истории" ToolTip.Tip="К истории"
+              Command="{Binding CloseCommand}" DockPanel.Dock="Left">
+        <Path Classes="icon actionIcon" Data="{StaticResource I.Return}" />
+      </Button>
+      <Button Classes="bare square" AutomationProperties.Name="Закрепить для сравнения"
+              ToolTip.Tip="Закрепить для сравнения" Command="{Binding PinCommand}" DockPanel.Dock="Right">
+        <Path Classes="icon actionIcon" Data="{StaticResource I.Pin}" />
+      </Button>
+      <TextBlock Text="{Binding Person.ShortName}" Classes="strong" />
+    </DockPanel>
+    <ScrollViewer Grid.Row="1">
+      <StackPanel Spacing="16" Margin="2,6">
+        <TextBlock Text="{Binding Entry.Label}" Classes="title" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="9">
+          <TextBlock Classes="subtle" Text="{Binding Entry.Date}" />
+          <TextBlock Classes="subtle" Text="{Binding Entry.Time}" />
+        </StackPanel>
+        <Border Classes="line" />
+        <TextBlock Text="{Binding Entry.Text}" TextWrapping="Wrap" LineHeight="24" FontSize="15" />
+        <Border Classes="block">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding Entry.Staff}" Classes="strong" />
+            <TextBlock Text="{Binding Entry.Category}" Classes="subtle" />
+            <TextBlock Text="{x:Static work:Catalog.Simulated}" Classes="green" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+    <WrapPanel Grid.Row="2" Margin="0,0,0,15">
+      <Button Content="Дополнить" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}" Margin="0,0,6,0" />
+      <Button Content="Экспорт PDF" IsVisible="{Binding CanExport}" Command="{Binding ExportCommand}" />
+    </WrapPanel>
+  </Grid>
+</UserControl>

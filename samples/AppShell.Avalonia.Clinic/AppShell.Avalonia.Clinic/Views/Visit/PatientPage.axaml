@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Clinic.ViewModels"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             xmlns:ops="using:AppShell.Avalonia.Clinic.Operations"
+             xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             x:Class="AppShell.Avalonia.Clinic.Views.Visit.PatientPage" x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="13">
+    <ctrl:PatientHeader />
+    <DockPanel Grid.Row="1">
+      <Button Classes="primary" Command="{Binding OpenCommand}" Name="Actions" DockPanel.Dock="Right"
+              CommandParameter="{x:Static work:Module.Actions}" IsEnabled="{Binding CanActions}" MinHeight="40">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Classes="icon actionIcon" Data="{StaticResource I.More}" /><TextBlock Text="Действия" />
+        </StackPanel>
+      </Button>
+      <WrapPanel VerticalAlignment="Center">
+        <Button Classes="outline" Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Papers}"
+                IsVisible="{Binding CanPapers}" Margin="0,0,6,0">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon actionIcon" Data="{StaticResource I.File}" /><TextBlock Text="Документы" />
+          </StackPanel>
+        </Button>
+        <Button Classes="outline square" AutomationProperties.Name="Редактор приёма" ToolTip.Tip="Редактор приёма"
+                Command="{Binding DisplayCommand}" IsVisible="{Binding Narrow}"
+                CommandParameter="{x:Static work:Lane.Editor}">
+          <Path Classes="icon actionIcon" Data="{StaticResource I.Edit}" />
+        </Button>
+        <Button Classes="outline" Command="{Binding ActCommand}" IsVisible="{Binding IsRegistrar}"
+                CommandParameter="{x:Static ops:Step.Book}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon actionIcon" Data="{StaticResource I.Plus}" /><TextBlock Text="Запись" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+    </DockPanel>
+    <Border Grid.Row="2" Classes="card" Padding="17,15,17,0">
+      <Grid RowDefinitions="Auto,*">
+        <Border Classes="block" IsVisible="{Binding History.HasPinned}" Margin="0,0,0,10">
+          <DockPanel>
+            <Button Classes="bare square" AutomationProperties.Name="Открепить" ToolTip.Tip="Открепить"
+                    Command="{Binding History.UnpinCommand}" DockPanel.Dock="Right">
+              <Path Classes="icon actionIcon" Data="{StaticResource I.Close}" />
+            </Button>
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label blue" Text="ЗАКРЕПЛЕНО" />
+              <TextBlock Text="{Binding History.Pinned.Label}" Classes="strong" />
+              <TextBlock Text="{Binding History.Pinned.Text}" Classes="wrap subtle" MaxLines="2" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Grid Grid.Row="1">
+          <NavigationPage shell:AppShell.Region="{Binding Navigation.Chart}" PageTransition="{x:Null}"
+                          Background="Transparent"
+                          shell:AppShell.ClearRootOnBack="True" IsHitTestVisible="{Binding HasDetail}" />
+          <Panel IsVisible="{Binding !HasDetail}" Background="{StaticResource Paper}">
+            <ctrl:Timeline IsVisible="{Binding CanRead}" />
+            <StackPanel VerticalAlignment="Center" IsVisible="{Binding !CanRead}" Spacing="15">
+              <Path Classes="icon big" Data="{StaticResource I.Lock}" />
+              <TextBlock Classes="subtle wrap" HorizontalAlignment="Center" Text="{x:Static work:Catalog.Restricted}" />
+              <TextBlock Text="{Binding Person.Policy}" HorizontalAlignment="Center" Classes="strong" />
+              <TextBlock Text="{Binding Person.Insurance}" HorizontalAlignment="Center" Classes="subtle" />
+            </StackPanel>
+          </Panel>
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

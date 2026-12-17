@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             x:Class="AppShell.Avalonia.Clinic.Views.Work.WorkView" x:DataType="work:WorkListViewModel">
+  <Border Background="{StaticResource Canvas}" Padding="12">
+    <Border Classes="card" Padding="17" MaxWidth="1140">
+      <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <DockPanel>
+          <Button Classes="square" AutomationProperties.Name="Назад" ToolTip.Tip="Назад"
+                  Command="{Binding CloseCommand}" Name="CloseWork" DockPanel.Dock="Left" Margin="0,0,9,0">
+            <Path Classes="icon actionIcon" Data="{StaticResource I.Return}" />
+          </Button>
+          <Button Classes="square primary" AutomationProperties.Name="Новый пациент" ToolTip.Tip="Новый пациент"
+                  Command="{Binding AddCommand}" IsVisible="{Binding CanAdd}" DockPanel.Dock="Right">
+            <Path Classes="icon actionIcon" Data="{StaticResource I.Plus}" />
+          </Button>
+          <TextBlock Text="{Binding Title}" Classes="title" FontSize="22" />
+        </DockPanel>
+        <TextBlock Grid.Row="1" Text="{Binding Subtitle}" Classes="subtle wrap" />
+        <StackPanel Grid.Row="2" Spacing="5">
+          <ctrl:AnnualReport IsVisible="{Binding IsReport}" />
+          <TextBox Name="Query" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{Binding Placeholder}"
+                   AutomationProperties.Name="Фильтр" />
+        </StackPanel>
+        <Grid Grid.Row="3">
+          <ProgressBar VerticalAlignment="Top" IsVisible="{Binding Busy}" IsIndeterminate="{Binding Busy}" Height="3" />
+          <TextBlock IsVisible="{Binding NoResults}" Classes="subtle" Text="{x:Static work:Catalog.NoMatches}"
+                     HorizontalAlignment="Center" />
+          <ListBox ItemsSource="{Binding Items}" IsVisible="{Binding !Busy}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="work:WorkRow">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                  <Button Classes="flatRow"
+                          Command="{Binding $parent[ListBox].((work:WorkListViewModel)DataContext).InvokeCommand}"
+                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}" Padding="6,14"
+                          Focusable="{Binding Clickable}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11">
+                      <Border Classes="disc" Width="37" Height="37" Classes.aqua="{Binding Highlight}"
+                              IsVisible="{Binding !$parent[ListBox].((work:WorkListViewModel)DataContext).Desk.Mobile}">
+                        <TextBlock HorizontalAlignment="Center" Text="{Binding Initials}" FontSize="11"
+                                   Classes="strong" Foreground="{StaticResource Text}" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="5">
+                        <TextBlock Classes="strong" FontSize="15" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="subtle" Text="{Binding Description}" TextWrapping="Wrap" />
+                        <TextBlock Classes="blue small" Text="{Binding Badge}"
+                                   IsVisible="{Binding $parent[ListBox].((work:WorkListViewModel)DataContext).Desk.Mobile}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="7">
+                        <Border Classes="badge" MaxWidth="175"
+                                IsVisible="{Binding !$parent[ListBox].((work:WorkListViewModel)DataContext).Desk.Mobile}">
+                          <TextBlock Classes="blue" Text="{Binding Badge}" FontSize="12" />
+                        </Border>
+                        <Path Classes="icon mini" Data="{StaticResource I.Right}" IsVisible="{Binding Clickable}" />
+                      </StackPanel>
+                      <Border Grid.Column="0" Grid.ColumnSpan="3" Classes="line" VerticalAlignment="Bottom"
+                              Margin="5,0,0,-13" />
+                    </Grid>
+                  </Button>
+                  <Button Classes="bare square" AutomationProperties.Name="Открыть в новом окне"
+                          ToolTip.Tip="Открыть в новом окне"
+                          Command="{Binding $parent[ListBox].((work:WorkListViewModel)DataContext).NewWindowCommand}"
+                          Grid.Column="1" CommandParameter="{Binding}"
+                          IsVisible="{Binding $parent[ListBox].((work:WorkListViewModel)DataContext).CanWindow}"
+                          VerticalAlignment="Center">
+                    <Path Classes="icon actionIcon" Data="{StaticResource I.Pop}" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Grid>
+    </Border>
+  </Border>
+</UserControl>

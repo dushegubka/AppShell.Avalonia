@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Clinic.ViewModels"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
+             xmlns:ui="using:AppShell.Avalonia.Clinic.Views.Visit"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:sec="using:AppShell.Avalonia.Controls.Sections"
+             xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+             xmlns:dialogs="using:AppShell.Avalonia.Overlays.Dialogs"
+             x:Class="AppShell.Avalonia.Clinic.Views.MainView" x:DataType="vm:MainViewModel"
+             Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" FontFamily="{StaticResource Sans}">
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="F4" Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Inside}" />
+    <KeyBinding Gesture="Alt+Left" Command="{Binding BackCommand}" />
+    <KeyBinding Gesture="Ctrl+K" Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.People}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding Editor.KeepCommand}" />
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding LockCommand}" />
+  </UserControl.KeyBindings>
+  <Grid>
+    <host:AppShellOverlayHost Name="Layers" ShowBottomSheetHandle="True" BottomSheetSizing="Content"
+                              MaxBottomSheetHeight="710" MaxVisibleToasts="2" MaxPendingToasts="4"
+                              IsEnabled="{Binding !Locked}" IsVisible="{Binding !Locked}">
+      <host:AppShellOverlayHost.DialogTemplate>
+        <DataTemplate x:DataType="host:OverlayPresentation">
+          <Border Background="{StaticResource Paper}" Width="510" Padding="23" CornerRadius="19">
+            <Decorator host:AppShellOverlayHost.PresentationContent="{Binding}">
+              <Decorator.DataTemplates>
+                <DataTemplate DataType="dialogs:ConfirmationPrompt" x:DataType="dialogs:ConfirmationPrompt">
+                  <StackPanel Spacing="20">
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Classes="title" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                      <Button Command="{Binding CancelCommand}" Content="Остаться" Classes="full" />
+                      <Button Grid.Column="1" Command="{Binding ConfirmCommand}" Content="Отменить ввод"
+                              Classes="full primary" />
+                    </Grid>
+                  </StackPanel>
+                </DataTemplate>
+              </Decorator.DataTemplates>
+            </Decorator>
+          </Border>
+        </DataTemplate>
+      </host:AppShellOverlayHost.DialogTemplate>
+      <InputPaneAwareDecorator Behavior="Resize">
+        <shell:AppShell Name="Shell" SelectedIndex="0" Background="{StaticResource Canvas}" Padding="0"
+                        PageTransition="{x:Null}" TabStripPlacement="Top" IsAdaptive="False">
+          <shell:AppShell.Styles>
+            <Style Selector="shell|AppShell /template/ ItemsPresenter#PART_ItemsPresenter">
+              <Setter Property="Height" Value="0" />
+              <Setter Property="ClipToBounds" Value="True" />
+              <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+            <Style Selector="shell|AppShell TabItem">
+              <Setter Property="Focusable" Value="False" />
+              <Setter Property="MinHeight" Value="0" />
+              <Setter Property="Height" Value="0" />
+            </Style>
+          </shell:AppShell.Styles>
+          <sec:ShellSection Id="clinic" Header="Клиника" PageTransition="{x:Null}">
+            <ContentPage shell:AppShell.BackHandler="{Binding ReturnToCardCommand}"
+                         NavigationPage.HasNavigationBar="False" Background="{StaticResource Canvas}">
+              <Grid ColumnDefinitions="Auto,*">
+                <ctrl:Rail IsVisible="{Binding !Mobile}" />
+                <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+                  <ctrl:HeaderBar />
+                  <Grid Grid.Row="1">
+                    <Grid Name="DeskGrid" ColumnDefinitions="Auto,Auto,*,Auto,Auto" IsEnabled="{Binding !HasWork}">
+                      <ctrl:Schedule Name="SchedulePanel" IsVisible="{Binding ShowQueue}" />
+                      <GridSplitter Name="LeftGrip" Grid.Column="1" Width="4" Background="Transparent"
+                                    ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+                      <Grid Grid.Column="2" Name="PatientArea" IsVisible="{Binding ShowCard}">
+                        <ui:PatientPage IsVisible="{Binding HasPatient}" />
+                        <StackPanel IsVisible="{Binding !HasPatient}" Spacing="16" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                          <ctrl:Brand />
+                          <TextBlock Text="{Binding User.Name}" Classes="title" HorizontalAlignment="Center" />
+                          <TextBlock Text="Учебный режим · только вымышленные данные" Classes="subtle"
+                                     TextWrapping="Wrap" />
+                          <Button Classes="full primary" Content="Открыть рабочее место"
+                                  Command="{Binding HomeCommand}" />
+                          <Button Classes="full" Content="Сменить роль" Command="{Binding OpenCommand}"
+                                  CommandParameter="{x:Static work:Module.Roles}" />
+                        </StackPanel>
+                      </Grid>
+                      <GridSplitter Name="RightGrip" Grid.Column="3" Width="5" Background="Transparent"
+                                    ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+                      <ui:VisitPad Grid.Column="4" Name="EditorPanel" IsVisible="{Binding ShowEditor}" />
+                    </Grid>
+                    <NavigationPage shell:AppShell.Region="{Binding Navigation.WorkspaceRegion}"
+                                    PageTransition="{x:Null}"
+                                    shell:AppShell.ClearRootOnBack="True" IsHitTestVisible="{Binding HasWork}"
+                                    Background="Transparent" />
+                  </Grid>
+                  <StackPanel Grid.Row="2">
+                    <ctrl:InsideBar IsVisible="{Binding Inside}" />
+                    <Panel IsVisible="{Binding !HasWork}">
+                      <ctrl:LaneBar IsVisible="{Binding Narrow}" />
+                    </Panel>
+                    <Border Padding="14,7" Background="{StaticResource Paper}" BorderBrush="{StaticResource Line}"
+                            BorderThickness="0,1,0,0">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{x:Static work:Catalog.Demo}" Classes="label blue"
+                                   Margin="8,0,0,0" />
+                        <TextBlock Text="{Binding Feedback}" Classes="small" TextWrapping="Wrap" />
+                      </DockPanel>
+                    </Border>
+                  </StackPanel>
+                </Grid>
+              </Grid>
+            </ContentPage>
+          </sec:ShellSection>
+        </shell:AppShell>
+      </InputPaneAwareDecorator>
+    </host:AppShellOverlayHost>
+    <Border IsVisible="{Binding Locked}" Background="{StaticResource Rail}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18">
+        <ctrl:Brand />
+        <TextBlock Classes="title" Foreground="White" Text="{x:Static work:Catalog.Blocked}" />
+        <Button Classes="full primary" Content="Вернуться в демо" Command="{Binding UnlockCommand}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>
