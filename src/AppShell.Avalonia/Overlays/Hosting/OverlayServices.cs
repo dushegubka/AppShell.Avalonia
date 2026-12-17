@@ -240,10 +240,10 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
             static (host, presentation) => host.Stack.ShowToast(presentation, isInteractive: true),
             duration, cancellationToken);
 
-    Task<OverlayDismissal> IToastService.ShowAtAsync(string message, Point position, TimeSpan? duration,
+    Task<OverlayDismissal> IToastService.ShowAtAsync(Point position, string message, TimeSpan? duration,
         CancellationToken cancellationToken) => ShowTextAtAsync(message, position, null, duration, cancellationToken);
 
-    Task<OverlayDismissal> IToastService.ShowAtAsync(ToastKey key, string message, Point position, TimeSpan? duration,
+    Task<OverlayDismissal> IToastService.ShowAtAsync(Point position, ToastKey key, string message, TimeSpan? duration,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));

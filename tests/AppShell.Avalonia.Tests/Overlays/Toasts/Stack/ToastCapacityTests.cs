@@ -17,7 +17,7 @@ public sealed class ToastCapacityTests
         await using var fixture = new ToastTimingFixture(1);
         var duration = TimeSpan.FromSeconds(4);
         var first = fixture.Session.Toasts.ShowAsync("first", duration);
-        var second = fixture.Session.Toasts.ShowAtAsync("second", new Point(24, 64), duration);
+        var second = fixture.Session.Toasts.ShowAtAsync(new Point(24, 64), "second", duration);
         var third = fixture.Session.Toasts.ShowAsync("third", duration);
         Dispatcher.UIThread.RunJobs();
 
@@ -59,7 +59,7 @@ public sealed class ToastCapacityTests
         Dispatcher.UIThread.RunJobs();
 
         // Act
-        var replacement = fixture.Session.Toasts.ShowAtAsync(key, "replacement", new Point(20, 40));
+        var replacement = fixture.Session.Toasts.ShowAtAsync(new Point(20, 40), key, "replacement");
 
         // Assert
         (await old.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(OverlayDismissal.Replaced);
