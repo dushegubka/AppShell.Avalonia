@@ -43,7 +43,7 @@ internal sealed class OperationRunner
         Evaluate();
     }
 
-    internal void Evaluate()
+    internal void Evaluate(bool restart = false)
     {
         if (_owner.IsRemoved)
         {
@@ -70,11 +70,12 @@ internal sealed class OperationRunner
         }
         catch (Exception error)
         {
+            Allowed = false;
             Fail(error);
             return;
         }
 
-        if (allowed == Allowed)
+        if (!restart && allowed == Allowed)
         {
             return;
         }
@@ -82,10 +83,19 @@ internal sealed class OperationRunner
         Allowed = allowed;
         if (!allowed)
         {
-            _requested = false;
-            Stop();
+            _requested = restart;
+            if (!restart || _active is not null)
+            {
+                Stop();
+            }
+
+            // Repeated requests behind a closed policy share the same pending completion.
+            if (restart && _operation.State != LifecycleOperationState.Pending)
+            {
+                _operation.Transition(LifecycleOperationState.Pending);
+            }
         }
-        else if (!_paused && !_operation.HasError && (!_operation.OnceOnly || !_operation.IsCompleted))
+        else if (restart || !_paused && !_operation.HasError && (!_operation.OnceOnly || !_operation.IsCompleted))
         {
             Request();
         }
@@ -95,12 +105,12 @@ internal sealed class OperationRunner
 
     internal void Signal(bool restart)
     {
-        if (!_ready || _owner.IsRemoved || _paused && restart)
+        if (!_ready || _owner.IsRemoved)
         {
             return;
         }
 
-        if (restart)
+        if (restart && !_paused)
         {
             Restart();
         }
@@ -114,16 +124,7 @@ internal sealed class OperationRunner
     {
         _paused = false;
         _signalError = null;
-        if (Allowed)
-        {
-            Request();
-        }
-        else
-        {
-            // An earlier attempt may still be unwinding. Keep its cancellation out of the new wait.
-            _requested = true;
-            _operation.Transition(LifecycleOperationState.Pending);
-        }
+        Evaluate(restart: true);
     }
 
     internal void Pause()

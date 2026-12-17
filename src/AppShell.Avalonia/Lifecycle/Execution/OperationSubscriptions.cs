@@ -8,26 +8,54 @@ internal sealed class OperationSubscriptions : IDisposable
 {
     private readonly List<Func<OperationRunner, Action>> _subscribe = [];
     private readonly List<Action> _unsubscribe = [];
+    private Dictionary<INotifyPropertyChanged, List<(string[] Names, bool Restart)>>? _properties;
     private int _pendingRestart;
     private int _pendingEvaluation;
 
     internal void Add(INotifyPropertyChanged source, string[] names, bool restart)
     {
-        var filter = names.ToArray();
-        _subscribe.Add(runner =>
+        _properties ??= new(ReferenceEqualityComparer.Instance);
+        if (!_properties.TryGetValue(source, out var filters))
         {
-            void Changed(object? sender, PropertyChangedEventArgs args)
+            filters = [];
+            _properties.Add(source, filters);
+        }
+
+        filters.Add((names.ToArray(), restart));
+    }
+
+    private void Observe(OperationRunner runner, INotifyPropertyChanged source,
+        List<(string[] Names, bool Restart)> filters)
+    {
+        // One notification can match both RestartOn and ReevaluateOn. Decide once, in either order.
+        void Changed(object? sender, PropertyChangedEventArgs args)
+        {
+            var evaluate = false;
+            foreach (var (names, restart) in filters)
             {
-                if (filter.Length == 0 || string.IsNullOrEmpty(args.PropertyName) ||
-                    Array.IndexOf(filter, args.PropertyName) >= 0)
+                if (names.Length != 0 && !string.IsNullOrEmpty(args.PropertyName) &&
+                    Array.IndexOf(names, args.PropertyName) < 0)
                 {
-                    Dispatch(runner, restart);
+                    continue;
                 }
+
+                if (restart)
+                {
+                    Dispatch(runner, true);
+                    return;
+                }
+
+                evaluate = true;
             }
 
-            source.PropertyChanged += Changed;
-            return () => source.PropertyChanged -= Changed;
-        });
+            if (evaluate)
+            {
+                Dispatch(runner, false);
+            }
+        }
+
+        source.PropertyChanged += Changed;
+        _unsubscribe.Add(() => source.PropertyChanged -= Changed);
     }
 
     internal void Add<T>(IObservable<T> source) =>
@@ -62,6 +90,16 @@ internal sealed class OperationSubscriptions : IDisposable
 
     internal void Connect(OperationRunner runner)
     {
+        if (_properties is not null)
+        {
+            foreach (var (source, filters) in _properties)
+            {
+                Observe(runner, source, filters);
+            }
+
+            _properties = null;
+        }
+
         foreach (var subscribe in _subscribe)
         {
             _unsubscribe.Add(subscribe(runner));
