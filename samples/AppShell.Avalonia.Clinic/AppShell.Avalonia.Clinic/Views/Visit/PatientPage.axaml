@@ -4,7 +4,7 @@
              xmlns:ops="using:AppShell.Avalonia.Clinic.Operations"
              xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
              xmlns:shell="using:AppShell.Avalonia.Controls"
-             x:Class="AppShell.Avalonia.Clinic.Views.Visit.PatientPage" x:DataType="vm:MainViewModel">
+             x:Name="PageRoot" x:Class="AppShell.Avalonia.Clinic.Views.Visit.PatientPage" x:DataType="vm:MainViewModel">
   <Grid RowDefinitions="Auto,Auto,*" RowSpacing="13">
     <ctrl:PatientHeader />
     <DockPanel Grid.Row="1">
@@ -22,7 +22,7 @@
           </StackPanel>
         </Button>
         <Button Classes="outline square" AutomationProperties.Name="Редактор приёма" ToolTip.Tip="Редактор приёма"
-                Command="{Binding EditorPane.SelectCommand}" IsVisible="{Binding Narrow}">
+                Command="{Binding #PageRoot.Editor.SelectCommand}" IsVisible="{Binding !#PageRoot.Editor.IsShared}">
           <Path Classes="icon actionIcon" Data="{StaticResource I.Edit}" />
         </Button>
         <Button Classes="outline" Command="{Binding ActCommand}" IsVisible="{Binding IsRegistrar}"

@@ -10,21 +10,15 @@ using global::AppShell.Avalonia.Clinic.ViewModels.Forms;
 using global::AppShell.Avalonia.Clinic.ViewModels.Visit;
 using global::AppShell.Avalonia.Clinic.ViewModels.Work;
 using global::AppShell.Avalonia.Navigation.Contracts;
-using global::AppShell.Avalonia.Navigation.Panes;
-using global::AppShell.Avalonia.Navigation.Windows;
 
 public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 {
-    private readonly ShellWindows<Role>? _windows;
     private bool _disposed;
 
-    public MainViewModel(ClinicStore store, Role role, ClinicNavigation navigation, ShellWindows<Role>? windows)
+    public MainViewModel(ClinicStore store, Role role, ClinicNavigation navigation)
     {
         Store = store;
         Navigation = navigation;
-        _windows = windows;
-        QueuePane = Panes.Add(880);
-        EditorPane = Panes.Add(1220);
         Schedule = new ScheduleViewModel(this, store);
         Editor = new VisitEditorViewModel(this, store);
         store.Changed += OnChange;
@@ -35,7 +29,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     internal ClinicStore Store { get; }
     public ClinicNavigation Navigation { get; }
-    public HistoryViewModel History { get; } = new();
+    public HistoryViewModel History { get; private set; } = new();
     public ScheduleViewModel Schedule { get; }
     public VisitEditorViewModel Editor { get; }
     public Role Role { get; private set; }
@@ -49,7 +43,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public int PatientId => Person?.Id ?? 0;
     [ObservableProperty] public partial bool Inside { get; private set; }
 
-    public bool CanWindow => _windows is not null;
     public bool HasWork => Navigation.IsWorkSection;
     public bool HasDetail => Navigation.Chart.Current.CurrentContent is not null;
     public bool HasPatient => Person is not null;
@@ -61,11 +54,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public bool HasTasks => Jobs.Count > 0;
     public bool CanPapers => WorkspaceAccess.Allows(Role, Module.Papers);
     public bool HasSchedule => Schedule.Slots.Count > 0;
-    public bool Mobile { get; private set; }
-    public bool Narrow { get; private set; }
-    public PaneGroup Panes { get; } = new();
-    public NavigationPane QueuePane { get; }
-    public NavigationPane EditorPane { get; }
     public bool HasProtocol => IsClinician && CanRead;
     public bool CanSign { get; private set; }
     public bool CanRefer => CanSign && QuickActions.Any(action => action.Step == Step.Refer);
@@ -75,26 +63,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty] public partial string Feedback { get; set; } = Catalog.FirstLine;
 
     [ObservableProperty] public partial bool Locked { get; private set; }
-
-    public bool ShowYears => !Mobile && !Short;
-    public bool Short { get; private set; }
-
-    public void Resize(double width, double height = 900)
-    {
-        Panes.Resize(width);
-        var narrow = width < EditorPane.MinSharedWidth;
-        var mobile = width < QueuePane.MinSharedWidth;
-        var compact = height < 650 || mobile && (height < 728 || Inside);
-        if (narrow == Narrow && mobile == Mobile && compact == Short)
-        {
-            return;
-        }
-
-        Short = compact;
-        Narrow = narrow;
-        Mobile = mobile;
-        OnPropertyChanged(string.Empty);
-    }
 
     private void LoadRole(Role role)
     {
@@ -116,7 +84,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         Navigation.CancelExport();
         Person = Store.Identify(Role, id);
-        Panes.Primary.Select();
         Editor.Load(Role, PatientId);
         Refresh(true);
     }
@@ -132,8 +99,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         QuickActions = Store.Available(Role, PatientId)
             .Where(item => item.Step is not (Step.Visit or Step.Amend)).ToArray();
         CanSign = card is { Consented: true, Attendance: Attendance.Waiting or Attendance.InProgress };
-        EditorPane.IsAvailable = HasPatient;
-        QueuePane.IsAvailable = Directory;
         Navigation.Refresh();
         OnPropertyChanged(string.Empty);
     }
@@ -184,6 +149,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         await Navigation.ClearAsync(token);
+        History = new HistoryViewModel();
         LoadPatient(id);
         Feedback = Catalog.FirstLine;
         if (IsRegistrar || Role == Role.Archivist)
@@ -234,7 +200,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
-        Panes.Primary.Select();
         await Navigation.InspectAsync(new DocumentViewModel(this, entry), token);
     }
 
@@ -268,14 +233,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         if (Route.Assignee is { } actor)
         {
-            if (_windows is not null)
-            {
-                _windows.Open(actor);
-            }
-            else
-            {
-                await ChangeRoleAsync(actor, token);
-            }
+            await Navigation.OpenWorkplaceAsync(this, actor, token);
         }
         else if (Route.Action is { } step)
         {
@@ -286,8 +244,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
             await OpenAsync(Module.Actions, token);
         }
     }
-
-    public void NewWindow(Role role) => _windows?.Open(role);
 
     public async Task EditAsync(Step? kind, CancellationToken token, string text = "", int? revision = null,
         int? reference = null)

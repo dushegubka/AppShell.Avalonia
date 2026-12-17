@@ -6,33 +6,35 @@
     <Style Selector="Border.topBar">
       <Setter Property="Padding" Value="18,11" />
     </Style>
-    <Style Selector="Border.topBar.mobile">
-      <Setter Property="Padding" Value="8,9" />
-    </Style>
     <Style Selector="TextBlock.appTitle">
       <Setter Property="FontSize" Value="23" />
     </Style>
-    <Style Selector="Border.mobile TextBlock.appTitle">
-      <Setter Property="FontSize" Value="20" />
-    </Style>
+    <ContainerQuery Name="Workspace" Query="max-width:879">
+      <Style Selector="Border.topBar">
+        <Setter Property="Padding" Value="8,9" />
+      </Style>
+      <Style Selector="TextBlock.appTitle">
+        <Setter Property="FontSize" Value="20" />
+      </Style>
+    </ContainerQuery>
   </UserControl.Styles>
-  <Border Classes="topBar" Classes.mobile="{Binding Mobile}" Background="{StaticResource Paper}"
+  <Border Classes="topBar" Background="{StaticResource Paper}"
           BorderBrush="{StaticResource Line}"
           BorderThickness="0,0,0,1">
     <Grid ColumnDefinitions="Auto,*,Auto">
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Classes="bare square" AutomationProperties.Name="Разделы" ToolTip.Tip="Разделы"
-                Command="{Binding MenuCommand}" IsVisible="{Binding Mobile}">
+        <Button Classes="bare square compactOnly" AutomationProperties.Name="Разделы" ToolTip.Tip="Разделы"
+                Command="{Binding MenuCommand}">
           <Path Classes="icon actionIcon" Data="{StaticResource I.Menu}" />
         </Button>
         <TextBlock Classes="title appTitle" Text="{x:Static work:Catalog.AppTitle}" />
-        <TextBlock Classes="subtle" IsVisible="{Binding !Mobile}" Text="ПНД   /   Участок 04" />
-        <Border Classes="badge" Background="{StaticResource Ice}" Padding="7,4" IsVisible="{Binding !Mobile}">
+        <TextBlock Classes="subtle wideOnly" Text="ПНД   /   Участок 04" />
+        <Border Classes="badge wideOnly" Background="{StaticResource Ice}" Padding="7,4">
           <TextBlock Classes="label blue" Text="{x:Static work:Catalog.Demo}" FontSize="10" />
         </Border>
       </StackPanel>
       <Button Grid.Column="1" Name="SearchBox" HorizontalAlignment="Stretch" Margin="12,0"
-              IsVisible="{Binding !Mobile}"
+              Classes="wideOnly"
               Background="{StaticResource Tint}" Foreground="{StaticResource Soft}" Padding="15,8"
               Command="{Binding OpenCommand}"
               CommandParameter="{x:Static work:Module.People}" IsEnabled="{Binding Directory}" CornerRadius="12"
@@ -47,9 +49,9 @@
         </DockPanel>
       </Button>
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
-        <Button Classes="bare square" AutomationProperties.Name="Поиск" ToolTip.Tip="Поиск"
+        <Button Classes="bare square compactOnly" AutomationProperties.Name="Поиск" ToolTip.Tip="Поиск"
                 Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.People}"
-                IsVisible="{Binding Mobile}" IsEnabled="{Binding Directory}">
+                IsEnabled="{Binding Directory}">
           <Path Classes="icon actionIcon" Data="{StaticResource I.Search}" />
         </Button>
         <Button Classes="bare square" AutomationProperties.Name="Скрыть данные · Ctrl+L"
@@ -68,7 +70,7 @@
                        FontWeight="SemiBold" FontSize="10" />
           </Border>
         </Panel>
-        <Border Width="1" Height="27" Background="{StaticResource Line}" Margin="8,0" IsVisible="{Binding !Mobile}" />
+        <Border Width="1" Height="27" Background="{StaticResource Line}" Margin="8,0" Classes="wideOnly" />
         <Button Name="RoleButton" Classes="bare" Command="{Binding OpenCommand}"
                 CommandParameter="{x:Static work:Module.Roles}" ToolTip.Tip="Сменить рабочее место"
                 AutomationProperties.Name="Рабочее место" Padding="4,2">
@@ -77,11 +79,11 @@
               <TextBlock Text="{Binding User.Initials}" FontSize="13" FontWeight="SemiBold" Foreground="White"
                          HorizontalAlignment="Center" />
             </Border>
-            <StackPanel IsVisible="{Binding !Narrow}" Spacing="2">
+            <StackPanel Classes="fullOnly" Spacing="2">
               <TextBlock Classes="strong" Text="{Binding User.Clinician}" Foreground="{StaticResource Ink}" />
               <TextBlock Classes="small" Text="{Binding User.Name}" />
             </StackPanel>
-            <Path Classes="icon mini" Data="{StaticResource I.Down}" IsVisible="{Binding !Mobile}" />
+            <Path Classes="icon mini wideOnly" Data="{StaticResource I.Down}" />
           </StackPanel>
         </Button>
       </StackPanel>

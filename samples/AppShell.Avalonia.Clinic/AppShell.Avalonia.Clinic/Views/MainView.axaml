@@ -14,7 +14,7 @@
     <KeyBinding Gesture="Ctrl+S" Command="{Binding Editor.KeepCommand}" />
     <KeyBinding Gesture="Ctrl+L" Command="{Binding LockCommand}" />
   </UserControl.KeyBindings>
-  <Grid>
+  <Grid Container.Name="Workspace" Container.Sizing="WidthAndHeight">
     <host:AppShellOverlayHost Name="Layers" ShowBottomSheetHandle="True" BottomSheetSizing="Content"
                               MaxBottomSheetHeight="710" MaxVisibleToasts="2" MaxPendingToasts="4"
                               IsEnabled="{Binding !Locked}" IsVisible="{Binding !Locked}">
@@ -84,7 +84,7 @@
           <shell:AppShell.Template>
             <ControlTemplate>
               <Grid ColumnDefinitions="Auto,*" x:DataType="vm:MainViewModel">
-                <Border Width="76" Background="{StaticResource Rail}" IsVisible="{Binding !Mobile}">
+                <Border Width="76" Background="{StaticResource Rail}" Classes="wideOnly">
                   <Grid RowDefinitions="76,*,Auto">
                     <ctrl:Brand VerticalAlignment="Center" />
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden"
@@ -110,9 +110,6 @@
                                     Content="{TemplateBinding SelectedSection}" />
                   <StackPanel Grid.Row="2">
                     <ctrl:InsideBar IsVisible="{Binding Inside}" />
-                    <Panel IsVisible="{Binding !HasWork}">
-                      <ctrl:LaneBar IsVisible="{Binding Narrow}" />
-                    </Panel>
                     <Border Padding="14,7" Background="{StaticResource Paper}" BorderBrush="{StaticResource Line}"
                             BorderThickness="0,1,0,0">
                       <DockPanel>

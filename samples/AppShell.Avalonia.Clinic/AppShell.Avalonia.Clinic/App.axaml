@@ -14,5 +14,6 @@
   <Application.Styles>
     <controlThemes:ShellTheme />
     <StyleInclude Source="/Themes/Controls.axaml" />
+    <StyleInclude Source="/Themes/Responsive.axaml" />
   </Application.Styles>
 </Application>

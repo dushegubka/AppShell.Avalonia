@@ -1,0 +1,29 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector=":is(Control).wideOnly, :is(Control).fullOnly, :is(Control).tallOnly">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector=":is(Control).compactOnly, :is(Control).shortOnly">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <ContainerQuery Name="Workspace" Query="max-width:879">
+    <Style Selector=":is(Control).compactOnly">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Control).wideOnly">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:1219">
+    <Style Selector=":is(Control).fullOnly">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Desk" Query="max-height:560">
+    <Style Selector=":is(Control).shortOnly">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Control).tallOnly">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ContainerQuery>
+</Styles>

@@ -18,7 +18,7 @@
       <Button Classes="bare" Classes.chosen="{Binding History.Reports}" FontSize="13" MinHeight="32" Padding="11,5"
               Command="{Binding History.ShowReportsCommand}" Content="Заключения" Margin="0,0,4,0" />
     </WrapPanel>
-    <ItemsControl Grid.Row="2" ItemsSource="{Binding History.Periods}" IsVisible="{Binding ShowYears}" Margin="0,0,0,2">
+    <ItemsControl Grid.Row="2" ItemsSource="{Binding History.Periods}" Classes="wideOnly tallOnly" Margin="0,0,0,2">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
           <UniformGrid Rows="1" />
