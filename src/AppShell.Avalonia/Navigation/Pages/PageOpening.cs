@@ -11,6 +11,9 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageOpening
 {
+    private const string ReplacementReuse =
+        "Reuse is only supported when pushing a page. Remove Reuse from replacement options.";
+
     private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
     private readonly NavigationContext _session;
     private readonly ShellPageRequest _page;
@@ -31,6 +34,15 @@ internal sealed class PageOpening
         _bindPage = bindPage;
         _operation = operation;
         _source = source;
+    }
+
+    // Reject incompatible options before waiting for a region or resolving a page registration.
+    internal static void ValidateReplacement(PageOperation operation, PageOptions? options)
+    {
+        if (operation != PageOperation.Push && options is { Reuse: not ShellPageReuse.AlwaysPush })
+        {
+            throw new ArgumentException(ReplacementReuse, nameof(options));
+        }
     }
 
     internal static Task<NavigationResult> OpenAsync(NavigationContext session, ShellPageRequest page,

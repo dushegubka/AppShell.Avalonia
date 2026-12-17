@@ -26,6 +26,7 @@ internal sealed class RegionPages
         PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
+        PageOpening.ValidateReplacement(operation, options);
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -124,6 +125,7 @@ internal sealed class RegionPages
         PageOptions? options, PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
+        PageOpening.ValidateReplacement(operation, options);
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {

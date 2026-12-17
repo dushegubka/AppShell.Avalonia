@@ -32,6 +32,9 @@ public sealed record PageOptions
     public bool ReturnToPreviousSectionOnBack { get; init; }
 
     public ShellPageKey? Key { get; init; }
+
+    /// <summary>Reuse applies only to a push without a result. Replacement and result operations
+    /// reject any value other than AlwaysPush with an ArgumentException.</summary>
     public ShellPageReuse Reuse { get; init; }
 
     /// <summary>
