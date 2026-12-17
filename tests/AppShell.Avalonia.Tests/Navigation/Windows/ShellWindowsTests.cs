@@ -172,4 +172,21 @@ public sealed class ShellWindowsTests
 
         windows.Sessions.Should().BeEmpty();
     }
+
+    [AvaloniaFact]
+    public void Open_AlreadyClosedWindow_DoesNotLeaveASession()
+    {
+        // Arrange
+        var window = new Window();
+        window.Show();
+        window.Close();
+        var windows = new ShellWindows<int>((_, _) => window);
+
+        // Act
+        Action open = () => windows.Open(1);
+
+        // Assert
+        open.Should().Throw<InvalidOperationException>();
+        windows.Sessions.Should().BeEmpty();
+    }
 }

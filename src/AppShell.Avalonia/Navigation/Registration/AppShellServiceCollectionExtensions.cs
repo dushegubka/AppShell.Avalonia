@@ -8,6 +8,7 @@ using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Navigation.Windows;
 using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Modals;
@@ -33,11 +34,13 @@ public static class AppShellServiceCollectionExtensions
             }
 
             var window = new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() };
+            provider.GetService<WindowSessionOptions>()?.Apply(window);
             window.Context.RegistrationServices = provider;
             return window;
         });
         services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
             provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
+        services.TryAddSingleton(new WindowRegistrations(services));
         services.TryAddScoped(static _ => new AppShellPageNavigationContext());
         services.TryAddScoped<INavigator>(static provider => Owner(provider).Navigation);
         services.TryAddScoped<IBackNavigator>(static provider => provider.GetRequiredService<INavigator>());

@@ -13,6 +13,89 @@ public sealed class ShutdownQueueTests
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
 
     [AvaloniaFact]
+    public async Task Dispose_ReenteredFromFinalSnapshot_WaitsForPageCleanup()
+    {
+        // Arrange
+        await using var fixture = new LifetimeWindow();
+        var resource = new PendingRelease();
+        var page = new ShellPageContent("owned", Lifetime: resource);
+        (await fixture.Session.Navigation.PushAsync(page).WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
+        Task? nested = null;
+        fixture.Session.Navigation.Changed += (_, snapshot) =>
+        {
+            if (snapshot.Section is null)
+            {
+                nested = fixture.Session.DisposeAsync().AsTask();
+            }
+        };
+
+        // Act
+        var closing = fixture.Session.DisposeAsync().AsTask();
+        try
+        {
+            await resource.Started.Task.WaitAsync(_timeout);
+
+            // Assert
+            nested.Should().NotBeNull();
+            nested!.IsCompleted.Should().BeFalse();
+        }
+        finally
+        {
+            resource.Finish.TrySetResult();
+            await closing.WaitAsync(_timeout);
+        }
+
+        await nested.WaitAsync(_timeout);
+        resource.Calls.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task Dispose_ConcurrentWorkersAndWindowClose_ShareCleanup()
+    {
+        // Arrange
+        await using var fixture = new LifetimeWindow();
+        var session = fixture.Session;
+        var resource = new PendingRelease();
+        var page = new ShellPageContent("owned", Lifetime: resource);
+        (await session.Navigation.PushAsync(page).WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
+
+        // Act
+        var workers = Task.WhenAll(Enumerable.Range(0, 4)
+            .Select(_ => Task.Run(async () => await session.DisposeAsync(), TestContext.Current.CancellationToken)));
+        try
+        {
+            await resource.Started.Task.WaitAsync(_timeout);
+            fixture.Window.Close();
+
+            // Assert
+            workers.IsCompleted.Should().BeFalse();
+        }
+        finally
+        {
+            resource.Finish.TrySetResult();
+        }
+
+        await workers.WaitAsync(_timeout);
+        resource.Calls.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task Dispose_AfterShutdown_DoesNotRequireAnotherDispatcherTurn()
+    {
+        // Arrange
+        await using var fixture = new LifetimeWindow();
+        var session = fixture.Session;
+        await session.DisposeAsync().AsTask().WaitAsync(_timeout);
+
+        // Act
+        var completed = await Task.Run(() => session.DisposeAsync().IsCompletedSuccessfully,
+            TestContext.Current.CancellationToken).WaitAsync(_timeout);
+
+        // Assert
+        completed.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
     public async Task Dispose_WindowAlreadyClosed_WaitsForTheSameCleanupAndReportsItsFailureOnce()
     {
         // Arrange
