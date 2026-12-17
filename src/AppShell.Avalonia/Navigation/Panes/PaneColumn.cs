@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Navigation.Panes;
 using System.ComponentModel;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Data;
 using global::Avalonia.VisualTree;
 
 /// <summary>Bind Pane on the direct child of a Grid. Its column keeps its shared size across collapses.
@@ -18,11 +19,11 @@ public sealed class PaneColumn : AvaloniaObject
     private readonly Control _child;
     private readonly NavigationPane _pane;
     private ColumnDefinition? _column;
-    private GridLength _width;
-    private double _min;
-    private double _max;
-    private bool _shared;
-    private readonly bool _visible;
+    private IDisposable? _width;
+    private IDisposable? _min;
+    private IDisposable? _max;
+    private bool _expanded;
+    private IDisposable? _hidden;
 
     static PaneColumn()
     {
@@ -33,7 +34,6 @@ public sealed class PaneColumn : AvaloniaObject
     {
         _child = child;
         _pane = pane;
-        _visible = child.IsVisible;
         child.AttachedToVisualTree += Attach;
         child.DetachedFromVisualTree += Detach;
         if (child.IsAttachedToVisualTree())
@@ -64,15 +64,11 @@ public sealed class PaneColumn : AvaloniaObject
 
     private void Connect()
     {
-        if (_child.GetVisualParent() is not Grid grid || Grid.GetColumn(_child) >= grid.ColumnDefinitions.Count)
+        if (_child.GetVisualParent() is Grid grid && Grid.GetColumn(_child) < grid.ColumnDefinitions.Count)
         {
-            return;
+            _column = grid.ColumnDefinitions[Grid.GetColumn(_child)];
         }
 
-        _column = grid.ColumnDefinitions[Grid.GetColumn(_child)];
-        _min = _column.MinWidth;
-        _max = _column.MaxWidth;
-        _width = _column.Width;
         _pane.PropertyChanged += LayoutChanged;
         Apply();
     }
@@ -81,47 +77,60 @@ public sealed class PaneColumn : AvaloniaObject
 
     private void Apply()
     {
+        // Overlay only the collapsed state. Local bindings remain active underneath.
+        if (_pane.IsVisible)
+        {
+            Show();
+        }
+        else
+        {
+            _hidden ??= _child.SetValue(Visual.IsVisibleProperty, false, BindingPriority.Animation);
+        }
+
         if (_column is not { } column)
         {
             return;
         }
 
-        if (_shared)
+        if (_pane.IsShared)
         {
-            _width = column.Width;
+            Restore();
+            return;
         }
 
-        _shared = _pane.IsShared;
-        _child.SetCurrentValue(Visual.IsVisibleProperty, _pane.IsVisible);
-        if (_shared)
+        // Keep bindings and GridSplitter updates on the original definition while overriding layout.
+        _min ??= column.SetValue(ColumnDefinition.MinWidthProperty, 0d, BindingPriority.Animation);
+        _max ??= column.SetValue(ColumnDefinition.MaxWidthProperty, double.PositiveInfinity, BindingPriority.Animation);
+        if (_width is null || _expanded != _pane.IsVisible)
         {
-            Restore(column);
-        }
-        else
-        {
-            column.MinWidth = 0;
-            column.MaxWidth = double.PositiveInfinity;
-            column.Width = _pane.IsVisible ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            _expanded = _pane.IsVisible;
+            var size = _expanded ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            _width?.Dispose();
+            _width = column.SetValue(ColumnDefinition.WidthProperty, size, BindingPriority.Animation);
         }
     }
 
-    private void Restore(ColumnDefinition column)
+    private void Show()
     {
-        column.MaxWidth = _max;
-        column.MinWidth = _min;
-        column.Width = _width;
+        _hidden?.Dispose();
+        _hidden = null;
+    }
+
+    private void Restore()
+    {
+        _width?.Dispose();
+        _width = null;
+        _max?.Dispose();
+        _max = null;
+        _min?.Dispose();
+        _min = null;
     }
 
     private void Disconnect()
     {
         _pane.PropertyChanged -= LayoutChanged;
-        if (_column is { } column && !_shared)
-        {
-            Restore(column);
-        }
-
-        _child.SetCurrentValue(Visual.IsVisibleProperty, _visible);
+        Restore();
+        Show();
         _column = null;
-        _shared = false;
     }
 }

@@ -21,7 +21,8 @@ public sealed record PageOptions
 
     public ShellSectionId? Section { get; init; }
 
-    /// <summary>Allow a successful opening to give its region priority for Back. Defaults to true.</summary>
+    /// <summary>Give a successful opening priority for Back and reveal its available declarative panes.
+    /// Set to false for background changes that should leave the current layout untouched.</summary>
     public bool ActivateRegion { get; init; } = true;
 
     /// <summary>Shares a lifetime across explicitly grouped pages of one shell session.</summary>

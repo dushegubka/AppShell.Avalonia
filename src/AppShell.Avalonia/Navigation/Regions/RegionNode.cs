@@ -4,6 +4,7 @@ using Contracts;
 using Events;
 using Events.Delivery;
 using Guards;
+using Panes;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
@@ -18,6 +19,7 @@ internal sealed class RegionNode : IAsyncDisposable
     private IDisposable? _events;
     private readonly List<Visual> _ancestors = [];
     private bool _clearingRoot;
+    private bool _hasPanes;
 
     internal bool ParentNavigating => Parent.Session.Region?._clearingRoot == true ||
                                       !_collection.ForwardingBack &&
@@ -78,6 +80,7 @@ internal sealed class RegionNode : IAsyncDisposable
         for (Visual? visual = host; visual is not null && visual != shell; visual = visual.GetVisualParent())
         {
             _ancestors.Add(visual);
+            _hasPanes |= visual is Control control && Pane.GetState(control) is not null;
             visual.PropertyChanged += HostChanged;
         }
 
@@ -99,6 +102,7 @@ internal sealed class RegionNode : IAsyncDisposable
         }
 
         _ancestors.Clear();
+        _hasPanes = false;
         Region.Disconnected();
         Region.Session.Detach(shell);
         Parent.Session.Publish();
@@ -106,8 +110,19 @@ internal sealed class RegionNode : IAsyncDisposable
 
     private void HostChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
+        if (args.Property == Pane.StateProperty && args.NewValue is not null)
+        {
+            _hasPanes = true;
+        }
+
         if (args.Property == Visual.IsVisibleProperty)
         {
+            if (_hasPanes && args.NewValue is true && sender is Control child &&
+                Pane.GetState(child) is { IsSelected: true } && !_collection.HasActiveRegionIn(child))
+            {
+                Activate();
+            }
+
             Dispatcher.UIThread.Post(RefreshVisibility, DispatcherPriority.Loaded);
         }
     }
@@ -139,6 +154,34 @@ internal sealed class RegionNode : IAsyncDisposable
     private void ForwardEvent(ShellNavigationEvent change) =>
         Parent.Session.EventSource?.Publish(change as RegionNavigationEvent ??
                                             new RegionNavigationEvent(Region.Id, change));
+
+    internal bool BelongsTo(Control pane) => _ancestors.Contains(pane);
+
+    internal void ActivateAfterOpen()
+    {
+        if (_hasPanes && IsConnected)
+        {
+            // Validate the entire path first. A hidden container outside a pane can be intentional.
+            foreach (var visual in _ancestors)
+            {
+                if (!visual.IsVisible &&
+                    (visual is not Control child || Pane.GetState(child) is not { IsAvailable: true }))
+                {
+                    return;
+                }
+            }
+
+            for (var index = _ancestors.Count - 1; index >= 0; index--)
+            {
+                if (_ancestors[index] is Control child)
+                {
+                    Pane.GetState(child)?.Select();
+                }
+            }
+        }
+
+        Activate();
+    }
 
     internal void Activate()
     {

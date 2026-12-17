@@ -161,7 +161,7 @@ internal sealed class PageOpening
     {
         if (result == NavigationResult.Completed && _session.Region is { } region && _options?.ActivateRegion != false)
         {
-            region.Activate();
+            region.ActivateAfterOpen();
         }
 
         if (result == NavigationResult.Completed && section is ShellSection destination &&

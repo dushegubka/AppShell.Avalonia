@@ -1,0 +1,121 @@
+namespace AppShell.Avalonia.Navigation.Panes;
+
+using global::Avalonia;
+using global::Avalonia.Controls;
+
+/// <summary>Declares adaptive panes on direct children of an Avalonia panel.
+/// One child is primary. A companion is shared when its parent's width reaches MinSharedWidth.
+/// A Grid can reserve one column per pane. Other panels keep their own layout.</summary>
+public sealed class Pane : AvaloniaObject
+{
+    private Pane()
+    {
+    }
+
+    public static readonly AttachedProperty<bool> IsPrimaryProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Control, bool>("IsPrimary");
+
+    public static readonly AttachedProperty<double?> MinSharedWidthProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Control, double?>("MinSharedWidth",
+            validate: value => value is null || value >= 0 && double.IsFinite(value.Value));
+
+    public static readonly AttachedProperty<bool> IsAvailableProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Control, bool>("IsAvailable", true);
+
+    public static readonly AttachedProperty<object?> SelectOnChangeProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Control, object?>("SelectOnChange");
+
+    public static readonly AttachedProperty<NavigationPane?> StateProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Control, NavigationPane?>("State");
+
+    public static readonly AttachedProperty<PaneGroup?> GroupProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Panel, PaneGroup?>("Group");
+
+    static Pane()
+    {
+        IsPrimaryProperty.Changed.AddClassHandler<Control>(DefinitionChanged);
+        MinSharedWidthProperty.Changed.AddClassHandler<Control>(DefinitionChanged);
+        IsAvailableProperty.Changed.AddClassHandler<Control>(AvailabilityChanged);
+        SelectOnChangeProperty.Changed.AddClassHandler<Control>(SelectionChanged);
+    }
+
+    public static bool GetIsPrimary(Control child) => child.GetValue(IsPrimaryProperty);
+    public static void SetIsPrimary(Control child, bool value) => child.SetValue(IsPrimaryProperty, value);
+
+    public static double? GetMinSharedWidth(Control child) => child.GetValue(MinSharedWidthProperty);
+    public static void SetMinSharedWidth(Control child, double? value) => child.SetValue(MinSharedWidthProperty, value);
+
+    public static bool GetIsAvailable(Control child) => child.GetValue(IsAvailableProperty);
+    public static void SetIsAvailable(Control child, bool value) => child.SetValue(IsAvailableProperty, value);
+
+    /// <summary>A new non-null value, including initial binding, selects the available pane.
+    /// Returning via Back leaves the key untouched. Refreshing the same key does not reopen the pane.</summary>
+    public static object? GetSelectOnChange(Control child) => child.GetValue(SelectOnChangeProperty);
+
+    public static void SetSelectOnChange(Control child, object? value) => child.SetValue(SelectOnChangeProperty, value);
+
+    /// <summary>Selection command and observable state for the declared child.</summary>
+    public static NavigationPane? GetState(Control child) => child.GetValue(StateProperty);
+
+    /// <summary>The panel's local group. Bind its BackCommand to the page's AppShell.BackHandler.</summary>
+    public static PaneGroup? GetGroup(Panel host) => host.GetValue(GroupProperty);
+
+    private static void DefinitionChanged(Control child, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == MinSharedWidthProperty && args.OldValue is double && args.NewValue is double width &&
+            GetState(child) is { } current)
+        {
+            current.SetThreshold(width);
+            return;
+        }
+
+        child.PropertyChanged -= ParentChanged;
+        if (child.Parent is Panel previous)
+        {
+            PaneHost.Unregister(previous, child);
+        }
+
+        if (GetIsPrimary(child) || GetMinSharedWidth(child) is not null)
+        {
+            child.PropertyChanged += ParentChanged;
+            if (child.Parent is Panel host)
+            {
+                PaneHost.Register(host, child);
+            }
+        }
+    }
+
+    private static void ParentChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property != StyledElement.ParentProperty || sender is not Control child)
+        {
+            return;
+        }
+
+        if (args.OldValue is Panel previous)
+        {
+            PaneHost.Unregister(previous, child);
+        }
+
+        if (args.NewValue is Panel host)
+        {
+            PaneHost.Register(host, child);
+        }
+    }
+
+    private static void AvailabilityChanged(Control child, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (GetState(child) is { } pane)
+        {
+            pane.IsAvailable = GetIsAvailable(child);
+        }
+    }
+
+    private static void SelectionChanged(Control child, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.NewValue is not null)
+        {
+            GetState(child)?.Select();
+        }
+    }
+}
