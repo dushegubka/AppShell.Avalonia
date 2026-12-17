@@ -40,7 +40,7 @@ internal sealed class PendingPageOpenings
         }
 
         var selection = options.Section is null ? Volatile.Read(ref _selectionVersion) : 0;
-        var identity = new PendingPageKey(key, options.Section, selection, options.Group, page.RegisteredPageType,
+        var identity = new PendingPageKey(key, options.Section, selection, options.Group, page.Destination,
             typeof(T), operation, session.Attachment);
         TaskCompletionSource<T>? owner = null;
         lock (_pending)

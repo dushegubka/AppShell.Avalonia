@@ -11,4 +11,5 @@ internal sealed record OwnedPage(
     Action? OnRemoved,
     ShellPageScope? Scope = null,
     bool RemoveOnSectionRemoval = false,
-    PageOptions? Options = null);
+    PageOptions? Options = null,
+    object? Destination = null);

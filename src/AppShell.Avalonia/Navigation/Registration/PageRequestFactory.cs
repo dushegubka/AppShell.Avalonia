@@ -13,21 +13,26 @@ internal static class PageRequestFactory
     private const string UnregisteredPage = "The session's page services did not provide a page of type '{0}'.";
     private const string MissingDataScope = "Opening a generated page with input requires a page scope factory.";
 
-    internal static ShellPageRequest Registered(NavigationContext session, Type pageType,
+    internal static ShellPageRequest Registered(NavigationContext session, AppShellPageMapping mapping,
         PageOptions? options, object? data) =>
-        Mapped(session, services =>
+        Registered(session, mapping.PageType, options, data, mapping);
+
+    internal static ShellPageRequest Registered(NavigationContext session, Type pageType,
+        PageOptions? options, object? data, AppShellPageMapping? mapping = null) =>
+        Mapped(session, pageType, static (services, type) =>
         {
-            if (services.GetService(pageType) is not Page page || !pageType.IsInstanceOfType(page))
+            if (services.GetService(type) is not Page page || !type.IsInstanceOfType(page))
             {
-                throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
+                throw new InvalidOperationException(string.Format(UnregisteredPage, type));
             }
 
             return page;
-        }, options, data, pageType);
+        }, options, data, mapping ?? (object)pageType);
 
-    internal static ShellPageRequest Mapped(NavigationContext session, Func<IServiceProvider, Page> createPage,
-        PageOptions? options, object? data = null,
-        Type? pageType = null, string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null) =>
+    internal static ShellPageRequest Mapped<T>(NavigationContext session, T state,
+        Func<IServiceProvider, T, Page> createPage, PageOptions? options, object? data = null,
+        object? destination = null, string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null)
+        where T : class =>
         new(token =>
         {
             token.ThrowIfCancellationRequested();
@@ -53,7 +58,7 @@ internal static class PageRequestFactory
                     throw new InvalidOperationException(MissingDataScope);
                 }
 
-                var page = createPage(services);
+                var page = createPage(services, state);
                 if (title is not null)
                 {
                     page.Header = title;
@@ -66,5 +71,5 @@ internal static class PageRequestFactory
                 session.Pages.Discard(scope);
                 throw;
             }
-        }) { Options = options, RegisteredPageType = pageType };
+        }) { Options = options, Destination = destination };
 }

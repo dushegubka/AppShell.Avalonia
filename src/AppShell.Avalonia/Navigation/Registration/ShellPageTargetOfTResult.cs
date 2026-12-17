@@ -15,6 +15,7 @@ public sealed class ShellPageTarget<TInput, TResult> : IPageTarget
     }
 
     internal Type ViewModelType { get; }
+    internal object? Identity { get; private init; }
     internal Func<NavigationRegion, PageContext<TInput, TResult>, ShellPageContent>? Factory { get; private init; }
 
     /// <summary>Creates a typed page target with a compile-time factory for regions without a container.</summary>
@@ -26,6 +27,8 @@ public sealed class ShellPageTarget<TInput, TResult> : IPageTarget
         ArgumentNullException.ThrowIfNull(pageFactory);
         return new ShellPageTarget<TInput, TResult>(typeof(TModel))
         {
+            // A keyed stack entry must not keep this factory or its captures alive.
+            Identity = new object(),
             Factory = (region, input) =>
                 RegionPageFactory.Create(region.Session, modelFactory(region, input), pageFactory)
         };

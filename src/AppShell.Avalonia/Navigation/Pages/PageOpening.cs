@@ -18,19 +18,19 @@ internal sealed class PageOpening
     private static readonly Task<NavigationResult> _ignored = Task.FromResult(NavigationResult.Ignored);
     private readonly NavigationContext _session;
     private readonly ShellPageRequest _page;
-    private readonly PageOptions? _options;
     private readonly CancellationToken _cancellationToken;
     private readonly Func<NavigationPage, Page, Action>? _bindPage;
     private readonly PageOperation _operation;
     private readonly PageSource _source;
     private ShellSection? _previousSection;
 
+    private PageOptions? Options => _page.Options;
+
     private PageOpening(NavigationContext session, ShellPageRequest page, CancellationToken cancellationToken,
         Func<NavigationPage, Page, Action>? bindPage, PageOperation operation, PageSource source)
     {
         _session = session;
         _page = page;
-        _options = page.Options;
         _cancellationToken = cancellationToken;
         _bindPage = bindPage;
         _operation = operation;
@@ -73,19 +73,19 @@ internal sealed class PageOpening
 
     private Task<NavigationResult> DispatchAsync() =>
         _session.Navigator.DispatchAsync(OpenOnUiThreadAsync, _cancellationToken,
-            changesSection: _options?.Section is not null);
+            changesSection: Options?.Section is not null);
 
     private async Task<NavigationResult> OpenOnUiThreadAsync(AppShell host)
     {
-        using var reservation = _options?.Group?.Reserve(_session);
+        using var reservation = Options?.Group?.Reserve(_session);
         if (reservation is { Accepted: false })
         {
             return NavigationResult.Rejected;
         }
 
         ShellSection? requestedSection = null;
-        _previousSection = _options?.Section is not null ? host.SelectedSection : null;
-        if (_options?.Section is { } sectionId)
+        _previousSection = Options?.Section is not null ? host.SelectedSection : null;
+        if (Options?.Section is { } sectionId)
         {
             if (_session.Region is not null ||
                 !SectionNavigation.TryFindSection(host, sectionId, out var index, out requestedSection) ||
@@ -133,14 +133,14 @@ internal sealed class PageOpening
         }
 
         if (_bindPage is null && _operation == PageOperation.Push &&
-            _options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
+            Options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
         {
             if (section.ModalStack.Count == 0 && MatchesKey(section.CurrentPage, key))
             {
                 return FinishOpening(host, section);
             }
 
-            if (_options.Reuse == ShellPageReuse.PopToExisting && FindExistingPage(section, key) is { } existing)
+            if (Options.Reuse == ShellPageReuse.PopToExisting && FindExistingPage(section, key) is { } existing)
             {
                 var result = await _session.Navigator.PopToPageAsync(host, section, existing, _cancellationToken);
                 return FinishOpening(host, section, result);
@@ -151,8 +151,9 @@ internal sealed class PageOpening
     }
 
     private bool MatchesKey(Page? page, ShellPageKey key) =>
-        _session.Pages.GetOptions(page) is { } options && options.Key == key &&
-        ReferenceEquals(options.Group, _options?.Group);
+        _session.Pages.GetEntry(page) is { Options: { } options } entry &&
+        ReferenceEquals(entry.Destination, _page.Destination) &&
+        ReferenceEquals(options.Group, Options?.Group) && options.Key == key;
 
     private Page? FindExistingPage(NavigationPage section, ShellPageKey key)
     {
@@ -174,7 +175,7 @@ internal sealed class PageOpening
     private NavigationResult FinishOpening(AppShell host, NavigationPage section,
         NavigationResult result = NavigationResult.Completed)
     {
-        if (result == NavigationResult.Completed && _session.Region is { } region && _options?.ActivateRegion != false)
+        if (result == NavigationResult.Completed && _session.Region is { } region && Options?.ActivateRegion != false)
         {
             region.ActivateAfterOpen();
         }
@@ -185,7 +186,7 @@ internal sealed class PageOpening
             (_session.AttachedShell is null || ReferenceEquals(host, _session.AttachedShell)))
         {
             _session.Navigator.Sections.UpdatePreviousSection(host, destination, from,
-                _options?.ReturnToPreviousSectionOnBack == true);
+                Options?.ReturnToPreviousSectionOnBack == true);
         }
 
         return result;
@@ -194,7 +195,7 @@ internal sealed class PageOpening
     private async Task<NavigationResult> CreateAndNavigateAsync(AppShell host, NavigationPage section,
         CancellationToken attachment)
     {
-        var group = _options?.Group;
+        var group = Options?.Group;
         if (group is not null && !group.TryJoin(_session))
         {
             return NavigationResult.Rejected;
@@ -284,7 +285,7 @@ internal sealed class PageOpening
                 tracked = _session.Pages.Track(section, target, content, windowLifetime, onRemoved,
                     removeOnSectionRemoval: group is not null ||
                                             _source != PageSource.Request && content.Lifetime is not null,
-                    options: _options);
+                    options: Options, destination: _page.Destination);
             }
             else if (_bindPage is not null || _operation != PageOperation.Push || group is not null)
             {
@@ -358,7 +359,7 @@ internal sealed class PageOpening
                 return NavigationResult.Rejected;
             }
 
-            if (_options?.Transitions is { } replacementTransitions)
+            if (Options?.Transitions is { } replacementTransitions)
             {
                 await section.ReplaceAsync(target, replacementTransitions.Forward);
             }
@@ -367,7 +368,7 @@ internal sealed class PageOpening
                 await section.ReplaceAsync(target);
             }
         }
-        else if (_options?.Transitions is { } pushTransitions)
+        else if (Options?.Transitions is { } pushTransitions)
         {
             await section.PushAsync(target, pushTransitions.Forward);
         }

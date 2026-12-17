@@ -31,6 +31,9 @@ public sealed record PageOptions
     /// <summary>Returns to the originating section on Back from the destination root after a successful cross-section opening.</summary>
     public bool ReturnToPreviousSectionOnBack { get; init; }
 
+    /// <summary>Scoped to the stack and page group. Mapped targets match by registration, direct targets
+    /// by address instance and direct page or templated model openings by their requested type.
+    /// For raw ShellPageRequest content, include the destination in the application key.</summary>
     public ShellPageKey? Key { get; init; }
 
     /// <summary>Reuse applies only to a push without a result. Replacement and result operations

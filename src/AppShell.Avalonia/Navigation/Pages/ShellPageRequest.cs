@@ -36,8 +36,12 @@ public sealed class ShellPageRequest
     public static implicit operator ShellPageRequest(ShellPageContent page) => new(page);
 
     public PageOptions? Options { get; init; }
+
     internal bool IsDeferred => _create is not null;
-    internal Type? RegisteredPageType { get; init; }
+
+    // Keep only the registration, type or an address identity token. Never retain a direct factory.
+    // Raw requests use the application-defined key alone.
+    internal object? Destination { get; init; }
 
     internal ValueTask<ShellPageContent> CreateAsync(CancellationToken cancellationToken) =>
         _create is null ? ValueTask.FromResult(_content!) : _create(cancellationToken);

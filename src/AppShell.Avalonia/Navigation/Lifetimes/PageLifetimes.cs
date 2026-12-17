@@ -65,8 +65,10 @@ internal sealed class PageLifetimes
 
     internal bool HasLifetime(Page page) => _owned.TryGetValue(page, out var owned) && owned.Lifetime is not null;
 
-    public PageOptions? GetOptions(Page? page) =>
-        page is not null && _owned.TryGetValue(page, out var owned) ? owned.Options : null;
+    internal OwnedPage? GetEntry(Page? page) =>
+        page is not null && _owned.TryGetValue(page, out var owned) ? owned : null;
+
+    public PageOptions? GetOptions(Page? page) => GetEntry(page)?.Options;
 
     public bool Owns(ShellPageScope scope, Page page) =>
         _owned.TryGetValue(page, out var owned) && ReferenceEquals(scope, owned.Scope);
@@ -90,7 +92,8 @@ internal sealed class PageLifetimes
     }
 
     public bool Track(NavigationPage section, Page page, ShellPageContent content, CancellationToken hostToken,
-        Action? onRemoved = null, bool removeOnSectionRemoval = false, PageOptions? options = null)
+        Action? onRemoved = null, bool removeOnSectionRemoval = false, PageOptions? options = null,
+        object? destination = null)
     {
         if (content.Lifetime is null && content.CanLeaveAsync is null && onRemoved is null &&
             options?.Key is null && options?.Transitions is null && options?.Group is null)
@@ -103,7 +106,8 @@ internal sealed class PageLifetimes
         // A lazy root can become current before its factory has finished transferring ownership.
         _owned.TryGetValue(page, out var existing);
         _owned[page] = new OwnedPage(section, content.Lifetime, guard, onRemoved, existing?.Scope,
-            RemoveOnSectionRemoval: removeOnSectionRemoval, Options: options);
+            RemoveOnSectionRemoval: removeOnSectionRemoval, Options: options,
+            Destination: options?.Key is null ? null : destination);
         if (guard is not null)
         {
             page.Navigating += guard.Handler;
@@ -187,11 +191,11 @@ internal sealed class PageLifetimes
             saved.StopObserving(item.Section);
             foreach (var page in item.Section.NavigationStack)
             {
-                if (saved.Find(page) is { } options)
+                if (saved.Find(page) is { } entry)
                 {
                     _owned[page] = _owned.TryGetValue(page, out var owned)
-                        ? owned with { Options = options }
-                        : new OwnedPage(item.Section, null, null, null, Options: options);
+                        ? owned with { Options = entry.Options, Destination = entry.Destination }
+                        : entry;
                     Observe(item.Section);
                 }
             }
@@ -344,12 +348,12 @@ internal sealed class PageLifetimes
             else
             {
                 Release(page);
-                if (owned is { Options: { } options, Lifetime: null, OnRemoved: null } &&
+                if (owned is { Options: not null, Lifetime: null, OnRemoved: null } &&
                     section.NavigationStack.Contains(page))
                 {
                     // An eager section can be reinserted with its native stack still intact.
                     (_detachedOptions ??= new()).GetValue(section, static owner => new DetachedPageOptions(owner))
-                        .Remember(page, options);
+                        .Remember(page, owned);
                 }
             }
         }
