@@ -18,9 +18,10 @@ public static class RegionDeepLinks
             ArgumentNullException.ThrowIfNull(target);
             return links.RegisterRegion(pattern, target, async (input, token) =>
             {
-                if (!await region.WaitForHostAsync(token).ConfigureAwait(false))
+                var admission = await region.WaitForHostAsync(token).ConfigureAwait(false);
+                if (admission != NavigationResult.Completed)
                 {
-                    return NavigationResult.HostUnavailable;
+                    return admission;
                 }
 
                 if (links.Session is { } owner && owner.WindowSession != region.Session.WindowSession)

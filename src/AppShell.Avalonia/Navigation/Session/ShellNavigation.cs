@@ -250,27 +250,37 @@ internal sealed class ShellNavigation
             return await Sections.ResetSectionAsync(host, target, cancellationToken);
         }, cancellationToken);
 
-    internal void Publish(ShellSectionId? section, object? content, bool canGoBack)
+    internal Exception? Publish(ShellSectionId? section, object? content, bool canGoBack)
     {
+        Exception? firstFailure = null;
         if (_current.Section != section || _current.CanGoBack != canGoBack ||
             !ReferenceEquals(_current.CurrentContent, content))
         {
             var snapshot = new NavigationSnapshot(section, content, canGoBack);
             Volatile.Write(ref _current, snapshot);
-            Changed?.Invoke(this, snapshot);
+            // The navigation is committed. A failed observer must not turn it into a failed request.
+            foreach (var handler in Delegate.EnumerateInvocationList(Changed))
+            {
+                try
+                {
+                    handler(this, snapshot);
+                }
+                catch (Exception error)
+                {
+                    firstFailure ??= error;
+                    System.Diagnostics.Trace.TraceError(error.ToString());
+                }
+            }
         }
+
+        return firstFailure;
     }
 
     internal async Task<NavigationResult> DispatchAsync(Func<AppShell, Task<NavigationResult>> operation,
         CancellationToken cancellationToken, bool changesSection = false)
     {
-        if (changesSection && !cancellationToken.IsCancellationRequested)
-        {
-            BeginSelection();
-        }
-
-        var admission = await NavigationCallback.EnterAsync(_gate, cancellationToken, _session.WindowToken)
-            .ConfigureAwait(false);
+        var admission = await _session.Queue.EnterAsync(_gate, cancellationToken, _session.WindowToken,
+            changesSection ? _pendingOpenings : null).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
             return _session.Reject(admission);

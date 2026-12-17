@@ -66,6 +66,7 @@ internal sealed class NavigationContext : IAsyncDisposable
         }
     }
 
+    internal NavigationQueue Queue { get; } = new();
     internal ShellNavigation Navigator { get; }
     internal PageLifetimes Pages { get; } = new();
     private readonly SessionLifetime _lifetime;
@@ -417,7 +418,9 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal Page? PendingRoot { get; set; }
 
-    internal void Publish()
+    internal void Publish() => Publish(duringCleanup: IsDisposed);
+
+    internal void Publish(bool duringCleanup)
     {
         var section = ObservedSection;
         // A replacement commits its new top before the native removal notifications.
@@ -442,8 +445,15 @@ internal sealed class NavigationContext : IAsyncDisposable
                         Overlays.CanDismissTop || Regions?.CanGoBack == true || Region?.CanClearRoot == true ||
                         section is ShellSection selected && AttachedShell is { } host &&
                         Navigator.Sections.CanReturnToPreviousSection(host, selected) || Back.CanHandle;
-        Navigator.Publish((section as ShellSection)?.Id is { } id ? new ShellSectionId(id) : null, content, canGoBack);
+        var sectionId = (section as ShellSection)?.Id;
+        var failure = Navigator.Publish(sectionId is null ? null : new ShellSectionId(sectionId), content, canGoBack);
         RefreshLifecycle(page);
         Region?.Region.RefreshHistory();
+
+        // Disposal and failed stack cleanup already have their own error reporting contracts.
+        if (duringCleanup && failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
+        }
     }
 }

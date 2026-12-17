@@ -26,9 +26,10 @@ internal sealed class RegionPages
         PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
-        if (!await _region.WaitForHostAsync(token).ConfigureAwait(false))
+        var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return NavigationResult.HostUnavailable;
+            return admission;
         }
 
         if (Find(target.ViewModelType) is { } mapping && ReferenceEquals(mapping.Target, target))
@@ -53,9 +54,10 @@ internal sealed class RegionPages
 
     internal async Task<NavigationResult> OpenModelAsync(Type model, PageOptions? options, CancellationToken token)
     {
-        if (!await _region.WaitForHostAsync(token).ConfigureAwait(false))
+        var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return NavigationResult.HostUnavailable;
+            return admission;
         }
 
         if (Find(model) is not { } mapping)
@@ -76,9 +78,10 @@ internal sealed class RegionPages
         Func<CancellationToken, ValueTask<bool>>? canLeave, CancellationToken token)
     {
         ShellPageRequest.ValidateContent(viewModel);
-        if (!await _region.WaitForHostAsync(token).ConfigureAwait(false))
+        var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return NavigationResult.HostUnavailable;
+            return admission;
         }
 
         var mapping = Find(viewModel.GetType());
@@ -121,9 +124,10 @@ internal sealed class RegionPages
         PageOptions? options, PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
-        if (!await _region.WaitForHostAsync(token).ConfigureAwait(false))
+        var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return NavigationResult.HostUnavailable;
+            return admission;
         }
 
         var data = new PageContext<TInput>(input);
@@ -152,9 +156,10 @@ internal sealed class RegionPages
             PageOptions? options, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
-        if (!await _region.WaitForHostAsync(token).ConfigureAwait(false))
+        var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
         {
-            return NotOpened(NavigationResult.HostUnavailable);
+            return NotOpened(admission);
         }
 
         if (Find(target.ViewModelType) is { } mapping && ReferenceEquals(mapping.Target, target))
