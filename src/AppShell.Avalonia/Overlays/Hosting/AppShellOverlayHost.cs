@@ -4,6 +4,7 @@ using global::AppShell.Avalonia.Navigation.Regions;
 using System.Collections.ObjectModel;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Controls.Platform;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
@@ -25,10 +26,15 @@ using global::AppShell.Avalonia.Overlays.Toasts.Plans;
 using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 
 /// <summary>Hosts independent overlay presentations for one shell session.</summary>
+/// <remarks>Custom templates can omit the drawer when no bottom sheets are used, and the parent
+/// presenter when no child dialog keeps its parent visible. Bind SafeAreaPadding, provide a focusable
+/// surface and mark the surface and backdrop with Modal.IsSurface and Modal.IsBackdrop.</remarks>
+[TemplatePart(BottomSheetDrawerPart, typeof(DrawerPage), IsRequired = false)]
+[TemplatePart(ParentDialogPresenterPart, typeof(ContentPresenter), IsRequired = false)]
 public sealed class AppShellOverlayHost : ContentControl
 {
-    private const string BottomSheetDrawerPart = "PART_BottomSheetDrawer";
-    private const string ParentDialogPresenterPart = "PART_ParentDialogPresenter";
+    public const string BottomSheetDrawerPart = "PART_BottomSheetDrawer";
+    public const string ParentDialogPresenterPart = "PART_ParentDialogPresenter";
 
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, AppShellSession?>(nameof(Session));

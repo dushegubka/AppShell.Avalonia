@@ -150,7 +150,7 @@ internal sealed class PaneHost : AvaloniaObject
 
     internal static void Unregister(Panel panel, Control child)
     {
-        if (panel.GetValue(_hostProperty) is not { } host || Pane.GetState(child) is not { } state)
+        if (panel.GetValue(_hostProperty) is not { } host || host._group.FindChild(child) is not { } state)
         {
             return;
         }

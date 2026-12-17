@@ -1,6 +1,9 @@
 namespace AppShell.Avalonia.Tests.Overlays.Sheets;
 
+using System.Reflection;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Metadata;
+using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.VisualTree;
@@ -11,6 +14,22 @@ using global::AppShell.Avalonia.Tests.Overlays.Sheets.Support;
 
 public sealed class BottomSheetTemplateTests
 {
+    [Fact]
+    public void OverlayTemplate_AdvertisesTheOptionalPartsNeededByCustomThemes()
+    {
+        // Arrange
+        var type = typeof(AppShellOverlayHost);
+
+        // Act
+        var parts = type.GetCustomAttributes<TemplatePartAttribute>().ToArray();
+
+        // Assert
+        parts.Should().ContainSingle(x => x.Name == "PART_BottomSheetDrawer" &&
+                                          x.Type == typeof(DrawerPage) && !x.IsRequired);
+        parts.Should().ContainSingle(x => x.Name == "PART_ParentDialogPresenter" &&
+                                          x.Type == typeof(ContentPresenter) && !x.IsRequired);
+    }
+
     [AvaloniaFact]
     public async Task ChangingSizing_DoesNotBuildTheUserTemplateWithNull()
     {

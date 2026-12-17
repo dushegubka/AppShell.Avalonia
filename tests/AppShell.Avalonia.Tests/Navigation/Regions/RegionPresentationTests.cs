@@ -6,6 +6,7 @@ using global::Avalonia.Headless.XUnit;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 using global::Avalonia;
 using global::AppShell.Avalonia.Lifecycle;
@@ -13,6 +14,103 @@ using global::AppShell.Avalonia.Navigation.Events;
 
 public sealed class RegionPresentationTests
 {
+    [AvaloniaFact]
+    public async Task InitialLayout_AttachesRegionWithoutAnExtraLayoutPass()
+    {
+        // Arrange
+        await using var f = new RegionFixture();
+
+        // Act
+        var root = f.Reader.Root;
+
+        // Assert
+        root.Should().BeSameAs(f.Root);
+        f.Window.Shell.TabStripPlacement.Should().Be(Dock.Bottom);
+    }
+
+    [AvaloniaFact]
+    public async Task History_CompiledBindings_UseTheSameProjectionThroughBothPropertyOwners()
+    {
+        // Arrange
+        await using var f = new RegionFixture();
+        var view = new HistoryView { DataContext = f.Reader };
+        f.Layout.Children.Add(view);
+
+        // Act
+        await f.Reader.PushAsync(new ShellPageRequest("previous")).WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushAsync(new ShellPageRequest("current")).WaitAsync(RegionFixture.Timeout);
+        view.Arrange(new Rect(0, 0, 210, 300));
+
+        // Assert
+        foreach (var list in view.Children.Cast<ItemsControl>())
+        {
+            RegionHistory.GetSource(list).Should().BeSameAs(f.Reader);
+            RegionHistory.GetMinPaneWidth(list).Should().Be(105);
+            RegionHistory.GetMaxVisiblePanes(list).Should().Be(3);
+            list.ItemsView.Cast<object>().Should().Equal("previous");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task History_PreexistingSource_IsNotReplacedOrCleared()
+    {
+        // Arrange
+        await using var f = new RegionFixture();
+        var original = new[] { "local" };
+        var items = new ItemsControl { ItemsSource = original };
+        f.Layout.Children.Add(items);
+
+        // Act
+        Action attach = () => AppShell.SetRegionHistory(items, f.Reader);
+
+        // Assert
+        attach.Should().Throw<InvalidOperationException>();
+        RegionHistory.GetSource(items).Should().BeNull();
+        items.ItemsSource.Should().BeSameAs(original);
+        items.ClearValue(ItemsControl.ItemsSourceProperty);
+        RegionHistory.SetMinPaneWidth(items, 80);
+        RegionHistory.SetSource(items, f.Reader);
+        await f.Reader.PushAsync(new ShellPageRequest("one")).WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushAsync(new ShellPageRequest("two")).WaitAsync(RegionFixture.Timeout);
+        f.Layout.Arrange(new Rect(0, 0, 420, 300));
+        items.ItemsView.Count.Should().Be(1);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task History_SourceAssignedLater_SurvivesUpdatesAndDisconnect(bool style)
+    {
+        // Arrange
+        await using var f = new RegionFixture();
+        var items = new ItemsControl();
+        AppShell.SetPaneWidth(items, 80);
+        AppShell.SetRegionHistory(items, f.Reader);
+        f.Layout.Children.Add(items);
+        await f.Reader.PushAsync(new ShellPageRequest("one")).WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushAsync(new ShellPageRequest("two")).WaitAsync(RegionFixture.Timeout);
+        f.Layout.Arrange(new Rect(0, 0, 420, 300));
+        items.ItemsView.Count.Should().Be(1);
+        var own = new[] { "own" };
+
+        // Act
+        if (style)
+        {
+            items.SetValue(ItemsControl.ItemsSourceProperty, own, global::Avalonia.Data.BindingPriority.Style);
+        }
+        else
+        {
+            items.ItemsSource = own;
+        }
+
+        await f.Reader.PushAsync(new ShellPageRequest("three")).WaitAsync(RegionFixture.Timeout);
+        items.ItemsSource.Should().BeSameAs(own);
+        AppShell.SetRegionHistory(items, null);
+
+        // Assert
+        items.ItemsSource.Should().BeSameAs(own);
+    }
+
     [AvaloniaFact]
     public async Task Reattach_NewNavigationPage_RetainsExactStackWithoutReleasingScopeOrPublishingPushes()
     {
@@ -52,9 +150,9 @@ public sealed class RegionPresentationTests
         // Arrange
         await using var f = new RegionFixture();
         var history = new ItemsControl();
-        AppShell.SetPaneWidth(history, 100);
-        AppShell.SetMaxPanes(history, 3);
-        AppShell.SetRegionHistory(history, f.Reader);
+        RegionHistory.SetMinPaneWidth(history, 100);
+        RegionHistory.SetMaxVisiblePanes(history, 3);
+        RegionHistory.SetSource(history, f.Reader);
         f.Layout.Children.Insert(0, history);
         await f.Reader.PushAsync(new ShellPageRequest("first")).WaitAsync(RegionFixture.Timeout);
         await f.Reader.PushAsync(new ShellPageRequest("second"));
@@ -76,5 +174,63 @@ public sealed class RegionPresentationTests
         f.Host.NavigationStack.Should().Equal(stack);
         (await f.Root.GoBackAsync()).Should().Be(NavigationResult.Completed);
         history.ItemsView.Cast<object>().Should().Equal("first", "second");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task History_RemoveExternalValue_RefreshesWhileWidthIsUnchanged(bool styled)
+    {
+        // Arrange
+        await using var f = new RegionFixture();
+        var items = new ItemsControl();
+        RegionHistory.SetMinPaneWidth(items, 80);
+        RegionHistory.SetSource(items, f.Reader);
+        f.Layout.Children.Add(items);
+        await f.Reader.PushAsync(new ShellPageRequest("one")).WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushAsync(new ShellPageRequest("two")).WaitAsync(RegionFixture.Timeout);
+        f.Layout.Arrange(new Rect(0, 0, 420, 300));
+        items.ItemsView[0].Should().Be("one");
+        var external = new[] { "own" };
+        var layer = items.SetValue(ItemsControl.ItemsSourceProperty, external, styled
+            ? global::Avalonia.Data.BindingPriority.Style
+            : global::Avalonia.Data.BindingPriority.LocalValue);
+
+        // Act
+        await f.Reader.PushAsync(new ShellPageRequest("three")).WaitAsync(RegionFixture.Timeout);
+        items.ItemsSource.Should().BeSameAs(external);
+        if (styled)
+        {
+            layer!.Dispose();
+        }
+        else
+        {
+            items.ClearValue(ItemsControl.ItemsSourceProperty);
+        }
+
+        // Assert
+        items.ItemsView[0].Should().Be("two");
+    }
+
+    [AvaloniaFact]
+    public async Task History_ConflictWithStyle_ResumesWhenItemsSourceClears()
+    {
+        // Arrange
+        await using var f = new RegionFixture();
+        var items = new ItemsControl { ItemsSource = new[] { "own" } };
+        RegionHistory.SetMinPaneWidth(items, 80);
+        f.Layout.Children.Add(items);
+        await f.Reader.PushAsync(new ShellPageRequest("one")).WaitAsync(RegionFixture.Timeout);
+        await f.Reader.PushAsync(new ShellPageRequest("two")).WaitAsync(RegionFixture.Timeout);
+        f.Layout.Arrange(new Rect(0, 0, 420, 300));
+
+        // Act
+        using var style = items.SetValue(RegionHistory.SourceProperty, f.Reader,
+            global::Avalonia.Data.BindingPriority.Style);
+        items.ItemsView[0].Should().Be("own");
+        items.ClearValue(ItemsControl.ItemsSourceProperty);
+
+        // Assert
+        items.ItemsView[0].Should().Be("one");
     }
 }

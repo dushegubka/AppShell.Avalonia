@@ -24,9 +24,11 @@ using global::AppShell.Avalonia.Overlays.Modals;
 /// <summary>Hosts top-level pages and adapts tab placement to the width of the shell.</summary>
 public sealed class AppShell : TabControl
 {
-    public static readonly StyledProperty<TabPlacement> TabPlacementProperty =
-        AvaloniaProperty.Register<AppShell, TabPlacement>(nameof(TabPlacement), TabPlacement.Top,
-            coerce: static (control, placement) => ((AppShell)control).ResolvePlacement(placement));
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static readonly DirectProperty<AppShell, TabPlacement> TabPlacementProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, TabPlacement>(nameof(TabPlacement),
+            static shell => shell.TabPlacement,
+            static (shell, value) => shell.TabPlacement = value);
 
     public static readonly StyledProperty<IDataTemplate?> SectionTemplateProperty =
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(SectionTemplate));
@@ -90,7 +92,7 @@ public sealed class AppShell : TabControl
         AvaloniaProperty.Register<AppShell, double>(nameof(WideLayoutMinWidth), 800,
             validate: width => double.IsFinite(width) && width > 0);
 
-    private static readonly DirectProperty<AppShell, Dock> FallbackTabStripPlacementProperty =
+    private static readonly DirectProperty<AppShell, Dock> _fallbackTabStripPlacementProperty =
         AvaloniaProperty.RegisterDirect<AppShell, Dock>(nameof(FallbackTabStripPlacement),
             static shell => shell.FallbackTabStripPlacement);
 
@@ -166,21 +168,15 @@ public sealed class AppShell : TabControl
     public static void SetClearRootOnBack(NavigationPage host, bool value) =>
         host.SetValue(ClearRootOnBackProperty, value);
 
-    /// <summary>Projects preceding page models into the supplied ItemsControl. Its parent provides the available width.</summary>
-    /// <remarks>Reserve ItemsSource for this binding. Set ItemTemplate and ItemsPanel to customize the preview.
-    /// The live NavigationPage always shows the current page. Previews never reparent controls.</remarks>
-    public static readonly AttachedProperty<NavigationRegion?> RegionHistoryProperty =
-        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, NavigationRegion?>("RegionHistory");
+    // Legacy XAML uses these fields. Both spellings share a single source and a single observer.
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static readonly AttachedProperty<NavigationRegion?> RegionHistoryProperty = RegionHistory.SourceProperty;
 
-    /// <summary>Minimum width of each pane, including the current page, in logical units.</summary>
-    public static readonly AttachedProperty<double> PaneWidthProperty =
-        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, double>("PaneWidth", 320,
-            validate: static width => double.IsFinite(width) && width > 0);
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static readonly AttachedProperty<double> PaneWidthProperty = RegionHistory.MinPaneWidthProperty;
 
-    /// <summary>Maximum number of visible panes, including the active page.</summary>
-    public static readonly AttachedProperty<int> MaxPanesProperty =
-        AvaloniaProperty.RegisterAttached<AppShell, ItemsControl, int>("MaxPanes", 2,
-            validate: static count => count > 0);
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static readonly AttachedProperty<int> MaxPanesProperty = RegionHistory.MaxVisiblePanesProperty;
 
     public static NavigationRegion? GetRegionHistory(ItemsControl host) => host.GetValue(RegionHistoryProperty);
 
@@ -194,7 +190,6 @@ public sealed class AppShell : TabControl
 
     static AppShell()
     {
-        RegionHistoryProperty.Changed.AddClassHandler<ItemsControl>(RegionHistoryBinding.Changed);
         RegionProperty.Changed.AddClassHandler<NavigationPage>(RegionBinding.Changed);
         ClearRootOnBackProperty.Changed.AddClassHandler<NavigationPage>(static (host, _) =>
             GetRegion(host)?.Session.Publish());
@@ -208,7 +203,7 @@ public sealed class AppShell : TabControl
         Sections = new SectionSelection(this);
         _selectionCommand = new SelectionCommand(this);
         _backCommand = new NavigationBackCommand(this);
-        Bind(TabStripPlacementProperty, this.GetObservable(FallbackTabStripPlacementProperty), BindingPriority.Style);
+        Bind(TabStripPlacementProperty, this.GetObservable(_fallbackTabStripPlacementProperty), BindingPriority.Style);
         ItemsView.CollectionChanged += OnItemsChanged;
         Selection.LostSelection += Sections.OnLostSelection;
     }
@@ -218,10 +213,18 @@ public sealed class AppShell : TabControl
     public static void SetCanLeaveCommand(Page page, ICommand? command) =>
         page.SetValue(CanLeaveCommandProperty, command);
 
+    /// <summary>Compatibility alias. Use TabStripPlacement to read or set the effective side.</summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public TabPlacement TabPlacement
     {
-        get => GetValue(TabPlacementProperty);
-        set => SetValue(TabPlacementProperty, value);
+        get => ToTabPlacement(TabStripPlacement);
+        set => TabStripPlacement = value switch
+        {
+            TabPlacement.Bottom => Dock.Bottom,
+            TabPlacement.Left => Dock.Left,
+            TabPlacement.Right => Dock.Right,
+            _ => Dock.Top
+        };
     }
 
     /// <summary>Builds a section the first time its item is seen. Kept until that item leaves the source.</summary>
@@ -389,12 +392,11 @@ public sealed class AppShell : TabControl
         if (change.Property == BoundsProperty || change.Property == IsAdaptiveProperty ||
             change.Property == WideLayoutMinWidthProperty)
         {
-            CoerceValue(TabPlacementProperty);
             UpdatePlacement();
         }
-        else if (change.Property == TabPlacementProperty)
+        else if (change.Property == TabStripPlacementProperty)
         {
-            UpdatePlacement();
+            RaisePropertyChanged(TabPlacementProperty, ToTabPlacement(change.GetOldValue<Dock>()), TabPlacement);
         }
     }
 
@@ -570,15 +572,16 @@ public sealed class AppShell : TabControl
 
     private void UpdatePlacement()
     {
-        var placement = TabPlacement switch
+        // Changing TabControl's layout during attachment can suppress the first section template.
+        // Wait for the first measured width before applying an adaptive side.
+        if (IsAdaptive && Bounds.Width <= 0)
         {
-            TabPlacement.Bottom => Dock.Bottom,
-            TabPlacement.Left => Dock.Left,
-            TabPlacement.Right => Dock.Right,
-            _ => Dock.Top
-        };
+            return;
+        }
+
+        var placement = !IsAdaptive ? Dock.Top : Bounds.Width >= WideLayoutMinWidth ? Dock.Left : Dock.Bottom;
         // Keep the original value source so styles and bindings applied by the app retain precedence.
-        SetAndRaise(FallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, placement);
+        SetAndRaise(_fallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, placement);
     }
 
     private void AttachSession()
@@ -630,13 +633,11 @@ public sealed class AppShell : TabControl
         }
     }
 
-    private TabPlacement ResolvePlacement(TabPlacement placement)
+    private static TabPlacement ToTabPlacement(Dock side) => side switch
     {
-        if (!IsAdaptive)
-        {
-            return placement;
-        }
-
-        return Bounds.Width >= WideLayoutMinWidth ? TabPlacement.Left : TabPlacement.Bottom;
-    }
+        Dock.Bottom => TabPlacement.Bottom,
+        Dock.Left => TabPlacement.Left,
+        Dock.Right => TabPlacement.Right,
+        _ => TabPlacement.Top
+    };
 }

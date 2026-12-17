@@ -26,11 +26,11 @@ public sealed class Pane : AvaloniaObject
     public static readonly AttachedProperty<object?> SelectOnChangeProperty =
         AvaloniaProperty.RegisterAttached<Pane, Control, object?>("SelectOnChange");
 
-    public static readonly AttachedProperty<NavigationPane?> StateProperty =
-        AvaloniaProperty.RegisterAttached<Pane, Control, NavigationPane?>("State");
+    public static readonly AttachedProperty<IPaneState?> StateProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Control, IPaneState?>("State");
 
-    public static readonly AttachedProperty<PaneGroup?> GroupProperty =
-        AvaloniaProperty.RegisterAttached<Pane, Panel, PaneGroup?>("Group");
+    public static readonly AttachedProperty<IPaneGroupState?> GroupProperty =
+        AvaloniaProperty.RegisterAttached<Pane, Panel, IPaneGroupState?>("Group");
 
     static Pane()
     {
@@ -56,15 +56,15 @@ public sealed class Pane : AvaloniaObject
     public static void SetSelectOnChange(Control child, object? value) => child.SetValue(SelectOnChangeProperty, value);
 
     /// <summary>Selection command and observable state for the declared child.</summary>
-    public static NavigationPane? GetState(Control child) => child.GetValue(StateProperty);
+    public static IPaneState? GetState(Control child) => child.GetValue(StateProperty);
 
     /// <summary>Panel-owned group. Bind BackCommand to AppShell.BackHandler. Only manually created groups accept Add or Resize.</summary>
-    public static PaneGroup? GetGroup(Panel host) => host.GetValue(GroupProperty);
+    public static IPaneGroupState? GetGroup(Panel host) => host.GetValue(GroupProperty);
 
     private static void DefinitionChanged(Control child, AvaloniaPropertyChangedEventArgs args)
     {
         if (args.Property == MinSharedWidthProperty && args.OldValue is double && args.NewValue is double width &&
-            GetState(child) is { } current)
+            GetState(child) is NavigationPane current)
         {
             current.SetThreshold(width);
             return;
@@ -101,7 +101,7 @@ public sealed class Pane : AvaloniaObject
                 PaneColumn.Refresh(child);
             }
 
-            GetGroup(panel)?.Update();
+            (GetGroup(panel) as PaneGroup)?.Update();
         }
 
         if (args.Property != StyledElement.ParentProperty)
@@ -122,7 +122,7 @@ public sealed class Pane : AvaloniaObject
 
     private static void AvailabilityChanged(Control child, AvaloniaPropertyChangedEventArgs args)
     {
-        if (GetState(child) is { } pane)
+        if (GetState(child) is NavigationPane pane)
         {
             pane.SetAvailable(GetIsAvailable(child));
         }

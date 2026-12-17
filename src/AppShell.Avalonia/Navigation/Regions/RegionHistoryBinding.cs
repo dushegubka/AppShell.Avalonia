@@ -2,12 +2,16 @@ namespace AppShell.Avalonia.Navigation.Regions;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Data;
+using global::Avalonia.Logging;
 using global::Avalonia.VisualTree;
-using global::AppShell.Avalonia.Controls;
 
 /// <summary>Projects models only. Native pages and their scopes always stay with the stack.</summary>
 internal sealed class RegionHistoryBinding
 {
+    private const string SourceConflict =
+        "RegionHistory.Source requires an ItemsControl without an ItemsSource binding or local items.";
+
     private static readonly AttachedProperty<RegionHistoryBinding?> _bindingProperty =
         AvaloniaProperty.RegisterAttached<RegionHistoryBinding, ItemsControl, RegionHistoryBinding?>("Binding");
 
@@ -15,6 +19,7 @@ internal sealed class RegionHistoryBinding
     private readonly NavigationRegion _region;
     private Visual? _parent;
     private object[] _models = [];
+    private IDisposable? _projection;
 
     private RegionHistoryBinding(ItemsControl items, NavigationRegion region)
     {
@@ -40,6 +45,17 @@ internal sealed class RegionHistoryBinding
 
         if (args.NewValue is NavigationRegion next)
         {
+            if (items.IsSet(ItemsControl.ItemsSourceProperty) || items.Items.Count != 0)
+            {
+                if (args.Priority == BindingPriority.LocalValue)
+                {
+                    items.ClearValue(RegionHistory.SourceProperty);
+                    throw new InvalidOperationException(SourceConflict);
+                }
+
+                Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(items, SourceConflict);
+            }
+
             items.SetValue(_bindingProperty, new RegionHistoryBinding(items, next));
         }
     }
@@ -70,14 +86,16 @@ internal sealed class RegionHistoryBinding
 
         _items.PropertyChanged -= LayoutChanged;
         _region.HistoryChanged -= Refresh;
+        _projection?.Dispose();
+        _projection = null;
         _models = [];
-        _items.ClearValue(ItemsControl.ItemsSourceProperty);
     }
 
     private void LayoutChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (args.Property == Visual.BoundsProperty || args.Property == AppShell.PaneWidthProperty ||
-            args.Property == AppShell.MaxPanesProperty)
+        if (args.Property == ItemsControl.ItemsSourceProperty || args.Property == Visual.BoundsProperty ||
+            args.Property == RegionHistory.MinPaneWidthProperty ||
+            args.Property == RegionHistory.MaxVisiblePanesProperty)
         {
             Refresh();
         }
@@ -85,9 +103,17 @@ internal sealed class RegionHistoryBinding
 
     private void Refresh()
     {
+        // A later application binding owns its value, including null. Do not replace or clear it.
+        if (!ReferenceEquals(_items.ItemsSource, _models) &&
+            (_items.IsSet(ItemsControl.ItemsSourceProperty) || _items.Items.Count != 0))
+        {
+            return;
+        }
+
         var stack = _region.Session.ObservedSection?.NavigationStack;
         var width = _parent?.Bounds.Width ?? 0;
-        var available = (int)Math.Min(AppShell.GetMaxPanes(_items), width / AppShell.GetPaneWidth(_items));
+        var available = (int)Math.Min(RegionHistory.GetMaxVisiblePanes(_items),
+            width / RegionHistory.GetMinPaneWidth(_items));
         var end = (stack?.Count ?? 0) - 1;
         var count = Math.Max(0, Math.Min(end, available - 1));
         var start = end - count;
@@ -126,7 +152,9 @@ internal sealed class RegionHistoryBinding
         if (!ReferenceEquals(models, _models))
         {
             _models = models;
-            _items.ItemsSource = models;
+            var previous = _projection;
+            _projection = _items.SetValue(ItemsControl.ItemsSourceProperty, models, BindingPriority.Style);
+            previous?.Dispose();
         }
     }
 }
