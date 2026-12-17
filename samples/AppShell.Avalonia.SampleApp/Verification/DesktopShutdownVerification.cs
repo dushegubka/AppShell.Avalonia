@@ -2,8 +2,10 @@ namespace AppShell.Avalonia.SampleApp.Verification;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.ApplicationLifetimes;
 using global::Avalonia.Headless;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.SampleApp.Views;
@@ -15,6 +17,41 @@ internal static class DesktopShutdownVerification
 
     private const string PageContent = "Shutdown verification";
     private const string SuccessMessage = "AppShell SampleApp: desktop shutdown waited for page scope disposal.";
+
+    private static void VerifyComparisonWindows(MainWindow window, IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        const string WindowError =
+            "Open second window must reuse the section choice and create an independent session.";
+        var original = window.ShellControl.SelectedSection!;
+        window.ShowNavigationEvents();
+        window.UpdateLayout();
+        var open = window.EventsPanel.OpenWindow;
+        var rejected = false;
+        try
+        {
+            open.Command!.Execute(new ShellSection { Id = "missing" });
+        }
+        catch (InvalidOperationException)
+        {
+            rejected = true;
+        }
+
+        SampleVerification.Require(rejected && open.IsEnabled, WindowError);
+        foreach (var section in window.ShellControl.Items.OfType<ShellSection>().Take(2))
+        {
+            window.ShellControl.SelectedItem = section;
+            SampleVerification.Require(open.Command is not null &&
+                                       ReferenceEquals(open.CommandParameter, section), WindowError);
+            OverlaysVerification.Activate(open);
+            var other = desktop.Windows.OfType<MainWindow>().Single(item => item != window);
+            SampleVerification.Require(other.ShellControl.SelectedSection?.Id == section.Id &&
+                                       other.Session != window.Session && !open.IsEnabled, WindowError);
+            other.Close();
+            SampleVerification.WaitUntil(() => open.IsEnabled, WindowError);
+        }
+
+        window.ShellControl.SelectedItem = original;
+    }
 
     public static int Run()
     {
@@ -32,6 +69,7 @@ internal static class DesktopShutdownVerification
                     try
                     {
                         var window = (MainWindow)desktop.MainWindow!;
+                        VerifyComparisonWindows(window, desktop);
                         window.ShellControl.SelectedSection!.PageTransition = null;
                         var request = new ShellPageRequest(_ => ValueTask.FromResult(
                             new ShellPageContent(PageContent, Lifetime: pageScope)));
