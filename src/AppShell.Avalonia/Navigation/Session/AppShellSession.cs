@@ -9,10 +9,23 @@ using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Popups;
 using global::AppShell.Avalonia.Overlays.Toasts;
 
-/// <summary>Lifetime of one application window. Use INavigator in page view models.</summary>
+/// <summary>Lifetime of one application window. Use INavigator for navigation in the current region.</summary>
+/// <remarks>The built-in DI registration lends the window context to page, group and overlay scopes.
+/// Disposing a borrowed session never closes the window. Only the owning window scope ends its lifetime.</remarks>
 public sealed class AppShellSession : IAsyncDisposable
 {
+    // Only a child scope needs to detach its own listeners while the window stays alive.
+    private readonly Lock? _childScopeLock;
+    private bool _released;
+    private EventHandler<Exception>? _cleanupHandlers;
+
     internal NavigationContext Context { get; }
+
+    internal AppShellSession(NavigationContext window)
+    {
+        Context = window;
+        _childScopeLock = new Lock();
+    }
 
     public AppShellSession() : this(TimeProvider.System)
     {
@@ -62,14 +75,70 @@ public sealed class AppShellSession : IAsyncDisposable
 
     public event EventHandler<Exception>? PageCleanupFailed
     {
-        add => Context.PageCleanupFailed += value;
-        remove => Context.PageCleanupFailed -= value;
+        add
+        {
+            if (_childScopeLock is null)
+            {
+                Context.PageCleanupFailed += value;
+                return;
+            }
+
+            lock (_childScopeLock)
+            {
+                ObjectDisposedException.ThrowIf(_released, this);
+                if (_cleanupHandlers is null && value is not null)
+                {
+                    Context.PageCleanupFailed += ForwardCleanupFailure;
+                }
+
+                _cleanupHandlers += value;
+            }
+        }
+        remove
+        {
+            if (_childScopeLock is null)
+            {
+                Context.PageCleanupFailed -= value;
+                return;
+            }
+
+            lock (_childScopeLock)
+            {
+                _cleanupHandlers -= value;
+                if (_cleanupHandlers is null)
+                {
+                    Context.PageCleanupFailed -= ForwardCleanupFailure;
+                }
+            }
+        }
     }
+
+    private void ForwardCleanupFailure(object? sender, Exception error) =>
+        Volatile.Read(ref _cleanupHandlers)?.Invoke(sender, error);
 
     public Task WhenPagesReleasedAsync() => Context.WhenPagesReleasedAsync();
 
-    /// <summary>Ends pending navigation and waits for owned resources and event handlers to finish.</summary>
+    /// <summary>Ends pending navigation and waits for owned resources and event handlers to finish.
+    /// A borrowed session releases only its own cleanup subscriptions.</summary>
     /// <remarks>Queued transitions return HostUnavailable. A native navigation check that already started
     /// can finish later. A late approval cannot commit a cancelled Back or reset.</remarks>
-    public ValueTask DisposeAsync() => Context.DisposeAsync();
+    public ValueTask DisposeAsync()
+    {
+        if (_childScopeLock is null)
+        {
+            return Context.DisposeAsync();
+        }
+
+        lock (_childScopeLock)
+        {
+            _released = true;
+            if (_cleanupHandlers is not null)
+            {
+                Context.PageCleanupFailed -= ForwardCleanupFailure;
+                _cleanupHandlers = null;
+            }
+        }
+
+        return ValueTask.CompletedTask;
+    }
 }

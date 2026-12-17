@@ -23,6 +23,14 @@ public static class AppShellServiceCollectionExtensions
     {
         services.TryAddScoped(static provider =>
         {
+            var owner = provider.GetRequiredService<AppShellPageNavigationContext>().Window ??
+                        provider.GetService<OverlayScopeContext>()?.Window;
+            if (owner is not null)
+            {
+                // Microsoft DI disposes the factory result with this scope. Never return the window owner itself.
+                return new AppShellSession(owner);
+            }
+
             var window = new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() };
             window.Context.RegistrationServices = provider;
             return window;
