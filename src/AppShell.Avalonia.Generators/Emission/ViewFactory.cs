@@ -8,7 +8,8 @@ internal static class ViewFactory
     private const string ConstructorTitle = "Invalid AppShell view constructor";
 
     private const string ConstructorMessage =
-        "The annotated view '{0}' must have one accessible public constructor, or one selected with ActivatorUtilitiesConstructor, with at most one ViewModel parameter and supported DI parameters";
+        "The annotated view '{0}' must have one accessible public constructor, or one selected with ActivatorUtilitiesConstructor, with at most one ViewModel parameter and supported DI parameters. " +
+        "The constructor cannot be obsolete with error and must have SetsRequiredMembers when the view has required members.";
 
     internal static readonly DiagnosticDescriptor InvalidConstructor = new(
         "ASHELL003", ConstructorTitle, ConstructorMessage, "AppShell", DiagnosticSeverity.Error,
@@ -30,7 +31,9 @@ internal static class ViewFactory
             : marked.Length == 0 && constructors.Length == 1
                 ? constructors[0]
                 : null;
-        if (selected is null)
+        if (selected is null || GeneratorSymbols.IsObsoleteError(selected) ||
+            GeneratorSymbols.HasRequiredMembers(view) &&
+            !GeneratorSymbols.HasAttribute(selected, "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute"))
         {
             return false;
         }

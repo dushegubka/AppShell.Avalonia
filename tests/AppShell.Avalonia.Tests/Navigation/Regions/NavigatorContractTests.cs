@@ -64,6 +64,8 @@ public sealed class NavigatorContractTests
 
         // Assert
         navigation.Should().BeSameAs(root.Navigation);
+        scope.ServiceProvider.GetRequiredService<IBackNavigator>().Should().BeSameAs(navigation);
+        scope.ServiceProvider.GetRequiredService<IPageNavigator>().Should().BeSameAs(navigation);
         navigation.Root.Should().BeSameAs(navigation);
         navigation.Should().NotBeSameAs(second.ServiceProvider.GetRequiredService<INavigator>());
         scope.ServiceProvider.GetRequiredService<IDialogService>().Should().BeSameAs(root.Dialogs);
@@ -140,5 +142,26 @@ public sealed class NavigatorContractTests
         created.Should().HaveCount(2);
         created[0].Should().NotBeSameAs(created[1]);
         f.Window.Section.StackDepth.Should().Be(2);
+    }
+
+    [AvaloniaFact]
+    public async Task NarrowContracts_KeepNavigationLocalToRegion()
+    {
+        // Arrange
+        await using var f = new RegionFixture();
+        IPageNavigator pages = f.Reader;
+        IBackNavigator back = f.Reader;
+        var start = f.Window.Section.CurrentPage;
+
+        // Act
+        await pages.PushAsync(new ShellPageRequest("first")).WaitAsync(RegionFixture.Timeout);
+        await pages.PushAsync(new ShellPageRequest("second")).WaitAsync(RegionFixture.Timeout);
+        back.CanGoBack.Should().BeTrue();
+        var result = await back.GoBackAsync().WaitAsync(RegionFixture.Timeout);
+
+        // Assert
+        result.Should().Be(NavigationResult.Completed);
+        f.Reader.Current.CurrentContent.Should().Be("first");
+        f.Window.Section.CurrentPage.Should().BeSameAs(start);
     }
 }

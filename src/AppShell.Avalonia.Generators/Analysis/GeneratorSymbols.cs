@@ -10,6 +10,25 @@ internal static class GeneratorSymbols
     internal const string KeyAttribute = "Microsoft.Extensions.DependencyInjection.FromKeyedServicesAttribute";
     internal const string ServiceKeyAttribute = "Microsoft.Extensions.DependencyInjection.ServiceKeyAttribute";
 
+    internal static bool HasRequiredMembers(INamedTypeSymbol owner)
+    {
+        for (INamedTypeSymbol? type = owner; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers().Any(static member => member is IPropertySymbol { IsRequired: true }
+                    or IFieldSymbol { IsRequired: true }))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static bool IsObsoleteError(IMethodSymbol constructor) =>
+        constructor.GetAttributes().Any(attribute =>
+            attribute.AttributeClass?.ToDisplayString() == "System.ObsoleteAttribute" &&
+            attribute.ConstructorArguments.Length == 2 && attribute.ConstructorArguments[1].Value is true);
+
     internal static bool IsValidView(INamedTypeSymbol view, ITypeSymbol model, Compilation compilation,
         string baseTypeName)
     {
