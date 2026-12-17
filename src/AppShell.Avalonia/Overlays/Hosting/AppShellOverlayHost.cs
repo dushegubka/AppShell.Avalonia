@@ -101,8 +101,9 @@ public sealed class AppShellOverlayHost : ContentControl
     public static readonly AttachedProperty<OverlayPresentation?> PresentationContentProperty =
         AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Decorator, OverlayPresentation?>("PresentationContent");
 
-    public static readonly AttachedProperty<string?> PopupAnchorProperty =
-        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, string?>("PopupAnchor");
+    /// <summary>Identifies the control for a popup. Accepts a literal, a static PopupAnchorId or a binding.</summary>
+    public static readonly AttachedProperty<PopupAnchorId?> PopupAnchorProperty =
+        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, PopupAnchorId?>("PopupAnchor");
 
     public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> DialogProperty =
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(nameof(Dialog), host => host.Dialog);
@@ -389,9 +390,9 @@ public sealed class AppShellOverlayHost : ContentControl
     public static void SetPresentationContent(Decorator owner, OverlayPresentation? presentation) =>
         owner.SetValue(PresentationContentProperty, presentation);
 
-    public static string? GetPopupAnchor(Control control) => control.GetValue(PopupAnchorProperty);
+    public static PopupAnchorId? GetPopupAnchor(Control control) => control.GetValue(PopupAnchorProperty);
 
-    public static void SetPopupAnchor(Control control, string? id) => control.SetValue(PopupAnchorProperty, id);
+    public static void SetPopupAnchor(Control control, PopupAnchorId? id) => control.SetValue(PopupAnchorProperty, id);
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {

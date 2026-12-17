@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Overlays.Popups;
 using System.ComponentModel;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Hosting;
@@ -55,7 +56,7 @@ internal sealed class PopupController
         if (presentation.IsClosed || Current is not null ||
             (presentation.AnchoredPresentation is not null && !CanOpenAdaptivePopup(presentation)) ||
             !anchor.IsAttachedToVisualTree() || !anchor.IsEffectivelyEnabled || !anchor.IsEffectivelyVisible ||
-            !string.Equals(AppShellOverlayHost.GetPopupAnchor(anchor), id.Value, StringComparison.Ordinal))
+            AppShellOverlayHost.GetPopupAnchor(anchor) != id)
         {
             return false;
         }
@@ -125,10 +126,9 @@ internal sealed class PopupController
         var hidden = e.Property == Visual.IsVisibleProperty && e.NewValue is false &&
                      sender is Visual visual && _anchorTree.Contains(visual);
         var disabled = ReferenceEquals(sender, _anchor) &&
-                       e.Property == Control.IsEffectivelyEnabledProperty && e.NewValue is false;
+                       e.Property == InputElement.IsEffectivelyEnabledProperty && e.NewValue is false;
         var renamed = e.Property == AppShellOverlayHost.PopupAnchorProperty && sender is Control control &&
-                      ReferenceEquals(control, _anchor) && !string.Equals(AppShellOverlayHost.GetPopupAnchor(control),
-                          AnchorId.Value, StringComparison.Ordinal);
+                      ReferenceEquals(control, _anchor) && AppShellOverlayHost.GetPopupAnchor(control) != AnchorId;
         if (hidden || disabled || renamed)
         {
             HandlePopupAnchorLoss();
@@ -216,7 +216,7 @@ internal sealed class PopupController
         foreach (var visual in _host.GetVisualDescendants())
         {
             if (visual is not Control { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } control ||
-                !string.Equals(AppShellOverlayHost.GetPopupAnchor(control), id.Value, StringComparison.Ordinal))
+                AppShellOverlayHost.GetPopupAnchor(control) != id)
             {
                 continue;
             }

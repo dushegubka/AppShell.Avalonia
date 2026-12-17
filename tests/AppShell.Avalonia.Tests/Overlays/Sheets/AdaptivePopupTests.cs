@@ -3,7 +3,6 @@ namespace AppShell.Avalonia.Tests.Overlays.Sheets;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
-using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -21,7 +20,7 @@ public sealed class AdaptivePopupTests
     {
         await using var fixture = new BottomSheetFixture();
         var anchor = new PopupAnchorId("warehouse");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
         fixture.Window.Width = 800;
         await fixture.LayoutAsync();
         var input = new Filters("initial", false);
@@ -70,7 +69,7 @@ public sealed class AdaptivePopupTests
     {
         await using var fixture = new BottomSheetFixture();
         var anchor = new PopupAnchorId("warehouse");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
         fixture.Window.Width = 800;
         await fixture.LayoutAsync();
         var form = new TextBox { Text = "draft" };
@@ -98,7 +97,7 @@ public sealed class AdaptivePopupTests
     {
         await using var fixture = new BottomSheetFixture();
         var anchor = new PopupAnchorId("warehouse");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
         fixture.Window.Width = 800;
         await fixture.LayoutAsync();
         var result = fixture.Session.Modals.ShowAsync<int, string>(1, static _ => "picker",
@@ -117,7 +116,7 @@ public sealed class AdaptivePopupTests
     {
         await using var fixture = new BottomSheetFixture();
         var anchor = new PopupAnchorId("warehouse");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
         fixture.Window.Width = 800;
         await fixture.LayoutAsync();
         var form = new TextBox { Text = "draft" };
@@ -154,7 +153,7 @@ public sealed class AdaptivePopupTests
     {
         await using var fixture = new BottomSheetFixture();
         var anchor = new PopupAnchorId("warehouse");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
         Decorator? templateRoot = null;
         OverlayPresentation? templateData = null;
         fixture.Host.PopupTemplate = new FuncDataTemplate<OverlayPresentation>((presentation, _) =>
@@ -188,7 +187,7 @@ public sealed class AdaptivePopupTests
         const string TemplateFailure = "The popup template could not be built.";
         await using var fixture = new BottomSheetFixture();
         var anchor = new PopupAnchorId("warehouse");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
         fixture.Host.PopupTemplate =
             new FuncDataTemplate<OverlayPresentation>(static (_, _) =>
                 throw new InvalidOperationException(TemplateFailure));
@@ -213,7 +212,7 @@ public sealed class AdaptivePopupTests
     {
         await using var fixture = new BottomSheetFixture();
         var anchor = new PopupAnchorId("warehouse");
-        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor.Value);
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
         fixture.Window.Width = 800;
         await fixture.LayoutAsync();
         var mode = new ModalPresentation.AnchoredAdaptive(anchor, 650, ModalPlacement.BottomSheet);

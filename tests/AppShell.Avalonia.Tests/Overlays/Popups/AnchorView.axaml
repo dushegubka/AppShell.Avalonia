@@ -1,0 +1,10 @@
+<StackPanel xmlns="https://github.com/avaloniaui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+            xmlns:local="using:AppShell.Avalonia.Tests.Overlays.Popups"
+            x:Class="AppShell.Avalonia.Tests.Overlays.Popups.AnchorView"
+            x:DataType="local:FilterAnchors">
+  <Button Name="Literal" host:AppShellOverlayHost.PopupAnchor="filters" />
+  <Button Name="Shared" host:AppShellOverlayHost.PopupAnchor="{x:Static local:FilterAnchors.Search}" />
+  <Button Name="Bound" host:AppShellOverlayHost.PopupAnchor="{Binding Current}" />
+</StackPanel>

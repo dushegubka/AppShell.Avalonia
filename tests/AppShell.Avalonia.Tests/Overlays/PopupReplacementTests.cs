@@ -145,7 +145,7 @@ public sealed class PopupReplacementTests
         var replaced = false;
         var anchor = new Button { Content = "Open" };
         var id = new PopupAnchorId("picker");
-        AppShellOverlayHost.SetPopupAnchor(anchor, id.Value);
+        AppShellOverlayHost.SetPopupAnchor(anchor, id);
         fixture.Section.CurrentPage.Should().BeOfType<ContentPage>().Which.Content = anchor;
         fixture.Window.UpdateLayout();
         var session = fixture.Session;
