@@ -7,6 +7,27 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 public sealed class DeepLinkRouterTests
 {
     [Fact]
+    public void Indexer_MatchesWithoutOpening()
+    {
+        // Arrange
+        var hits = 0;
+        var links = new ShellDeepLinks().MapRoute<int>("mail://inbox/{id}", (_, _) =>
+        {
+            hits++;
+            return Task.FromResult(NavigationResult.Completed);
+        });
+
+        // Act
+        var match = links[new Uri("mail://inbox/42")];
+        var missing = links[new Uri("mail://missing/42")];
+
+        // Assert
+        match!.Input.Should().Be(42);
+        missing.Should().BeNull();
+        hits.Should().Be(0);
+    }
+
+    [Fact]
     public void InvalidModel_AndNullableInput_AreDistinguished()
     {
         var links = new ShellDeepLinks().MapRoute("/search/{id?}",
