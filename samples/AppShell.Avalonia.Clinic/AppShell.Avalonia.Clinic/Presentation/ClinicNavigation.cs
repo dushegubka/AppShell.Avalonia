@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Clinic.Presentation;
 
 using global::AppShell.Avalonia.Clinic.Operations;
 using global::AppShell.Avalonia.Navigation.Regions;
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Events;
@@ -11,7 +12,7 @@ using global::AppShell.Avalonia.Clinic.ViewModels.Work;
 using global::AppShell.Avalonia.Clinic.ViewModels.Visit;
 using global::AppShell.Avalonia.Clinic.ViewModels.Forms;
 using global::AppShell.Avalonia.Clinic.Views.Forms;
-using global::AppShell.Avalonia.Clinic.Views.Work;
+using global::AppShell.Avalonia.Clinic.ViewModels;
 using global::AppShell.Avalonia.Clinic.Views.Visit;
 using global::Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -42,25 +43,51 @@ public sealed class ClinicNavigation : ObservableObject, IAsyncDisposable
     private static readonly ModalPresentation _adaptive =
         new ModalPresentation.Adaptive(685, ModalPlacement.BottomSheet, ModalPlacement.Dialog);
 
-    public ClinicNavigation()
+    private readonly bool _ownsSession;
+
+    public ClinicNavigation(AppShellSession? session = null)
     {
+        _ownsSession = session is null;
+        Session = session ?? CreateSession();
         _events = Session.NavigationEvents.Subscribe<ShellNavigationEvent>(Observe);
     }
 
     public IExport? Exporter { get; set; }
-    public AppShellSession Session { get; } = new() { DefaultToastDuration = TimeSpan.FromSeconds(2) };
-    public NavigationRegion Chart { get; } = new();
-    public NavigationRegion WorkspaceRegion { get; } = new();
+    public AppShellSession Session { get; }
+    public static AppShellSession CreateSession() => new() { DefaultToastDuration = TimeSpan.FromSeconds(2) };
+    public NavigationRegion Chart { get; private set; } = new();
+
+    public async ValueTask ResetChartAsync()
+    {
+        await Chart.DisposeAsync();
+        Chart = new NavigationRegion();
+    }
+
+    public ClinicSections? Sections { get; private set; }
+
+    public Module? SelectedModule => Sections?.Current;
+
+    public bool IsWorkSection => SelectedModule is not (null or Module.Desk);
+
+    public void Configure(MainViewModel desk)
+    {
+        var previous = Sections;
+        Sections = new ClinicSections(desk);
+        OnPropertyChanged(nameof(Sections));
+        previous?.Dispose();
+    }
+
+    public void Refresh() => Sections?.Refresh();
     private const string Idle = "готов";
     private const string Present = "открыто";
     private const string Standby = "ожидание";
     public string Phase => _editing ? Standby : Idle;
     public string ChartState => Chart.Current.CurrentContent is null ? Idle : Present;
-    public string WorkState => WorkspaceRegion.Current.CurrentContent is null ? Idle : Present;
+    public string WorkState => IsWorkSection ? Present : Idle;
     public string Latest => _recent.Count == 0 ? Root : _recent.Last();
     public int EventCount { get; private set; }
 
-    public string CurrentArea => WorkspaceRegion.Current.CurrentContent is not null ? Workspace :
+    public string CurrentArea => IsWorkSection ? Workspace :
         Chart.Current.CurrentContent is not null ? CaseHistory : Root;
 
     public IEnumerable<string> Events => _recent.Reverse();
@@ -83,8 +110,8 @@ public sealed class ClinicNavigation : ObservableObject, IAsyncDisposable
     public Task NotifyAsync(string text, CancellationToken token) =>
         Session.Toasts.ShowAsync(text, cancellationToken: token);
 
-    public Task ShowAsync(WorkListViewModel model, CancellationToken token) =>
-        WorkspaceRegion.ReplaceStackAsync(Page(new WorkView { DataContext = model }), token);
+    public Task<NavigationResult> SelectAsync(Module module, CancellationToken token) =>
+        Session.Navigation.SelectSectionAsync(ClinicSections.Address(module), token);
 
     public Task InspectAsync(DocumentViewModel model, CancellationToken token) =>
         Chart.ReplaceStackAsync(Page(new DocumentView { DataContext = model }), token);
@@ -126,11 +153,6 @@ public sealed class ClinicNavigation : ObservableObject, IAsyncDisposable
 
     public async Task ClearAsync(CancellationToken token)
     {
-        if (WorkspaceRegion.Current.CurrentContent is not null)
-        {
-            await WorkspaceRegion.GoBackAsync(token);
-        }
-
         if (Chart.Current.CurrentContent is not null)
         {
             await Chart.GoBackAsync(token);
@@ -141,8 +163,11 @@ public sealed class ClinicNavigation : ObservableObject, IAsyncDisposable
     {
         CancelExport();
         _events.Dispose();
-        await WorkspaceRegion.DisposeAsync();
+        Sections?.Dispose();
         await Chart.DisposeAsync();
-        await Session.DisposeAsync();
+        if (_ownsSession)
+        {
+            await Session.DisposeAsync();
+        }
     }
 }

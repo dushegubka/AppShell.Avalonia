@@ -8,7 +8,8 @@
       <Setter Property="Height" Value="322" />
     </Style>
     <Style Selector="Button.pin">
-      <Setter Property="Margin" Value="0,0,0,-8" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Margin" Value="3,0,3,-8" />
       <Setter Property="VerticalAlignment" Value="Bottom" />
       <Setter Property="VerticalContentAlignment" Value="Bottom" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -71,7 +72,7 @@
                 CommandParameter="{Binding Expedition.Sites[0]}"
                 AutomationProperties.Name="{Binding Expedition.Sites[0].Title}">
           <StackPanel Spacing="6">
-            <Border Background="White" CornerRadius="7" BoxShadow="0 2 6 0 #4500254A" Padding="10,6">
+            <Border Background="White" CornerRadius="7" BoxShadow="0 2 6 0 #4500254A" Padding="6,6">
               <TextBlock Text="{Binding Expedition.Sites[0].Title}" FontWeight="SemiBold"
                          Foreground="{StaticResource MapLabel}" />
             </Border>
@@ -83,7 +84,7 @@
                 CommandParameter="{Binding Expedition.Sites[1]}"
                 AutomationProperties.Name="{Binding Expedition.Sites[1].Title}">
           <StackPanel Spacing="6">
-            <Border Background="White" CornerRadius="7" BoxShadow="0 2 6 0 #4500254A" Padding="10,6">
+            <Border Background="White" CornerRadius="7" BoxShadow="0 2 6 0 #4500254A" Padding="6,6">
               <TextBlock Text="{Binding Expedition.Sites[1].Title}" FontWeight="SemiBold"
                          Foreground="{StaticResource MapLabel}" />
             </Border>
@@ -95,7 +96,7 @@
                 CommandParameter="{Binding Expedition.Sites[2]}"
                 AutomationProperties.Name="{Binding Expedition.Sites[2].Title}">
           <StackPanel Spacing="6">
-            <Border Background="White" CornerRadius="7" BoxShadow="0 2 6 0 #4500254A" Padding="10,6">
+            <Border Background="White" CornerRadius="7" BoxShadow="0 2 6 0 #4500254A" Padding="6,6">
               <TextBlock Text="{Binding Expedition.Sites[2].Title}" FontWeight="SemiBold"
                          Foreground="{StaticResource MapLabel}" />
             </Border>
@@ -112,7 +113,7 @@
           </StackPanel>
         </Border>
         <Border Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="3" HorizontalAlignment="Right"
-                VerticalAlignment="Bottom" Background="#EBFFFFFF" CornerRadius="6" Padding="10,6" Margin="16">
+                VerticalAlignment="Bottom" Background="#EBFFFFFF" CornerRadius="6" Padding="6,6" Margin="16">
           <TextBlock FontSize="11" Text="78° 16′ N    14° 48′ E" FontWeight="Medium"
                      Foreground="{StaticResource MapLabel}" />
         </Border>

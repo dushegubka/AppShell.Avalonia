@@ -1,4 +1,5 @@
-<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Application xmlns:controlThemes="using:AppShell.Avalonia.Themes"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="AppShell.Avalonia.Meridian.App" RequestedThemeVariant="Dark">
   <Application.Resources>
     <ResourceDictionary>
@@ -13,12 +14,7 @@
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
-    <FluentTheme>
-      <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Light" Accent="#007A71" />
-        <ColorPaletteResources x:Key="Dark" Accent="#56E0C6" />
-      </FluentTheme.Palettes>
-    </FluentTheme>
+    <controlThemes:ShellTheme />
     <StyleInclude Source="/Themes/Controls.axaml" />
   </Application.Styles>
 </Application>

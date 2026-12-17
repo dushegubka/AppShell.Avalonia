@@ -22,8 +22,7 @@
           </StackPanel>
         </Button>
         <Button Classes="outline square" AutomationProperties.Name="Редактор приёма" ToolTip.Tip="Редактор приёма"
-                Command="{Binding DisplayCommand}" IsVisible="{Binding Narrow}"
-                CommandParameter="{x:Static work:Lane.Editor}">
+                Command="{Binding EditorPane.SelectCommand}" IsVisible="{Binding Narrow}">
           <Path Classes="icon actionIcon" Data="{StaticResource I.Edit}" />
         </Button>
         <Button Classes="outline" Command="{Binding ActCommand}" IsVisible="{Binding IsRegistrar}"

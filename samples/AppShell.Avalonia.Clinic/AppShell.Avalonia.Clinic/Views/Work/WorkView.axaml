@@ -7,7 +7,8 @@
       <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
         <DockPanel>
           <Button Classes="square" AutomationProperties.Name="Назад" ToolTip.Tip="Назад"
-                  Command="{Binding CloseCommand}" Name="CloseWork" DockPanel.Dock="Left" Margin="0,0,9,0">
+                  Command="{Binding CloseCommand}" Name="CloseWork" IsVisible="{Binding CanClose}"
+                  DockPanel.Dock="Left" Margin="0,0,9,0">
             <Path Classes="icon actionIcon" Data="{StaticResource I.Return}" />
           </Button>
           <Button Classes="square primary" AutomationProperties.Name="Новый пациент" ToolTip.Tip="Новый пациент"

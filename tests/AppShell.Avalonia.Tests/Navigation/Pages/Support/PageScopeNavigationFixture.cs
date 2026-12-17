@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Pages.Support;
 using global::Avalonia.Controls;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,7 +39,7 @@ internal sealed class PageScopeNavigationFixture : IAsyncDisposable
         Shell.SelectedIndex = 0;
         Host = new AppShellOverlayHost { Session = Session, Content = Shell };
         _window = new Window { Width = 480, Height = 400, Content = Host };
-        _window.Styles.Add(new FluentTheme());
+        _window.Styles.Add(new ShellTheme());
         var overlayTheme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         _window.Resources.MergedDictionaries.Add(new ResourceInclude(overlayTheme) { Source = overlayTheme });
         Host.Theme = _window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;

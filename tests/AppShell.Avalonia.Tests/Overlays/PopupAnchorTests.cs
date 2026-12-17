@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Tests.Overlays;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -29,7 +29,7 @@ public sealed class PopupAnchorTests
         var key = new PopupAnchorId("editor");
         AppShellOverlayHost.SetPopupAnchor(anchor, key.Value);
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Show();
         try
         {

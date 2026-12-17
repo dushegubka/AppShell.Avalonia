@@ -12,7 +12,7 @@ public sealed class NavigationCaseTests
 {
     [AvaloniaTheory(Timeout = 15000)]
     [InlineData((int)Mode.Native)]
-    [InlineData((int)Mode.ShellFluent)]
+    [InlineData((int)Mode.ShellBaseTabs)]
     [InlineData((int)Mode.Shell)]
     [InlineData((int)Mode.One)]
     [InlineData((int)Mode.Eight)]

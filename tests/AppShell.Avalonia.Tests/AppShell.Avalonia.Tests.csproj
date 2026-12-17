@@ -11,7 +11,6 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="All" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
     <ProjectReference Include="../../src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
     <ProjectReference Include="../../src/AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

@@ -5,7 +5,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Hosting;
@@ -49,7 +49,7 @@ public sealed class DialogFocusTests
             })
         };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Show();
         try
         {

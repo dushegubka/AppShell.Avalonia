@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Overlays;
 
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Hosting;
 using global::AppShell.Avalonia.Overlays.Results;
@@ -125,7 +125,7 @@ public sealed class OverlaySessionTests
     {
         var host = new AppShellOverlayHost { Session = session };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Show();
         return (host, window);
     }

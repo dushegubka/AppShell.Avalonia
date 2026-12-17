@@ -1,0 +1,149 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTheme x:Key="{x:Type DrawerPage}" TargetType="DrawerPage">
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <SplitView Name="PART_SplitView" DisplayMode="{TemplateBinding DisplayMode}"
+                   PaneBackground="{TemplateBinding DrawerBackground}" OpenPaneLength="{TemplateBinding DrawerLength}"
+                   CompactPaneLength="{TemplateBinding CompactDrawerLength}"
+                   IsPaneOpen="{TemplateBinding IsOpen, Mode=TwoWay}">
+          <SplitView.Pane>
+            <DockPanel>
+              <ContentPresenter Name="PART_DrawerHeader" DockPanel.Dock="Top" Content="{TemplateBinding DrawerHeader}"
+                                ContentTemplate="{TemplateBinding DrawerHeaderTemplate}" />
+              <ContentPresenter Name="PART_DrawerFooter" DockPanel.Dock="Bottom"
+                                Content="{TemplateBinding DrawerFooter}"
+                                ContentTemplate="{TemplateBinding DrawerFooterTemplate}" />
+              <ContentPresenter Name="PART_DrawerPresenter" Content="{TemplateBinding Drawer}"
+                                ContentTemplate="{TemplateBinding DrawerTemplate}" />
+            </DockPanel>
+          </SplitView.Pane>
+          <Grid>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+            <Border Name="PART_Backdrop" Background="{TemplateBinding BackdropBrush}"
+                    IsVisible="{TemplateBinding IsOpen}" />
+          </Grid>
+        </SplitView>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[DrawerPlacement=Left] /template/ SplitView">
+      <Setter Property="PanePlacement" Value="Left" />
+    </Style>
+    <Style Selector="^[DrawerPlacement=Right] /template/ SplitView">
+      <Setter Property="PanePlacement" Value="Right" />
+    </Style>
+    <Style Selector="^[DrawerPlacement=Top] /template/ SplitView">
+      <Setter Property="PanePlacement" Value="Top" />
+    </Style>
+    <Style Selector="^[DrawerPlacement=Bottom] /template/ SplitView">
+      <Setter Property="PanePlacement" Value="Bottom" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type SplitView}" TargetType="SplitView">
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ClipToBounds="True">
+          <DockPanel>
+            <Border Name="Reserve" IsHitTestVisible="False" />
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </DockPanel>
+          <Panel Name="PART_PaneRoot" Background="{TemplateBinding PaneBackground}" ClipToBounds="True">
+            <ContentPresenter Name="PART_PanePresenter" Content="{TemplateBinding Pane}"
+                              ContentTemplate="{TemplateBinding PaneTemplate}" />
+            <Panel.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Height" Duration="0:0:0.18" />
+              </Transitions>
+            </Panel.Transitions>
+          </Panel>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[PanePlacement=Left] /template/ Panel#PART_PaneRoot">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Width" Value="0" />
+    </Style>
+    <Style Selector="^[PanePlacement=Left][IsPaneOpen=True] /template/ Panel#PART_PaneRoot">
+      <Setter Property="Width" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style Selector="^[PanePlacement=Right] /template/ Panel#PART_PaneRoot">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Width" Value="0" />
+    </Style>
+    <Style Selector="^[PanePlacement=Right][IsPaneOpen=True] /template/ Panel#PART_PaneRoot">
+      <Setter Property="Width" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style Selector="^[PanePlacement=Top] /template/ Panel#PART_PaneRoot">
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Height" Value="0" />
+    </Style>
+    <Style Selector="^[PanePlacement=Top][IsPaneOpen=True] /template/ Panel#PART_PaneRoot">
+      <Setter Property="Height" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style Selector="^[PanePlacement=Bottom] /template/ Panel#PART_PaneRoot">
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Height" Value="0" />
+    </Style>
+    <Style Selector="^[PanePlacement=Bottom][IsPaneOpen=True] /template/ Panel#PART_PaneRoot">
+      <Setter Property="Height" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style Selector="^[PanePlacement=Left] /template/ Border#Reserve">
+      <Setter Property="DockPanel.Dock" Value="Left" />
+    </Style>
+    <Style Selector="^[PanePlacement=Right] /template/ Border#Reserve">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+    </Style>
+    <Style Selector="^[PanePlacement=Top] /template/ Border#Reserve">
+      <Setter Property="DockPanel.Dock" Value="Top" />
+    </Style>
+    <Style Selector="^[PanePlacement=Bottom] /template/ Border#Reserve">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+    </Style>
+    <Style
+      Selector="^[PanePlacement=Left][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Border#Reserve,
+^[PanePlacement=Right][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Border#Reserve,
+^[PanePlacement=Left][DisplayMode=CompactOverlay] /template/ Border#Reserve,
+^[PanePlacement=Right][DisplayMode=CompactOverlay] /template/ Border#Reserve">
+      <Setter Property="Width" Value="{Binding $parent[SplitView].CompactPaneLength}" />
+    </Style>
+    <Style
+      Selector="^[PanePlacement=Left][DisplayMode=Inline][IsPaneOpen=True] /template/ Border#Reserve,
+^[PanePlacement=Right][DisplayMode=Inline][IsPaneOpen=True] /template/ Border#Reserve,
+^[PanePlacement=Left][DisplayMode=CompactInline][IsPaneOpen=True] /template/ Border#Reserve,
+^[PanePlacement=Right][DisplayMode=CompactInline][IsPaneOpen=True] /template/ Border#Reserve">
+      <Setter Property="Width" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style
+      Selector="^[PanePlacement=Left][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Panel#PART_PaneRoot,
+^[PanePlacement=Right][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Panel#PART_PaneRoot,
+^[PanePlacement=Left][DisplayMode=CompactOverlay][IsPaneOpen=False] /template/ Panel#PART_PaneRoot,
+^[PanePlacement=Right][DisplayMode=CompactOverlay][IsPaneOpen=False] /template/ Panel#PART_PaneRoot">
+      <Setter Property="Width" Value="{Binding $parent[SplitView].CompactPaneLength}" />
+    </Style>
+    <Style
+      Selector="^[PanePlacement=Top][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Border#Reserve,
+^[PanePlacement=Bottom][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Border#Reserve,
+^[PanePlacement=Top][DisplayMode=CompactOverlay] /template/ Border#Reserve,
+^[PanePlacement=Bottom][DisplayMode=CompactOverlay] /template/ Border#Reserve">
+      <Setter Property="Height" Value="{Binding $parent[SplitView].CompactPaneLength}" />
+    </Style>
+    <Style
+      Selector="^[PanePlacement=Top][DisplayMode=Inline][IsPaneOpen=True] /template/ Border#Reserve,
+^[PanePlacement=Bottom][DisplayMode=Inline][IsPaneOpen=True] /template/ Border#Reserve,
+^[PanePlacement=Top][DisplayMode=CompactInline][IsPaneOpen=True] /template/ Border#Reserve,
+^[PanePlacement=Bottom][DisplayMode=CompactInline][IsPaneOpen=True] /template/ Border#Reserve">
+      <Setter Property="Height" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style
+      Selector="^[PanePlacement=Top][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Panel#PART_PaneRoot,
+^[PanePlacement=Bottom][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Panel#PART_PaneRoot,
+^[PanePlacement=Top][DisplayMode=CompactOverlay][IsPaneOpen=False] /template/ Panel#PART_PaneRoot,
+^[PanePlacement=Bottom][DisplayMode=CompactOverlay][IsPaneOpen=False] /template/ Panel#PART_PaneRoot">
+      <Setter Property="Height" Value="{Binding $parent[SplitView].CompactPaneLength}" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

@@ -10,23 +10,26 @@ using global::AppShell.Avalonia.Clinic.ViewModels.Forms;
 using global::AppShell.Avalonia.Clinic.ViewModels.Visit;
 using global::AppShell.Avalonia.Clinic.ViewModels.Work;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Panes;
+using global::AppShell.Avalonia.Navigation.Windows;
 
 public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 {
-    private readonly IWindows? _windows;
-    private WorkListViewModel? _page;
+    private readonly ShellWindows<Role>? _windows;
     private bool _disposed;
 
-    public MainViewModel(ClinicStore store, Role role, ClinicNavigation navigation, IWindows? windows)
+    public MainViewModel(ClinicStore store, Role role, ClinicNavigation navigation, ShellWindows<Role>? windows)
     {
         Store = store;
         Navigation = navigation;
         _windows = windows;
+        QueuePane = Panes.Add(880);
+        EditorPane = Panes.Add(1220);
         Schedule = new ScheduleViewModel(this, store);
         Editor = new VisitEditorViewModel(this, store);
         store.Changed += OnChange;
         navigation.Chart.Changed += OnChart;
-        navigation.WorkspaceRegion.Changed += OnWork;
+        navigation.Session.Navigation.Changed += OnWork;
         LoadRole(role);
     }
 
@@ -47,7 +50,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty] public partial bool Inside { get; private set; }
 
     public bool CanWindow => _windows is not null;
-    public bool HasWork => Navigation.WorkspaceRegion.Current.CurrentContent is not null;
+    public bool HasWork => Navigation.IsWorkSection;
     public bool HasDetail => Navigation.Chart.Current.CurrentContent is not null;
     public bool HasPatient => Person is not null;
     public bool Directory => Permission.Directory(Role);
@@ -56,46 +59,15 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public bool FullRecord => Role is Role.Psychiatrist or Role.Child or Role.Head or Role.Commission;
     public bool CanRead => HasPatient && Role is not (Role.Registrar or Role.Archivist);
     public bool HasTasks => Jobs.Count > 0;
-    public bool CanDesk => WorkspaceAccess.Allows(Role, Module.Desk);
-    public bool AtDesk => (HasWork ? _page?.Module : Module.Desk) == Module.Desk;
-    public bool CanPeople => WorkspaceAccess.Allows(Role, Module.People);
-    public bool AtPeople => (HasWork ? _page?.Module : Module.Desk) == Module.People;
-    public bool CanInbox => WorkspaceAccess.Allows(Role, Module.Inbox);
-    public bool AtInbox => (HasWork ? _page?.Module : Module.Desk) == Module.Inbox;
-    public bool CanObserve => WorkspaceAccess.Allows(Role, Module.Observe);
-    public bool AtObserve => (HasWork ? _page?.Module : Module.Desk) == Module.Observe;
-    public bool CanBoards => WorkspaceAccess.Allows(Role, Module.Boards);
-    public bool AtBoards => (HasWork ? _page?.Module : Module.Desk) == Module.Boards;
-    public bool CanVisits => WorkspaceAccess.Allows(Role, Module.Visits);
-    public bool AtVisits => (HasWork ? _page?.Module : Module.Desk) == Module.Visits;
-    public bool CanWard => WorkspaceAccess.Allows(Role, Module.Ward);
-    public bool AtWard => (HasWork ? _page?.Module : Module.Desk) == Module.Ward;
-    public bool CanPharmacy => WorkspaceAccess.Allows(Role, Module.Pharmacy);
-    public bool AtPharmacy => (HasWork ? _page?.Module : Module.Desk) == Module.Pharmacy;
-    public bool CanLaw => WorkspaceAccess.Allows(Role, Module.Law);
-    public bool AtLaw => (HasWork ? _page?.Module : Module.Desk) == Module.Law;
     public bool CanPapers => WorkspaceAccess.Allows(Role, Module.Papers);
-    public bool AtPapers => (HasWork ? _page?.Module : Module.Desk) == Module.Papers;
-    public bool CanTeam => WorkspaceAccess.Allows(Role, Module.Team);
-    public bool AtTeam => (HasWork ? _page?.Module : Module.Desk) == Module.Team;
-    public bool CanMetrics => WorkspaceAccess.Allows(Role, Module.Metrics);
-    public bool AtMetrics => (HasWork ? _page?.Module : Module.Desk) == Module.Metrics;
-    public bool CanSync => WorkspaceAccess.Allows(Role, Module.Sync);
-    public bool AtSync => (HasWork ? _page?.Module : Module.Desk) == Module.Sync;
-    public bool CanAudit => WorkspaceAccess.Allows(Role, Module.Audit);
-    public bool AtAudit => (HasWork ? _page?.Module : Module.Desk) == Module.Audit;
     public bool HasSchedule => Schedule.Slots.Count > 0;
     public bool Mobile { get; private set; }
     public bool Narrow { get; private set; }
-    public Lane Lane { get; private set; } = Lane.Card;
-    public bool ShowQueue => Directory && (!Mobile || Lane == Lane.Schedule);
-    public bool ShowCard => !Narrow || Lane != Lane.Editor && (!Mobile || Lane == Lane.Card);
-    public bool ShowEditor => HasPatient && (!Narrow || Lane == Lane.Editor);
+    public PaneGroup Panes { get; } = new();
+    public NavigationPane QueuePane { get; }
+    public NavigationPane EditorPane { get; }
     public bool HasProtocol => IsClinician && CanRead;
     public bool CanSign { get; private set; }
-    public bool AtQueue => Lane == Lane.Schedule;
-    public bool AtCard => Lane == Lane.Card;
-    public bool AtEditor => Lane == Lane.Editor;
     public bool CanRefer => CanSign && QuickActions.Any(action => action.Step == Step.Refer);
     public bool CanSubmit => QuickActions.Any(action => action.Step == Step.SubmitBoard);
     public bool CanActions => HasPatient && QuickActions.Count != 0;
@@ -109,8 +81,9 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public void Resize(double width, double height = 900)
     {
-        var narrow = width < 1220;
-        var mobile = width < 880;
+        Panes.Resize(width);
+        var narrow = width < EditorPane.MinSharedWidth;
+        var mobile = width < QueuePane.MinSharedWidth;
         var compact = height < 650 || mobile && (height < 728 || Inside);
         if (narrow == Narrow && mobile == Mobile && compact == Short)
         {
@@ -120,7 +93,6 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         Short = compact;
         Narrow = narrow;
         Mobile = mobile;
-        ReturnToCardCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(string.Empty);
     }
 
@@ -144,7 +116,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         Navigation.CancelExport();
         Person = Store.Identify(Role, id);
-        Lane = Lane.Card;
+        Panes.Primary.Select();
         Editor.Load(Role, PatientId);
         Refresh(true);
     }
@@ -160,8 +132,9 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         QuickActions = Store.Available(Role, PatientId)
             .Where(item => item.Step is not (Step.Visit or Step.Amend)).ToArray();
         CanSign = card is { Consented: true, Attendance: Attendance.Waiting or Attendance.InProgress };
-        _page?.Refresh();
-        ReturnToCardCommand.NotifyCanExecuteChanged();
+        EditorPane.IsAvailable = HasPatient;
+        QueuePane.IsAvailable = Directory;
+        Navigation.Refresh();
         OnPropertyChanged(string.Empty);
     }
 
@@ -173,7 +146,11 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         await Navigation.ClearAsync(token);
+        Navigation.Chart.Changed -= OnChart;
+        await Navigation.ResetChartAsync();
+        Navigation.Chart.Changed += OnChart;
         LoadRole(role);
+        Navigation.Configure(this);
         await HomeAsync(token);
     }
 
@@ -199,6 +176,13 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
+        var role = Role;
+        if (await Navigation.SelectAsync(Module.Desk, token) != NavigationResult.Completed ||
+            _disposed || Locked || Role != role || Navigation.SelectedModule != Module.Desk)
+        {
+            return;
+        }
+
         await Navigation.ClearAsync(token);
         LoadPatient(id);
         Feedback = Catalog.FirstLine;
@@ -218,7 +202,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         if (module == Module.Inside)
         {
-            if (_page?.Module == Module.Menu)
+            if (Navigation.SelectedModule == Module.Menu)
             {
                 await CloseWorkAsync(token);
             }
@@ -227,20 +211,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
-        if (module == Module.Desk)
-        {
-            await Navigation.ClearAsync(token);
-            Display(Lane.Card);
-            return;
-        }
-
-        var next = new WorkListViewModel(this, module);
-        await Navigation.ShowAsync(next, token);
-        _page?.Dispose();
-        _page = next;
-        next.Refresh();
-        ReturnToCardCommand.NotifyCanExecuteChanged();
-        OnPropertyChanged(string.Empty);
+        await Navigation.SelectAsync(module, token);
     }
 
     [RelayCommand]
@@ -251,23 +222,21 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
-        await CloseWorkAsync(token);
-        Display(Lane.Card);
+        var role = Role;
+        if (await Navigation.SelectAsync(Module.Desk, token) != NavigationResult.Completed ||
+            _disposed || Locked || Role != role || Navigation.SelectedModule != Module.Desk)
+        {
+            return;
+        }
+
+        if (entry.PatientId != PatientId || !Store.History(Role, PatientId).Contains(entry))
+        {
+            return;
+        }
+
+        Panes.Primary.Select();
         await Navigation.InspectAsync(new DocumentViewModel(this, entry), token);
     }
-
-    [RelayCommand]
-    public void Display(Lane lane)
-    {
-        Lane = lane;
-        ReturnToCardCommand.NotifyCanExecuteChanged();
-        OnPropertyChanged(string.Empty);
-    }
-
-    private bool CanReturnToCard => !Locked && !HasWork && Narrow && Lane != Lane.Card;
-
-    [RelayCommand(CanExecute = nameof(CanReturnToCard))]
-    private void ReturnToCard() => Display(Lane.Card);
 
     [RelayCommand]
     private Task BackAsync(CancellationToken token) => Locked ? Task.CompletedTask : Navigation.BackAsync(token);
@@ -354,7 +323,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         if (HasWork)
         {
-            await Navigation.WorkspaceRegion.GoBackAsync(token);
+            await Navigation.BackAsync(token);
         }
     }
 
@@ -387,14 +356,8 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private void OnWork(object? sender, NavigationSnapshot snapshot)
     {
-        if (!HasWork)
-        {
-            _page?.Dispose();
-            _page = null;
-        }
-
-        ReturnToCardCommand.NotifyCanExecuteChanged();
-        OnPropertyChanged(string.Empty);
+        Navigation.Refresh();
+        OnPropertyChanged(nameof(HasWork));
     }
 
     public async ValueTask DisposeAsync()
@@ -403,8 +366,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         Editor.Save();
         Store.Changed -= OnChange;
         Navigation.Chart.Changed -= OnChart;
-        Navigation.WorkspaceRegion.Changed -= OnWork;
-        _page?.Dispose();
+        Navigation.Session.Navigation.Changed -= OnWork;
         await Navigation.DisposeAsync();
     }
 }

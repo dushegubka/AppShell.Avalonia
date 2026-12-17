@@ -6,7 +6,7 @@ using global::Avalonia.Headless;
 using global::Avalonia.Input;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Controls;
@@ -35,7 +35,7 @@ internal sealed class ModalDismissalFixture : IAsyncDisposable
         Host.Session = Session;
         Host.Content = Shell;
         Window.Content = Host;
-        Window.Styles.Add(new FluentTheme());
+        Window.Styles.Add(new ShellTheme());
         var theme = new Uri("avares://AppShell.Avalonia/Themes/OverlayTheme.axaml");
         Window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         Host.Theme = Window.FindResource(typeof(AppShellOverlayHost)).Should().BeOfType<ControlTheme>().Which;

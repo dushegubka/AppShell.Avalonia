@@ -41,8 +41,9 @@ adb pull "$files/$run" "$base/$run"
 
 ## Чтение результатов
 
-- `Native` использует TabControl, TabItem и NavigationPage. `ShellFluent` применяет
-  к AppShell тему TabControl. `Shell` использует тему библиотеки. Анимации выключены.
+- `Native` использует TabControl, TabItem и NavigationPage. `ShellBaseTabs` применяет
+  к AppShell шаблон TabControl из общей темы `ShellTheme`. `Shell` использует оформление
+  AppShell. Анимации выключены. При сравнении результатов учитывайте смену базовой темы.
 - `One` и `Eight` добавляют синхронные подписки. На Windows `OtherWindowIdle`
   и `OtherWindow` держат второе окно с отдельной сессией без подписок и с восемью подписками.
 - Серия включает Push, Back, переключение раздела в обе стороны, отказ

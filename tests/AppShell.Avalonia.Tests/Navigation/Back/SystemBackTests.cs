@@ -5,7 +5,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -32,7 +32,7 @@ public sealed class SystemBackTests
         var overlays = new AppShellOverlayHost { Session = session };
         var content = new Grid { Children = { shell, overlays } };
         var window = new Window { Width = 480, Height = 400, Content = content };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
         try
@@ -141,7 +141,7 @@ public sealed class SystemBackTests
         var navigation = new TestSystemNavigation();
         var platform = PlatformFeatureProxy.CreateWindow(navigation.Feature);
         var window = new Window(platform) { Width = 480, Height = 400, Content = content };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
         try

@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -136,7 +136,7 @@ public sealed class ToastTimingTests
         await using var session = new AppShellSession(clock);
         var host = new AppShellOverlayHost { Session = session };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         window.Show();
         try
         {

@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Results.Support;
 
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -20,7 +20,7 @@ internal sealed class PageResultFixture : IAsyncDisposable
         Shell.Items.Add(Section);
         Shell.Items.Add(Other);
         Window = new Window { Width = 480, Height = 400, Content = Shell };
-        Window.Styles.Add(new FluentTheme());
+        Window.Styles.Add(new ShellTheme());
         Shell.Theme = Window.FindResource(typeof(TabControl)).Should().BeOfType<ControlTheme>().Which;
         Window.Show();
         Section.PageTransition = null;

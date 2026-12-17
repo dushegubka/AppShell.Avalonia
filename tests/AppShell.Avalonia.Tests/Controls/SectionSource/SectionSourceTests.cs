@@ -6,7 +6,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
@@ -71,7 +71,7 @@ public sealed class SectionSourceTests
             ActiveItem = original
         };
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
         try
@@ -173,7 +173,7 @@ public sealed class SectionSourceTests
             ActiveItem = settings
         };
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = Assert.IsType<ControlTheme>(window.FindResource(typeof(TabControl)));
         window.Show();
         try

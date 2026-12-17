@@ -4,7 +4,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using global::Avalonia.Threading;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Controls;
@@ -30,7 +30,7 @@ public sealed class ContextualBackTests
         shell.Items.Add(section);
         var host = new AppShellOverlayHost { Session = session, Content = shell };
         var window = new Window { Width = 480, Height = 400, Content = host };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = (ControlTheme)window.FindResource(typeof(TabControl))!;
         window.Show();
         try
@@ -100,7 +100,7 @@ public sealed class ContextualBackTests
         var shell = new AppShell { Session = session };
         shell.Items.Add(section);
         var window = new Window { Width = 480, Height = 400, Content = shell };
-        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new ShellTheme());
         shell.Theme = (ControlTheme)window.FindResource(typeof(TabControl))!;
         window.Show();
         try

@@ -6,7 +6,6 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <ProjectReference Include="../../../src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
   </ItemGroup>

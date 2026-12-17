@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Clinic.ViewModels"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
+             xmlns:ui="using:AppShell.Avalonia.Clinic.Views.Visit"
+             xmlns:panes="using:AppShell.Avalonia.Navigation.Panes"
+             x:Class="AppShell.Avalonia.Clinic.Views.Visit.DeskView" x:DataType="vm:MainViewModel">
+  <UserControl.Styles>
+    <Style Selector="Grid#PatientArea">
+      <Setter Property="Margin" Value="16,18,12,16" />
+    </Style>
+    <Style Selector="ui|VisitPad#EditorPanel">
+      <Setter Property="Margin" Value="2,18,17,16" />
+    </Style>
+    <Style Selector="Grid#PatientArea.mobile, ui|VisitPad#EditorPanel.narrow">
+      <Setter Property="Margin" Value="10" />
+    </Style>
+  </UserControl.Styles>
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="328" MinWidth="304" MaxWidth="395" />
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="*" MinWidth="375" />
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="376" MinWidth="324" MaxWidth="495" />
+    </Grid.ColumnDefinitions>
+    <ctrl:Schedule Name="SchedulePanel" panes:PaneColumn.Pane="{Binding QueuePane}" />
+    <GridSplitter IsVisible="{Binding QueuePane.IsShared}" Grid.Column="1" Width="4" Background="Transparent"
+                  ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+    <Grid Grid.Column="2" Name="PatientArea" Classes.mobile="{Binding Mobile}"
+          panes:PaneColumn.Pane="{Binding Panes.Primary}">
+      <ui:PatientPage IsVisible="{Binding HasPatient}" />
+      <StackPanel IsVisible="{Binding !HasPatient}" Spacing="16" HorizontalAlignment="Center"
+                  VerticalAlignment="Center">
+        <ctrl:Brand />
+        <TextBlock Text="{Binding User.Name}" Classes="title" HorizontalAlignment="Center" />
+        <TextBlock Text="Учебный режим · только вымышленные данные" Classes="subtle"
+                   TextWrapping="Wrap" />
+        <Button Classes="full primary" Content="Открыть рабочее место"
+                Command="{Binding HomeCommand}" />
+        <Button Classes="full" Content="Сменить роль" Command="{Binding OpenCommand}"
+                CommandParameter="{x:Static work:Module.Roles}" />
+      </StackPanel>
+    </Grid>
+    <GridSplitter IsVisible="{Binding EditorPane.IsShared}" Grid.Column="3" Width="5" Background="Transparent"
+                  ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+    <ui:VisitPad Grid.Column="4" Name="EditorPanel" Classes.narrow="{Binding Narrow}"
+                 panes:PaneColumn.Pane="{Binding EditorPane}" />
+  </Grid>
+</UserControl>

@@ -382,7 +382,8 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal void OnSectionAvailabilityChanged()
     {
-        if (Region is null && Navigator.Sections.HasPreviousSections)
+        if (Region is null && (Navigator.Sections.HasPreviousSections ||
+                               AttachedShell?.SelectedSection?.BackTarget is not null))
         {
             Publish();
         }

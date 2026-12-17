@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Tests.Controls.Sections.Support;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Styling;
-using global::Avalonia.Themes.Fluent;
+using global::AppShell.Avalonia.Themes;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -11,7 +11,7 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class SectionAttachmentFixture : IAsyncDisposable
 {
-    private readonly FluentTheme _theme = new();
+    private readonly ShellTheme _theme = new();
 
     internal SectionAttachmentFixture()
     {

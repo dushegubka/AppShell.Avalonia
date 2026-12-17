@@ -1,0 +1,42 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AppShell.Avalonia.Themes.ShellTheme">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Shell.Surface" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Shell.Text" Color="#1B2643" />
+          <SolidColorBrush x:Key="Shell.Control" Color="#F5F7FC" />
+          <SolidColorBrush x:Key="Shell.Edge" Color="#CCD4E7" />
+          <SolidColorBrush x:Key="Shell.Hover" Color="#E8EDFC" />
+          <SolidColorBrush x:Key="Shell.Selected" Color="#D8E1FF" />
+          <SolidColorBrush x:Key="Shell.Muted" Color="#687892" />
+          <SolidColorBrush x:Key="Shell.Accent" Color="#465ADC" />
+          <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#465ADC" />
+          <SolidColorBrush x:Key="SystemControlForegroundBaseLowBrush" Color="#CCD4E7" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Shell.Surface" Color="#1B2236" />
+          <SolidColorBrush x:Key="Shell.Text" Color="#F2F5FF" />
+          <SolidColorBrush x:Key="Shell.Control" Color="#272F47" />
+          <SolidColorBrush x:Key="Shell.Edge" Color="#48546B" />
+          <SolidColorBrush x:Key="Shell.Hover" Color="#33415C" />
+          <SolidColorBrush x:Key="Shell.Selected" Color="#314D81" />
+          <SolidColorBrush x:Key="Shell.Muted" Color="#AABAD5" />
+          <SolidColorBrush x:Key="Shell.Accent" Color="#AAC0FF" />
+          <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#1B2236" />
+          <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#AAC0FF" />
+          <SolidColorBrush x:Key="SystemControlForegroundBaseLowBrush" Color="#48546B" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Foundation.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Editors.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Navigation.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Pickers.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Drawers.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>
