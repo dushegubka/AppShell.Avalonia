@@ -84,6 +84,7 @@ internal static class SampleVerification
             LifecycleVerification.Run(window);
             OptionsVerification.VerifyNavigationAndOverlayOptions(window);
             RegionVerification.Run(window);
+            ReportsVerification.Run(window);
             Console.WriteLine(SuccessMessage);
         }
         finally

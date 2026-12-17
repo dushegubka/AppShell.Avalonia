@@ -103,7 +103,7 @@
                 <shell:AppShell.Popups>
                     <modals:ModalOptions DismissOn="Back, Escape, Backdrop" />
                 </shell:AppShell.Popups>
-            <sections:ShellSection Id="documents" Header="Documents">
+            <sections:ShellSection x:Name="DocumentsSection" Id="documents" Header="Documents">
                 <ContentPage>
                     <StackPanel Margin="24" Spacing="12">
                         <TextBlock Text="Documents" FontSize="26" />
@@ -198,10 +198,8 @@
                 </ContentPage>
             </sections:ShellSection>
             <sections:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True" />
-            <sections:ShellSection Id="reports" Header="Reports">
-                <ContentPage>
-                    <TextBlock Margin="24" FontSize="26" Text="Reports" />
-                </ContentPage>
+            <sections:ShellSection Id="reports" Header="Reports" BackTarget="{Binding #DocumentsSection}">
+                <views:ReportsPage />
             </sections:ShellSection>
             <sections:ShellSection Id="archive" Header="Archive">
                 <ContentPage>
