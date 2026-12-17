@@ -41,6 +41,10 @@ public sealed class AppShellSession : IAsyncDisposable
     public INavigationEvents NavigationEvents => Context.NavigationEvents;
     public IDialogService Dialogs => Context.Overlays;
     public IModalService Modals => Context.Overlays;
+
+    /// <summary>Default presentations for nested forms in this window and its regions.</summary>
+    public FormPresentations Forms => Context.Forms;
+
     public IBottomSheetService BottomSheets => Context.Overlays;
     public IPopupService Popups => Context.Overlays;
     public IToastService Toasts => Context.Overlays;

@@ -31,6 +31,9 @@ internal sealed class NavigationContext : IAsyncDisposable
     private ShellDeepLinks? _links;
     private bool _linksConfigured;
     private NavigationEventSource? _events;
+    private FormPresentations? _forms;
+
+    internal FormPresentations Forms => LazyInitializer.EnsureInitialized(ref _forms);
 
     internal ShellDeepLinks GetLinks()
     {
