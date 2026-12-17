@@ -124,7 +124,7 @@ public sealed class AdaptivePopupTests
         var shown = fixture.Session.Modals.ShowAsync<int, string>(1, request =>
         {
             context = request;
-            request.CanDismissAsync = async pending => await pending.ConfirmAsync("Discard draft?");
+            request.Dismissal!.CanDismissAsync = async pending => await pending.ConfirmAsync("Discard draft?");
             return form;
         }, new ModalPresentation.AnchoredAdaptive(anchor, 650, ModalPlacement.BottomSheet));
         var queued = fixture.Session.Dialogs.ShowAsync<int, string>(2, static _ => "queued");

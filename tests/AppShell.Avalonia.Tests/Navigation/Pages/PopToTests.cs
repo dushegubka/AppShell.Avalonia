@@ -25,7 +25,7 @@ public sealed class PopToTests
         // Assert
         root.Should().BeSameAs(f.RootScope);
         await read.Should().ThrowAsync<OperationCanceledException>();
-        (await nav.GetCurrentPageAsync().WaitAsync(timeout)).Should().BeSameAs(root);
+        (await nav.GetCurrentPageScopeAsync().WaitAsync(timeout)).Should().BeSameAs(root);
     }
 
     [AvaloniaFact]

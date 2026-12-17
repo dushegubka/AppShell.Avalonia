@@ -35,9 +35,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
             ? this
             : null;
 
-    /// <summary>Use Dismissal to test availability. Assign only during content creation.</summary>
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public Func<OverlayDismissRequest, ValueTask<bool>>? CanDismissAsync
+    Func<OverlayDismissRequest, ValueTask<bool>>? IDismissalGuard.CanDismissAsync
     {
         get => _guard;
         set

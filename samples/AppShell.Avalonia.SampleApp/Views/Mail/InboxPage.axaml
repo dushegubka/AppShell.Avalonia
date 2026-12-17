@@ -1,5 +1,6 @@
 <ContentPage xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:regions="using:AppShell.Avalonia.Navigation.Regions"
              xmlns:panes="using:AppShell.Avalonia.Navigation.Panes"
              xmlns:shell="using:AppShell.Avalonia.Controls"
              xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
@@ -63,8 +64,8 @@
                       IsVisible="{Binding #Preview.(panes:Pane.State).IsShared}" />
         <DockPanel Grid.Column="2" x:Name="Preview" panes:Pane.MinSharedWidth="640"
                    panes:Pane.IsAvailable="{Binding #ReaderHost.CurrentPage, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
-          <ItemsControl DockPanel.Dock="Left" shell:AppShell.RegionHistory="{Binding Reader}"
-                        shell:AppShell.PaneWidth="280" shell:AppShell.MaxPanes="2">
+          <ItemsControl DockPanel.Dock="Left" regions:RegionHistory.Source="{Binding Reader}"
+                        regions:RegionHistory.MinPaneWidth="280" regions:RegionHistory.MaxVisiblePanes="2">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="mail:MessageViewModel">
                 <StackPanel Width="240" Margin="8,16,16,0" Spacing="10">

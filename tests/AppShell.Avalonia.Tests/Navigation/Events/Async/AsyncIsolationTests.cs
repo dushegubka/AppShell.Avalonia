@@ -57,7 +57,7 @@ public sealed class AsyncIsolationTests
         using var release = new ManualResetEventSlim();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var inCallback = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>((_, token) =>
+        var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>((_, token) =>
         {
             token.Register(() =>
             {
@@ -92,7 +92,7 @@ public sealed class AsyncIsolationTests
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reported = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>(async (_, _) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>(async (_, _) =>
             {
                 started.SetResult();
                 await gate.Task;

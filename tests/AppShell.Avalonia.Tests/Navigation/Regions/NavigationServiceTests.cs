@@ -34,7 +34,7 @@ public sealed class NavigationServiceTests
 
         // Assert
         first.Should().Throw<FormatException>();
-        navigator.Links.CanOpen(new Uri("/manual", UriKind.Relative)).Should().BeTrue();
+        navigator.Links.Matches(new Uri("/manual", UriKind.Relative)).Should().BeTrue();
     }
 
     [AvaloniaFact]
@@ -74,8 +74,8 @@ public sealed class NavigationServiceTests
 
         // Assert
         child.Links.Should().BeSameAs(router);
-        router.CanOpen(new Uri("/local", UriKind.Relative)).Should().BeTrue();
-        router.CanOpen(new Uri("store://flight/74")).Should().BeTrue();
+        router.Matches(new Uri("/local", UriKind.Relative)).Should().BeTrue();
+        router.Matches(new Uri("store://flight/74")).Should().BeTrue();
     }
 
     [AvaloniaFact]

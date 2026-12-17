@@ -58,7 +58,7 @@ public sealed class BottomSheetDetentTests
         await fixture.LayoutAsync();
 
         fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.35, 1);
-        (await fixture.Session.BottomSheets.SetDetentAsync(1)).Should().BeTrue();
+        (await fixture.Session.BottomSheets.TrySetCurrentDetentAsync(1)).Should().BeTrue();
         await fixture.LayoutAsync();
 
         fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * 0.75, 1);

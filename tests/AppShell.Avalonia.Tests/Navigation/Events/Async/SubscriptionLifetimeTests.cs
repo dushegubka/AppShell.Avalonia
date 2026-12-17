@@ -21,7 +21,7 @@ public sealed class SubscriptionLifetimeTests
         var life = new ShellLifecycle();
         var page = new global::Avalonia.Controls.ContentPage();
         var error = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
-        life.SubscribeAsync<NavigationRejected>(session.NavigationEvents, async (_, _) =>
+        life.Subscribe<NavigationRejected>(session.NavigationEvents, async (_, _) =>
         {
             await session.Navigation.GoBackAsync();
             await session.WhenPagesReleasedAsync().WaitAsync(_timeout);
@@ -45,7 +45,7 @@ public sealed class SubscriptionLifetimeTests
         var calls = 0;
         var errors = 0;
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>(async (_, token) =>
+        var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>(async (_, token) =>
             {
                 var index = Interlocked.Increment(ref calls);
                 if (index == 1)
@@ -80,7 +80,7 @@ public sealed class SubscriptionLifetimeTests
         var entered = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>((_, token) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>((_, token) =>
         {
             Interlocked.Increment(ref calls);
             entered.TrySetResult(token);
@@ -114,7 +114,7 @@ public sealed class SubscriptionLifetimeTests
         var life = new ShellLifecycle();
         var entered = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        life.SubscribeAsync<NavigationRejected>(fixture.Session.NavigationEvents, (_, token) =>
+        life.Subscribe<NavigationRejected>(fixture.Session.NavigationEvents, (_, token) =>
         {
             entered.SetResult(token);
             return release.Task.WaitAsync(_timeout);
@@ -147,7 +147,7 @@ public sealed class SubscriptionLifetimeTests
         var recovered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var failure = new FormatException();
         var count = 0;
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>(async (_, _) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>(async (_, _) =>
         {
             await Task.Yield();
             if (++count == 1)

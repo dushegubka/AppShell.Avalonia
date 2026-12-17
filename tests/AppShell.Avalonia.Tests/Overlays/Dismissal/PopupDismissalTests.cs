@@ -94,7 +94,7 @@ public sealed class PopupDismissalTests
         };
         var shown = fixture.Session.Popups.ShowAsync<int, string>(anchor, 1, context =>
         {
-            context.CanDismissAsync = async request => await request.ConfirmAsync("Discard?");
+            context.Dismissal!.CanDismissAsync = async request => await request.ConfirmAsync("Discard?");
             return fixture.Editor;
         });
         await fixture.LayoutAsync();

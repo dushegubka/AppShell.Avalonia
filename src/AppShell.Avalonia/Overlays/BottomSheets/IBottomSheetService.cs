@@ -19,10 +19,5 @@ public interface IBottomSheetService
         CancellationToken cancellationToken = default);
 
     /// <summary>Selects a configured height on the currently visible bottom sheet.</summary>
-    Task<bool> TrySetCurrentDetentAsync(int index, CancellationToken cancellationToken = default) =>
-        SetDetentAsync(index, cancellationToken);
-
-    /// <summary>Use TrySetCurrentDetentAsync for the active sheet, or OverlayContext.BottomSheet for one presentation.</summary>
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    Task<bool> SetDetentAsync(int index, CancellationToken cancellationToken = default);
+    Task<bool> TrySetCurrentDetentAsync(int index, CancellationToken cancellationToken = default);
 }

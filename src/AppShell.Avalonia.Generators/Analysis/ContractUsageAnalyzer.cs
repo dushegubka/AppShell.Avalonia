@@ -111,9 +111,8 @@ public sealed class ContractUsageAnalyzer : DiagnosticAnalyzer
                 context.ReportDiagnostic(Diagnostic.Create(_addressAsContent, value.Syntax.GetLocation()));
             }
             else if (parameter.Name == "target" &&
-                     (value is IObjectCreationOperation ||
-                      value is IInvocationOperation { TargetMethod.Name: "ForRegistration" } factory &&
-                      SymbolEqualityComparer.Default.Equals(factory.TargetMethod.ContainingType, value.Type)))
+                     value is IInvocationOperation { TargetMethod.Name: "ForRegistration" } factory &&
+                     SymbolEqualityComparer.Default.Equals(factory.TargetMethod.ContainingType, value.Type))
             {
                 context.ReportDiagnostic(Diagnostic.Create(_unregistered, value.Syntax.GetLocation()));
             }

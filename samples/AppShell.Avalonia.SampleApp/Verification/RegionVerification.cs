@@ -6,6 +6,7 @@ using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class RegionVerification
@@ -29,7 +30,7 @@ internal static class RegionVerification
         window.UpdateLayout();
         var controls = section.GetVisualDescendants().OfType<Control>().ToArray();
         var host = controls.OfType<NavigationPage>().Single(item => AppShell.GetRegion(item) is not null);
-        var history = controls.OfType<ItemsControl>().Single(item => AppShell.GetRegionHistory(item) is not null);
+        var history = controls.OfType<ItemsControl>().Single(item => RegionHistory.GetSource(item) is not null);
         var hint = controls.Single(item => item.Name == "EmptyReader");
         SampleVerification.Require(hint.IsVisible && !host.IsVisible, EmptyStateError);
         var first = controls.OfType<Button>().Single(item => item.Name == "FirstMessage");

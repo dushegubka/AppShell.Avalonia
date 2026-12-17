@@ -41,7 +41,7 @@ internal static class OverlaysVerification
             EditorError);
 
         var anchor = window.GetVisualDescendants().OfType<Control>()
-            .Single(control => AppShellOverlayHost.GetPopupAnchor(control) == MainWindow.RenameAnchor.Value);
+            .Single(control => AppShellOverlayHost.GetPopupAnchor(control) == MainWindow.RenameAnchor);
         VerifyPopupEditor(window, (Button)anchor);
 
         RenameEditor? popupEditor = null;

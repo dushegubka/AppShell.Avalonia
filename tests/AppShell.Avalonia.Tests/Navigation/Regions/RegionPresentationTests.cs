@@ -29,7 +29,7 @@ public sealed class RegionPresentationTests
     }
 
     [AvaloniaFact]
-    public async Task History_CompiledBindings_UseTheSameProjectionThroughBothPropertyOwners()
+    public async Task History_CompiledBindings_ProjectPreviousPagesWithConfiguredLimits()
     {
         // Arrange
         await using var f = new RegionFixture();
@@ -42,13 +42,11 @@ public sealed class RegionPresentationTests
         view.Arrange(new Rect(0, 0, 210, 300));
 
         // Assert
-        foreach (var list in view.Children.Cast<ItemsControl>())
-        {
-            RegionHistory.GetSource(list).Should().BeSameAs(f.Reader);
-            RegionHistory.GetMinPaneWidth(list).Should().Be(105);
-            RegionHistory.GetMaxVisiblePanes(list).Should().Be(3);
-            list.ItemsView.Cast<object>().Should().Equal("previous");
-        }
+        var list = view.Children.Should().ContainSingle().Which.Should().BeOfType<ItemsControl>().Which;
+        RegionHistory.GetSource(list).Should().BeSameAs(f.Reader);
+        RegionHistory.GetMinPaneWidth(list).Should().Be(105);
+        RegionHistory.GetMaxVisiblePanes(list).Should().Be(3);
+        list.ItemsView.Cast<object>().Should().Equal("previous");
     }
 
     [AvaloniaFact]
@@ -61,7 +59,7 @@ public sealed class RegionPresentationTests
         f.Layout.Children.Add(items);
 
         // Act
-        Action attach = () => AppShell.SetRegionHistory(items, f.Reader);
+        Action attach = () => RegionHistory.SetSource(items, f.Reader);
 
         // Assert
         attach.Should().Throw<InvalidOperationException>();
@@ -84,8 +82,8 @@ public sealed class RegionPresentationTests
         // Arrange
         await using var f = new RegionFixture();
         var items = new ItemsControl();
-        AppShell.SetPaneWidth(items, 80);
-        AppShell.SetRegionHistory(items, f.Reader);
+        RegionHistory.SetMinPaneWidth(items, 80);
+        RegionHistory.SetSource(items, f.Reader);
         f.Layout.Children.Add(items);
         await f.Reader.PushAsync(new ShellPageRequest("one")).WaitAsync(RegionFixture.Timeout);
         await f.Reader.PushAsync(new ShellPageRequest("two")).WaitAsync(RegionFixture.Timeout);
@@ -105,7 +103,7 @@ public sealed class RegionPresentationTests
 
         await f.Reader.PushAsync(new ShellPageRequest("three")).WaitAsync(RegionFixture.Timeout);
         items.ItemsSource.Should().BeSameAs(own);
-        AppShell.SetRegionHistory(items, null);
+        RegionHistory.SetSource(items, null);
 
         // Assert
         items.ItemsSource.Should().BeSameAs(own);

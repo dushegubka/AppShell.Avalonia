@@ -81,7 +81,7 @@ internal sealed class NavigationDemo
 
     private async Task ShowEditorToastAsync()
     {
-        if (await _navigation.GetCurrentPageAsync() is { } editor)
+        if (await _navigation.GetCurrentPageScopeAsync() is { } editor)
         {
             await editor.Toasts.ShowAsync(EditorToast, TimeSpan.FromSeconds(15));
         }
@@ -89,7 +89,7 @@ internal sealed class NavigationDemo
 
     private async Task OpenDetailsAsync()
     {
-        if (await _navigation.GetCurrentPageAsync() is { } editor)
+        if (await _navigation.GetCurrentPageScopeAsync() is { } editor)
         {
             var details = CreatePage(DetailsTitle, CreateButton(OpenReviewLabel, () => OpenReviewAsync(editor)));
             await _navigation.PushAsync(new ShellPageRequest(details));

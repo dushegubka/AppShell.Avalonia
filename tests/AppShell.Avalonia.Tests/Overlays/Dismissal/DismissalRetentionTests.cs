@@ -35,7 +35,7 @@ public sealed class DismissalRetentionTests
         {
             var form = new TextBox();
             probe.Watch(form);
-            context.CanDismissAsync = request =>
+            context.Dismissal!.CanDismissAsync = request =>
             {
                 retained = request;
                 return ValueTask.FromResult(true);
@@ -82,7 +82,7 @@ public sealed class DismissalRetentionTests
         {
             var form = new TextBox();
             probe.Watch(form);
-            context.CanDismissAsync = request =>
+            context.Dismissal!.CanDismissAsync = request =>
             {
                 checking.TrySetResult(request.CancellationToken);
                 return new ValueTask<bool>(answer);

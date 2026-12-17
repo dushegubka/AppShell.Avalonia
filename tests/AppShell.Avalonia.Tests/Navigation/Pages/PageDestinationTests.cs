@@ -23,9 +23,9 @@ public sealed class PageDestinationTests
         {
             if (scoped)
             {
-                pages.MapWithPageScope<Version, ContentPage>(new ShellPageTarget(typeof(Version)),
+                pages.MapWithPageScope<Version, ContentPage>(ShellPageTarget.ForRegistration<Version>(),
                     (_, model) => new ContentPage { DataContext = model });
-                pages.MapWithPageScope<Uri, ContentPage>(new ShellPageTarget(typeof(Uri)),
+                pages.MapWithPageScope<Uri, ContentPage>(ShellPageTarget.ForRegistration<Uri>(),
                     (_, model) => new ContentPage { DataContext = model });
                 return;
             }

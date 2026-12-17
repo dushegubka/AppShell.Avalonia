@@ -71,7 +71,7 @@ internal static class OptionsVerification
         SampleVerification.WaitUntil(() => window.OverlayHost.BottomSheet?.CanResizeBottomSheet == true,
             OpeningOptionsSheet);
         var sheet = window.OverlayHost.BottomSheet;
-        SampleVerification.Require(SampleVerification.Complete(session.BottomSheets.SetDetentAsync(1)) &&
+        SampleVerification.Require(SampleVerification.Complete(session.BottomSheets.TrySetCurrentDetentAsync(1)) &&
                                    ReferenceEquals(sheet, window.OverlayHost.BottomSheet), OptionsError);
         SampleVerification.Require(
             SampleVerification.Complete(session.Navigation.GoBackAsync()) == NavigationResult.Completed, OptionsError);

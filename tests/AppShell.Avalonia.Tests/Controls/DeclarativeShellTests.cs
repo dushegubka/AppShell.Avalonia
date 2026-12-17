@@ -26,7 +26,7 @@ using global::AppShell.Avalonia.Navigation.Sections;
 public sealed class DeclarativeShellTests
 {
     [AvaloniaFact]
-    public void TabPlacement_LegacyRead_ReportsActualSide()
+    public void TabStripPlacement_ClearingExplicitSide_RestoresAdaptiveLayout()
     {
         // Arrange
         var shell = new AppShell { TabStripPlacement = Dock.Right };
@@ -39,9 +39,9 @@ public sealed class DeclarativeShellTests
             window.UpdateLayout();
 
             // Assert
-            shell.TabPlacement.Should().Be(TabPlacement.Right);
+            shell.TabStripPlacement.Should().Be(Dock.Right);
             shell.ClearValue(TabControl.TabStripPlacementProperty);
-            shell.TabPlacement.Should().Be(TabPlacement.Bottom);
+            shell.TabStripPlacement.Should().Be(Dock.Bottom);
         }
         finally
         {
@@ -203,7 +203,7 @@ public sealed class DeclarativeShellTests
             shell.ActiveItem = documents;
             Assert.True(more.Focus());
             shell.IsAdaptive = false;
-            shell.TabPlacement = TabPlacement.Bottom;
+            shell.TabStripPlacement = Dock.Bottom;
             viewport.Width = 1000;
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();

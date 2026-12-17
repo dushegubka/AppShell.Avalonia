@@ -8,10 +8,26 @@ public sealed class ConsumerCallTests
     [Theory]
     [InlineData("_ = nav.GetCurrentPageScopeAsync(token)", null)]
     [InlineData("_ = region.GetCurrentPageScopeAsync(token)", null)]
-    [InlineData("_ = nav.GetCurrentPageAsync()", null)]
+    [InlineData("_ = nav.GetCurrentPageAsync()", "CS1061")]
+    [InlineData("_ = region.GetCurrentPageAsync()", "CS1061")]
+    [InlineData("_ = nav.Links.CanOpen(new Uri(\"example://list\"))", "CS1061")]
+    [InlineData("_ = nav.BottomSheets.SetDetentAsync(0)", "CS1061")]
+    [InlineData("_ = context.CanDismissAsync", "CS1061")]
+    [InlineData("_ = shell.TabPlacement", "CS1061")]
+    [InlineData("_ = Shell.GetRegionHistory(new ItemsControl())", "CS0117")]
+    [InlineData("_ = Shell.PaneWidthProperty", "CS0117")]
+    [InlineData("_ = Shell.MaxPanesProperty", "CS0117")]
+    [InlineData("_ = events.SubscribeAsync<SectionChanged>(Load, EventConcurrency.Latest, EventExecution.UI)",
+        "CS1061")]
+    [InlineData("life.SubscribeAsync<SectionChanged>(events, Load, EventConcurrency.Latest, EventExecution.UI)",
+        "CS1061")]
+    [InlineData("_ = new ShellPageTarget(typeof(object))", "CS1729")]
+    [InlineData("_ = new ShellPageTarget<int>(typeof(object))", "CS1729")]
+    [InlineData("_ = new ShellPageTarget<int, bool>(typeof(object))", "CS1729")]
     [InlineData("_ = toasts.ShowAtAsync(point, \"saved\", duration, token)", null)]
     [InlineData("_ = toasts.ShowAtAsync(point, key, \"saved\", duration, token)", null)]
-    [InlineData("_ = toasts.ShowAtAsync(\"saved\", point)", null)]
+    [InlineData("_ = toasts.ShowAtAsync(\"saved\", point)", "CS1503")]
+    [InlineData("_ = toasts.ShowAtAsync(key, \"saved\", point)", "CS1503")]
     [InlineData("_ = toasts.ShowAtAsync(message: \"saved\", key: key, position: point)", null)]
     [InlineData("_ = ToastStackPolicies.Custom(Plan, defaultDuration: duration)", null)]
     [InlineData("_ = ToastStackPolicies.Custom(Plan, null, ToastStackExecution.Background, null, duration)", null)]
@@ -37,7 +53,10 @@ public sealed class ConsumerCallTests
                        using System.Threading.Tasks;
                        using Avalonia;
                        using Avalonia.Controls;
+                       using Shell = AppShell.Avalonia.Controls.AppShell;
                        using AppShell.Avalonia.Lifecycle;
+                       using AppShell.Avalonia.Navigation.Registration;
+                       using AppShell.Avalonia.Overlays.Results;
                        using AppShell.Avalonia.Navigation.Contracts;
                        using AppShell.Avalonia.Navigation.Events;
                        using AppShell.Avalonia.Navigation.Regions;
@@ -53,7 +72,7 @@ public sealed class ConsumerCallTests
                            static Task Load(SectionChanged change, CancellationToken token) => Task.CompletedTask;
                            void Call(INavigator nav, NavigationRegion region, IToastService toasts, ShellLifecycle life,
                                INavigationEvents events, Point point, ToastKey key, Button button, PopupAnchorId anchor,
-                               TimeSpan duration, CancellationToken token)
+                               TimeSpan duration, CancellationToken token, Shell shell, OverlayContext<int, int> context)
                            {
                                {{statement}};
                            }

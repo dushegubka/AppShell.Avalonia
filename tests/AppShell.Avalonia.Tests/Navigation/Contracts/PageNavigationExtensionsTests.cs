@@ -16,7 +16,7 @@ public sealed class PageNavigationExtensionsTests
         var token = TestContext.Current.CancellationToken;
         var options = PageOptions.JoinDuplicates(5);
         var page = new ShellPageRequest("detail") { Options = options };
-        var address = new ShellPageTarget(typeof(object));
+        var address = ShellPageTarget.ForRegistration<object>();
         var target = AppShellPages.RegionMessage;
         PageOperation[] operations = [PageOperation.Push, PageOperation.Replace, PageOperation.ReplaceStack];
 

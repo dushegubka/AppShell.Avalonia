@@ -34,7 +34,7 @@ public sealed class PopupAnchorBindingTests
     }
 
     [AvaloniaFact]
-    public void GetPopupAnchor_ExistingStringComparison_UsesOrdinalIdentity()
+    public void GetPopupAnchor_UsesTypedOrdinalIdentity()
     {
         // Arrange
         var view = new AnchorView();
@@ -43,11 +43,8 @@ public sealed class PopupAnchorBindingTests
         var anchor = AppShellOverlayHost.GetPopupAnchor(view.Children.Single(button => button.Name == "Shared"));
 
         // Assert
-        (anchor == FilterAnchors.Search.Value).Should().BeTrue();
-        (anchor != "Search").Should().BeTrue();
-        (FilterAnchors.Search.Value == anchor).Should().BeTrue();
-        ("Search" != anchor).Should().BeTrue();
-        (anchor == null).Should().BeFalse();
+        anchor.Should().Be(FilterAnchors.Search);
+        anchor.Should().NotBe(new PopupAnchorId("Search"));
     }
 
     [AvaloniaFact]

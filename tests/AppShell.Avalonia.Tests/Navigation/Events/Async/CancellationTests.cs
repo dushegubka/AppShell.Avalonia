@@ -20,7 +20,7 @@ public sealed class CancellationTests
         var previousCanceled = false;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var count = 0;
-        var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>((_, token) =>
+        var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>((_, token) =>
         {
             if (++count == 1)
             {
@@ -49,7 +49,7 @@ public sealed class CancellationTests
         await using var fixture = new PageScopeNavigationFixture();
         var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         IAsyncEventSubscription? sub = null;
-        sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>(async (_, token) =>
+        sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>(async (_, token) =>
         {
             await Task.Yield();
             await sub!.DisposeAsync().AsTask().WaitAsync(_timeout);
@@ -71,7 +71,7 @@ public sealed class CancellationTests
         await using var fixture = new PageScopeNavigationFixture();
         var session = fixture.Session;
         var failure = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var sub = session.NavigationEvents.SubscribeAsync<SectionChanged>(
+        await using var sub = session.NavigationEvents.Subscribe<SectionChanged>(
             (_, _) => session.DisposeAsync().AsTask().WaitAsync(_timeout),
             EventConcurrency.Sequential, EventExecution.Background, onError: error => failure.TrySetResult(error));
 
@@ -90,7 +90,7 @@ public sealed class CancellationTests
         var life = new ShellLifecycle();
         var failure = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         life.Failed += (_, _) => failure.TrySetResult(Dispatcher.UIThread.CheckAccess());
-        life.SubscribeAsync<SectionChanged>(fixture.Session.NavigationEvents, (_, _) => throw new FormatException(),
+        life.Subscribe<SectionChanged>(fixture.Session.NavigationEvents, (_, _) => throw new FormatException(),
             EventConcurrency.Sequential, EventExecution.Background);
         AppShell.SetLifecycle(fixture.Section, life);
 

@@ -1,13 +1,9 @@
 <StackPanel xmlns="https://github.com/avaloniaui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-            xmlns:shell="using:AppShell.Avalonia.Controls"
             xmlns:regions="using:AppShell.Avalonia.Navigation.Regions"
             x:Class="AppShell.Avalonia.Tests.Navigation.Regions.HistoryView"
             x:DataType="regions:NavigationRegion">
   <ItemsControl regions:RegionHistory.Source="{Binding}"
                 regions:RegionHistory.MinPaneWidth="105"
                 regions:RegionHistory.MaxVisiblePanes="3" />
-  <ItemsControl shell:AppShell.RegionHistory="{Binding}"
-                shell:AppShell.PaneWidth="105"
-                shell:AppShell.MaxPanes="3" />
 </StackPanel>

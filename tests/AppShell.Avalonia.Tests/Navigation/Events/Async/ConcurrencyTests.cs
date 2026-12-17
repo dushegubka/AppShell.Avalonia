@@ -20,7 +20,7 @@ public sealed class ConcurrencyTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var second = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>(async (change, token) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>(async (change, token) =>
         {
             if (Interlocked.Increment(ref calls) == 1)
             {
@@ -57,7 +57,7 @@ public sealed class ConcurrencyTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = new List<string?>();
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>(async (change, token) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>(async (change, token) =>
         {
             calls.Add(change.Current?.Value);
             entered.TrySetResult();
@@ -92,7 +92,7 @@ public sealed class ConcurrencyTests
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = 0;
         var completed = 0;
-        await using var sub = fixture.Session.NavigationEvents.SubscribeAsync<SectionChanged>(async (_, token) =>
+        await using var sub = fixture.Session.NavigationEvents.Subscribe<SectionChanged>(async (_, token) =>
             {
                 if (Interlocked.Increment(ref entered) == 2)
                 {

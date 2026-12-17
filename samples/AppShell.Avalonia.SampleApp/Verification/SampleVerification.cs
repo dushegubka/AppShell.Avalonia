@@ -60,7 +60,7 @@ internal static class SampleVerification
             window.Width = 1000;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            Require(shell.TabPlacement == TabPlacement.Left &&
+            Require(shell.TabStripPlacement == Dock.Left &&
                     Equals(session.Navigation.Current.CurrentContent, DocumentName), NavigationError);
             var back = new RoutedEventArgs(TopLevel.BackRequestedEvent);
             window.RaiseEvent(back);

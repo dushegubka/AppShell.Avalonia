@@ -163,10 +163,6 @@ public sealed class ShellDeepLinks
     /// Use OpenDetailedAsync to check the actual outcome of opening a link.</summary>
     public bool Matches(Uri link) => TryResolve(link, out _);
 
-    /// <inheritdoc cref="Matches"/>
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public bool CanOpen(Uri link) => Matches(link);
-
     public bool TryResolve(Uri link, [NotNullWhen(true)] out DeepLinkMatch? match)
     {
         match = _table.Resolve(link).Match;

@@ -67,7 +67,7 @@ public sealed class ReplacementOptionsTests
         await using var region = new NavigationRegion { MaxPendingNavigations = 0 };
         var options = PageOptions.ReuseExisting(1);
         var request = new ShellPageRequest("detail") { Options = options };
-        var target = new ShellPageTarget(typeof(object));
+        var target = ShellPageTarget.ForRegistration<object>();
 
         // Act
         var direct =

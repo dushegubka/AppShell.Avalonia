@@ -49,7 +49,7 @@ internal sealed class ModalDismissalFixture : IAsyncDisposable
     public object CreateEditor(OverlayContext<int, string> context)
     {
         Context = context;
-        context.CanDismissAsync = request =>
+        context.Dismissal!.CanDismissAsync = request =>
         {
             Triggers.Add(request.Trigger);
             return ValueTask.FromResult(Allow);
