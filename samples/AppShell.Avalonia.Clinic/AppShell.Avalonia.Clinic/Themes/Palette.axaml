@@ -1,0 +1,48 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Canvas" Color="#F3F5FB" />
+  <SolidColorBrush x:Key="Paper" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Rail" Color="#19213F" />
+  <SolidColorBrush x:Key="Ink" Color="#1A2544" />
+  <SolidColorBrush x:Key="Text" Color="#364363" />
+  <SolidColorBrush x:Key="Soft" Color="#617090" />
+  <SolidColorBrush x:Key="Muted" Color="#73809B" />
+  <SolidColorBrush x:Key="Line" Color="#DFE4F0" />
+  <SolidColorBrush x:Key="Hair" Color="#EDF0F7" />
+  <SolidColorBrush x:Key="Tint" Color="#F6F8FD" />
+  <SolidColorBrush x:Key="Accent" Color="#4759DF" />
+  <SolidColorBrush x:Key="Active" Color="#3345BE" />
+  <SolidColorBrush x:Key="Ice" Color="#EBEEFF" />
+  <SolidColorBrush x:Key="Aqua" Color="#D7F6ED" />
+  <SolidColorBrush x:Key="Teal" Color="#10755D" />
+  <SolidColorBrush x:Key="Coral" Color="#B15928" />
+  <SolidColorBrush x:Key="Apricot" Color="#FFF1DF" />
+  <SolidColorBrush x:Key="Pink" Color="#FCE8F1" />
+  <SolidColorBrush x:Key="Rose" Color="#A04674" />
+  <SolidColorBrush x:Key="Sky" Color="#E1F1FF" />
+  <SolidColorBrush x:Key="Ocean" Color="#256699" />
+  <SolidColorBrush x:Key="Lilac" Color="#F1E9FF" />
+  <SolidColorBrush x:Key="Purple" Color="#7750AC" />
+  <SolidColorBrush x:Key="Alert" Color="#AB3A53" />
+  <SolidColorBrush x:Key="White" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Ghost" Color="#CDD6EF" />
+  <SolidColorBrush x:Key="AppShell.Overlay.SurfaceBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#65162040" />
+  <CornerRadius x:Key="AppShell.Overlay.CornerRadius">18</CornerRadius>
+  <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">24,24,0,0</CornerRadius>
+  <x:String x:Key="AppShell.Overlay.DismissLabel">Закрыть</x:String>
+  <x:String x:Key="AppShell.Overlay.ConfirmLabel">Подтвердить</x:String>
+  <x:String x:Key="AppShell.Overlay.CancelLabel">Остаться</x:String>
+  <x:Double x:Key="AppShell.Overlay.DialogMaxWidth">560</x:Double>
+  <FontFamily x:Key="Sans">avares://Avalonia.Fonts.Inter/Assets#Inter</FontFamily>
+  <LinearGradientBrush x:Key="Profile" StartPoint="0%,20%" EndPoint="100%,70%">
+    <GradientStop Color="#E9EBFF" Offset="0" />
+    <GradientStop Color="#E6EEFF" Offset=".55" />
+    <GradientStop Color="#D2F2F5" Offset="1" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Seal" StartPoint="0%,0%" EndPoint="80%,100%">
+    <GradientStop Color="#9586FA" Offset="0" />
+    <GradientStop Color="#445BDC" Offset=".72" />
+    <GradientStop Color="#2E4AB9" Offset="1" />
+  </LinearGradientBrush>
+</ResourceDictionary>

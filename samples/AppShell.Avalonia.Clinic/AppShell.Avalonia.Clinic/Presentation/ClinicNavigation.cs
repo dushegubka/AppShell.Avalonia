@@ -1,0 +1,148 @@
+namespace AppShell.Avalonia.Clinic.Presentation;
+
+using global::AppShell.Avalonia.Clinic.Operations;
+using global::AppShell.Avalonia.Navigation.Regions;
+using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Events;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Clinic.ViewModels.Work;
+using global::AppShell.Avalonia.Clinic.ViewModels.Visit;
+using global::AppShell.Avalonia.Clinic.ViewModels.Forms;
+using global::AppShell.Avalonia.Clinic.Views.Forms;
+using global::AppShell.Avalonia.Clinic.Views.Work;
+using global::AppShell.Avalonia.Clinic.Views.Visit;
+using global::Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+public sealed class ClinicNavigation : ObservableObject, IAsyncDisposable
+{
+    private const string Workspace = "Раздел";
+    private const string CaseHistory = "Карта";
+    private const string Root = "Рабочий стол";
+    private const string EntryFormat = "{0:000}   {1}  /  {2}";
+    private readonly IDisposable _events;
+    private ActionForm? _active;
+    private CancellationTokenSource? _export;
+
+    public CancellationToken ExportToken => (_export ??= new CancellationTokenSource()).Token;
+
+    public void CancelExport()
+    {
+        var pending = _export;
+        _export = null;
+        pending?.Cancel();
+        pending?.Dispose();
+    }
+
+    private bool _editing;
+    private readonly Queue<string> _recent = [];
+
+    private static readonly ModalPresentation _adaptive =
+        new ModalPresentation.Adaptive(685, ModalPlacement.BottomSheet, ModalPlacement.Dialog);
+
+    public ClinicNavigation()
+    {
+        _events = Session.NavigationEvents.Subscribe<ShellNavigationEvent>(Observe);
+    }
+
+    public IExport? Exporter { get; set; }
+    public AppShellSession Session { get; } = new() { DefaultToastDuration = TimeSpan.FromSeconds(2) };
+    public NavigationRegion Chart { get; } = new();
+    public NavigationRegion WorkspaceRegion { get; } = new();
+    private const string Idle = "готов";
+    private const string Present = "открыто";
+    private const string Standby = "ожидание";
+    public string Phase => _editing ? Standby : Idle;
+    public string ChartState => Chart.Current.CurrentContent is null ? Idle : Present;
+    public string WorkState => WorkspaceRegion.Current.CurrentContent is null ? Idle : Present;
+    public string Latest => _recent.Count == 0 ? Root : _recent.Last();
+    public int EventCount { get; private set; }
+
+    public string CurrentArea => WorkspaceRegion.Current.CurrentContent is not null ? Workspace :
+        Chart.Current.CurrentContent is not null ? CaseHistory : Root;
+
+    public IEnumerable<string> Events => _recent.Reverse();
+
+    private void Observe(ShellNavigationEvent change)
+    {
+        if (_recent.Count >= 30)
+        {
+            _recent.Dequeue();
+        }
+
+        var local = change as RegionNavigationEvent;
+        var area = local is null ? Root : local.Source == Chart.Id ? CaseHistory : Workspace;
+        _recent.Enqueue(string.Format(EntryFormat, ++EventCount, area, (local?.Event ?? change).GetType().Name));
+        OnPropertyChanged(string.Empty);
+    }
+
+    public Task BackAsync(CancellationToken token) => Session.Navigation.GoBackAsync(token);
+
+    public Task NotifyAsync(string text, CancellationToken token) =>
+        Session.Toasts.ShowAsync(text, cancellationToken: token);
+
+    public Task ShowAsync(WorkListViewModel model, CancellationToken token) =>
+        WorkspaceRegion.ReplaceStackAsync(Page(new WorkView { DataContext = model }), token);
+
+    public Task InspectAsync(DocumentViewModel model, CancellationToken token) =>
+        Chart.ReplaceStackAsync(Page(new DocumentView { DataContext = model }), token);
+
+    public async Task<Receipt?> EditAsync(EditContext edit, CancellationToken token)
+    {
+        if (_editing)
+        {
+            return null;
+        }
+
+        _editing = true;
+        OnPropertyChanged(nameof(Phase));
+        try
+        {
+            var answer = await Session.Modals.ShowAsync<EditContext, Receipt>(edit, context =>
+            {
+                _active = new ActionForm(context);
+                return new ActionView { DataContext = _active };
+            }, _adaptive, token);
+            return answer is OverlayResult<Receipt>.Completed completed ? completed.Value : null;
+        }
+        finally
+        {
+            _editing = false;
+            OnPropertyChanged(nameof(Phase));
+            _active = null;
+        }
+    }
+
+    public void Withdraw(int patientId) => _active?.Withdraw(patientId);
+
+    private static ShellPageRequest Page(UserControl content)
+    {
+        var page = new ContentPage { Content = content };
+        NavigationPage.SetHasNavigationBar(page, false);
+        return new ShellPageRequest(page);
+    }
+
+    public async Task ClearAsync(CancellationToken token)
+    {
+        if (WorkspaceRegion.Current.CurrentContent is not null)
+        {
+            await WorkspaceRegion.GoBackAsync(token);
+        }
+
+        if (Chart.Current.CurrentContent is not null)
+        {
+            await Chart.GoBackAsync(token);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        CancelExport();
+        _events.Dispose();
+        await WorkspaceRegion.DisposeAsync();
+        await Chart.DisposeAsync();
+        await Session.DisposeAsync();
+    }
+}

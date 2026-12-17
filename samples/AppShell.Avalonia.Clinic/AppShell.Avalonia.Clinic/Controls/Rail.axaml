@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Clinic.ViewModels"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             xmlns:ctrl="using:AppShell.Avalonia.Clinic.Controls"
+             x:Class="AppShell.Avalonia.Clinic.Controls.Rail" x:DataType="vm:MainViewModel">
+  <Border Width="76" Background="{StaticResource Rail}">
+    <Grid RowDefinitions="76,*,Auto">
+      <ctrl:Brand VerticalAlignment="Center" />
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="6" Margin="0,9">
+          <Button Classes="rail" IsVisible="{Binding CanDesk}" Classes.chosen="{Binding AtDesk}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Desk}"
+                  ToolTip.Tip="Мой день" AutomationProperties.Name="Мой день">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Day}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanPeople}" Classes.chosen="{Binding AtPeople}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.People}"
+                  ToolTip.Tip="Пациенты" AutomationProperties.Name="Пациенты">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.People}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanInbox}" Classes.chosen="{Binding AtInbox}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Inbox}"
+                  ToolTip.Tip="Задачи" AutomationProperties.Name="Задачи">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Bell}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanObserve}" Classes.chosen="{Binding AtObserve}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Observe}"
+                  ToolTip.Tip="Наблюдение" AutomationProperties.Name="Наблюдение">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Pulse}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanBoards}" Classes.chosen="{Binding AtBoards}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Boards}"
+                  ToolTip.Tip="Комиссии" AutomationProperties.Name="Комиссии">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Committee}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanVisits}" Classes.chosen="{Binding AtVisits}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Visits}"
+                  ToolTip.Tip="Вызовы" AutomationProperties.Name="Вызовы">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Home}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanWard}" Classes.chosen="{Binding AtWard}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Ward}"
+                  ToolTip.Tip="Стационар" AutomationProperties.Name="Стационар">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Bed}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanPharmacy}" Classes.chosen="{Binding AtPharmacy}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Pharmacy}"
+                  ToolTip.Tip="Назначения" AutomationProperties.Name="Назначения">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Pill}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanLaw}" Classes.chosen="{Binding AtLaw}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Law}"
+                  ToolTip.Tip="Право" AutomationProperties.Name="Право">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Shield}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanPapers}" Classes.chosen="{Binding AtPapers}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Papers}"
+                  ToolTip.Tip="Документы" AutomationProperties.Name="Документы">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.File}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanTeam}" Classes.chosen="{Binding AtTeam}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Team}"
+                  ToolTip.Tip="Персонал" AutomationProperties.Name="Персонал">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.People}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanMetrics}" Classes.chosen="{Binding AtMetrics}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Metrics}"
+                  ToolTip.Tip="Статистика" AutomationProperties.Name="Статистика">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Chart}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanSync}" Classes.chosen="{Binding AtSync}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Sync}"
+                  ToolTip.Tip="Обмен" AutomationProperties.Name="Обмен">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Cloud}" />
+          </Button>
+          <Button Classes="rail" IsVisible="{Binding CanAudit}" Classes.chosen="{Binding AtAudit}"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Audit}"
+                  ToolTip.Tip="Аудит" AutomationProperties.Name="Аудит">
+            <Path Classes="icon actionIcon big" Data="{StaticResource I.Shield}" />
+          </Button>
+        </StackPanel>
+      </ScrollViewer>
+      <StackPanel Grid.Row="2" Spacing="5" Margin="0,9,0,18">
+        <Border Classes="line" Width="34" Background="#414B6A" Margin="0,0,0,9" />
+        <Button Classes="rail" AutomationProperties.Name="Изнутри" ToolTip.Tip="Изнутри"
+                Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Inside}">
+          <Path Classes="icon actionIcon" Data="{StaticResource I.Layers}" />
+        </Button>
+        <Button Classes="rail" AutomationProperties.Name="Памятка" ToolTip.Tip="Памятка"
+                Command="{Binding OpenCommand}" CommandParameter="{x:Static work:Module.Help}">
+          <Path Classes="icon actionIcon" Data="{StaticResource I.Help}" />
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

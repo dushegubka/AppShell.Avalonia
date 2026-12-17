@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AppShell.Avalonia.Clinic.Controls.Brand">
+  <Viewbox Width="42" Height="42">
+    <Panel Width="48" Height="48">
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#A7A4FF" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(0deg)" />
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#8D99FF" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(45deg)" />
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#7C8DF5" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(90deg)" />
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#6483FA" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(135deg)" />
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#A7A4FF" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(180deg)" />
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#94DDE6" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(225deg)" />
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#6CDECD" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(270deg)" />
+      <Path Data="M24 23 C12 13 18 2 24 2 C32 2 32 16 24 23Z" Fill="#8EF3D1" RenderTransformOrigin="50%,50%"
+            RenderTransform="rotate(315deg)" />
+      <Ellipse Width="10" Height="10" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Panel>
+  </Viewbox>
+</UserControl>

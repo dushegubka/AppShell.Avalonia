@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:forms="using:AppShell.Avalonia.Clinic.ViewModels.Forms"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="AppShell.Avalonia.Clinic.Views.Forms.ActionView" x:DataType="forms:ActionForm" MinWidth="245"
+             HorizontalAlignment="Stretch">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="15" MaxHeight="{DynamicResource FormLimit}">
+    <DockPanel>
+      <Button Classes="bare square" AutomationProperties.Name="Закрыть" ToolTip.Tip="Закрыть"
+              Command="{Binding CancelCommand}" DockPanel.Dock="Right">
+        <Path Classes="icon actionIcon" Data="{StaticResource I.Close}" />
+      </Button>
+      <StackPanel Spacing="6">
+        <TextBlock Text="{Binding Title}" Classes="title" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Identity}" Classes="subtle" />
+      </StackPanel>
+    </DockPanel>
+    <ScrollViewer Grid.Row="1">
+      <StackPanel Spacing="13">
+        <Border Classes="block" Background="{StaticResource Ice}">
+          <TextBlock Text="{Binding Info}" Classes="wrap" Foreground="{StaticResource Active}" FontSize="13" />
+        </Border>
+        <StackPanel IsVisible="{Binding NeedsDate}" Spacing="6">
+          <TextBlock Text="{Binding DateLabel}" Classes="strong" />
+          <DatePicker SelectedDate="{Binding Date, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <TimePicker IsVisible="{Binding IsBooking}" SelectedTime="{Binding Time, Mode=TwoWay}"
+                    ClockIdentifier="24HourClock" MinuteIncrement="15" />
+        <StackPanel IsVisible="{Binding NeedsNumber}" Spacing="6">
+          <TextBlock Text="{Binding NumberTitle}" Classes="strong" />
+          <NumericUpDown Value="{Binding Number, Mode=TwoWay}" Minimum="1" Maximum="1000" Increment="1" />
+        </StackPanel>
+        <ComboBox IsVisible="{Binding NeedsGroup}" ItemsSource="{Binding Groups}"
+                  SelectedIndex="{Binding GroupIndex, Mode=TwoWay}" PlaceholderText="Выберите группу" />
+        <TextBlock Classes="strong" Text="{Binding Prompt}" TextWrapping="Wrap" />
+        <TextBox Name="ActionText" Text="{Binding Note, Mode=TwoWay}" TextWrapping="Wrap"
+                 AcceptsReturn="{Binding !IsNew}" IsReadOnly="{Binding IsVisit}"
+                 PlaceholderText="Введите учебные сведения" MinHeight="90" MaxHeight="190" MaxLength="8150"
+                 VerticalContentAlignment="Top" />
+        <CheckBox IsVisible="{Binding NeedsCheck}" IsChecked="{Binding Verified, Mode=TwoWay}">
+          <TextBlock Text="{Binding Verify}" TextWrapping="Wrap" />
+        </CheckBox>
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Spacing="10">
+      <TextBlock Text="{Binding Error}"
+                 IsVisible="{Binding Error, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                 Foreground="{StaticResource Alert}" TextWrapping="Wrap" />
+      <Button Name="ConfirmEntry" Classes="full primary" Command="{Binding SubmitCommand}"
+              Content="{Binding SubmitText}" />
+    </StackPanel>
+  </Grid>
+</UserControl>

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Clinic.ViewModels"
+             xmlns:work="using:AppShell.Avalonia.Clinic.ViewModels.Work"
+             x:Class="AppShell.Avalonia.Clinic.Controls.LaneBar" x:DataType="vm:MainViewModel">
+  <Border Background="{StaticResource Paper}" Padding="10,4">
+    <UniformGrid Rows="1">
+      <Button Classes="bare" HorizontalAlignment="Stretch" IsVisible="{Binding Mobile}"
+              Classes.chosen="{Binding AtQueue}" Command="{Binding DisplayCommand}"
+              CommandParameter="{x:Static work:Lane.Schedule}" Content="Очередь" />
+      <Button Classes="bare" HorizontalAlignment="Stretch" IsVisible="{Binding Directory}"
+              Classes.chosen="{Binding AtCard}" Command="{Binding DisplayCommand}"
+              CommandParameter="{x:Static work:Lane.Card}" Content="Карта" />
+      <Button Classes="bare" HorizontalAlignment="Stretch" IsVisible="{Binding HasPatient}"
+              Classes.chosen="{Binding AtEditor}" Command="{Binding DisplayCommand}"
+              CommandParameter="{x:Static work:Lane.Editor}" Content="Приём" />
+    </UniformGrid>
+  </Border>
+</UserControl>
