@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.DeepLinks;
 
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.DeepLinks.Routing;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Registration;

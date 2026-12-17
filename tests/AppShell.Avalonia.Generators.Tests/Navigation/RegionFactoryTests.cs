@@ -115,6 +115,7 @@ public sealed class RegionFactoryTests
     [Theory]
     [InlineData("IBackNavigator")]
     [InlineData("IPageNavigator")]
+    [InlineData("IPageResultNavigator")]
     public void Generate_NarrowNavigationDependency_WorksWithoutContainer(string contract)
     {
         // Arrange

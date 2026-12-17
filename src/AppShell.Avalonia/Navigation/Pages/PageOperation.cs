@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Pages;
 
-internal enum PageOperation
+/// <summary>The stack operation selected by a page navigation extension.</summary>
+public enum PageOperation
 {
     Push,
     Replace,

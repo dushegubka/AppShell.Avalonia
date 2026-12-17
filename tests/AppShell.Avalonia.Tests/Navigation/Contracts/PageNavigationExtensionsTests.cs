@@ -1,0 +1,51 @@
+namespace AppShell.Avalonia.Tests.Navigation.Contracts;
+
+using AwesomeAssertions;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Registration;
+
+public sealed class PageNavigationExtensionsTests
+{
+    [Fact]
+    public void Dispatch_AllPageOverloads_PreserveOperationArgumentsAndOriginalTask()
+    {
+        // Arrange
+        var recorder = new RecordingPageNavigator();
+        IPageNavigator pages = recorder;
+        var token = TestContext.Current.CancellationToken;
+        var options = PageOptions.JoinDuplicates(5);
+        var page = new ShellPageRequest("detail") { Options = options };
+        var address = new ShellPageTarget(typeof(object));
+        var target = AppShellPages.RegionMessage;
+        PageOperation[] operations = [PageOperation.Push, PageOperation.Replace, PageOperation.ReplaceStack];
+
+        // Act
+        var calls = new[]
+        {
+            pages.PushAsync(page, token),
+            pages.ReplaceAsync(page, token),
+            pages.ReplaceStackAsync(page, token),
+            pages.PushAsync(address, options, token),
+            pages.ReplaceAsync(address, options, token),
+            pages.ReplaceStackAsync(address, options, token),
+            pages.PushAsync(target, 42, options, token),
+            pages.ReplaceAsync(target, 42, options, token),
+            pages.ReplaceStackAsync(target, 42, options, token)
+        };
+
+        // Assert
+        calls.Should().OnlyContain(call => ReferenceEquals(call, recorder.Outcome));
+        recorder.Calls.Should().HaveCount(9);
+        for (var index = 0; index < recorder.Calls.Count; index++)
+        {
+            var call = recorder.Calls[index];
+            call.Operation.Should().Be(operations[index % 3]);
+            call.Token.Should().Be(token);
+            call.Options.Should().BeSameAs(options);
+            object expected = index < 3 ? page : index < 6 ? address : target;
+            call.Target.Should().BeSameAs(expected);
+            call.Input.Should().Be(index < 6 ? null : 42);
+        }
+    }
+}

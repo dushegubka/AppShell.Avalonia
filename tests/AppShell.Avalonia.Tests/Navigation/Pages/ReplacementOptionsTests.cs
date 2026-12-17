@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Pages;
 
 using AwesomeAssertions;
 using global::Avalonia.Headless.XUnit;
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Navigation.Registration;

@@ -8,6 +8,7 @@ using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.Session;
+using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
@@ -41,6 +42,8 @@ public static class AppShellServiceCollectionExtensions
         services.TryAddScoped<INavigator>(static provider => Owner(provider).Navigation);
         services.TryAddScoped<IBackNavigator>(static provider => provider.GetRequiredService<INavigator>());
         services.TryAddScoped<IPageNavigator>(static provider => provider.GetRequiredService<INavigator>());
+        services.TryAddScoped<IPageResultNavigator>(static provider => provider.GetRequiredService<INavigator>());
+        services.TryAddScoped<IOverlayServices>(static provider => provider.GetRequiredService<INavigator>().Overlays);
         services.TryAddScoped<INavigationEvents>(static provider => Owner(provider).NavigationEvents);
         services.TryAddScoped<IDialogService>(static provider => Owner(provider).Dialogs);
         services.TryAddScoped<IModalService>(static provider => Owner(provider).Modals);

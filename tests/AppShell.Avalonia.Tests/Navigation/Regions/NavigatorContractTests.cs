@@ -8,7 +8,9 @@ using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
+using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Overlays.Toasts;
 using global::AppShell.Avalonia.Navigation.Session;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,6 +68,14 @@ public sealed class NavigatorContractTests
         navigation.Should().BeSameAs(root.Navigation);
         scope.ServiceProvider.GetRequiredService<IBackNavigator>().Should().BeSameAs(navigation);
         scope.ServiceProvider.GetRequiredService<IPageNavigator>().Should().BeSameAs(navigation);
+        scope.ServiceProvider.GetRequiredService<IPageResultNavigator>().Should().BeSameAs(navigation);
+        var overlays = scope.ServiceProvider.GetRequiredService<IOverlayServices>();
+        overlays.Dialogs.Should().BeSameAs(navigation.Dialogs);
+        overlays.BottomSheets.Should().BeSameAs(navigation.BottomSheets);
+        overlays.Modals.Should().BeSameAs(navigation.Modals);
+        overlays.Popups.Should().BeSameAs(navigation.Popups);
+        overlays.Toasts.Should().BeSameAs(navigation.Toasts);
+        overlays.Should().NotBeSameAs(second.ServiceProvider.GetRequiredService<IOverlayServices>());
         navigation.Root.Should().BeSameAs(navigation);
         navigation.Should().NotBeSameAs(second.ServiceProvider.GetRequiredService<INavigator>());
         scope.ServiceProvider.GetRequiredService<IDialogService>().Should().BeSameAs(root.Dialogs);
@@ -163,5 +173,34 @@ public sealed class NavigatorContractTests
         result.Should().Be(NavigationResult.Completed);
         f.Reader.Current.CurrentContent.Should().Be("first");
         f.Window.Section.CurrentPage.Should().BeSameAs(start);
+    }
+
+    [AvaloniaFact]
+    public async Task NarrowNavigators_TypedRequestsAndResults_StayInTheActiveRegion()
+    {
+        // Arrange
+        await using var fixture = new RegionFixture();
+        IPageNavigator pages = fixture.Reader;
+        IPageResultNavigator results = fixture.Reader;
+        var start = fixture.Window.Section.CurrentPage;
+
+        // Act
+        var push = await pages.PushAsync(AppShellPages.RegionMessage, 1).WaitAsync(RegionFixture.Timeout);
+        var replace = await pages.ReplaceAsync(AppShellPages.RegionMessage, 2).WaitAsync(RegionFixture.Timeout);
+        var reset = await pages.ReplaceStackAsync(AppShellPages.RegionMessage, 3).WaitAsync(RegionFixture.Timeout);
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.Host.Pushed += (_, _) => ready.TrySetResult();
+        var pending = results.PushForResultAsync(AppShellPages.RegionPicker, 4);
+        await ready.Task.WaitAsync(RegionFixture.Timeout);
+        var picker = fixture.Host.CurrentPage!.DataContext.Should().BeOfType<RegionPickerViewModel>().Which;
+        var closed = await picker.Context.CompleteAsync("selected").WaitAsync(RegionFixture.Timeout);
+        var answer = await pending.WaitAsync(RegionFixture.Timeout);
+
+        // Assert
+        new[] { push, replace, reset, closed }.Should().OnlyContain(value => value == NavigationResult.Completed);
+        answer.Should().Be(new ShellPageResult<string>.Completed("selected"));
+        fixture.Host.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which.Number.Should().Be(3);
+        fixture.Host.StackDepth.Should().Be(1);
+        fixture.Window.Section.CurrentPage.Should().BeSameAs(start);
     }
 }

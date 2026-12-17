@@ -12,7 +12,8 @@ using global::AppShell.Avalonia.Overlays.Registration;
 using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Overlays.Toasts;
 
-internal sealed class OverlayServices : IDialogService, IToastService, IPopupService, IBottomSheetService, IModalService
+internal sealed class OverlayServices : IOverlayServices, IDialogService, IToastService, IPopupService,
+    IBottomSheetService, IModalService
 {
     private const string OtherWindow = "The overlay host and its navigation region must belong to the same window.";
     private const string AlreadyHosted = "This navigation context already has an overlay host.";
@@ -43,6 +44,12 @@ internal sealed class OverlayServices : IDialogService, IToastService, IPopupSer
 
     internal OverlayServices Session => _session ?? this;
     internal NavigationContext Owner => _owner;
+    IDialogService IOverlayServices.Dialogs => this;
+    IModalService IOverlayServices.Modals => this;
+    IBottomSheetService IOverlayServices.BottomSheets => this;
+    IPopupService IOverlayServices.Popups => this;
+    IToastService IOverlayServices.Toasts => this;
+
     internal AppShellOverlayHost? Host => _host;
     internal CancellationToken PageLifetime => _pageLifetime;
     internal TimeProvider Clock => _timeProvider;

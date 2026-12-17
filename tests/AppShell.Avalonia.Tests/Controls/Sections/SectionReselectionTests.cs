@@ -4,6 +4,7 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::Avalonia.Input;
 using global::Avalonia.Threading;
 using AwesomeAssertions;

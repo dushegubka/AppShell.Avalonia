@@ -6,20 +6,32 @@ using global::AppShell.Avalonia.Navigation.Registration;
 
 public static class DeepLinkExtensions
 {
-    public static Task<NavigationResult> OpenAsync(this INavigator navigation, Uri link,
-        CancellationToken cancellationToken = default) => navigation.Links.OpenAsync(link, cancellationToken);
-
-    public static IServiceCollection AddAppShellLinks(this IServiceCollection services,
-        Action<ShellDeepLinks> configure)
+    extension(INavigator navigation)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(configure);
-        if (!services.Any(descriptor =>
-                !descriptor.IsKeyedService && Equals(descriptor.ImplementationInstance, configure)))
-        {
-            services.AddSingleton(configure);
-        }
+        public Task<NavigationResult> OpenAsync(Uri link, CancellationToken cancellationToken = default) =>
+            navigation.Links.OpenAsync(link, cancellationToken);
+    }
 
-        return services.AddAppShellSession();
+    extension(ShellDeepLinks links)
+    {
+        /// <summary>Resolve the URI without calling Intercept or opening its destination.
+        /// A match does not imply access. Returns null when the URI cannot be resolved.</summary>
+        public DeepLinkMatch? this[Uri link] => links.TryResolve(link, out var match) ? match : null;
+    }
+
+    extension(IServiceCollection services)
+    {
+        public IServiceCollection AddAppShellLinks(Action<ShellDeepLinks> configure)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentNullException.ThrowIfNull(configure);
+            if (!services.Any(descriptor =>
+                    !descriptor.IsKeyedService && Equals(descriptor.ImplementationInstance, configure)))
+            {
+                services.AddSingleton(configure);
+            }
+
+            return services.AddAppShellSession();
+        }
     }
 }

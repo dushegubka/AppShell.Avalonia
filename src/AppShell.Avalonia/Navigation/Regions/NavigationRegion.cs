@@ -10,6 +10,7 @@ using Pages;
 using Registration;
 using Results;
 using Sections;
+using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
@@ -19,6 +20,7 @@ using global::Avalonia.Threading;
 
 /// <summary>A local navigator attached to one NavigationPage. The owning page controls the stack's lifetime.</summary>
 /// <remarks>Local openings wait for attachment. Pass a cancellation token when a view may never appear.
+/// Without the AppShell generator, import AppShell.Avalonia.Navigation.Contracts for the page extensions.
 /// A replacement host must be empty and idle. Close native modal pages before moving a stack.</remarks>
 public sealed class NavigationRegion : INavigator
 {
@@ -61,6 +63,7 @@ public sealed class NavigationRegion : INavigator
     public bool CanGoBack => Session.Navigator.CanGoBack;
     public INavigationEvents NavigationEvents => Session.NavigationEvents;
     public ShellDeepLinks Links => Session.GetLinks();
+    IOverlayServices INavigator.Overlays => Session.Overlays;
     public IDialogService Dialogs => Session.Overlays;
     public IModalService Modals => Session.Overlays;
     public IBottomSheetService BottomSheets => Session.Overlays;
@@ -105,28 +108,16 @@ public sealed class NavigationRegion : INavigator
     public Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default) =>
         Session.Navigator.GoBackAsync(cancellationToken);
 
-    public Task<NavigationResult> PushAsync(ShellPageTarget target, PageOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        Pages.OpenTargetAsync(target, options, PageOperation.Push, cancellationToken);
+    Task<NavigationResult> IPageNavigator.NavigateAsync(PageOperation operation, ShellPageRequest page,
+        CancellationToken cancellationToken) => Open(page, operation, cancellationToken);
 
-    public Task<NavigationResult> ReplaceAsync(ShellPageTarget target, PageOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        Pages.OpenTargetAsync(target, options, PageOperation.Replace, cancellationToken);
+    Task<NavigationResult> IPageNavigator.NavigateAsync(PageOperation operation, ShellPageTarget target,
+        PageOptions? options, CancellationToken cancellationToken) =>
+        Pages.OpenTargetAsync(target, options, operation, cancellationToken);
 
-    public Task<NavigationResult> ReplaceStackAsync(ShellPageTarget target, PageOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        Pages.OpenTargetAsync(target, options, PageOperation.ReplaceStack, cancellationToken);
-
-    public Task<NavigationResult> PushAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
-        Open(page, PageOperation.Push, cancellationToken);
-
-    public Task<NavigationResult> ReplaceAsync(ShellPageRequest page, CancellationToken cancellationToken = default) =>
-        Open(page, PageOperation.Replace, cancellationToken);
-
-    /// <inheritdoc cref="IPageNavigator.ReplaceStackAsync(ShellPageRequest,CancellationToken)"/>
-    public Task<NavigationResult> ReplaceStackAsync(ShellPageRequest page,
-        CancellationToken cancellationToken = default) =>
-        Open(page, PageOperation.ReplaceStack, cancellationToken);
+    Task<NavigationResult> IPageNavigator.NavigateAsync<TInput>(PageOperation operation,
+        ShellPageTarget<TInput> target, TInput input, PageOptions? options, CancellationToken cancellationToken) =>
+        Pages.OpenAsync(target, input, options, operation, cancellationToken);
 
     public Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null,
         CancellationToken cancellationToken = default)
@@ -141,19 +132,6 @@ public sealed class NavigationRegion : INavigator
         string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null,
         CancellationToken cancellationToken = default) =>
         Pages.OpenInstanceAsync(viewModel, options, title, canLeave, cancellationToken);
-
-    public Task<NavigationResult> PushAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
-        PageOptions? options = null, CancellationToken cancellationToken = default) =>
-        Pages.OpenAsync(target, input, options, PageOperation.Push, cancellationToken);
-
-    public Task<NavigationResult> ReplaceAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
-        PageOptions? options = null, CancellationToken cancellationToken = default) =>
-        Pages.OpenAsync(target, input, options, PageOperation.Replace, cancellationToken);
-
-    /// <inheritdoc cref="INavigator.ReplaceStackAsync{TInput}"/>
-    public Task<NavigationResult> ReplaceStackAsync<TInput>(ShellPageTarget<TInput> target, TInput input,
-        PageOptions? options = null, CancellationToken cancellationToken = default) =>
-        Pages.OpenAsync(target, input, options, PageOperation.ReplaceStack, cancellationToken);
 
     public async Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,
         TInput input, PageOptions? options = null, CancellationToken cancellationToken = default)

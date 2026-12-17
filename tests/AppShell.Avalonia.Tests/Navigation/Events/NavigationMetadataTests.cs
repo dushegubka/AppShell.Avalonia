@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Events;
 using AwesomeAssertions;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;

@@ -1,0 +1,12 @@
+<StackPanel xmlns="https://github.com/avaloniaui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:nav="using:AppShell.Avalonia.Navigation.Contracts"
+            x:Class="AppShell.Avalonia.Tests.Navigation.Contracts.NavigatorBindings"
+            x:DataType="nav:INavigator">
+  <Border Tag="{Binding CanGoBack}" />
+  <Border Tag="{Binding Dialogs}" />
+  <Border Tag="{Binding Modals}" />
+  <Border Tag="{Binding Popups}" />
+  <Border Tag="{Binding BottomSheets}" />
+  <Border Tag="{Binding Toasts}" />
+</StackPanel>
