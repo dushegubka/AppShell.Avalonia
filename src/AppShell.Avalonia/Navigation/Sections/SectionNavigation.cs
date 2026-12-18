@@ -123,7 +123,7 @@ internal sealed class SectionNavigation
     }
 
     internal async Task<NavigationResult> WaitForSelectedRootAsync(AppShell host, ShellSection section,
-        CancellationTokenSource attachment, CancellationToken cancellationToken)
+        NavigationAttachment attachment, CancellationToken cancellationToken)
     {
         var result = section.RootPageRequest is null
             ? NavigationResult.Completed
@@ -201,6 +201,7 @@ internal sealed class SectionNavigation
         using var guardCancellation =
             PageLeaveGuard.ObserveCancellation(_session.Pages, target.CurrentPage, cancellationToken, attachmentToken,
                 checkBeforePop: true);
+        using var range = PageRemovalGuard.Observe(_session, target, null, cancellationToken);
         if (_session.Pages.GetOptions(target.CurrentPage)?.Transitions is { } transitions)
         {
             await target.PopToRootAsync(transitions.Back);

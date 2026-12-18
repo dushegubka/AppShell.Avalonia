@@ -41,10 +41,20 @@ internal sealed class LifecycleHost : IDisposable
         _session.Pages.Releasing += Release;
         foreach (var (owner, registration) in _owners)
         {
+            registration.Life.WindowLifetime = session.WindowSession.WindowToken;
+            registration.Life.StackLifetime = session.WindowToken;
             if (owner != registration.Section)
             {
                 session.Pages.ObserveLifecycle(registration.Section, owner);
             }
+        }
+    }
+
+    internal void ChangeWindow(CancellationToken lifetime)
+    {
+        foreach (var registration in _owners.Values)
+        {
+            registration.Life.WindowLifetime = lifetime;
         }
     }
 
@@ -147,6 +157,8 @@ internal sealed class LifecycleHost : IDisposable
             return;
         }
 
+        next.WindowLifetime = _session.WindowSession.WindowToken;
+        next.StackLifetime = _session.WindowToken;
         next.Bind(_session.WindowSession.Overlays.Clock);
         _owners.Add(owner, (section, next));
         owner.PropertyChanged += OnBindingChanged;
@@ -179,7 +191,7 @@ internal sealed class LifecycleHost : IDisposable
         }
     }
 
-    private void Release(Page owner)
+    private void Release(Page owner, object? order = null)
     {
         if (_owners.Remove(owner, out var lifecycle))
         {
@@ -187,7 +199,7 @@ internal sealed class LifecycleHost : IDisposable
             var drain = lifecycle.Life.Remove();
             if (!drain.IsCompletedSuccessfully)
             {
-                _session.Pages.Discard(new LifecycleDrain(drain));
+                _session.Pages.Discard(new LifecycleDrain(drain), order ?? _session.Pages.ReleaseOrder(owner));
             }
         }
     }

@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Controls.Commands;
 
+using global::AppShell.Avalonia.Notifications;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -34,7 +35,7 @@ internal sealed class SelectionCommand : ICommand
         }
     }
 
-    public void Invalidate() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    public void Invalidate() => ObserverDelivery.Notify(CanExecuteChanged, this);
 
     public bool CanExecute(object? parameter) => parameter is not null && _shell.IndexOfSectionItem(parameter) >= 0 &&
                                                  _shell.ResolveSection(parameter) is { } section &&

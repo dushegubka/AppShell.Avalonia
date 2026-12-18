@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
 using global::Avalonia;
+using Sections;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -29,7 +30,76 @@ internal sealed class ActiveStackObserver
 
     internal NavigationPage? Current { get; private set; }
 
-    internal void Observe(NavigationPage? section)
+    internal void UpdateSelection()
+    {
+        var section = _session.AttachedShell is null ? null : _session.CurrentStack;
+        _session.EventTracker?.UpdateSections(_session.AttachedShell);
+        var oldSection = Current;
+        var sectionChanged = !ReferenceEquals(section, oldSection);
+        if (sectionChanged)
+        {
+            // Direct tab changes bypass the navigation queue, including tabs without an Id.
+            if (_session.Region is null && !_session.Navigator.Sections.IsCommittingSelection)
+            {
+                _session.Navigator.BeginSelection();
+            }
+
+            Observe(section);
+        }
+
+        Publish(_session.IsDisposed);
+        if (sectionChanged && ReferenceEquals(section, Current))
+        {
+            _session.EventTracker?.SelectionChanged(oldSection, section);
+        }
+
+        if (sectionChanged && section is ShellSection { RootPageRequest: not null } selected && _session.Region is null)
+        {
+            _ = _session.Roots.EnsureSectionRootAsync(selected);
+        }
+    }
+
+    internal void Publish(bool duringCleanup)
+    {
+        var section = Current;
+        // A replacement commits its new top before the native removal notifications.
+        // Publish the final Back state once and leave individual events and lifetime tracking intact.
+        if (_session.PendingRoot is { } root && section is { StackDepth: > 1, ModalStack.Count: 0 } &&
+            ReferenceEquals(section.Content, root))
+        {
+            return;
+        }
+
+        var page = NavigationContext.ActivePageOf(section);
+        _session.Back.ObserveBackHandler(page);
+        _session.Regions?.Observe(page);
+        if (_session.Region is null)
+        {
+            _session.AttachedShell?.ObserveNavigationVisibility(page);
+        }
+
+        var content = page is ContentPage contentPage ? contentPage.Content : page;
+        // A pop already guarantees Back availability. The actual request still runs the contextual command first.
+        var canGoBack = section is { StackDepth: > 1 } or { ModalStack.Count: > 0 } ||
+                        _session.Overlays.CanDismissTop || _session.Regions?.CanGoBack == true ||
+                        _session.Region?.CanClearRoot == true ||
+                        section is ShellSection selected && _session.AttachedShell is { } host &&
+                        _session.Navigator.Sections.CanReturnToPreviousSection(host, selected) ||
+                        _session.Back.CanHandle;
+        var sectionId = (section as ShellSection)?.Id;
+        var failure = _session.Navigator.Publish(sectionId is null ? null : new ShellSectionId(sectionId), content,
+            canGoBack);
+        _session.RefreshLifecycle(page);
+        _session.Region?.Region.RefreshHistory();
+
+        // Disposal and failed stack cleanup already have their own error reporting contracts.
+        if (duringCleanup && failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
+        }
+    }
+
+    private void Observe(NavigationPage? section)
     {
         if (Current is { } previous)
         {

@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Lifetimes;
 
+using global::AppShell.Avalonia.Notifications;
 using System.Runtime.CompilerServices;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -16,12 +17,12 @@ internal sealed class PageLifetimes
     private readonly HashSet<Page> _pendingStackRemovals = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Page> _removingStackPages = new(ReferenceEqualityComparer.Instance);
     private HashSet<Page>? _stackPages;
-    private Task _releaseTail = Task.CompletedTask;
+    private PageReleaseQueue? _releases;
     private ConditionalWeakTable<NavigationPage, DetachedPageOptions>? _detachedOptions;
 
     public event EventHandler<Exception>? CleanupFailed;
 
-    internal event Action<Page>? Releasing;
+    internal event Action<Page, object>? Releasing;
     internal event Action<Page, ShellPageKey, bool>? KeyReleased;
 
     internal void ObserveLifecycle(NavigationPage section, Page page)
@@ -35,9 +36,9 @@ internal sealed class PageLifetimes
 
     internal void ClearSubscribers() => CleanupFailed = null;
 
-    internal void ReportFailure(Exception exception) => CleanupFailed?.Invoke(this, exception);
+    internal void ReportFailure(Exception exception) => ObserverDelivery.Notify(CleanupFailed, this, exception);
 
-    public Task WhenReleasedAsync() => Volatile.Read(ref _releaseTail);
+    public Task WhenReleasedAsync() => Volatile.Read(ref _releases)?.WhenReleasedAsync() ?? Task.CompletedTask;
 
     internal static IAsyncDisposable? GetFactoryPageLifetime(Page page, IAsyncDisposable? scope)
     {
@@ -207,6 +208,48 @@ internal sealed class PageLifetimes
         }
     }
 
+    private static bool IsSessionBound(OwnedPage entry) =>
+        entry is { Lifetime: not null } or { Guard: not null } or { OnRemoved: not null } ||
+        entry.Options?.Group is not null;
+
+    internal bool HasSessionPages(NavigationPage stack) =>
+        _owned.Values.Any(entry => ReferenceEquals(entry.Section, stack) && IsSessionBound(entry));
+
+    internal void RemoveSessionPages()
+    {
+        foreach (var section in _observedSections.ToArray())
+        {
+            // Keep the declarative prefix only. Pages above an owned entry may depend on it.
+            var stack = section.NavigationStack;
+            for (var index = 0; index < stack.Count; index++)
+            {
+                if (GetEntry(stack[index]) is not { } entry ||
+                    !IsSessionBound(entry))
+                {
+                    continue;
+                }
+
+                for (var remove = stack.Count - 1; remove >= index; remove--)
+                {
+                    var depth = section.StackDepth;
+                    var page = stack[remove];
+                    try
+                    {
+                        RemoveFromStackAndRelease(section, page);
+                    }
+                    catch (Exception error) when (section.StackDepth < depth)
+                    {
+                        // NavigatedFrom can fail after Avalonia has already committed the removal.
+                        Release(page);
+                        ReportFailure(error);
+                    }
+                }
+
+                break;
+            }
+        }
+    }
+
     public void ReleaseAll()
     {
         if (_detachedOptions is { } detached)
@@ -225,34 +268,18 @@ internal sealed class PageLifetimes
         }
     }
 
-    public void Discard(IAsyncDisposable? lifetime)
+    public void Discard(IAsyncDisposable? lifetime, object? order = null)
     {
         if (lifetime is not null)
         {
-            var previous = Volatile.Read(ref _releaseTail);
-            // Reserve the next link before invoking user code. A disposer may cause another page to close.
-            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            Volatile.Write(ref _releaseTail, completion.Task);
-            _ = DisposeAsync(previous, lifetime, completion);
+            (_releases ??= new PageReleaseQueue(this)).Enqueue(order ?? this, lifetime);
         }
     }
 
-    private async Task DisposeAsync(Task previous, IAsyncDisposable lifetime, TaskCompletionSource completion)
-    {
-        try
-        {
-            await previous;
-            await lifetime.DisposeAsync();
-        }
-        catch (Exception exception)
-        {
-            CleanupFailed?.Invoke(this, exception);
-        }
-        finally
-        {
-            completion.TrySetResult();
-        }
-    }
+    internal object ReleaseOrder(Page page) =>
+        GetEntry(page) is { } entry ? OrderOf(entry) : page;
+
+    private static object OrderOf(OwnedPage entry) => (object?)entry.Options?.Group ?? entry.Section;
 
     private void OnPageRemoved(object? sender, PageRemovedEventArgs args) => Release(args.Page);
 
@@ -433,10 +460,11 @@ internal sealed class PageLifetimes
             KeyReleased?.Invoke(page, key, transitionEnded);
         }
 
-        Releasing?.Invoke(page);
+        var order = OrderOf(owned);
+        Releasing?.Invoke(page, order);
         owned.Scope?.Close();
         owned.OnRemoved?.Invoke();
-        Discard(owned.Lifetime);
-        Discard(owned.Options?.Group?.Leave());
+        Discard(owned.Lifetime, order);
+        Discard(owned.Options?.Group?.Leave(), order);
     }
 }

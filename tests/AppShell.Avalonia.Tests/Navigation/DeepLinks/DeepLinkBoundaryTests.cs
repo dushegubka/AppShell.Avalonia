@@ -6,6 +6,41 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 
 public sealed class DeepLinkBoundaryTests
 {
+    [Theory]
+    [InlineData(8192, true)]
+    [InlineData(8193, false)]
+    public async Task DefaultLimit_ScalarAndGeneralRoutesAgree(int length, bool accepted)
+    {
+        // Arrange
+        const string Prefix = "store://items/";
+        var uri = new Uri(Prefix + new string('a', length - Prefix.Length));
+        var calls = 0;
+
+        Task<NavigationResult> Open(string input, CancellationToken token)
+        {
+            calls++;
+            return Task.FromResult(NavigationResult.Completed);
+        }
+
+        // Act
+        foreach (var router in new[]
+                 {
+                     new ShellDeepLinks().MapScalar<string>(Prefix + "{id}", Open),
+                     new ShellDeepLinks().MapRoute<string>(Prefix + "{id}", Open)
+                 })
+        {
+            var result = await router.OpenAsync(uri, TestContext.Current.CancellationToken);
+            var detailed = await router.OpenDetailedAsync(uri, TestContext.Current.CancellationToken);
+
+            // Assert
+            router.Matches(uri).Should().Be(accepted);
+            result.Should().Be(accepted ? NavigationResult.Completed : NavigationResult.UnknownPage);
+            detailed.Navigation.Should().Be(result);
+        }
+
+        calls.Should().Be(accepted ? 4 : 0);
+    }
+
     [Fact]
     public async Task ConfiguredLimits_ApplyToMapAsWellAsResolve()
     {

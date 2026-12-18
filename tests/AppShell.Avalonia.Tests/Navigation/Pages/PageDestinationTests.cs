@@ -16,6 +16,34 @@ public sealed class PageDestinationTests
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task SharedPageType_UsesTheFactoryOfTheSelectedModel(bool byAddress)
+    {
+        // Arrange
+        var first = ShellPageTarget.ForRegistration<Version>();
+        var second = ShellPageTarget.ForRegistration<Uri>();
+        var requested = new Uri("store://orders/1");
+        await using var services = new ServiceCollection()
+            .AddScoped(_ => new Version(1, 0))
+            .AddScoped(_ => requested)
+            .AddAppShellSession(pages =>
+            {
+                pages.MapWithPageScope<Version, ContentPage>(first,
+                    (_, model) => new ContentPage { DataContext = model });
+                pages.MapWithPageScope<Uri, ContentPage>(second, (_, model) => new ContentPage { DataContext = model });
+            }).BuildServiceProvider(validateScopes: true);
+        await using var window = new ShellWindow(services);
+
+        // Act
+        var opening = byAddress ? window.Navigation.PushAsync(second) : window.Navigation.PushViewModelAsync<Uri>();
+
+        // Assert
+        (await opening.WaitAsync(PageScopeNavigationFixture.Timeout)).Should().Be(NavigationResult.Completed);
+        window.Section.CurrentPage!.DataContext.Should().BeSameAs(requested);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task Reuse_SameViewTypeWithDifferentModelFactories_DistinguishesMappings(bool scoped)
     {
         // Arrange

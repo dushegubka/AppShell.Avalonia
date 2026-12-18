@@ -23,21 +23,11 @@ public static class AppShellServiceCollectionExtensions
     /// <summary>Register one window per scope. The generated AddAppShell also registers pages and overlays.</summary>
     public static IServiceCollection AddAppShellSession(this IServiceCollection services)
     {
-        services.TryAddScoped(static provider =>
+        if (!services.Any(static entry => entry.ServiceType == typeof(AppShellPageNavigationContext)))
         {
-            var owner = provider.GetRequiredService<AppShellPageNavigationContext>().Window ??
-                        provider.GetService<OverlayScopeContext>()?.Window;
-            if (owner is not null)
-            {
-                // Microsoft DI disposes the factory result with this scope. Never return the window owner itself.
-                return new AppShellSession(owner);
-            }
+            RegisterSession(services);
+        }
 
-            var window = new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() };
-            provider.GetService<WindowSessionOptions>()?.Apply(window);
-            window.Context.RegistrationServices = provider;
-            return window;
-        });
         services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
             provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
         services.TryAddSingleton(new WindowRegistrations(services));
@@ -55,6 +45,39 @@ public static class AppShellServiceCollectionExtensions
         services.TryAddScoped<IToastService>(static provider => Owner(provider).Toasts);
         services.TryAddScoped(static provider => provider.GetRequiredService<INavigator>().Links);
         return services;
+    }
+
+    private static void RegisterSession(IServiceCollection services)
+    {
+        var existing = services.LastOrDefault(static entry =>
+            !entry.IsKeyedService && entry.ServiceType == typeof(AppShellSession));
+        if (existing is { Lifetime: ServiceLifetime.Scoped, ImplementationFactory: { } factory })
+        {
+            // Decorate the window factory once. A child scope must never own its window.
+            services.Remove(existing);
+            services.AddScoped(provider => ResolveSession(provider, factory));
+        }
+        else
+        {
+            services.TryAddScoped(static provider => ResolveSession(provider, null));
+        }
+    }
+
+    private static AppShellSession ResolveSession(IServiceProvider provider, Func<IServiceProvider, object>? factory)
+    {
+        var owner = provider.GetRequiredService<AppShellPageNavigationContext>().Window ??
+                    provider.GetService<OverlayScopeContext>()?.Window;
+        if (owner is not null)
+        {
+            return new AppShellSession(owner);
+        }
+
+        var window = factory is null
+            ? new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() }
+            : (AppShellSession)factory(provider);
+        provider.GetService<WindowSessionOptions>()?.Apply(window);
+        window.Context.RegistrationServices = provider;
+        return window;
     }
 
     private static NavigationContext Owner(IServiceProvider provider) =>

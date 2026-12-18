@@ -22,6 +22,77 @@ public sealed class SessionOwnershipTests
     private static readonly TimeSpan _timeout = PageScopeNavigationFixture.Timeout;
 
     [AvaloniaFact]
+    public async Task FailedPageFactory_DrainsPageDependenciesBeforeTheGroup()
+    {
+        // Arrange
+        var draft = new SharedDraft();
+        var pending = new PendingRelease();
+        await using var container = new ServiceCollection().AddAppShellSession()
+            .AddAppShellGroupState<SharedDraft>(_ => draft)
+            .AddScoped(_ => pending)
+            .AddScoped<RegisteredPage>(provider =>
+            {
+                _ = provider.GetRequiredService<ShellGroupState<SharedDraft>>();
+                _ = provider.GetRequiredService<PendingRelease>();
+                throw new FormatException();
+            }).BuildServiceProvider(validateScopes: true);
+        await using var window = new ShellWindow(container);
+
+        // Act
+        Func<Task> open = () => window.Navigation.PushAsync<RegisteredPage>(
+            new PageOptions { Group = new ShellPageGroup() }).WaitAsync(_timeout);
+        try
+        {
+            await open.Should().ThrowAsync<FormatException>();
+            await pending.Started.Task.WaitAsync(_timeout);
+
+            // Assert
+            draft.DisposeCount.Should().Be(0);
+        }
+        finally
+        {
+            pending.Finish.TrySetResult();
+        }
+
+        await window.Session.WhenPagesReleasedAsync().WaitAsync(_timeout);
+        draft.DisposeCount.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task CustomSessionFactory_AppliesOnlyAtWindowRoot()
+    {
+        // Arrange
+        var created = 0;
+        await using var container = new ServiceCollection()
+            .AddScoped(provider =>
+            {
+                created++;
+                return new AppShellSession
+                {
+                    PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>(),
+                    DefaultToastDuration = TimeSpan.FromSeconds(15)
+                };
+            })
+            .AddAppShell(shell => shell.MaxPendingNavigations = 12)
+            .AddScoped<InjectionPage>().BuildServiceProvider(validateScopes: true);
+        await using var window = new ShellWindow(container);
+
+        // Act
+        await window.Navigation.PushAsync<InjectionPage>().WaitAsync(_timeout);
+        var page = window.Section.CurrentPage.Should().BeOfType<InjectionPage>().Which;
+
+        // Assert
+        created.Should().Be(1);
+        page.Session.MaxPendingNavigations.Should().Be(12);
+        page.Session.Navigation.Should().BeSameAs(page.NavigationService);
+        page.Session.DefaultToastDuration.Should().Be(TimeSpan.FromSeconds(15));
+        await window.Navigation.GoBackAsync().WaitAsync(_timeout);
+        await window.Session.WhenPagesReleasedAsync().WaitAsync(_timeout);
+        (await window.Navigation.PushAsync(new ShellPageRequest("next")).WaitAsync(_timeout))
+            .Should().Be(NavigationResult.Completed);
+    }
+
+    [AvaloniaFact]
     public async Task PageScope_UsesItsWindowAndDoesNotOwnIt()
     {
         // Arrange

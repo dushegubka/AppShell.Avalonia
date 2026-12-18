@@ -13,6 +13,7 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class SectionRoots
 {
+    private static readonly AsyncLocal<RootCreation?> _creating = new();
     private readonly Dictionary<ShellSection, RootCreation> _openingRoots = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<RootCreation> _rootCreations = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<ShellSection> _loadedRoots = new(ReferenceEqualityComparer.Instance);
@@ -59,7 +60,10 @@ internal sealed class SectionRoots
         if (_openingRoots.TryGetValue(section, out var previous) &&
             ReferenceEquals(request, previous.Request) && !previous.Token.IsCancellationRequested)
         {
-            return previous.Completion.Task;
+            // Direct tab activation can start the root before the navigator takes its gate.
+            return ReferenceEquals(_creating.Value, previous)
+                ? Task.FromResult(NavigationResult.Rejected)
+                : previous.Completion.Task;
         }
 
         var opening = new RootCreation(request, attachment);
@@ -107,7 +111,22 @@ internal sealed class SectionRoots
                 group = requestedGroup;
             }
 
-            content = await opening.Request.CreateAsync(opening.Token);
+            if (!opening.Request.TryClaimLifetime())
+            {
+                result = NavigationResult.Rejected;
+                return;
+            }
+
+            _creating.Value = opening;
+            try
+            {
+                content = await opening.Request.CreateAsync(opening.Token);
+            }
+            finally
+            {
+                _creating.Value = null;
+            }
+
             result = CheckRootAvailability(host, section, opening);
             if (result != NavigationResult.Completed || HasRoot(section))
             {
@@ -117,7 +136,7 @@ internal sealed class SectionRoots
             ArgumentNullException.ThrowIfNull(content);
             ShellPageRequest.ValidateContent(content.Content);
             var page = content.Content as Page ?? new ContentPage { Content = content.Content, Header = content.Title };
-            if (content.Content is Page suppliedPage && NavigationContext.IsPageOwned(host, suppliedPage))
+            if (content.Content is Page suppliedPage && PageStack.IsPageOwned(host, suppliedPage))
             {
                 result = NavigationResult.Rejected;
                 return;
@@ -165,8 +184,9 @@ internal sealed class SectionRoots
         {
             if (!retained)
             {
-                _session.Pages.Discard(content?.Lifetime);
-                _session.Pages.Discard(group?.Leave());
+                var order = (object?)group ?? section;
+                _session.Pages.Discard(content?.Lifetime, order);
+                _session.Pages.Discard(group?.Leave(), order);
             }
 
             if (_openingRoots.TryGetValue(section, out var current) && ReferenceEquals(current, opening))

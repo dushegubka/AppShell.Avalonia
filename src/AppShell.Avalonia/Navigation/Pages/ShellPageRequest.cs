@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Pages;
 
 using Registration;
+using System.Runtime.CompilerServices;
 
 /// <summary>Describes a single page or an asynchronous page factory. Use the typed overload for generated targets.</summary>
 public sealed class ShellPageRequest
@@ -8,10 +9,14 @@ public sealed class ShellPageRequest
     private const string InvalidContent =
         "Pass a generated address to a typed navigation method and a prepared page directly to PushAsync.";
 
+    // An eager lifetime can appear in more than one request, even across windows.
+    // Remember consumption without keeping the resource alive.
+    private static readonly ConditionalWeakTable<IAsyncDisposable, object> _claimed = new();
     private readonly ShellPageContent? _content;
     private readonly Func<CancellationToken, ValueTask<ShellPageContent>>? _create;
 
-    /// <summary>A supplied ShellPageContent retains its leave callback and lifetime.</summary>
+    /// <summary>A supplied ShellPageContent retains its leave callback and lifetime.
+    /// A prepared lifetime can be consumed only once. Use a factory to create new lifetimes for repeated openings.</summary>
     public ShellPageRequest(object content, string? title = null)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -36,6 +41,8 @@ public sealed class ShellPageRequest
     public static implicit operator ShellPageRequest(ShellPageContent page) => new(page);
 
     public PageOptions? Options { get; init; }
+
+    internal bool TryClaimLifetime() => _content?.Lifetime is not { } lifetime || _claimed.TryAdd(lifetime, _claimed);
 
     internal bool IsDeferred => _create is not null;
 

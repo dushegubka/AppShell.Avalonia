@@ -40,6 +40,8 @@ public sealed class NavigationRegion : INavigator
     }
 
     internal NavigationContext Session { get; }
+    internal void ResetMappings() => Volatile.Write(ref _pages, null);
+    internal bool Owns(AppShellPageMapping mapping) => Volatile.Read(ref _pages)?.Owns(mapping) == true;
     internal bool IsWindow => _attached is null;
     private RegionPages Pages => _pages ?? LazyInitializer.EnsureInitialized(ref _pages, () => new RegionPages(this));
 
@@ -243,6 +245,7 @@ public sealed class NavigationRegion : INavigator
             return;
         }
 
+        Session.VerifyCanDispose();
         _stopping = true;
         _attached!.TrySetResult(false);
         if (Session.Region is { } node)

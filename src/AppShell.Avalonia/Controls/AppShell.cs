@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Controls;
 
+using global::AppShell.Avalonia.Notifications;
 using System.Collections.Specialized;
 using System.Windows.Input;
 using global::Avalonia;
@@ -77,7 +78,8 @@ public sealed class AppShell : TabControl
             nameof(NavigationItems), shell => shell.NavigationItems);
 
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
-        AvaloniaProperty.Register<AppShell, AppShellSession?>(nameof(Session));
+        AvaloniaProperty.Register<AppShell, AppShellSession?>(nameof(Session),
+            coerce: static (shell, session) => ((AppShell)shell).ValidateSession(session));
 
     public static readonly StyledProperty<bool> IsAdaptiveProperty =
         AvaloniaProperty.Register<AppShell, bool>(nameof(IsAdaptive), true);
@@ -101,7 +103,6 @@ public sealed class AppShell : TabControl
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
     internal NavigationContext? AttachedSession { get; private set; }
     private NavigationContext? _detachedSession;
-    private TopLevel? _backHost;
 
     private SectionTabs Tabs { get; }
     internal SectionSelection Sections { get; }
@@ -275,22 +276,14 @@ public sealed class AppShell : TabControl
         }
 
         _selectionCommand.ObserveSections(_navigationItems);
-        _backHost = TopLevel.GetTopLevel(this);
-        if (_backHost is { } topLevel)
-        {
-            topLevel.BackRequested += OnSystemBack;
-        }
+        _backCommand.Observe(TopLevel.GetTopLevel(this));
 
         _selectionCommand.Invalidate();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_backHost is { } topLevel)
-        {
-            topLevel.BackRequested -= OnSystemBack;
-            _backHost = null;
-        }
+        _backCommand.Observe(null);
 
         _selectionCommand.ObserveSections([]);
         var previous = AttachedSession;
@@ -411,7 +404,8 @@ public sealed class AppShell : TabControl
     internal void NotifyActiveItemChanged(object? previous, object? item) =>
         RaisePropertyChanged(ActiveItemProperty, previous, item);
 
-    internal void ReportNavigationFailure(Exception exception) => NavigationFailed?.Invoke(this, exception);
+    internal void ReportNavigationFailure(Exception exception) =>
+        ObserverDelivery.Notify(NavigationFailed, this, exception);
 
     protected override void PrepareContainerForItemOverride(Control element, object? item, int index)
     {
@@ -540,13 +534,35 @@ public sealed class AppShell : TabControl
         SetAndRaise(_fallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, placement);
     }
 
+    private const string BusySession =
+        "Finish native navigation and close native modal pages before switching sessions.";
+
+    private AppShellSession? ValidateSession(AppShellSession? next)
+    {
+        if ((AttachedSession ?? _detachedSession) is { } current && next?.Context != current &&
+            (_navigationItems.Any(item => (item.Section.IsNavigating || item.Section.ModalStack.Count != 0) &&
+                                          (current.Pages.HasSessionPages(item.Section) ||
+                                           item.Section.RootPageRequest is not null)) ||
+             current.Regions?.HasNativeTransition == true))
+        {
+            throw new InvalidOperationException(BusySession);
+        }
+
+        return next;
+    }
+
     private void AttachSession()
     {
         var session = EffectiveSession.Context;
         session.Attach(this);
         var previous = AttachedSession;
         AttachedSession = session;
-        (previous ?? _detachedSession)?.TransferLifecycleTo(session);
+        var original = previous ?? _detachedSession;
+        if (original is not null && original != session)
+        {
+            original.TransferTo(session);
+        }
+
         _detachedSession = null;
         if (previous is not null && !ReferenceEquals(previous, session))
         {
@@ -567,25 +583,4 @@ public sealed class AppShell : TabControl
     }
 
     private void OnNavigationChanged(object? sender, NavigationSnapshot snapshot) => _backCommand.Invalidate();
-
-    private void OnSystemBack(object? sender, RoutedEventArgs e)
-    {
-        if (e.Handled || !HandleSystemBack || !IsEffectivelyVisible || !IsEffectivelyEnabled)
-        {
-            return;
-        }
-
-        if ((ItemsPanelRoot as NavigationOverflowPanel)?.TryDismiss() == true ||
-            AttachedSession?.Overlays.TryDismissTop() == true)
-        {
-            e.Handled = true;
-            return;
-        }
-
-        if (_backCommand.IsExecuting || BackCommand.CanExecute(null))
-        {
-            e.Handled = true;
-            BackCommand.Execute(null);
-        }
-    }
 }

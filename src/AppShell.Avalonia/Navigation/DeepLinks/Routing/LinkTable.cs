@@ -130,7 +130,8 @@ internal sealed class LinkTable
                 return null;
             }
 
-            if (!SingleParameterLink.IsSupported(link) || !_simple.TryGetValue(new Uri(link, "."), out route))
+            if (link.OriginalString.Length > _options.MaxUriLength || !SingleParameterLink.IsSupported(link) ||
+                !_simple.TryGetValue(new Uri(link, "."), out route))
             {
                 return Task.FromResult(NavigationResult.UnknownPage);
             }
@@ -177,7 +178,7 @@ internal sealed class LinkTable
             if (route.Prefix is not null)
             {
                 if (!SingleParameterLink.IsSupported(uri) || options.MaxParameters < 1 ||
-                    options != _defaults && uri.OriginalString.Length > options.MaxUriLength)
+                    uri.OriginalString.Length > options.MaxUriLength)
                 {
                     continue;
                 }

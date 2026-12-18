@@ -117,13 +117,17 @@ public sealed class AppShellPageRegistration
         where TPage : Page
     {
         ArgumentNullException.ThrowIfNull(createPage);
-        AddMapping(new AppShellPageMapping(typeof(TViewModel), typeof(TPage), fromInstance: null)
+        var mapping = new AppShellPageMapping(typeof(TViewModel), typeof(TPage), fromInstance: null)
         {
             FromScopedInstance = (services, model) => createPage(services, (TViewModel)model),
             Target = target,
             RequiresResultContext = requiresResultContext
-        });
+        };
+        AddMapping(mapping);
         _services.TryAddScoped<TViewModel>();
+        // One view type may be shared by different models. Keep DI ownership per mapping.
+        _services.AddKeyedScoped<TPage>(mapping, (services, _) =>
+            createPage(services, services.GetRequiredService<TViewModel>()));
         _services.TryAddScoped<TPage>(services => createPage(services, services.GetRequiredService<TViewModel>()));
     }
 

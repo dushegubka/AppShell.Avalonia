@@ -42,27 +42,7 @@ internal static class RegionGuards
     {
         for (var index = stack.Count - 1; index >= 0 && !args.Cancel; index--)
         {
-            if (token.IsCancellationRequested)
-            {
-                args.Cancel = true;
-                return;
-            }
-
-            var page = stack[index];
-            if (session.Regions is { } children)
-            {
-                await CheckChildrenAsync(children, page, args, token);
-            }
-
-            if (session.Pages.FindLeaveCallback(page) is { } guard)
-            {
-                await guard.CheckAsync(args, token);
-            }
-
-            if (!args.Cancel && !await PageLeaveGuard.CanLeaveAsync(page, token))
-            {
-                args.Cancel = true;
-            }
+            await PageRemovalGuard.CheckPageAsync(session, stack[index], args, token);
         }
     }
 }

@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Panes;
 
+using global::AppShell.Avalonia.Notifications;
 using System.ComponentModel;
 using System.Windows.Input;
 using global::Avalonia;
@@ -62,7 +63,7 @@ public sealed class NavigationPane : IPaneState
         _available = value;
         _group.Update();
         _select.Refresh();
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAvailable)));
+        ObserverDelivery.Notify(PropertyChanged, this, nameof(IsAvailable));
     }
 
     /// <summary>Selects this pane unless unavailable or explicitly hidden by the application.
@@ -73,7 +74,7 @@ public sealed class NavigationPane : IPaneState
     {
         MinSharedWidth = width;
         _group.Update();
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MinSharedWidth)));
+        ObserverDelivery.Notify(PropertyChanged, this, nameof(MinSharedWidth));
     }
 
     internal void Detach()
@@ -104,7 +105,7 @@ public sealed class NavigationPane : IPaneState
         if (_changed)
         {
             _changed = false;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+            ObserverDelivery.Notify(PropertyChanged, this, string.Empty);
         }
     }
 }

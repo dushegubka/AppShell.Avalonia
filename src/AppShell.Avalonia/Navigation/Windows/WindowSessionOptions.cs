@@ -42,7 +42,14 @@ public sealed class WindowSessionOptions
 
     internal void Apply(AppShellSession session)
     {
-        session.Context.Queue.Limit = MaxPendingNavigations;
-        session.Context.DefaultToastDuration = DefaultToastDuration;
+        if (_limit is { } limit)
+        {
+            session.Context.Queue.Limit = limit;
+        }
+
+        if (_duration is { } duration)
+        {
+            session.Context.DefaultToastDuration = duration;
+        }
     }
 }

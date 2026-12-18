@@ -1,17 +1,29 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
-/// <summary>Marks an active dispatch across awaits. Escaped continuations do not stay marked after completion.</summary>
-internal sealed class NavigationCallback : IDisposable
+using global::AppShell.Avalonia.Controls;
+using Contracts;
+
+/// <summary>One UI dispatch. Nested navigation can see it only until the operation completes.</summary>
+internal sealed class NavigationCallback
 {
     private static readonly AsyncLocal<NavigationCallback?> _current = new();
-    private readonly NavigationCallback? _parent;
-    private volatile bool _active = true;
+    private NavigationCallback? _parent;
+    private readonly CancellationToken _lifetime;
+    private NavigationContext? _session;
+    private Func<AppShell, Task<NavigationResult>>? _operation;
+    private CancellationToken _caller;
+    private volatile bool _active;
 
-    internal NavigationCallback()
+    internal NavigationCallback(NavigationContext session, Func<AppShell, Task<NavigationResult>> operation,
+        CancellationToken caller)
     {
-        _parent = _current.Value;
-        _current.Value = this;
+        _session = session;
+        _operation = operation;
+        _caller = caller;
+        _lifetime = session.Region is null ? session.WindowToken : session.AttachmentToken;
     }
+
+    internal CancellationToken Lifetime => _lifetime;
 
     internal static bool IsActive
     {
@@ -29,9 +41,54 @@ internal sealed class NavigationCallback : IDisposable
         }
     }
 
-    public void Dispose()
+    internal async Task<NavigationResult> InvokeAsync()
     {
-        _active = false;
-        _current.Value = _parent;
+        _caller.ThrowIfCancellationRequested();
+        var session = _session!;
+        if (_lifetime.IsCancellationRequested || session.AttachedShell is not { } host)
+        {
+            return session.Reject(NavigationResult.HostUnavailable);
+        }
+
+        if (session.Region?.ParentNavigating == true)
+        {
+            return session.Reject(NavigationResult.Rejected);
+        }
+
+        _parent = _current.Value;
+        _current.Value = this;
+        _active = true;
+        if (session.Regions is { } regions)
+        {
+            regions.NavigationToken = _caller;
+        }
+
+        try
+        {
+            session.EventTracker?.Begin(session.CurrentStack);
+            var result = await _operation!(host);
+            session.UpdateSelection();
+            session.EventTracker?.Finish(result);
+            return result;
+        }
+        catch (Exception error)
+        {
+            session.EventTracker?.Finish(NavigationResult.Rejected, error);
+            throw;
+        }
+        finally
+        {
+            if (session.Regions is { } current)
+            {
+                current.NavigationToken = default;
+            }
+
+            // Application continuations may have captured the execution context.
+            _active = false;
+            _current.Value = _parent;
+            _session = null;
+            _operation = null;
+            _caller = default;
+        }
     }
 }
