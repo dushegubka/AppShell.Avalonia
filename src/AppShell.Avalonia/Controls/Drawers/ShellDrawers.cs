@@ -17,6 +17,8 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
     private static readonly AttachedProperty<bool> _claimedProperty =
         AvaloniaProperty.RegisterAttached<DrawerPage, bool>("IsShellDrawer", typeof(ShellDrawers));
 
+    internal static bool IsHosted(DrawerPage drawer) => drawer.GetValue(_claimedProperty);
+
     private readonly AppShell _shell;
     private readonly DrawerContentLayout _layout = new();
     private readonly List<DrawerPage> _open = [];
@@ -48,7 +50,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
     {
         CheckReentrancy();
         ArgumentNullException.ThrowIfNull(drawer);
-        if (drawer.Parent is not null || drawer.GetValue(_claimedProperty))
+        if (drawer.Parent is not null || IsHosted(drawer))
         {
             throw new InvalidOperationException(AlreadyHosted);
         }

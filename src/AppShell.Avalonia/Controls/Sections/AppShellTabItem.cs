@@ -5,10 +5,10 @@ using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
-using global::Avalonia.Data;
 using global::Avalonia.Interactivity;
 using global::Avalonia.LogicalTree;
 using global::Avalonia.Layout;
+using Layouts;
 
 internal sealed class AppShellTabItem : TabItem
 {
@@ -21,12 +21,11 @@ internal sealed class AppShellTabItem : TabItem
 
     private bool _showLabel = true;
     private Orientation _headerOrientation;
-    private IDisposable? _overflowFocus;
 
     public bool ShowLabel => _showLabel;
     public Orientation HeaderOrientation => _headerOrientation;
 
-    internal void UpdateLayout(AppShell shell)
+    internal void UpdateLayout(INavigationMenu shell)
     {
         var menu = shell.NavigationMenu;
         PseudoClasses.Set(":bar", menu == NavigationMenu.Bar);
@@ -45,13 +44,12 @@ internal sealed class AppShellTabItem : TabItem
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if ((change.Property == IsSelectedProperty || change.Property == IconProperty) && Parent is AppShell shell)
+        if ((change.Property == IsSelectedProperty || change.Property == IconProperty) &&
+            Parent is INavigationMenu shell)
         {
             UpdateLayout(shell);
         }
     }
-
-    internal bool IsOverflowed => _overflowFocus is not null;
 
     protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
     {
@@ -68,30 +66,6 @@ internal sealed class AppShellTabItem : TabItem
         }
 
         base.OnDetachedFromLogicalTree(e);
-    }
-
-    internal void SetOverflowed(bool value)
-    {
-        if (value == IsOverflowed)
-        {
-            return;
-        }
-
-        if (value)
-        {
-            _overflowFocus = SetValue(FocusableProperty, false, BindingPriority.Animation);
-        }
-        else
-        {
-            _overflowFocus?.Dispose();
-            _overflowFocus = null;
-        }
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        SetOverflowed(false);
-        base.OnDetachedFromVisualTree(e);
     }
 
     protected override Type StyleKeyOverride => typeof(TabItem);
@@ -125,7 +99,7 @@ internal sealed class AppShellTabItem : TabItem
         var name = AutomationProperties.GetName(this);
         if (Content is not ShellSection section)
         {
-            return name;
+            return name ?? Header?.ToString() ?? Content?.ToString();
         }
 
         return section.Header switch

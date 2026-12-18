@@ -14,7 +14,9 @@ using Overflow;
 internal sealed class NavigationMenuHost : IDisposable
 {
     private const double DefaultDrawerLength = 320;
-    private readonly AppShell _shell;
+    private readonly INavigationMenu _shell;
+    private AppShell? _owner;
+    private bool _tracking;
     private readonly TransitioningContentControl? _content;
     private readonly Decorator _dock;
     private readonly Border _surface;
@@ -22,7 +24,7 @@ internal sealed class NavigationMenuHost : IDisposable
     private readonly DrawerPage _drawer;
     private readonly Button _toggle;
 
-    private NavigationMenuHost(AppShell shell, Decorator dock, Border surface, ScrollViewer scroll,
+    private NavigationMenuHost(INavigationMenu shell, Decorator dock, Border surface, ScrollViewer scroll,
         DrawerPage drawer, Button toggle, TransitioningContentControl? content)
     {
         _shell = shell;
@@ -37,7 +39,7 @@ internal sealed class NavigationMenuHost : IDisposable
         _drawer.KeyDown += OnKeyDown;
     }
 
-    internal static NavigationMenuHost? Connect(AppShell shell, INameScope scope)
+    internal static NavigationMenuHost? Connect(INavigationMenu shell, INameScope scope)
     {
         if (scope.Find<Decorator>("PART_NavigationDock") is not { } dock ||
             scope.Find<Border>("PART_NavigationSurface") is not { } surface ||
@@ -65,7 +67,7 @@ internal sealed class NavigationMenuHost : IDisposable
     internal void Apply()
     {
         var layout = _shell.CurrentLayout;
-        var edge = _shell.TabStripPlacement;
+        var edge = _shell.Control.TabStripPlacement;
         var vertical = edge is Dock.Left or Dock.Right;
         var drawer = _shell.NavigationMenu == NavigationMenu.Drawer;
         var floating = _shell.IsNavigationFloating;
@@ -99,7 +101,7 @@ internal sealed class NavigationMenuHost : IDisposable
         _surface.Classes.Set("rail", _shell.NavigationMenu == NavigationMenu.Rail && vertical);
         _scroll.VerticalScrollBarVisibility =
             vertical || drawer ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        if (_shell.ItemsPanelRoot is NavigationOverflowPanel panel)
+        if (_shell.Control.ItemsPanelRoot is NavigationOverflowPanel panel)
         {
             panel.ApplyLayout(_shell);
         }
@@ -152,8 +154,15 @@ internal sealed class NavigationMenuHost : IDisposable
 
     internal void UpdateDrawerLength()
     {
-        var vertical = _shell.TabStripPlacement is Dock.Left or Dock.Right;
-        var limit = vertical ? _shell.Bounds.Width : _shell.Bounds.Height;
+        var vertical = _shell.Control.TabStripPlacement is Dock.Left or Dock.Right;
+        var limit = vertical ? _shell.Control.Bounds.Width : _shell.Control.Bounds.Height;
+        // In an auto-sized header the closed control is only as tall as its toggle.
+        if (_shell.Control is ShellNavigationView view && double.IsNaN(vertical ? view.Width : view.Height) &&
+            TopLevel.GetTopLevel(view) is { } window)
+        {
+            limit = vertical ? window.ClientSize.Width : window.ClientSize.Height;
+        }
+
         var requested = (vertical ? _shell.CurrentLayout?.Width : _shell.CurrentLayout?.Height) ?? double.NaN;
         if (limit > 0)
         {
@@ -174,7 +183,7 @@ internal sealed class NavigationMenuHost : IDisposable
             return false;
         }
 
-        _drawer.IsOpen = false;
+        _drawer.SetCurrentValue(DrawerPage.IsOpenProperty, false);
         return true;
     }
 
@@ -182,6 +191,7 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         _drawer.IsVisible = true;
         _drawer.IsOpen = true;
+        Track(_drawer.IsOpen);
         Dispatcher.UIThread.Post(FocusSelection, DispatcherPriority.Loaded);
     }
 
@@ -189,7 +199,7 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         if (_drawer.IsOpen && _drawer.IsAttachedToVisualTree())
         {
-            _shell.ContainerFromIndex(_shell.SelectedIndex)?.Focus();
+            _shell.Control.ContainerFromIndex(_shell.CommittedIndex)?.Focus();
         }
     }
 
@@ -200,7 +210,7 @@ internal sealed class NavigationMenuHost : IDisposable
             return;
         }
 
-        _shell.AttachedSession?.Publish();
+        Track(_drawer.IsOpen);
         if (!_drawer.IsOpen)
         {
             _drawer.IsVisible = false;
@@ -208,6 +218,51 @@ internal sealed class NavigationMenuHost : IDisposable
             {
                 _toggle.Focus();
             }
+        }
+    }
+
+    private void Track(bool active)
+    {
+        if (_tracking == active)
+        {
+            return;
+        }
+
+        _tracking = active;
+        if (active)
+        {
+            _owner = _shell.Control as AppShell ?? _shell.Control.FindAncestorOfType<AppShell>();
+            _shell.Control.LayoutUpdated += OnLayoutUpdated;
+            _owner?.MenuOpened(this);
+        }
+        else
+        {
+            _shell.Control.LayoutUpdated -= OnLayoutUpdated;
+            var owner = _owner;
+            _owner = null;
+            owner?.MenuClosed(this);
+        }
+    }
+
+    internal void Deactivate()
+    {
+        // A veto can preserve the native open flag but must not keep an invisible menu in Back.
+        try
+        {
+            Dismiss();
+        }
+        finally
+        {
+            Track(false);
+            _drawer.IsVisible = false;
+        }
+    }
+
+    private void OnLayoutUpdated(object? sender, EventArgs args)
+    {
+        if (!_shell.Control.IsEffectivelyVisible)
+        {
+            Deactivate();
         }
     }
 
@@ -228,7 +283,7 @@ internal sealed class NavigationMenuHost : IDisposable
             _content.Content = null;
         }
 
-        Dismiss();
+        Deactivate();
         _toggle.Click -= Toggle;
         _drawer.PropertyChanged -= OnDrawerChanged;
         _drawer.KeyDown -= OnKeyDown;

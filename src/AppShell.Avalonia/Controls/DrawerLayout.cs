@@ -1,0 +1,44 @@
+namespace AppShell.Avalonia.Controls;
+
+using global::Avalonia.Controls;
+
+/// <summary>Overrides native drawer settings for a range of available widths, in DIP.
+/// Omitted settings fall back to the drawer itself, independently of other rules.</summary>
+public sealed class DrawerLayout
+{
+    /// <summary>Inclusive lower bound. Omit for a rule starting at zero.</summary>
+    public double MinWidth
+    {
+        get;
+        init => field = Validate(value, nameof(MinWidth));
+    }
+
+    /// <summary>The edge hosting the drawer in this range.</summary>
+    public DrawerPlacement? Placement { get; init; }
+
+    /// <summary>Whether to reserve space for the panel or place it over the content.</summary>
+    public DrawerLayoutBehavior? LayoutBehavior { get; init; }
+
+    /// <summary>Drawer width at the sides or height at the top and bottom.</summary>
+    public double? Length
+    {
+        get;
+        init => field = value is { } length ? Validate(length, nameof(Length)) : null;
+    }
+
+    /// <summary>Use a detached surface with rounded corners in the built-in theme.</summary>
+    public bool IsFloating { get; init; }
+
+    /// <summary>Show a drag handle with keyboard support on the inner edge.</summary>
+    public bool IsResizable { get; init; }
+
+    private static double Validate(double value, string name)
+    {
+        if (!double.IsFinite(value) || value < 0)
+        {
+            throw new ArgumentOutOfRangeException(name, value, null);
+        }
+
+        return value;
+    }
+}
