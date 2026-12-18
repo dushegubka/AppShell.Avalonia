@@ -29,7 +29,7 @@ using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Modals;
 
 /// <summary>Hosts top-level pages and adapts tab placement to the width of the shell.</summary>
-public sealed class AppShell : TabControl
+public sealed class AppShell : TabControl, INavigationMenu
 {
     /// <summary>A panel above the shell's content hosts the optional application drawers in a custom template.</summary>
     public const string DrawersPart = "PART_Drawers";
@@ -49,8 +49,57 @@ public sealed class AppShell : TabControl
 
     internal bool CanDismissDrawer => IsNavigationDrawerOpen || _drawers?.Top is not null;
 
-    internal NavigationResult? DismissTopDrawer() =>
-        DismissNavigationDrawer() ? NavigationResult.Completed : _drawers?.Dismiss();
+    internal NavigationResult? DismissTopDrawer()
+    {
+        if (_openMenus is not { Count: > 0 })
+        {
+            return _drawers?.Dismiss();
+        }
+
+        var top = _openMenus[^1];
+        top.Dismiss();
+        return top.IsOpen ? NavigationResult.Rejected : NavigationResult.Completed;
+    }
+
+    public static readonly StyledProperty<object?> HeaderProperty =
+        AvaloniaProperty.Register<AppShell, object?>(nameof(Header));
+
+    public static readonly StyledProperty<IDataTemplate?> HeaderTemplateProperty =
+        AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(HeaderTemplate));
+
+    /// <summary>Persistent window content above the navigation and application drawers.</summary>
+    public object? Header
+    {
+        get => GetValue(HeaderProperty);
+        set => SetValue(HeaderProperty, value);
+    }
+
+    /// <summary>Optional presentation for <see cref="Header"/>.</summary>
+    public IDataTemplate? HeaderTemplate
+    {
+        get => GetValue(HeaderTemplateProperty);
+        set => SetValue(HeaderTemplateProperty, value);
+    }
+
+    public static readonly StyledProperty<object?> FooterProperty =
+        AvaloniaProperty.Register<AppShell, object?>(nameof(Footer));
+
+    public static readonly StyledProperty<IDataTemplate?> FooterTemplateProperty =
+        AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(FooterTemplate));
+
+    /// <summary>Persistent window content below the navigation and application drawers.</summary>
+    public object? Footer
+    {
+        get => GetValue(FooterProperty);
+        set => SetValue(FooterProperty, value);
+    }
+
+    /// <summary>Optional presentation for <see cref="Footer"/>.</summary>
+    public IDataTemplate? FooterTemplate
+    {
+        get => GetValue(FooterTemplateProperty);
+        set => SetValue(FooterTemplateProperty, value);
+    }
 
     public static readonly StyledProperty<IDataTemplate?> SectionTemplateProperty =
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(SectionTemplate));
@@ -120,14 +169,21 @@ public sealed class AppShell : TabControl
         AvaloniaProperty.Register<AppShell, bool>(nameof(IsNavigationFloating),
             coerce: static (owner, value) => ((AppShell)owner).CurrentLayout?.IsFloating ?? value);
 
-    private NavigationLayoutSet? _layouts;
+    private LayoutRules<NavigationLayout>? _layouts;
     private NavigationMenuHost? _menu;
     private bool _changingLayout;
     internal NavigationLayout? CurrentLayout => _layouts?.Current;
 
+    TabControl INavigationMenu.Control => this;
+    NavigationLayout? INavigationMenu.CurrentLayout => CurrentLayout;
+    int INavigationMenu.CommittedIndex => IndexOfSectionItem(ActiveItem);
+
+
     /// <summary>Optional width rules. The last matching rule with the highest minimum width wins.</summary>
     public AvaloniaList<NavigationLayout> NavigationLayouts =>
-        (_layouts ??= new NavigationLayoutSet(this)).Rules;
+        (_layouts ??=
+            new LayoutRules<NavigationLayout>(static rule => rule.MinWidth, () => UpdatePlacement(rulesChanged: true)))
+        .Rules;
 
     /// <summary>The selected built-in menu. Null keeps the original tab theme.</summary>
     public NavigationMenu? NavigationMenu
@@ -331,9 +387,22 @@ public sealed class AppShell : TabControl
         _drawers?.SetHost(_drawerHost, _drawerContent);
     }
 
-    internal bool IsNavigationDrawerOpen => _menu?.IsOpen == true;
+    private List<NavigationMenuHost>? _openMenus;
+    internal bool IsNavigationDrawerOpen => _openMenus is { Count: > 0 };
 
-    internal bool DismissNavigationDrawer() => _menu?.Dismiss() == true;
+    internal void MenuOpened(NavigationMenuHost menu)
+    {
+        (_openMenus ??= []).Add(menu);
+        AttachedSession?.Publish();
+    }
+
+    internal void MenuClosed(NavigationMenuHost menu)
+    {
+        _openMenus?.Remove(menu);
+        AttachedSession?.Publish();
+    }
+
+    internal bool DismissNavigationDrawer() => _openMenus is { Count: > 0 } && _openMenus[^1].Dismiss();
 
     protected override bool RegisterContentPresenter(ContentPresenter presenter)
     {
@@ -368,7 +437,7 @@ public sealed class AppShell : TabControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        DismissNavigationDrawer();
+        _menu?.Deactivate();
         _backCommand.Observe(null);
         _drawers?.ObserveWindow(null);
 

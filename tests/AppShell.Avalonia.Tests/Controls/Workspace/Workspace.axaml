@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls">
+  <DataTemplate x:Key="Inspector">
+    <DrawerPage DrawerPlacement="Right" DrawerLength="290" IsOpen="True">
+      <shell:Drawer.Layouts>
+        <shell:DrawerLayout Placement="Bottom" Length="160" />
+        <shell:DrawerLayout MinWidth="720" Placement="Right" IsFloating="True" />
+        <shell:DrawerLayout MinWidth="1100" Placement="Right" LayoutBehavior="Split" IsResizable="True" />
+      </shell:Drawer.Layouts>
+      <DrawerPage.Drawer>
+        <TextBox Text="draft" />
+      </DrawerPage.Drawer>
+    </DrawerPage>
+  </DataTemplate>
+  <DataTemplate x:Key="BoundMenu" x:DataType="ListBox">
+    <shell:ShellNavigationView ItemsSource="{Binding ItemsSource}" SelectedItem="{Binding SelectedItem, Mode=TwoWay}" />
+  </DataTemplate>
+</ResourceDictionary>

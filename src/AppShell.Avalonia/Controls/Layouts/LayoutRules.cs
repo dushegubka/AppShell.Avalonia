@@ -2,27 +2,29 @@ namespace AppShell.Avalonia.Controls.Layouts;
 
 using global::Avalonia.Collections;
 
-/// <summary>Only a change of width range or configuration needs a scan. Declaration order breaks ties.</summary>
-internal sealed class NavigationLayoutSet
+/// <summary>Cache the active interval. Only boundary crossings and list mutations require a scan.</summary>
+internal sealed class LayoutRules<T> where T : class
 {
+    private readonly Func<T, double> _minimum;
     private double _from;
     private double _until;
 
-    internal NavigationLayoutSet(AppShell owner)
+    internal LayoutRules(Func<T, double> minimum, Action changed)
     {
+        _minimum = minimum;
         Rules.CollectionChanged += (_, _) =>
         {
-            _until = 0;
-            owner.UpdatePlacement(rulesChanged: true);
+            _until = double.NegativeInfinity;
+            changed();
         };
     }
 
-    internal AvaloniaList<NavigationLayout> Rules { get; } = new()
+    internal AvaloniaList<T> Rules { get; } = new()
     {
         Validate = static rule => ArgumentNullException.ThrowIfNull(rule)
     };
 
-    internal NavigationLayout? Current { get; private set; }
+    internal T? Current { get; private set; }
 
     internal bool Select(double width)
     {
@@ -31,21 +33,23 @@ internal sealed class NavigationLayoutSet
             return false;
         }
 
-        NavigationLayout? next = null;
+        T? next = null;
         _until = double.PositiveInfinity;
+        _from = Math.Min(0, width);
         foreach (var rule in Rules)
         {
-            if (rule.MinWidth > width)
+            var min = _minimum(rule);
+            if (min > width)
             {
-                _until = Math.Min(_until, rule.MinWidth);
+                _until = Math.Min(_until, min);
             }
-            else if (next is null || rule.MinWidth >= next.MinWidth)
+            else if (min >= _from)
             {
+                _from = min;
                 next = rule;
             }
         }
 
-        _from = next?.MinWidth ?? Math.Min(0, width);
         if (ReferenceEquals(Current, next))
         {
             return false;
