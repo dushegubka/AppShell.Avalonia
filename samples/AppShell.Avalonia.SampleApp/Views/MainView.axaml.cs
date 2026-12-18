@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
+using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Interactivity;
 using global::AppShell.Avalonia.Navigation.Pages;
@@ -58,6 +59,36 @@ public sealed partial class MainView : UserControl
     internal AppShellOverlayHost OverlayHost => Layers;
     internal string? LastTicketScanStatus => _travel?.ScanStatus;
     internal Task PopupRenameOperation => _documents.PopupRenameOperation;
+
+    // The top and bottom drawers span the full width. Reserve their visible edges for the side panels.
+    private void UpdateDrawerLayout(object? sender, RoutedEventArgs args)
+    {
+        if (!IsInitialized || SearchDrawer.Bounds is { Width: <= 0 } or { Height: <= 0 })
+        {
+            return;
+        }
+
+        var area = SearchDrawer.Bounds;
+        var compact = area.Height < 400;
+        SearchDrawer.Classes.Set("compact", compact);
+        NotesDrawer.Classes.Set("compact", compact);
+        SearchDrawer.DrawerLength = compact ? 84 : 124;
+        NotesDrawer.DrawerLength = compact ? 56 : 148;
+
+        var notesOpen = NotesToggle.IsChecked == true;
+        var top = SearchToggle.IsChecked == true ? SearchDrawer.DrawerLength : 0;
+        var bottom = notesOpen ? NotesDrawer.DrawerLength : 0;
+        var insets = new Thickness(0, top, 0, bottom);
+        ShortcutsDrawer.Margin = insets;
+
+        // Wider Drawer.Layouts override the inspector's default placement and length.
+        var below = MoveInspectorBelow.IsChecked == true && !notesOpen && ShortcutsToggle.IsChecked != true;
+        InspectorDrawer.DrawerPlacement = below ? DrawerPlacement.Bottom : DrawerPlacement.Right;
+        InspectorDrawer.DrawerLength = below
+            ? Math.Clamp(area.Height - top, 0, 192)
+            : Math.Clamp(area.Width - ShortcutsDrawer.DrawerLength, 184, 264);
+        InspectorDrawer.Margin = InspectorDrawer.DrawerPlacement == DrawerPlacement.Bottom ? default : insets;
+    }
 
     private void ToggleNavigationEvents(object? sender, RoutedEventArgs args) =>
         EventsPanel.Display(EventToggle.IsChecked == true ? Session.NavigationEvents : null);

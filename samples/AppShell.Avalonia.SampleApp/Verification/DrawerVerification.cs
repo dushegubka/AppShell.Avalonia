@@ -1,6 +1,8 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
+using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -9,6 +11,8 @@ using global::AppShell.Avalonia.SampleApp.Views;
 internal static class DrawerVerification
 {
     private const string Missing = "The sample must expose a working panel on each of the four edges.";
+    private const string Hidden = "All four drawer buttons must be visible in the header without opening another menu.";
+    private const string Overlap = "Search and notes must leave both side drawers accessible when all four are open.";
     private const string SearchFailure = "Search must filter documents inside the top drawer.";
     private const string DismissFailure = "Back must dismiss the last opened drawer and keep the open document.";
 
@@ -16,32 +20,91 @@ internal static class DrawerVerification
     {
         var shell = window.ShellControl;
         var page = shell.SelectedSection!.CurrentPage;
-        var drawers = shell.Drawers;
-        SampleVerification.Require(drawers.Count == 4 && drawers.Select(d => d.DrawerPlacement).Distinct().Count() == 4,
-            Missing);
-
-        foreach (var drawer in drawers)
+        var originalSize = window.ClientSize;
+        var edges = new[] { DrawerPlacement.Left, DrawerPlacement.Right, DrawerPlacement.Top, DrawerPlacement.Bottom };
+        foreach (var (width, height) in new[]
+                     { (320, 360), (360, 740), (420, 755), (719, 680), (720, 680), (1240, 760) })
         {
-            drawer.SetCurrentValue(DrawerPage.IsOpenProperty, true);
+            window.Width = width;
+            window.Height = height;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
+            SampleVerification.Require(shell.Drawers.Count == edges.Length &&
+                                       shell.Drawers.Select(d => d.DrawerPlacement).Distinct().Count() == edges.Length,
+                Missing);
+            var active = new Stack<(DrawerPage Panel, ToggleButton Toggle)>();
+            foreach (var edge in edges)
+            {
+                var toggle = FindToggle(window, edge);
+                var drawer = shell.Drawers.Single(d => d.DrawerPlacement == edge);
+                OverlaysVerification.Activate(toggle);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                active.Push((drawer, toggle));
+                SampleVerification.Require(toggle.IsChecked == true && drawer.IsOpen &&
+                                           shell.Drawers.Count(d => d.IsOpen) == active.Count, Missing);
+            }
+
+            var search = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Top);
+            var notes = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Bottom);
+            foreach (var side in shell.Drawers.Where(d =>
+                         d.DrawerPlacement is DrawerPlacement.Left or DrawerPlacement.Right))
+            {
+                var origin = side.TranslatePoint(default, search);
+                SampleVerification.Require(origin is { } point && point.Y >= search.DrawerLength &&
+                                           side.Bounds.Height >= 60 &&
+                                           point.Y + side.Bounds.Height <= search.Bounds.Height - notes.DrawerLength,
+                    Overlap);
+            }
+
+            var left = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Left);
+            var right = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Right);
+            if (width <= 420)
+            {
+                SampleVerification.Require(Math.Abs(left.DrawerLength + right.DrawerLength - shell.Bounds.Width) < 1,
+                    Overlap);
+            }
+
+            VerifySearch(search);
+            while (active.TryPop(out var entry))
+            {
+                var result = SampleVerification.Complete(window.Session.Navigation.GoBackAsync());
+                Dispatcher.UIThread.RunJobs();
+                SampleVerification.Require(result == NavigationResult.Completed && !entry.Panel.IsOpen &&
+                                           entry.Toggle.IsChecked == false &&
+                                           shell.Drawers.Count(d => d.IsOpen) == active.Count &&
+                                           ReferenceEquals(page, shell.SelectedSection.CurrentPage), DismissFailure);
+            }
         }
 
-        SampleVerification.Require(drawers.All(d => d.IsOpen), Missing);
-        var search = drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Top);
+        window.Width = originalSize.Width;
+        window.Height = originalSize.Height;
+        window.UpdateLayout();
+    }
+
+    internal static ToggleButton FindToggle(MainWindow window, DrawerPlacement edge)
+    {
+        var header = (Control)window.ShellControl.Header!;
+        var button = header.GetVisualDescendants().OfType<ToggleButton>()
+            .SingleOrDefault(item => item.Tag is DrawerPlacement placement && placement == edge);
+        if (button is not { IsEffectivelyVisible: true, IsEnabled: true } ||
+            button.TranslatePoint(default, header) is not { } origin ||
+            button.Bounds.Width <= 0 || button.Bounds.Height <= 0 || origin.X < 0 || origin.Y < 0 ||
+            origin.X + button.Bounds.Width > header.Bounds.Width + 1 ||
+            origin.Y + button.Bounds.Height > header.Bounds.Height + 1)
+        {
+            throw new InvalidOperationException(Hidden);
+        }
+
+        return button;
+    }
+
+    private static void VerifySearch(DrawerPage search)
+    {
         var query = search.GetVisualDescendants().OfType<TextBox>().Single();
         query.SetCurrentValue(TextBox.TextProperty, "inv");
         Dispatcher.UIThread.RunJobs();
         SampleVerification.Require(search.GetVisualDescendants().OfType<TextBlock>()
             .Any(text => text.Text == "Invoice"), SearchFailure);
-
-        for (var index = drawers.Count - 1; index >= 0; index--)
-        {
-            var result = SampleVerification.Complete(window.Session.Navigation.GoBackAsync());
-            Dispatcher.UIThread.RunJobs();
-            SampleVerification.Require(result == NavigationResult.Completed && !drawers[index].IsOpen &&
-                                       drawers.Count(d => d.IsOpen) == index &&
-                                       ReferenceEquals(page, shell.SelectedSection.CurrentPage), DismissFailure);
-        }
     }
 }

@@ -25,17 +25,60 @@
     <Style Selector="ScrollViewer.toolbar">
       <Setter Property="MaxHeight" Value="224" />
     </Style>
-    <Style Selector="WrapPanel.panelTools > ToggleButton">
-      <Setter Property="Padding" Value="6,6" />
-      <Setter Property="MinHeight" Value="40" />
+    <Style Selector="DockPanel#DrawerBar">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="8,0,14,0" />
     </Style>
+    <Style Selector="UniformGrid#EdgeButtons > ToggleButton">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Margin" Value="2,0" />
+    </Style>
+    <Style Selector="Path.edgeIcon">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <ContainerQuery Name="Workspace" Query="max-width:759">
+      <Style Selector="DockPanel#DrawerBar">
+        <Setter Property="Grid.Column" Value="0" />
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="3" />
+        <Setter Property="Margin" Value="-2,8,-2,0" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="Workspace" Query="max-width:419">
+      <Style Selector="Path.edgeIcon">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+    <Style Selector="Border#SearchBox">
+      <Setter Property="Margin" Value="12" />
+      <Setter Property="Padding" Value="16,12" />
+    </Style>
+    <Style Selector="DrawerPage.compact Border#SearchBox">
+      <Setter Property="Margin" Value="8,4" />
+      <Setter Property="Padding" Value="12,4" />
+    </Style>
+    <Style Selector="DrawerPage.compact TextBlock#NotesTitle">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <ContainerQuery Name="Workspace" Query="max-width:355">
+      <Style Selector="TextBlock#AppTitle">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
     <ContainerQuery Name="Workspace" Query="max-height:430">
       <Style Selector="ScrollViewer.toolbar">
         <Setter Property="MaxHeight" Value="104" />
       </Style>
     </ContainerQuery>
     <ContainerQuery Name="Workspace" Query="max-width:480">
-      <Style Selector="TextBlock#AppTitle, Grid#SideStatus">
+      <Style Selector="TextBlock#DrawersLabel, Grid#SideStatus">
         <Setter Property="IsVisible" Value="False" />
       </Style>
     </ContainerQuery>
@@ -137,15 +180,50 @@
                 BorderThickness="0,0,0,1">
           <ScrollViewer Classes="toolbar" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="12,8" Spacing="8">
-              <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Classes="tools" Orientation="Horizontal" Spacing="6">
-                  <ToggleButton x:Name="AlternateLayout" Content="Template"
-                                AutomationProperties.Name="Template for alternate navigation" />
-                  <ToggleButton x:Name="EventToggle" Content="Events" IsCheckedChanged="ToggleNavigationEvents"
-                                AutomationProperties.Name="Navigation events" />
-                  <ToggleButton x:Name="DrawerTools" Content="Panels" />
-                </StackPanel>
-                <DockPanel VerticalAlignment="Center">
+              <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                <DockPanel x:Name="DrawerBar">
+                  <TextBlock x:Name="DrawersLabel" DockPanel.Dock="Left" Text="Drawers"
+                             Foreground="{DynamicResource Shell.Muted}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                  <UniformGrid x:Name="EdgeButtons" Columns="4" Rows="1">
+                    <ToggleButton x:Name="ShortcutsToggle" IsCheckedChanged="UpdateDrawerLayout"
+                                  Tag="{x:Static DrawerPlacement.Left}"
+                                  AutomationProperties.Name="Left drawer, shortcuts" ToolTip.Tip="Shortcuts">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M6,1 V15" />
+                        <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                      </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="SearchToggle" IsCheckedChanged="UpdateDrawerLayout"
+                                  Tag="{x:Static DrawerPlacement.Top}"
+                                  AutomationProperties.Name="Top drawer, search" ToolTip.Tip="Search">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M1,6 H17" />
+                        <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                      </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="InspectorToggle" Tag="{x:Static DrawerPlacement.Right}"
+                                  AutomationProperties.Name="{Binding #InspectorDrawer.DrawerPlacement, StringFormat='{}{0} drawer, inspector'}"
+                                  ToolTip.Tip="Inspector">
+                      <Panel>
+                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                    IsVisible="{Binding !#MoveInspectorBelow.IsChecked}">
+                          <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M12,1 V15" />
+                          <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                        </StackPanel>
+                        <TextBlock Text="Auto" IsVisible="{Binding #MoveInspectorBelow.IsChecked}" />
+                      </Panel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="NotesToggle" IsCheckedChanged="UpdateDrawerLayout"
+                                  Tag="{x:Static DrawerPlacement.Bottom}"
+                                  AutomationProperties.Name="Bottom drawer, notes" ToolTip.Tip="Notes">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M1,10 H17" />
+                        <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                      </StackPanel>
+                    </ToggleButton>
+                  </UniformGrid>
+                </DockPanel>
+                <DockPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
                   <Border DockPanel.Dock="Left" Background="{DynamicResource Shell.Accent}"
                           Width="32" Height="32" CornerRadius="10">
                     <Path Width="18" Height="17" Stretch="Uniform" Stroke="{DynamicResource Shell.Surface}"
@@ -155,15 +233,13 @@
                   <TextBlock x:Name="AppTitle" Margin="10,0" Text="AppShell" FontSize="18" FontWeight="SemiBold"
                              VerticalAlignment="Center" />
                 </DockPanel>
-              </DockPanel>
-              <WrapPanel Classes="actions panelTools" ItemSpacing="5" HorizontalAlignment="Right"
-                         x:DataType="views:MainView"
-                         IsVisible="{Binding #DrawerTools.IsChecked}">
-                <ToggleButton x:Name="ShortcutsToggle" Content="Shortcuts" />
-                <ToggleButton x:Name="InspectorToggle" Content="Inspector" />
-                <ToggleButton x:Name="SearchToggle" Content="Search" />
-                <ToggleButton x:Name="NotesToggle" Content="Notes" />
-              </WrapPanel>
+                <StackPanel Grid.Row="0" Grid.Column="2" Classes="tools" Orientation="Horizontal" Spacing="6">
+                  <ToggleButton x:Name="AlternateLayout" Content="Template"
+                                AutomationProperties.Name="Template for alternate navigation" />
+                  <ToggleButton x:Name="EventToggle" Content="Events" IsCheckedChanged="ToggleNavigationEvents"
+                                AutomationProperties.Name="Navigation events" />
+                </StackPanel>
+              </Grid>
               <views:NavigationEventsPanel x:Name="EventsPanel" IsVisible="False" />
             </StackPanel>
           </ScrollViewer>
@@ -201,42 +277,47 @@
         </Grid>
       </shell:AppShell.Footer>
       <shell:AppShell.Drawers>
-        <DrawerPage DrawerPlacement="Left" DrawerLength="184" DrawerLayoutBehavior="Overlay"
+        <DrawerPage x:Name="ShortcutsDrawer" DrawerPlacement="Left" DrawerLength="136" DrawerLayoutBehavior="Overlay"
                     IsOpen="{Binding #ShortcutsToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
           <shell:Drawer.Layouts>
-            <shell:DrawerLayout MinWidth="880" LayoutBehavior="Split" />
+            <shell:DrawerLayout MinWidth="420" Length="156" />
+            <shell:DrawerLayout MinWidth="880" Length="184" LayoutBehavior="Split" />
           </shell:Drawer.Layouts>
           <DrawerPage.Drawer>
-            <ScrollViewer>
-              <StackPanel Margin="14,20" Spacing="8">
-                <TextBlock Text="Shortcuts" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
-                <Button Content="My documents" Command="{Binding #Shell.SelectItemCommand}"
-                        CommandParameter="{Binding #DocumentsSection}" />
-                <Button Content="Mail" Command="{Binding #Shell.SelectItemCommand}"
-                        CommandParameter="{Binding #MailSection}" />
-                <Button Content="Archive folder" Command="{Binding #Shell.SelectItemCommand}"
-                        CommandParameter="{Binding #ArchiveSection}" />
-              </StackPanel>
-            </ScrollViewer>
+            <Border BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,0,1,0">
+              <ScrollViewer>
+                <StackPanel Margin="10,16" Spacing="8">
+                  <TextBlock Text="Shortcuts" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
+                  <Button Content="Documents" Command="{Binding #Shell.SelectItemCommand}"
+                          CommandParameter="{Binding #DocumentsSection}" />
+                  <Button Content="Mail" Command="{Binding #Shell.SelectItemCommand}"
+                          CommandParameter="{Binding #MailSection}" />
+                  <Button Content="Archive" Command="{Binding #Shell.SelectItemCommand}"
+                          CommandParameter="{Binding #ArchiveSection}" />
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
           </DrawerPage.Drawer>
         </DrawerPage>
         <DrawerPage x:Name="InspectorDrawer" DrawerPlacement="Right" DrawerLength="264"
                     IsOpen="{Binding #InspectorToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
           <shell:Drawer.Layouts>
-            <shell:DrawerLayout Placement="Bottom" Length="176" LayoutBehavior="Overlay" />
-            <shell:DrawerLayout MinWidth="720" Placement="Right" LayoutBehavior="Overlay" IsFloating="True" />
-            <shell:DrawerLayout MinWidth="1100" Placement="Right" LayoutBehavior="Split" IsResizable="True" />
+            <shell:DrawerLayout LayoutBehavior="Overlay" />
+            <shell:DrawerLayout MinWidth="720" Placement="Right" Length="264" LayoutBehavior="Overlay"
+                                IsFloating="True" />
+            <shell:DrawerLayout MinWidth="1100" Placement="Right" Length="264" LayoutBehavior="Split"
+                                IsResizable="True" />
           </shell:Drawer.Layouts>
           <DrawerPage.DrawerHeader>
-            <DockPanel Margin="16,12,16,8">
+            <DockPanel Margin="12,10,12,6">
               <Button DockPanel.Dock="Right" Content="Back" Command="{Binding #Shell.BackCommand}" />
               <TextBlock Text="Inspector" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
           </DrawerPage.DrawerHeader>
           <DrawerPage.Drawer>
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="16,8,16,16"
-                    ColumnSpacing="12" RowSpacing="12">
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="12,6,12,10"
+                    ColumnSpacing="8" RowSpacing="8">
                 <TextBlock Text="Section" Foreground="{DynamicResource Shell.Muted}" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding #Shell.SelectedSection.Header}"
                            TextWrapping="Wrap" />
@@ -249,15 +330,24 @@
                            IsVisible="{Binding !#AlternateLayout.IsChecked}" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="Template"
                            IsVisible="{Binding #AlternateLayout.IsChecked}" />
+                <CheckBox x:Name="MoveInspectorBelow" IsCheckedChanged="UpdateDrawerLayout" Grid.Row="3"
+                          Grid.Column="0" Grid.ColumnSpan="2"
+                          AutomationProperties.Name="Bottom on phones when shortcuts and notes are closed"
+                          ToolTip.Tip="Move the inspector below on narrow screens when shortcuts and notes are closed">
+                  <TextBlock Text="Bottom on phones" TextWrapping="Wrap" />
+                </CheckBox>
               </Grid>
             </ScrollViewer>
           </DrawerPage.Drawer>
         </DrawerPage>
-        <DrawerPage DrawerPlacement="Top" DrawerLength="124" DrawerBackground="Transparent"
+        <DrawerPage x:Name="SearchDrawer" DrawerPlacement="Top" DrawerBackground="Transparent"
+                    SizeChanged="UpdateDrawerLayout"
+                    DrawerLayoutBehavior="Split"
                     IsOpen="{Binding #SearchToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
           <DrawerPage.Drawer>
-            <Border Background="{DynamicResource Shell.Surface}" BorderBrush="{DynamicResource Shell.Edge}"
-                    BorderThickness="1" CornerRadius="16" Margin="12" Padding="16,12" MaxWidth="520"
+            <Border x:Name="SearchBox" Background="{DynamicResource Shell.Surface}"
+                    BorderBrush="{DynamicResource Shell.Edge}"
+                    BorderThickness="1" CornerRadius="16" MaxWidth="520"
                     BoxShadow="0 3 12 0 #20000000" x:DataType="documents:DocumentSearchViewModel">
               <Border.DataContext>
                 <documents:DocumentSearchViewModel />
@@ -270,18 +360,19 @@
             </Border>
           </DrawerPage.Drawer>
         </DrawerPage>
-        <DrawerPage DrawerPlacement="Bottom" DrawerLength="148" DrawerLayoutBehavior="Overlay"
+        <DrawerPage x:Name="NotesDrawer" DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay"
                     x:DataType="views:MainView"
                     IsOpen="{Binding #NotesToggle.IsChecked, Mode=TwoWay}">
           <shell:Drawer.Layouts>
             <shell:DrawerLayout MinWidth="720" LayoutBehavior="Split" />
           </shell:Drawer.Layouts>
           <DrawerPage.Drawer>
-            <StackPanel Margin="18,12" Spacing="8">
-              <TextBlock Text="Quick notes" FontSize="16" FontWeight="SemiBold" />
-              <TextBox AcceptsReturn="True" TextWrapping="Wrap" Height="82"
-                       PlaceholderText="Keep a note while switching sections" AutomationProperties.Name="Quick notes" />
-            </StackPanel>
+            <DockPanel Margin="16,8">
+              <TextBlock x:Name="NotesTitle" DockPanel.Dock="Top" Text="Quick notes" Margin="0,2,0,8"
+                         FontSize="16" FontWeight="SemiBold" />
+              <TextBox AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Write a note"
+                       AutomationProperties.Name="Quick notes" />
+            </DockPanel>
           </DrawerPage.Drawer>
         </DrawerPage>
       </shell:AppShell.Drawers>
