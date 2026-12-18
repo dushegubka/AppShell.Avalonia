@@ -44,9 +44,14 @@ internal sealed class ToastPlanScheduler
     internal int Count => _entries.Count;
     public bool HasPlan { get; private set; }
 
-    public bool AppliesTo(OverlayPresentation toast)
+    public bool AppliesTo(OverlayPresentation toast, string? replacement = null)
     {
         var item = Describe(toast);
+        if (replacement is not null)
+        {
+            item = item with { Content = replacement };
+        }
+
         while (Policy is { } policy)
         {
             var matches = policy.AppliesTo(item);
@@ -143,12 +148,12 @@ internal sealed class ToastPlanScheduler
         }
     }
 
-    private static ToastId GetId(OverlayPresentation toast) => new(toast.ToastArrivalOrder);
+    private static ToastId GetId(OverlayPresentation toast) => new(toast.Toast.ArrivalOrder);
 
     internal static ToastStackItem Describe(OverlayPresentation toast) =>
-        new(toast.Content, toast.ToastKey, toast.IsBackDismissible, toast.RequestedToastPosition)
+        new(toast.Content, toast.Toast.Key, toast.Toast.IsInteractive, toast.Toast.Position)
         {
-            ArrivalOrder = toast.ToastArrivalOrder
+            ArrivalOrder = toast.Toast.ArrivalOrder
         };
 
     private void Invalidate()

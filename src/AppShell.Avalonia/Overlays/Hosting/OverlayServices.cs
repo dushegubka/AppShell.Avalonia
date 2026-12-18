@@ -146,7 +146,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         var result = await OverlayOperation.ShowAsync<string, bool>(this, message,
             static context => new ConfirmationPrompt(context),
             (host, presentation) => host.Modals.ShowChildModal(owner, presentation, ParentModalVisibility.Hide),
-            null, cancellationToken).ConfigureAwait(false);
+            null, cancellationToken, OverlayKind.Confirmation).ConfigureAwait(false);
         return result is OverlayResult<bool>.Completed { Value: true };
     }
 
@@ -155,7 +155,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     {
         var result = await OverlayOperation.ShowAsync<string, bool>(this, message, static context => context.Input,
             static (host, presentation) => host.Stack.ShowToast(presentation), duration,
-            cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
+            cancellationToken, OverlayKind.TextToast).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
@@ -165,7 +165,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
         var result = await OverlayOperation.ShowAsync<string, bool>(this, message, static context => context.Input,
             (host, presentation) => host.Stack.ShowToast(presentation, key), duration,
-            cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
+            cancellationToken, OverlayKind.TextToast).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
@@ -194,21 +194,21 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         OverlayOperation.ShowAsync(this, input, contentFactory,
             static (host, presentation) => host.Modals.ShowDialog(presentation),
-            null, cancellationToken, canGuardDismissal: true);
+            null, cancellationToken, OverlayKind.Modal);
 
     Task<OverlayResult<TResult>> IModalService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, ModalPresentation presentation,
         CancellationToken cancellationToken)
     {
-        ValidateModalPresentation(presentation);
-        return ShowModalAsync(input, contentFactory, presentation, cancellationToken);
+        ModalRequest.Validate(presentation);
+        return ModalRequest.ShowAsync(this, input, contentFactory, presentation, cancellationToken);
     }
 
     Task<OverlayResult<TResult>> IBottomSheetService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         OverlayOperation.ShowAsync(this, input, contentFactory,
             static (host, presentation) => host.Modals.ShowBottomSheet(presentation),
-            null, cancellationToken, canGuardDismissal: true);
+            null, cancellationToken, OverlayKind.Modal);
 
     Task<OverlayResult<TResult>> IBottomSheetService.ShowAsync<TInput, TResult>(TInput input,
         Func<OverlayContext<TInput, TResult>, object> contentFactory, BottomSheetDetents detents,
@@ -217,10 +217,10 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         ArgumentNullException.ThrowIfNull(detents);
         return OverlayOperation.ShowAsync(this, input, contentFactory, (host, presentation) =>
         {
-            presentation.Detents = detents;
-            presentation.DetentIndex = detents.InitialIndex;
+            presentation.Modal.Detents = detents;
+            presentation.Modal.DetentIndex = detents.InitialIndex;
             host.Modals.ShowBottomSheet(presentation);
-        }, null, cancellationToken, canGuardDismissal: true);
+        }, null, cancellationToken, OverlayKind.Modal);
     }
 
     Task<bool> IBottomSheetService.TrySetCurrentDetentAsync(int index, CancellationToken cancellationToken) =>
@@ -238,7 +238,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         CancellationToken cancellationToken) =>
         OverlayOperation.ShowAsync(this, input, contentFactory,
             static (host, presentation) => host.Stack.ShowToast(presentation, isInteractive: true),
-            duration, cancellationToken);
+            duration, cancellationToken, OverlayKind.InteractiveToast);
 
     Task<OverlayDismissal> IToastService.ShowAtAsync(Point position, string message, TimeSpan? duration,
         CancellationToken cancellationToken) => ShowTextAtAsync(message, position, null, duration, cancellationToken);
@@ -257,9 +257,9 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         ValidateToastPosition(position);
         return OverlayOperation.ShowAsync(this, input, contentFactory, (host, presentation) =>
         {
-            presentation.RequestedToastPosition = position;
+            presentation.Toast.Position = position;
             host.Stack.ShowToast(presentation, isInteractive: true);
-        }, duration, cancellationToken);
+        }, duration, cancellationToken, OverlayKind.InteractiveToast);
     }
 
     private async Task<OverlayDismissal> ShowTextAtAsync(string message, Point position, ToastKey? key,
@@ -269,7 +269,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         var result = await OverlayOperation.ShowAsync<string, bool>(this, message, static context => context.Input,
             (host, presentation) =>
             {
-                presentation.RequestedToastPosition = position;
+                presentation.Toast.Position = position;
                 if (key is { } toastKey)
                 {
                     host.Stack.ShowToast(presentation, toastKey);
@@ -278,7 +278,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
                 {
                     host.Stack.ShowToast(presentation);
                 }
-            }, duration, cancellationToken, useDefaultToastDuration: true).ConfigureAwait(false);
+            }, duration, cancellationToken, OverlayKind.TextToast).ConfigureAwait(false);
 
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
@@ -295,7 +295,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
         OverlayOperation.ShowAsync(this, input, contentFactory,
             (host, presentation) => host.Popups.ShowPopup(anchor, presentation),
-            null, cancellationToken, canGuardDismissal: true, canFailAfterShow: true);
+            null, cancellationToken, OverlayKind.Popup);
 
     internal Task WhenRegisteredOverlaysReleasedAsync()
     {
@@ -365,54 +365,9 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         OverlayPresentation owner, ShellOverlayTarget<TInput, TResult> target, TInput input,
         ModalPresentation presentation, ParentModalVisibility parentVisibility, CancellationToken cancellationToken)
     {
-        ValidateModalPresentation(presentation);
+        ModalRequest.Validate(presentation);
         var nested = new NestedModalRequest(owner, parentVisibility, presentation == ModalPresentation.Dialog);
         return RegisteredOverlay.ShowAsync(this, target, factory =>
-            ShowModalAsync(input, factory, presentation, cancellationToken, nested));
-    }
-
-    private Task<OverlayResult<TResult>> ShowModalAsync<TInput, TResult>(
-        TInput input, Func<OverlayContext<TInput, TResult>, object> contentFactory,
-        ModalPresentation presentation, CancellationToken cancellationToken, NestedModalRequest? nested = null)
-    {
-        if (nested is null && presentation is ModalPresentation.Fixed fixedPresentation)
-        {
-            return fixedPresentation.Placement == ModalPlacement.BottomSheet
-                ? ((IBottomSheetService)this).ShowAsync(input, contentFactory, cancellationToken)
-                : ((IDialogService)this).ShowAsync(input, contentFactory, cancellationToken);
-        }
-
-        var anchored = presentation as ModalPresentation.AnchoredAdaptive;
-        var adaptive = presentation as ModalPresentation.Adaptive;
-        var isBottomSheet = presentation is ModalPresentation.Fixed { Placement: ModalPlacement.BottomSheet };
-
-        return OverlayOperation.ShowAsync(this, input, contentFactory, (host, overlay) =>
-        {
-            overlay.AnchoredPresentation = anchored;
-            overlay.AdaptivePresentation = adaptive;
-            if (nested is { } child)
-            {
-                host.Modals.ShowChildModal(child.Owner, overlay, child.ParentVisibility, isBottomSheet);
-            }
-            else
-            {
-                host.Modals.ShowDialog(overlay);
-            }
-        }, null, cancellationToken, canGuardDismissal: true, canFailAfterShow: anchored is not null, nested: nested);
-    }
-
-    internal static void ValidateModalPresentation(ModalPresentation presentation)
-    {
-        ArgumentNullException.ThrowIfNull(presentation);
-        switch (presentation)
-        {
-            case ModalPresentation.AnchoredAdaptive anchored when
-                string.IsNullOrWhiteSpace(anchored.Anchor.Value) || !double.IsFinite(anchored.WideMinWidth) ||
-                anchored.WideMinWidth <= 0 || !Enum.IsDefined(anchored.Fallback):
-            case ModalPresentation.Adaptive adaptive when
-                !double.IsFinite(adaptive.WideMinWidth) || adaptive.WideMinWidth <= 0 ||
-                !Enum.IsDefined(adaptive.Narrow) || !Enum.IsDefined(adaptive.Wide):
-                throw new ArgumentOutOfRangeException(nameof(presentation));
-        }
+            ModalRequest.ShowAsync(this, input, factory, presentation, cancellationToken, nested));
     }
 }

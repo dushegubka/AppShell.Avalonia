@@ -5,7 +5,7 @@ using global::AppShell.Avalonia.Navigation.Pages;
 
 internal sealed class RootCreation
 {
-    public RootCreation(ShellPageRequest request, CancellationTokenSource attachment)
+    public RootCreation(ShellPageRequest request, Session.NavigationAttachment attachment)
     {
         Request = request;
         Attachment = attachment;
@@ -14,7 +14,7 @@ internal sealed class RootCreation
     }
 
     public ShellPageRequest Request { get; }
-    public CancellationTokenSource Attachment { get; }
+    public Session.NavigationAttachment Attachment { get; }
     public CancellationTokenSource Cancellation { get; }
     public CancellationToken Token { get; }
 

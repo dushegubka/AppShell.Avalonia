@@ -15,7 +15,10 @@ internal static class PageRequestFactory
 
     internal static ShellPageRequest Registered(NavigationContext session, AppShellPageMapping mapping,
         PageOptions? options, object? data) =>
-        Registered(session, mapping.PageType, options, data, mapping);
+        mapping.FromScopedInstance is not null
+            ? Mapped(session, mapping, static (provider, entry) =>
+                (Page)provider.GetRequiredKeyedService(entry.PageType, entry), options, data, mapping)
+            : Registered(session, mapping.PageType, options, data, mapping);
 
     internal static ShellPageRequest Registered(NavigationContext session, Type pageType,
         PageOptions? options, object? data, AppShellPageMapping? mapping = null) =>
@@ -68,7 +71,7 @@ internal static class PageRequestFactory
             }
             catch
             {
-                session.Pages.Discard(scope);
+                session.Pages.Discard(scope, options?.Group);
                 throw;
             }
         }) { Options = options, Destination = destination };

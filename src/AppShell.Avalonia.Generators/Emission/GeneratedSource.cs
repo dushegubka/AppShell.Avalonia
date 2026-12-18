@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Generators.Emission;
 
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -85,25 +84,6 @@ internal static class GeneratedSource
     internal static readonly DiagnosticDescriptor InvalidTargetName = new("ASHELL025",
         "Invalid generated target name", "Use a nonempty C# identifier for the generated target name",
         "AppShell", DiagnosticSeverity.Error, isEnabledByDefault: true);
-
-    // Do not emit links to a member suppressed by a name conflict in a different registration.
-    internal static IncrementalValueProvider<ImmutableHashSet<string>> Conflicts(
-        IncrementalValuesProvider<string?> names, string container) =>
-        names.Collect().Select((items, _) =>
-        {
-            var used = new HashSet<string>(StringComparer.Ordinal);
-            var conflicts = ImmutableHashSet.CreateBuilder<string>(StringComparer.Ordinal);
-            conflicts.Add(container);
-            foreach (var item in items)
-            {
-                if (item is not null && !used.Add(item))
-                {
-                    conflicts.Add(item);
-                }
-            }
-
-            return conflicts.ToImmutable();
-        });
 
     internal static string? TargetName(INamedTypeSymbol view, Compilation compilation, string attribute, string suffix)
     {

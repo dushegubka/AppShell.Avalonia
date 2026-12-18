@@ -1,12 +1,73 @@
 namespace AppShell.Avalonia.Navigation.Pages;
 
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Controls;
+using Lifetimes;
 
 // NavigationPage.NavigationStack materializes a bottom-first snapshot after each mutation.
 // Avalonia 12 exposes the live Stack through MultiPage.Pages. Only read it synchronously,
 // and keep the documented snapshot path for other collection implementations.
 internal static class PageStack
 {
+    internal static bool IsPageOwned(AppShell host, Page page)
+    {
+        if (page.Parent is not null || page.Navigation is not null)
+        {
+            return true;
+        }
+
+        var items = host.NavigationItems;
+        for (var index = 0; index < items.Count; index++)
+        {
+            var section = items[index].Section;
+            if (section.HasStackPage(page) || section.ModalStack.Contains(page))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static Task ApplyAsync(NavigationPage section, Page target, PageOperation operation,
+        ShellPageTransitions? transitions)
+    {
+        if (operation == PageOperation.Push)
+        {
+            return transitions is null ? section.PushAsync(target) : section.PushAsync(target, transitions.Forward);
+        }
+
+        return transitions is null ? section.ReplaceAsync(target) : section.ReplaceAsync(target, transitions.Forward);
+    }
+
+    internal static Page? FindReusable(NavigationPage section, PageLifetimes pages, ShellPageRequest request,
+        ShellPageKey key, ShellPageReuse reuse)
+    {
+        bool Matches(Page? page) =>
+            pages.GetEntry(page) is { Options: { } options } entry &&
+            ReferenceEquals(entry.Destination, request.Destination) &&
+            ReferenceEquals(options.Group, request.Options?.Group) && options.Key == key;
+
+        if (section.CurrentPage is { } current && Matches(current))
+        {
+            return current;
+        }
+
+        if (reuse == ShellPageReuse.PopToExisting)
+        {
+            var stack = section.NavigationStack;
+            for (var index = stack.Count - 1; index >= 0; index--)
+            {
+                if (Matches(stack[index]))
+                {
+                    return stack[index];
+                }
+            }
+        }
+
+        return null;
+    }
+
     extension(NavigationPage section)
     {
         internal Page? StackTop

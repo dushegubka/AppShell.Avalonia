@@ -22,6 +22,9 @@ internal sealed class RegionPages
     private AppShellPageMapping? Find(Type type) =>
         _registrations.Value?.GetValueOrDefault(type);
 
+    internal bool Owns(AppShellPageMapping mapping) =>
+        ReferenceEquals(Find(mapping.ViewModelType), mapping);
+
     internal async Task<NavigationResult> OpenTargetAsync(ShellPageTarget target, PageOptions? options,
         PageOperation operation, CancellationToken token)
     {

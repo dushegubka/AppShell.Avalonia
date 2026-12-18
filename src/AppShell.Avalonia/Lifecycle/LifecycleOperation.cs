@@ -220,15 +220,7 @@ public sealed class LifecycleOperation : INotifyPropertyChanged
             }
         }
 
-        try
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
-        }
-        catch (Exception exception)
-        {
-            _owner!.ReportError(exception);
-        }
-
+        _owner!.Notify(PropertyChanged, this, null);
         RefreshCommands();
         if (error is not null)
         {
@@ -238,15 +230,8 @@ public sealed class LifecycleOperation : INotifyPropertyChanged
 
     internal void RefreshCommands()
     {
-        try
-        {
-            _cancel?.Refresh();
-            _retry?.Refresh();
-            _restart?.Refresh();
-        }
-        catch (Exception exception)
-        {
-            _owner!.ReportError(exception);
-        }
+        _cancel?.Refresh(_owner!);
+        _retry?.Refresh(_owner!);
+        _restart?.Refresh(_owner!);
     }
 }

@@ -133,6 +133,34 @@ internal sealed class ModalInput
         }
     }
 
+    internal OverlayPresentation? TopDismissibleOverlay =>
+        _host.Popups.Current ?? _host.Modals.Current ??
+        _host.Stack.Toasts.LastOrDefault(static item => item.Toast.IsInteractive);
+
+    internal void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (!e.Handled && TryDismissTop())
+        {
+            e.Handled = true;
+        }
+    }
+
+    internal bool TryDismissTop()
+    {
+        var active = TopDismissibleOverlay;
+        if (active is not null && (ReferenceEquals(active, _host.Popups.Current) ||
+                                   ReferenceEquals(active, _host.Modals.Current)))
+        {
+            RequestUserDismissal(active, ModalDismissal.Back, ModalDismissTrigger.Back);
+        }
+        else
+        {
+            active?.RequestDismiss(OverlayDismissal.Dismissed);
+        }
+
+        return active is not null;
+    }
+
     internal void OnDrawerKeyDown(object? sender, KeyEventArgs args)
     {
         // DrawerPage and its inner SplitView close on any Escape, even with modifiers.
@@ -188,14 +216,14 @@ internal sealed class ModalInput
         if (host.Input._sheetPointer is not null)
         {
             host.Input._sheetPointer = null;
-            if (sheet.Detents is not null && host.BottomSheetScrollMode == BottomSheetScrollMode.HandleOnly)
+            if (sheet.Modal.Detents is not null && host.BottomSheetScrollMode == BottomSheetScrollMode.HandleOnly)
             {
                 return;
             }
 
             var upward = args.SwipeDirection == SwipeDirection.Up;
             if (host.BottomSheetScrollMode != BottomSheetScrollMode.Default &&
-                host.Resize.SetBottomSheetDetent(sheet.DetentIndex + (upward ? 1 : -1)))
+                host.Resize.SetBottomSheetDetent(sheet.Modal.DetentIndex + (upward ? 1 : -1)))
             {
                 return;
             }

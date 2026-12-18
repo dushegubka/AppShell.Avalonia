@@ -24,5 +24,18 @@ internal sealed class LifecycleCommand : ICommand
         }
     }
 
-    internal void Refresh() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    internal void Refresh(ShellLifecycle owner)
+    {
+        foreach (var handler in Delegate.EnumerateInvocationList(CanExecuteChanged))
+        {
+            try
+            {
+                handler(this, EventArgs.Empty);
+            }
+            catch (Exception error)
+            {
+                owner.ReportError(error);
+            }
+        }
+    }
 }

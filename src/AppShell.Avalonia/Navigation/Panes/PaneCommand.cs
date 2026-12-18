@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Panes;
 
+using global::AppShell.Avalonia.Notifications;
 using System.Windows.Input;
 
 internal sealed class PaneCommand : ICommand
@@ -30,7 +31,7 @@ internal sealed class PaneCommand : ICommand
         if (_enabled != enabled)
         {
             _enabled = enabled;
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+            ObserverDelivery.Notify(CanExecuteChanged, this);
         }
     }
 }

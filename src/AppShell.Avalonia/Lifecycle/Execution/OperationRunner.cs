@@ -209,6 +209,7 @@ internal sealed class OperationRunner
                 Exception? failure = null;
                 try
                 {
+                    using var execution = new LifecycleExecution(_owner);
                     await _operation.InvokeAsync(_clock, source.Token);
                 }
                 catch (OperationCanceledException) when (source.IsCancellationRequested)

@@ -17,7 +17,8 @@ public sealed class OverlaySessionTests
         var (host, window) = OpenHost(session);
         try
         {
-            var ready = new TaskCompletionSource<OverlayContext<string, string?>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var ready = new TaskCompletionSource<OverlayContext<string, string?>>(TaskCreationOptions
+                .RunContinuationsAsynchronously);
             var active = session.Dialogs.ShowAsync<string, string?>("active", context =>
             {
                 ready.SetResult(context);
@@ -26,18 +27,19 @@ public sealed class OverlaySessionTests
             var firstContext = await ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal("active", host.Dialog?.Content);
 
-            var queuedReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var created = false;
             var queued = session.Dialogs.ShowAsync<string, string>("queued", context =>
             {
-                queuedReady.SetResult();
+                created = true;
                 return context.Input;
             }, cancellation.Token);
-            await queuedReady.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
             cancellation.Cancel();
             var cancelled = await queued.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(OverlayDismissal.Cancelled, Assert.IsType<OverlayResult<string>.Closed>(cancelled).Reason);
             Assert.Equal("active", host.Dialog?.Content);
+            Assert.False(created);
             Assert.False(active.IsCompleted);
 
             firstContext.Complete(null);

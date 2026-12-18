@@ -69,27 +69,7 @@ internal sealed class StackReplacement
         // Avalonia has already asked the top page. RemovePage does not ask hidden pages.
         for (var index = _original.Count - 2; index >= 0 && !args.Cancel; index--)
         {
-            if (_lifetime.IsCancellationRequested)
-            {
-                args.Cancel = true;
-                return;
-            }
-
-            var page = _original[index];
-            if (_session.Regions is { } regions)
-            {
-                await Regions.RegionGuards.CheckChildrenAsync(regions, page, args, _lifetime);
-            }
-
-            if (_session.Pages.FindLeaveCallback(page) is { } guard)
-            {
-                await guard.CheckAsync(args, _lifetime);
-            }
-
-            if (!args.Cancel && !await PageLeaveGuard.CanLeaveAsync(page, _lifetime))
-            {
-                args.Cancel = true;
-            }
+            await PageRemovalGuard.CheckPageAsync(_session, _original[index], args, _lifetime);
         }
 
         args.Cancel |= !IsUnchanged();

@@ -86,9 +86,15 @@ internal sealed class RegionHistoryBinding
 
         _items.PropertyChanged -= LayoutChanged;
         _region.HistoryChanged -= Refresh;
-        _projection?.Dispose();
+        ReleaseProjection();
+    }
+
+    private void ReleaseProjection()
+    {
+        var previous = _projection;
         _projection = null;
         _models = [];
+        previous?.Dispose();
     }
 
     private void LayoutChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
@@ -107,6 +113,10 @@ internal sealed class RegionHistoryBinding
         if (!ReferenceEquals(_items.ItemsSource, _models) &&
             (_items.IsSet(ItemsControl.ItemsSourceProperty) || _items.Items.Count != 0))
         {
+            // Avalonia can retain the displaced style value until the local source is cleared.
+            var hidden = _models;
+            ReleaseProjection();
+            Array.Clear(hidden);
             return;
         }
 

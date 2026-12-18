@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Lifecycle;
 
+using global::AppShell.Avalonia.Notifications;
 using System.ComponentModel;
 using global::Avalonia.Threading;
 
@@ -9,6 +10,8 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
     private const string AlreadyBound = "A ShellLifecycle can only be bound to one owner.";
     private readonly List<LifecycleOperation> _operations = [];
     private bool _bound;
+    internal CancellationToken WindowLifetime { get; set; }
+    internal CancellationToken StackLifetime { get; set; }
     private TimeProvider _clock = TimeProvider.System;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -22,7 +25,7 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
         }
         catch (Exception callbackError)
         {
-            ReportObserverError(callbackError);
+            ObserverDelivery.Report(callbackError);
         }
 
         foreach (var subscriber in Delegate.EnumerateInvocationList(Failed))
@@ -33,20 +36,8 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
             }
             catch (Exception callbackError)
             {
-                ReportObserverError(callbackError);
+                ObserverDelivery.Report(callbackError);
             }
-        }
-    }
-
-    private static void ReportObserverError(Exception error)
-    {
-        try
-        {
-            System.Diagnostics.Trace.TraceError(error.ToString());
-        }
-        catch (Exception)
-        {
-            // Formatting and trace listeners are user code too. Keep delivering the original error.
         }
     }
 
@@ -140,15 +131,26 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
         return Task.WhenAll(_operations.Select(static operation => operation.WhenStopped()));
     }
 
-    private void Notify(string name)
+    private void Notify(string name) => Notify(PropertyChanged, this, name);
+
+    internal void Notify(PropertyChangedEventHandler? observers, object sender, string? name)
     {
-        try
+        if (observers is null)
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            return;
         }
-        catch (Exception error)
+
+        var args = new PropertyChangedEventArgs(name);
+        foreach (var observer in Delegate.EnumerateInvocationList(observers))
         {
-            ReportError(error);
+            try
+            {
+                observer(sender, args);
+            }
+            catch (Exception error)
+            {
+                ReportError(error);
+            }
         }
     }
 }

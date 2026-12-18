@@ -15,7 +15,7 @@ using global::AppShell.Avalonia.Controls;
 internal sealed class RegionNode : IAsyncDisposable
 {
     private const string DuplicateHost = "A region cannot be attached to two navigation controls at the same time.";
-    private readonly RegionCollection _collection;
+    private RegionCollection _collection;
     private IDisposable? _events;
     private readonly List<Visual> _ancestors = [];
     private bool _clearingRoot;
@@ -138,6 +138,12 @@ internal sealed class RegionNode : IAsyncDisposable
 
     private void OnChanged(object? sender, NavigationSnapshot args) => Parent.Session.Publish();
 
+    internal void Reparent(RegionCollection owner, NavigationEventSource? events)
+    {
+        _collection = owner;
+        ObserveEvents(events);
+    }
+
     internal void ObserveEvents(NavigationEventSource? source)
     {
         if (source?.Wants<RegionNavigationEvent>() == true)
@@ -213,17 +219,8 @@ internal sealed class RegionNode : IAsyncDisposable
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token, Region.Session.AttachmentToken);
         var args = new NavigatingFromEventArgs(null, NavigationType.Pop);
-        if (Region.Session.Regions is { } children)
-        {
-            await RegionGuards.CheckChildrenAsync(children, page, args, lifetime.Token);
-        }
-
-        if (Region.Session.Pages.FindLeaveCallback(page) is { } guard)
-        {
-            await guard.CheckAsync(args, lifetime.Token);
-        }
-
-        var allowed = !args.Cancel && await PageLeaveGuard.CanLeaveAsync(page, lifetime.Token);
+        await PageRemovalGuard.CheckPageAsync(Region.Session, page, args, lifetime.Token);
+        var allowed = !args.Cancel;
         token.ThrowIfCancellationRequested();
         if (!allowed || !CanClearRoot || lifetime.IsCancellationRequested || Host != host || host.CurrentPage != page ||
             host.IsNavigating || host.ModalStack.Count != 0)

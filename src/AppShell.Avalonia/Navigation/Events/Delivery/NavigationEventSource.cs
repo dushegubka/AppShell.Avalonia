@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Events.Delivery;
 
+using global::AppShell.Avalonia.Notifications;
 using global::Avalonia.Threading;
 using Session;
 
@@ -162,7 +163,7 @@ internal sealed class NavigationEventSource : INavigationEvents
             }
             catch (Exception error)
             {
-                System.Diagnostics.Trace.TraceError(error.ToString());
+                ObserverDelivery.Report(error);
             }
         }
     }
@@ -183,7 +184,7 @@ internal sealed class NavigationEventSource : INavigationEvents
             }
             catch (Exception error)
             {
-                System.Diagnostics.Trace.TraceError(error.ToString());
+                ObserverDelivery.Report(error);
             }
         }
     }

@@ -1,13 +1,14 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
 using global::Avalonia.Controls;
+using global::AppShell.Avalonia.Lifecycle.Execution;
 using global::Avalonia.Threading;
 
 /// <summary>Closes one navigation context exactly once. Window close and explicit disposal share the same drain.</summary>
 internal sealed class SessionLifetime : IAsyncDisposable
 {
     private const string RecursiveEventDisposal =
-        "Dispose the session outside its event handler. Session shutdown waits for that handler.";
+        "Dispose the session outside its own event handler or lifecycle operation. Shutdown waits for both.";
 
     private readonly NavigationContext _owner;
     private readonly CancellationTokenSource _source = new();
@@ -45,13 +46,17 @@ internal sealed class SessionLifetime : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    internal void VerifyCanDispose()
     {
-        if (_owner.EventSource?.IsExecutingHandler() == true)
+        if (_owner.EventSource?.IsExecutingHandler() == true || LifecycleExecution.OwnedBy(Token))
         {
             throw new InvalidOperationException(RecursiveEventDisposal);
         }
+    }
 
+    public async ValueTask DisposeAsync()
+    {
+        VerifyCanDispose();
         if (_shutdown is { } pending)
         {
             await pending.Task.Unwrap().ConfigureAwait(false);

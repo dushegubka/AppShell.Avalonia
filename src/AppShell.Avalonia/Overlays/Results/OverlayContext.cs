@@ -31,7 +31,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
     /// <summary>Only the currently presented bottom sheet can change its own detent.</summary>
     public IBottomSheetSession? BottomSheet =>
         Volatile.Read(ref _modalOwner) is { IsClosed: false } owner &&
-        ReferenceEquals(owner.ModalServices?.Session.Host?.BottomSheet, owner)
+        ReferenceEquals(owner.Modal.Services?.Session.Host?.BottomSheet, owner)
             ? this
             : null;
 
@@ -55,7 +55,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
     }
 
     Task<bool> IBottomSheetSession.TrySetDetentAsync(int index, CancellationToken cancellationToken) =>
-        Volatile.Read(ref _modalOwner) is { ModalServices: { } services } owner
+        Volatile.Read(ref _modalOwner) is { Modal.Services: { } services } owner
             ? services.TrySetDetentAsync(owner, index, cancellationToken)
             : Task.FromResult(false);
 
@@ -67,7 +67,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
         ArgumentNullException.ThrowIfNull(target);
         var owner = Volatile.Read(ref _modalOwner);
         var rule = RegisteredViewType is { } parent
-            ? owner?.ModalServices?.Owner.WindowSession.Forms.Resolve(parent, target.ViewType)
+            ? owner?.Modal.Services?.Owner.WindowSession.Forms.Resolve(parent, target.ViewType)
             : null;
         return ShowChildAsync(target, input, rule?.Presentation ?? ModalPresentation.Dialog,
             rule?.Visibility ?? ParentModalVisibility.Hide, cancellationToken);
@@ -87,7 +87,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
             throw new ArgumentOutOfRangeException(nameof(parentVisibility));
         }
 
-        return Volatile.Read(ref _modalOwner) is { ModalServices: { } services } owner
+        return Volatile.Read(ref _modalOwner) is { Modal.Services: { } services } owner
             ? services.ShowChildAsync(owner, target, input, presentation, parentVisibility, cancellationToken)
             : Task.FromResult<OverlayResult<TChildResult>>(
                 new OverlayResult<TChildResult>.Closed(OverlayDismissal.OwnerClosed));

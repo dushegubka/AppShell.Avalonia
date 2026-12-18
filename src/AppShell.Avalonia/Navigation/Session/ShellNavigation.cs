@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
+using global::AppShell.Avalonia.Notifications;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
@@ -129,6 +130,7 @@ internal sealed class ShellNavigation
 
         using var guardCancellation =
             PageLeaveGuard.ObserveCancellation(_session.Pages, origin, cancellationToken, attachment);
+        using var range = PageRemovalGuard.Observe(_session, section, page, cancellationToken);
         origin.Navigating += CancelIfUnavailable;
         ExplicitPopSection = section;
         try
@@ -263,12 +265,12 @@ internal sealed class ShellNavigation
             {
                 try
                 {
-                    handler(this, snapshot);
+                    handler(_session.Navigation, snapshot);
                 }
                 catch (Exception error)
                 {
                     firstFailure ??= error;
-                    System.Diagnostics.Trace.TraceError(error.ToString());
+                    ObserverDelivery.Report(error);
                 }
             }
         }
@@ -279,7 +281,8 @@ internal sealed class ShellNavigation
     internal async Task<NavigationResult> DispatchAsync(Func<AppShell, Task<NavigationResult>> operation,
         CancellationToken cancellationToken, bool changesSection = false)
     {
-        var admission = await _session.Queue.EnterAsync(_gate, cancellationToken, _session.WindowToken,
+        var callback = new NavigationCallback(_session, operation, cancellationToken);
+        var admission = await _session.Queue.EnterAsync(_gate, cancellationToken, callback.Lifetime,
             changesSection ? _pendingOpenings : null).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -288,47 +291,10 @@ internal sealed class ShellNavigation
 
         try
         {
-            return await Dispatcher.UIThread.InvokeAsync(async () =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (_session.AttachedShell is not { } host)
-                {
-                    return _session.Reject(NavigationResult.HostUnavailable);
-                }
-
-                if (_session.Region?.ParentNavigating == true)
-                {
-                    return _session.Reject(NavigationResult.Rejected);
-                }
-
-                if (_session.Regions is { } regions)
-                {
-                    regions.NavigationToken = cancellationToken;
-                }
-
-                // Native Navigating handlers are opaque. Carry reentry protection across every await.
-                using var callback = new NavigationCallback();
-                _session.EventTracker?.Begin(_session.CurrentStack);
-                try
-                {
-                    var result = await operation(host);
-                    _session.UpdateSelection();
-                    _session.EventTracker?.Finish(result);
-                    return result;
-                }
-                catch (Exception error)
-                {
-                    _session.EventTracker?.Finish(NavigationResult.Rejected, error);
-                    throw;
-                }
-                finally
-                {
-                    if (_session.Regions is { } current)
-                    {
-                        current.NavigationToken = default;
-                    }
-                }
-            }).ConfigureAwait(false);
+            // Await dispatch and the native transition separately to avoid an extra Unwrap task.
+            var transition = await Dispatcher.UIThread.InvokeAsync<Task<NavigationResult>>(callback.InvokeAsync)
+                .GetTask().ConfigureAwait(false);
+            return await transition.ConfigureAwait(false);
         }
         finally
         {

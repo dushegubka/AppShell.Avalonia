@@ -78,7 +78,7 @@ internal sealed class NavigationContext : IAsyncDisposable
     private WeakReference<AppShell>? _owner;
     private LifecycleHost? _lifecycle;
     private IReadOnlyList<ShellNavigationItem>? _reconciledItems;
-    internal CancellationTokenSource? Attachment { get; private set; }
+    internal volatile NavigationAttachment? Attachment;
     internal bool IsDisposed => _lifetime.IsClosed;
     private ActiveStackObserver? _stacks;
     internal NavigationPage? ObservedSection => _stacks?.Current;
@@ -198,26 +198,6 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal static Page? ActivePageOf(NavigationPage? section) =>
         section?.ModalStack.LastOrDefault() ?? section?.StackTop;
 
-    internal static bool IsPageOwned(AppShell host, Page page)
-    {
-        if (page.Parent is not null || page.Navigation is not null)
-        {
-            return true;
-        }
-
-        var items = host.NavigationItems;
-        for (var index = 0; index < items.Count; index++)
-        {
-            var section = items[index].Section;
-            if (section.HasStackPage(page) || section.ModalStack.Contains(page))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public event EventHandler<Exception>? PageCleanupFailed
     {
         add => Pages.CleanupFailed += value;
@@ -254,21 +234,50 @@ internal sealed class NavigationContext : IAsyncDisposable
             AttachedShell = host;
             Overlays.RefreshDismissal();
             _owner ??= new WeakReference<AppShell>(host);
-            Attachment = new CancellationTokenSource();
+            Attachment = new NavigationAttachment();
         }
 
         _lifetime.Observe(TopLevel.GetTopLevel(host));
     }
 
-    internal void TransferLifecycleTo(NavigationContext replacement)
+    internal void TransferTo(NavigationContext replacement)
     {
-        // The shell can be reattached after a session change outside the visual tree.
-        if (!ReferenceEquals(replacement, this) && _lifecycle is { } lifecycle)
+        _roots?.ReconcileLoadedRoots(null);
+        Pages.RemoveSessionPages();
+        _regions?.TransferTo(replacement);
+        if (_lifecycle is { } lifecycle)
         {
             _lifecycle = null;
             lifecycle.TransferTo(replacement);
             replacement._lifecycle = lifecycle;
         }
+
+        Pages.ReleaseAll();
+    }
+
+    internal void ChangeWindow(NavigationContext previous)
+    {
+        if (Attachment is { } old)
+        {
+            Attachment = new NavigationAttachment();
+            _lifetime.CancelAndDispose(old.Source);
+        }
+
+        _lifecycle?.ChangeWindow(WindowSession.WindowToken);
+        Pages.RemoveSessionPages();
+        Navigation.ResetMappings();
+        if (previous.RegistrationServices != WindowSession.RegistrationServices ||
+            previous.PageScopeFactory != WindowSession.PageScopeFactory ||
+            previous.PageServices != WindowSession.PageServices)
+        {
+            lock (_configurationLock)
+            {
+                _links = null;
+                _linksConfigured = false;
+            }
+        }
+
+        _regions?.ChangeWindow(previous);
     }
 
     internal void Detach(AppShell host)
@@ -281,7 +290,7 @@ internal sealed class NavigationContext : IAsyncDisposable
             var attachment = Attachment;
             Attachment = null;
             _roots?.CancelOpeningRoots();
-            _lifetime.CancelAndDispose(attachment);
+            _lifetime.CancelAndDispose(attachment?.Source);
             UpdateSelection();
 
             // A replacement session already owns the same active page during a session swap.
@@ -292,6 +301,8 @@ internal sealed class NavigationContext : IAsyncDisposable
             }
         }
     }
+
+    internal void VerifyCanDispose() => _lifetime.VerifyCanDispose();
 
     public ValueTask DisposeAsync() => _lifetime.DisposeAsync();
 
@@ -323,6 +334,11 @@ internal sealed class NavigationContext : IAsyncDisposable
     {
         try
         {
+            if (_owner is not null && _owner.TryGetTarget(out var shell) && shell.AttachedSession == this)
+            {
+                Pages.RemoveSessionPages();
+            }
+
             Pages.ReleaseAll();
         }
         finally
@@ -356,33 +372,10 @@ internal sealed class NavigationContext : IAsyncDisposable
             _roots?.ReconcileOpeningRoots(currentHost);
         }
 
-        var section = AttachedShell is null ? null : CurrentStack;
-        EventTracker?.UpdateSections(AttachedShell);
-        var oldSection = ObservedSection;
-        var sectionChanged = !ReferenceEquals(section, oldSection);
-        if (sectionChanged)
-        {
-            // Direct tab changes bypass the navigation queue, including tabs without an Id.
-            if (Region is null && !Navigator.Sections.IsCommittingSelection)
-            {
-                Navigator.BeginSelection();
-            }
-
-            _stacks ??= new ActiveStackObserver(this);
-            _stacks.Observe(section);
-        }
-
-        Publish();
-        if (sectionChanged && ReferenceEquals(section, ObservedSection))
-        {
-            EventTracker?.SelectionChanged(oldSection, section);
-        }
-
-        if (sectionChanged && section is ShellSection { RootPageRequest: not null } selected && Region is null)
-        {
-            _ = Roots.EnsureSectionRootAsync(selected);
-        }
+        StackObserver.UpdateSelection();
     }
+
+    private ActiveStackObserver StackObserver => _stacks ??= new ActiveStackObserver(this);
 
     internal void OnSectionAvailabilityChanged()
     {
@@ -401,7 +394,7 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal void RefreshLifecycle() => RefreshLifecycle(ActivePageOf(ObservedSection));
 
-    private void RefreshLifecycle(Page? current)
+    internal void RefreshLifecycle(Page? current)
     {
         var section = ObservedSection;
         if (IsDisposed)
@@ -423,40 +416,5 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal void Publish() => Publish(duringCleanup: IsDisposed);
 
-    internal void Publish(bool duringCleanup)
-    {
-        var section = ObservedSection;
-        // A replacement commits its new top before the native removal notifications.
-        // Publish the final Back state once and leave individual events and lifetime tracking intact.
-        if (PendingRoot is { } root && section is { StackDepth: > 1, ModalStack.Count: 0 } &&
-            ReferenceEquals(section.Content, root))
-        {
-            return;
-        }
-
-        var page = ActivePageOf(section);
-        Back.ObserveBackHandler(page);
-        Regions?.Observe(page);
-        if (Region is null)
-        {
-            AttachedShell?.ObserveNavigationVisibility(page);
-        }
-
-        var content = page is ContentPage contentPage ? contentPage.Content : page;
-        // A pop already guarantees Back availability. The actual request still runs the contextual command first.
-        var canGoBack = section is { StackDepth: > 1 } or { ModalStack.Count: > 0 } ||
-                        Overlays.CanDismissTop || Regions?.CanGoBack == true || Region?.CanClearRoot == true ||
-                        section is ShellSection selected && AttachedShell is { } host &&
-                        Navigator.Sections.CanReturnToPreviousSection(host, selected) || Back.CanHandle;
-        var sectionId = (section as ShellSection)?.Id;
-        var failure = Navigator.Publish(sectionId is null ? null : new ShellSectionId(sectionId), content, canGoBack);
-        RefreshLifecycle(page);
-        Region?.Region.RefreshHistory();
-
-        // Disposal and failed stack cleanup already have their own error reporting contracts.
-        if (duringCleanup && failure is not null)
-        {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
-        }
-    }
+    internal void Publish(bool duringCleanup) => StackObserver.Publish(duringCleanup);
 }

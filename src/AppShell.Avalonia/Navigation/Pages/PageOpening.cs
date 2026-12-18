@@ -77,6 +77,13 @@ internal sealed class PageOpening
 
     private async Task<NavigationResult> OpenOnUiThreadAsync(AppShell host)
     {
+        // Resolving an application mapping can race a region moving to a different window.
+        if (_session.Region is { } local && _page.Destination is Registration.AppShellPageMapping mapping &&
+            !local.Region.Owns(mapping))
+        {
+            return NavigationResult.HostUnavailable;
+        }
+
         using var reservation = Options?.Group?.Reserve(_session);
         if (reservation is { Accepted: false })
         {
@@ -112,13 +119,15 @@ internal sealed class PageOpening
         }
 
         var currentAttachment = _session.Attachment!;
-        var ready = _session.Region is null && requestedSection is null && section is ShellSection selected
-            ? await _session.Navigator.Sections.WaitForSelectedRootAsync(host, selected, currentAttachment,
-                _cancellationToken)
-            : NavigationResult.Completed;
-        if (ready != NavigationResult.Completed)
+        if (_session.Region is null && requestedSection is null &&
+            section is ShellSection { RootPageRequest: not null } selected)
         {
-            return ready;
+            var ready = await _session.Navigator.Sections.WaitForSelectedRootAsync(host, selected, currentAttachment,
+                _cancellationToken);
+            if (ready != NavigationResult.Completed)
+            {
+                return ready;
+            }
         }
 
         if (ResultNeedsRoot(section))
@@ -135,38 +144,24 @@ internal sealed class PageOpening
         if (_bindPage is null && _operation == PageOperation.Push &&
             Options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
         {
-            if (section.ModalStack.Count == 0 && MatchesKey(section.CurrentPage, key))
+            if (PageStack.FindReusable(section, _session.Pages, _page, key, Options.Reuse) is { } existing)
             {
-                return FinishOpening(host, section);
-            }
+                if (section.ModalStack.Count == 0 && ReferenceEquals(section.CurrentPage, existing))
+                {
+                    return FinishOpening(host, section);
+                }
 
-            if (Options.Reuse == ShellPageReuse.PopToExisting && FindExistingPage(section, key) is { } existing)
-            {
+                if (Options.Reuse != ShellPageReuse.PopToExisting)
+                {
+                    return await CreateAndNavigateAsync(host, section, currentAttachment.Token);
+                }
+
                 var result = await _session.Navigator.PopToPageAsync(host, section, existing, _cancellationToken);
                 return FinishOpening(host, section, result);
             }
         }
 
         return await CreateAndNavigateAsync(host, section, currentAttachment.Token);
-    }
-
-    private bool MatchesKey(Page? page, ShellPageKey key) =>
-        _session.Pages.GetEntry(page) is { Options: { } options } entry &&
-        ReferenceEquals(entry.Destination, _page.Destination) &&
-        ReferenceEquals(options.Group, Options?.Group) && options.Key == key;
-
-    private Page? FindExistingPage(NavigationPage section, ShellPageKey key)
-    {
-        for (var index = section.NavigationStack.Count - 1; index >= 0; index--)
-        {
-            var candidate = section.NavigationStack[index];
-            if (MatchesKey(candidate, key))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
     }
 
     private bool ResultNeedsRoot(NavigationPage section) =>
@@ -229,7 +224,7 @@ internal sealed class PageOpening
             if (lifetime.IsCancellationRequested || !ReferenceEquals(_session.CurrentStack, section) ||
                 (tracked && !_session.Pages.IsTracked(target!)) || ResultNeedsRoot(section) ||
                 content?.Content is Page suppliedPage && !section.HasStackPage(suppliedPage) &&
-                NavigationContext.IsPageOwned(host, suppliedPage))
+                PageStack.IsPageOwned(host, suppliedPage))
             {
                 args.Cancel = true;
             }
@@ -239,10 +234,15 @@ internal sealed class PageOpening
 
         try
         {
+            if (!_page.TryClaimLifetime())
+            {
+                return NavigationResult.Rejected;
+            }
+
             content = await _page.CreateAsync(lifetime);
             if (_source == PageSource.MappingFactory && content.Content is Page createdPage)
             {
-                if (NavigationContext.IsPageOwned(host, createdPage))
+                if (PageStack.IsPageOwned(host, createdPage))
                 {
                     return NavigationResult.Rejected;
                 }
@@ -276,7 +276,7 @@ internal sealed class PageOpening
                      new ContentPage { Content = content.Content, Header = content.Title };
             if (content.Content is not Page || !section.HasStackPage(target))
             {
-                if (content.Content is Page suppliedPage && NavigationContext.IsPageOwned(host, suppliedPage))
+                if (content.Content is Page suppliedPage && PageStack.IsPageOwned(host, suppliedPage))
                 {
                     return NavigationResult.Rejected;
                 }
@@ -328,8 +328,9 @@ internal sealed class PageOpening
 
                 if (!tracked)
                 {
-                    _session.Pages.Discard(content?.Lifetime);
-                    _session.Pages.Discard(group?.Leave());
+                    var order = (object?)group ?? section;
+                    _session.Pages.Discard(content?.Lifetime, order);
+                    _session.Pages.Discard(group?.Leave(), order);
                 }
                 else if (target is not null && !section.HasStackPage(target))
                 {
@@ -352,30 +353,12 @@ internal sealed class PageOpening
     {
         using var guardCancellation = PageLeaveGuard.ObserveCancellation(_session.Pages, section.CurrentPage, lifetime);
         _session.EventTracker?.Target(section, target);
-        if (_operation != PageOperation.Push)
+        if (_operation != PageOperation.Push && section.ModalStack.Count > 0)
         {
-            if (section.ModalStack.Count > 0)
-            {
-                return NavigationResult.Rejected;
-            }
+            return NavigationResult.Rejected;
+        }
 
-            if (Options?.Transitions is { } replacementTransitions)
-            {
-                await section.ReplaceAsync(target, replacementTransitions.Forward);
-            }
-            else
-            {
-                await section.ReplaceAsync(target);
-            }
-        }
-        else if (Options?.Transitions is { } pushTransitions)
-        {
-            await section.PushAsync(target, pushTransitions.Forward);
-        }
-        else
-        {
-            await section.PushAsync(target);
-        }
+        await PageStack.ApplyAsync(section, target, _operation, Options?.Transitions);
 
         // The native stack is updated before its transition finishes. Keep an already-open result page on reattach.
         if (attachment.IsCancellationRequested && (_bindPage is null || !section.HasStackPage(target)))

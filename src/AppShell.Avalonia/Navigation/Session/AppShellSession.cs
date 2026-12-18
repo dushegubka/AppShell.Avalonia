@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
+using global::AppShell.Avalonia.Notifications;
 using Microsoft.Extensions.DependencyInjection;
 using Contracts;
 using Events;
@@ -118,7 +119,7 @@ public sealed class AppShellSession : IAsyncDisposable
     }
 
     private void ForwardCleanupFailure(object? sender, Exception error) =>
-        Volatile.Read(ref _cleanupHandlers)?.Invoke(sender, error);
+        ObserverDelivery.Notify(Volatile.Read(ref _cleanupHandlers), sender, error);
 
     public Task WhenPagesReleasedAsync() => Context.WhenPagesReleasedAsync();
 

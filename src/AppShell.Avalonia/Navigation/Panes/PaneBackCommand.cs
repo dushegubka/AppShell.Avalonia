@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Panes;
 
+using global::AppShell.Avalonia.Notifications;
 using System.Windows.Input;
 
 internal sealed class PaneBackCommand : ICommand
@@ -87,7 +88,7 @@ internal sealed class PaneBackCommand : ICommand
         if (current != _canGoBack)
         {
             _canGoBack = current;
-            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+            ObserverDelivery.Notify(CanExecuteChanged, this);
         }
     }
 }

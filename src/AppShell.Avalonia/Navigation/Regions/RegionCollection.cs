@@ -55,6 +55,39 @@ internal sealed class RegionCollection
         _session.Publish();
     }
 
+    internal bool HasNativeTransition => _children.Any(static child =>
+        child.Host is { IsNavigating: true } or { ModalStack.Count: > 0 } ||
+        child.Region.Session.Regions?.HasNativeTransition == true);
+
+    internal void TransferTo(NavigationContext replacement)
+    {
+        if (_children.Count == 0)
+        {
+            return;
+        }
+
+        var next = replacement.GetRegions();
+        foreach (var child in _children.ToArray())
+        {
+            var section = _session.Pages.GetEntry(child.Owner)!.Section;
+            _children.Remove(child);
+            next._children.Add(child);
+            replacement.Pages.ObserveLifecycle(section, child.Owner);
+            child.Reparent(next, replacement.EventSource);
+        }
+
+        _active = null;
+        next.ChangeWindow(_session);
+    }
+
+    internal void ChangeWindow(NavigationContext previous)
+    {
+        foreach (var child in _children.ToArray())
+        {
+            child.Region.Session.ChangeWindow(previous);
+        }
+    }
+
     internal void RefreshEvents(NavigationEventSource source)
     {
         foreach (var child in _children)
@@ -181,7 +214,7 @@ internal sealed class RegionCollection
             : NavigationResult.NoHistory;
     }
 
-    private void OnPageRemoved(Page page)
+    private void OnPageRemoved(Page page, object order)
     {
         for (var index = _children.Count - 1; index >= 0; index--)
         {
@@ -189,7 +222,7 @@ internal sealed class RegionCollection
             if (node.Owner == page)
             {
                 node.Remove();
-                _session.Pages.Discard(node);
+                _session.Pages.Discard(node, order);
             }
         }
     }

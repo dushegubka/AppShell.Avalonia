@@ -32,7 +32,7 @@ internal sealed class ModalDismissalGuard : IDisposable
             return;
         }
 
-        if (owner.ModalServices?.Session.Host?.Modals.IsActiveModal(owner) != true)
+        if (owner.Modal.Services?.Session.Host?.Modals.IsActiveModal(owner) != true)
         {
             owner.Dismiss(reason);
             return;
@@ -86,7 +86,7 @@ internal sealed class ModalDismissalGuard : IDisposable
     }
 
     private Task<bool> ConfirmAsync(string message, CancellationToken token) =>
-        !token.IsCancellationRequested && Volatile.Read(ref _owner) is { ModalServices: { } services } owner
+        !token.IsCancellationRequested && Volatile.Read(ref _owner) is { Modal.Services: { } services } owner
             ? services.ConfirmDismissalAsync(owner, message, token)
             : Task.FromResult(false);
 

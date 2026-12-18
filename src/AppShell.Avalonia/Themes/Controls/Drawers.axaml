@@ -1,4 +1,5 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sheets="using:AppShell.Avalonia.Overlays.BottomSheets">
   <ControlTheme x:Key="{x:Type DrawerPage}" TargetType="DrawerPage">
 
     <Setter Property="Template">
@@ -51,7 +52,8 @@
             <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                               ContentTemplate="{TemplateBinding ContentTemplate}" />
           </DockPanel>
-          <Panel Name="PART_PaneRoot" Background="{TemplateBinding PaneBackground}" ClipToBounds="True">
+          <Panel Name="PART_PaneRoot" sheets:SheetDrawer.AnimateClose="True"
+                 Background="{TemplateBinding PaneBackground}" ClipToBounds="True">
             <ContentPresenter Name="PART_PanePresenter" Content="{TemplateBinding Pane}"
                               ContentTemplate="{TemplateBinding PaneTemplate}" />
             <Panel.Transitions>

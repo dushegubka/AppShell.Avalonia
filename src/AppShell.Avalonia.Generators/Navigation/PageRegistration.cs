@@ -1,7 +1,5 @@
 namespace AppShell.Avalonia.Generators.Navigation;
 
-using System.Collections.Immutable;
-using System.Text;
 using Analysis;
 using DeepLinks;
 using Emission;
@@ -13,7 +11,7 @@ internal static class PageRegistration
     private const string PageType = "Avalonia.Controls.Page";
     private const string InputContextType = "AppShell.Avalonia.Navigation.Pages.PageContext`1";
     private const string ResultContextType = "AppShell.Avalonia.Navigation.Pages.PageContext`2";
-    private const string TargetsTypeName = "AppShellPages";
+    internal const string TargetsTypeName = "AppShellPages";
     private const string TargetType = "global::AppShell.Avalonia.Navigation.Registration.ShellPageTarget";
     private const string Category = "AppShell";
     private const string MapMethodName = "MapWithPageScope";
@@ -29,7 +27,7 @@ internal static class PageRegistration
         "ASHELL001", InvalidPageTitle, InvalidPageMessage, Category, DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    private static readonly DiagnosticDescriptor _duplicateMapping = new(
+    internal static readonly DiagnosticDescriptor DuplicateMapping = new(
         "ASHELL002", DuplicateTitle, DuplicateMessage, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor _invalidDataContract = new(
@@ -37,145 +35,85 @@ internal static class PageRegistration
         "Public constructors of '{0}' must all request the same single PageContext when navigation data is used",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    private static readonly DiagnosticDescriptor _duplicateTarget = new(
+    internal static readonly DiagnosticDescriptor DuplicateTarget = new(
         "ASHELL006", "Duplicate generated page target",
         "The generated page target name '{0}' conflicts with another page target or its containing type",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    internal static IncrementalValueProvider<ImmutableHashSet<string>> Register(
-        IncrementalGeneratorInitializationContext context)
-    {
-        var pages = context.SyntaxProvider.ForAttributeWithMetadataName(
-            PageAttribute, static (_, _) => true, static (target, cancellationToken) =>
-            {
-                var attribute = target.Attributes[0];
-                var page = (INamedTypeSymbol)target.TargetSymbol;
-                return new PageCandidate(page, attribute.AttributeClass!.TypeArguments[0],
-                    target.SemanticModel.Compilation,
-                    attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ??
-                    target.TargetNode.GetLocation());
-            });
+    internal static IncrementalValuesProvider<ViewRegistration> Analyze(
+        IncrementalGeneratorInitializationContext context) =>
+        context.SyntaxProvider.ForAttributeWithMetadataName(PageAttribute, static (_, _) => true, AnalyzeView);
 
-        context.RegisterSourceOutput(pages.Collect().Combine(ApplicationRegistration.Namespace(context)),
-            static (output, pair) => Emit(output, pair.Left, pair.Right));
-        return GeneratedSource.Conflicts(pages.Select(static (page, _) => page.TargetName), TargetsTypeName);
+    private static ViewRegistration AnalyzeView(GeneratorAttributeSyntaxContext target, CancellationToken token)
+    {
+        var page = (INamedTypeSymbol)target.TargetSymbol;
+        var attribute = target.Attributes[0];
+        var model = attribute.AttributeClass!.TypeArguments[0];
+        var compilation = target.SemanticModel.Compilation;
+        var location = attribute.ApplicationSyntaxReference?.GetSyntax(token).GetLocation() ??
+                       target.TargetNode.GetLocation();
+        var viewType = GeneratorSymbols.TypeName(page);
+        var modelType = GeneratorSymbols.TypeName(model);
+        var name = GeneratedSource.TargetName(page, compilation, PageAttribute, "Page");
+        var entry = new ViewRegistration(viewType, modelType, name, location);
+
+        if (!GeneratorSymbols.IsValidView(page, model, compilation, PageType))
+        {
+            return entry.Fail(_invalidPage, viewType);
+        }
+
+        if (!ViewFactory.TryBuild(page, model, out var factory, out var needsServices))
+        {
+            return entry.Fail(ViewFactory.InvalidConstructor, viewType);
+        }
+
+        if (!ViewModelDataContract.TryGet(model, compilation, InputContextType, ResultContextType, out var contract))
+        {
+            return entry.Fail(_invalidDataContract, modelType);
+        }
+
+        if (name is null)
+        {
+            return entry.Fail(GeneratedSource.InvalidTargetName);
+        }
+
+        var dataTypes = contract is null ? null : GeneratedSource.TypeArguments(contract);
+        var targetType = dataTypes is null ? TargetType : TargetType + "<" + dataTypes + ">";
+        var initializer =
+            RegionFactory.Target(model, compilation, contract, targetType, needsServices ? null : factory);
+        var data = dataTypes is null ? string.Empty : ", " + dataTypes;
+        entry.Target = $"internal static {targetType} {name} {{ get; }} = {initializer};";
+        entry.Mapping = $"pages.{MapMethodName}<{modelType}, {viewType}{data}>({TargetsTypeName}.{name}, " +
+                        $"static (services, model) => {factory});";
+        LinkRegistration.Read(entry, page, contract, false, token);
+        return entry;
     }
 
-    private static void Emit(SourceProductionContext output, ImmutableArray<PageCandidate> candidates,
-        string rootNamespace)
+    internal static void Emit(SourceProductionContext output, string rootNamespace,
+        (string Mappings, string Targets, string Links) registrations)
     {
-        var registerLinks = candidates.Any(static candidate => LinkRegistration.HasLinks(candidate.Page))
+        var registerLinks = registrations.Links.Length > 0
             ? "global::AppShell.Avalonia.Navigation.DeepLinks.DeepLinkExtensions.AddAppShellLinks(services, AppShellGeneratedLinks.Pages);"
             : string.Empty;
-        var source = new StringBuilder($$"""
-                                         // <auto-generated/>
-                                         #nullable enable
-                                         namespace {{rootNamespace}};
-                                         using global::Microsoft.Extensions.DependencyInjection;
-                                         internal static class AppShellGeneratedServiceCollectionExtensions
-                                         {
-                                         internal static IServiceCollection RegisterPages(IServiceCollection services)
-                                         {
-                                         {{registerLinks}}
-                                         return global::AppShell.Avalonia.Navigation.Registration.AppShellServiceCollectionExtensions.AddAppShellSession(
-                                         services, static pages =>
-                                         {
-
-                                         """);
-
-        var validPages = new List<PageCandidate>();
-        var pages = candidates.OrderBy(candidate => GeneratorSymbols.TypeName(candidate.Page), StringComparer.Ordinal)
-            .GroupBy(candidate => candidate.Page, SymbolEqualityComparer.Default)
-            .Select(declarations => declarations.First());
-        foreach (var candidate in pages)
-        {
-            if (!IsValidPage(candidate))
-            {
-                output.ReportDiagnostic(Diagnostic.Create(_invalidPage, candidate.Location,
-                    GeneratorSymbols.TypeName(candidate.Page)));
-            }
-            else
-            {
-                validPages.Add(candidate);
-            }
-        }
-
-        var targets = new StringBuilder();
-        var targetNames = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var group in validPages.GroupBy(candidate => GeneratorSymbols.TypeName(candidate.Model),
-                     StringComparer.Ordinal))
-        {
-            if (group.Count() > 1)
-            {
-                foreach (var duplicate in group)
-                {
-                    output.ReportDiagnostic(Diagnostic.Create(_duplicateMapping, duplicate.Location, group.Key));
-                }
-
-                continue;
-            }
-
-            var candidate = group.Single();
-            if (!ViewFactory.TryBuild(candidate.Page, candidate.Model, out var factory, out var needsServices))
-            {
-                output.ReportDiagnostic(Diagnostic.Create(ViewFactory.InvalidConstructor, candidate.Location,
-                    GeneratorSymbols.TypeName(candidate.Page)));
-                continue;
-            }
-
-            if (!ViewModelDataContract.TryGet(candidate.Model, candidate.Compilation, InputContextType,
-                    ResultContextType, out var contract))
-            {
-                output.ReportDiagnostic(Diagnostic.Create(_invalidDataContract, candidate.Location,
-                    GeneratorSymbols.TypeName(candidate.Model)));
-                continue;
-            }
-
-            var targetName = candidate.TargetName;
-            if (targetName is null)
-            {
-                output.ReportDiagnostic(Diagnostic.Create(GeneratedSource.InvalidTargetName, candidate.Location));
-                continue;
-            }
-
-            if (targetName == TargetsTypeName || !targetNames.Add(targetName))
-            {
-                output.ReportDiagnostic(Diagnostic.Create(_duplicateTarget, candidate.Location, targetName));
-                continue;
-            }
-
-            source.Append("pages.").Append(MapMethodName).Append('<')
-                .Append(GeneratorSymbols.TypeName(candidate.Model)).Append(", ")
-                .Append(GeneratorSymbols.TypeName(candidate.Page));
-            var dataTypes = contract is null ? null : GeneratedSource.TypeArguments(contract);
-            var targetType = dataTypes is null ? TargetType : TargetType + "<" + dataTypes + ">";
-            var initializer = RegionFactory.Target(candidate, contract, targetType, needsServices ? null : factory);
-            targets.Append("internal static ").Append(targetType).Append(' ').Append(targetName)
-                .Append(" { get; } = ").Append(initializer).AppendLine(";");
-            if (dataTypes is not null)
-            {
-                source.Append(", ").Append(dataTypes);
-            }
-
-            source.Append(">(").Append(TargetsTypeName).Append('.').Append(targetName).Append(", ");
-            source.Append("static (services, model) => ").Append(factory).AppendLine(");");
-        }
-
-        source.Append("""
-                      });
-                      }
-                      }
-                      """);
-
-        if (targets.Length > 0)
-        {
-            source.AppendLine().Append("internal static class ").AppendLine(TargetsTypeName)
-                .AppendLine("{").Append(targets).AppendLine("}");
-        }
-
-        GeneratedSource.Add(output, source.ToString(), MapMethodName, TargetsTypeName, "AppShellPages.g.cs");
+        var targets = registrations.Targets.Length == 0
+            ? string.Empty
+            : $"internal static class {TargetsTypeName} {{ {registrations.Targets} }}";
+        var source = $$"""
+                       // <auto-generated/>
+                       #nullable enable
+                       namespace {{rootNamespace}};
+                       using global::Microsoft.Extensions.DependencyInjection;
+                       internal static class AppShellGeneratedServiceCollectionExtensions
+                       {
+                           internal static IServiceCollection RegisterPages(IServiceCollection services)
+                           {
+                               {{registerLinks}}
+                               return global::AppShell.Avalonia.Navigation.Registration.AppShellServiceCollectionExtensions.AddAppShellSession(
+                                   services, static pages => { {{registrations.Mappings}} });
+                           }
+                       }
+                       {{targets}}
+                       """;
+        GeneratedSource.Add(output, source, MapMethodName, TargetsTypeName, "AppShellPages.g.cs");
     }
-
-    private static bool IsValidPage(PageCandidate candidate) =>
-        GeneratorSymbols.IsValidView(candidate.Page, candidate.Model, candidate.Compilation, PageType);
 }

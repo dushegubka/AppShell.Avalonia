@@ -11,4 +11,4 @@ internal readonly record struct PendingPageKey(
     object? Destination,
     Type ResultType,
     PageOperation Operation,
-    CancellationTokenSource? Attachment);
+    Session.NavigationAttachment? Attachment);
