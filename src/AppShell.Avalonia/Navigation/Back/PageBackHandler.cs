@@ -104,7 +104,7 @@ internal sealed class PageBackHandler
                 return regions.ForwardNativeBackAsync(args);
             }
 
-            args.Cancel = _session.TryDismissTop() || TryHandlePageBack(section);
+            args.Cancel = _session.TryDismissTop() is not null || TryHandlePageBack(section);
         }
 
         return Task.CompletedTask;

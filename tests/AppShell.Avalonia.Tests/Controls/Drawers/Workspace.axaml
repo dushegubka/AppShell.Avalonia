@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls"
+                    xmlns:sections="using:AppShell.Avalonia.Controls.Sections">
+  <DataTemplate x:Key="Workspace" x:DataType="ToggleButton">
+    <shell:AppShell SelectedIndex="0">
+      <shell:AppShell.Drawers>
+        <DrawerPage DrawerPlacement="Top" DrawerLength="76" IsOpen="{Binding IsChecked, Mode=TwoWay}">
+          <DrawerPage.Drawer>
+            <TextBox Text="{Binding Content, Mode=TwoWay}" />
+          </DrawerPage.Drawer>
+        </DrawerPage>
+        <DrawerPage DrawerPlacement="Right" Drawer="Properties" DrawerLength="182" />
+      </shell:AppShell.Drawers>
+      <sections:ShellSection Id="root" Header="Documents">
+        <ContentPage />
+      </sections:ShellSection>
+    </shell:AppShell>
+  </DataTemplate>
+  <ControlTemplate x:Key="Alternate" TargetType="shell:AppShell">
+    <Grid Name="PART_Drawers">
+      <DockPanel Name="PART_DrawerContent">
+        <ContentPresenter Content="{TemplateBinding SelectedSection}" />
+      </DockPanel>
+    </Grid>
+  </ControlTemplate>
+</ResourceDictionary>

@@ -204,9 +204,9 @@ internal sealed class RegionCollection
         }
 
         token.ThrowIfCancellationRequested();
-        if (_session.TryDismissTop())
+        if (_session.TryDismissTop() is { } dismissal)
         {
-            return NavigationResult.Completed;
+            return dismissal;
         }
 
         return _active is { IsVisible: true } active

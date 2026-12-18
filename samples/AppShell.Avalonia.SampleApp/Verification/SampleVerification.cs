@@ -74,6 +74,7 @@ internal static class SampleVerification
                         ReferenceEquals(documents.CurrentPage, page) && page!.IsAttachedToVisualTree(), LayoutError);
             }
 
+            DrawerVerification.Run(window);
             window.Width = 1000;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();

@@ -28,6 +28,22 @@
         </SplitView>
       </ControlTemplate>
     </Setter>
+    <Style Selector="^.shell-drawer">
+      <Setter Property="DrawerBackground" Value="{DynamicResource Shell.Control}" />
+    </Style>
+    <Style
+      Selector="^.shell-drawer[DisplayMode=Overlay][IsOpen=False] /template/ SplitView,
+                     ^.shell-drawer[DisplayMode=Inline][IsOpen=False] /template/ SplitView">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- The shell stacks independent surfaces. A separate light-dismiss listener per
+         SplitView would consume a pointer release in a neighbouring drawer. -->
+    <Style Selector="^.shell-drawer[DrawerBehavior=Auto][DisplayMode=Overlay] /template/ SplitView">
+      <Setter Property="DisplayMode" Value="Inline" />
+    </Style>
+    <Style Selector="^.shell-drawer[DrawerBehavior=Auto][DisplayMode=CompactOverlay] /template/ SplitView">
+      <Setter Property="DisplayMode" Value="CompactInline" />
+    </Style>
     <Style Selector="^[DrawerPlacement=Left] /template/ SplitView">
       <Setter Property="PanePlacement" Value="Left" />
     </Style>
