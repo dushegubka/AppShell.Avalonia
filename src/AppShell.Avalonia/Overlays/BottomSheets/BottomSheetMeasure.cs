@@ -14,17 +14,31 @@ internal sealed class BottomSheetMeasure : ContentPresenter
     private readonly SheetDrawer _owner;
     private readonly StyledProperty<IDataTemplate?> _property;
     private readonly IDataTemplate _adapter;
+    private readonly IDataTemplate? _template;
 
     private BottomSheetMeasure(SheetDrawer owner, StyledProperty<IDataTemplate?> property, IDataTemplate? template)
     {
         _owner = owner;
         _property = property;
-        ContentTemplate = template;
-        _adapter = new FuncDataTemplate<object>((data, _) =>
+        _template = template;
+        _adapter = new FuncDataTemplate<object?>((data, _) =>
         {
+            if (data is null)
+            {
+                return null;
+            }
+
             Content = data;
+            ContentTemplate = _template;
             return this;
         });
+    }
+
+    internal void ClearContent()
+    {
+        ContentTemplate = _emptyTemplate;
+        Content = null;
+        UpdateChild();
     }
 
     internal double MeasuredHeight { get; private set; }
@@ -47,11 +61,8 @@ internal sealed class BottomSheetMeasure : ContentPresenter
                 return;
             }
 
-            var original = part.ContentTemplate;
-            // Release a reusable visual without passing a synthetic null to the user's template.
-            part.ContentTemplate = _emptyTemplate;
-            part.Content = null;
-            part.UpdateChild();
+            var original = part._template;
+            part.ClearContent();
             part = null;
             if (installed)
             {

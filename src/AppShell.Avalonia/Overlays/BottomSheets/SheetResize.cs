@@ -29,14 +29,14 @@ internal sealed class SheetResize
 
     internal bool SetBottomSheetDetent(int index)
     {
-        if (_host.BottomSheet is not { Detents: { } detents } sheet ||
+        if (_host.BottomSheet is not { Modal.Detents: { } detents } sheet ||
             _host.Drawer.BottomSheetDrawer is not { } drawer ||
             index < 0 || index >= detents.Fractions.Count)
         {
             return false;
         }
 
-        sheet.DetentIndex = index;
+        sheet.Modal.DetentIndex = index;
         ApplySheetDetent(drawer, sheet);
         return true;
     }
@@ -48,13 +48,13 @@ internal sealed class SheetResize
             _sheetDragPresentation = null;
         }
 
-        if (sheet.Detents is not { } detents)
+        if (sheet.Modal.Detents is not { } detents)
         {
             ClearSheetDetent();
             return;
         }
 
-        SetSheetLength(drawer, drawer.Bounds.Height * detents.Fractions[sheet.DetentIndex]);
+        SetSheetLength(drawer, drawer.Bounds.Height * detents.Fractions[sheet.Modal.DetentIndex]);
     }
 
     internal void SetSheetLength(DrawerPage drawer, double height)
@@ -95,7 +95,7 @@ internal sealed class SheetResize
     internal void OnSheetDragStarted(object? sender, VectorEventArgs args)
     {
         if (IsSheetHandle(args.Source) && args.Source is Thumb thumb &&
-            _host.BottomSheet is { Detents: not null } sheet && _host.Drawer.BottomSheetDrawer is { } drawer &&
+            _host.BottomSheet is { Modal.Detents: not null } sheet && _host.Drawer.BottomSheetDrawer is { } drawer &&
             thumb.TranslatePoint(default, drawer) is { } origin)
         {
             _sheetDragPresentation = sheet;
@@ -147,7 +147,7 @@ internal sealed class SheetResize
         detents = null!;
         height = 0;
         if (!IsSheetHandle(args.Source) || args.Source is not Thumb thumb ||
-            _sheetDragPresentation is not { Detents: { } activeDetents } sheet ||
+            _sheetDragPresentation is not { Modal.Detents: { } activeDetents } sheet ||
             !ReferenceEquals(_host.BottomSheet, sheet) ||
             _host.Drawer.BottomSheetDrawer is not { } activeDrawer || thumb.TranslatePoint(default, activeDrawer) is not
                 { } origin)
@@ -172,8 +172,8 @@ internal sealed class SheetResize
 
         args.Handled = args.Key switch
         {
-            Key.Up => SetBottomSheetDetent(sheet.DetentIndex + 1),
-            Key.Down => SetBottomSheetDetent(sheet.DetentIndex - 1),
+            Key.Up => SetBottomSheetDetent(sheet.Modal.DetentIndex + 1),
+            Key.Down => SetBottomSheetDetent(sheet.Modal.DetentIndex - 1),
             _ => false
         } || args.Handled;
     }
@@ -182,7 +182,7 @@ internal sealed class SheetResize
     {
         if (presenter.TemplatedParent is not ScrollViewer scroll || !AppShellOverlayHost.GetIsSheetScroll(scroll) ||
             !ReferenceEquals(args.Source, presenter) || Math.Abs(args.Delta.Y) <= Math.Abs(args.Delta.X) ||
-            presenter.FindAncestorOfType<AppShellOverlayHost>() is not { BottomSheet.Detents: not null } host ||
+            presenter.FindAncestorOfType<AppShellOverlayHost>() is not { BottomSheet.Modal.Detents: not null } host ||
             host.BottomSheetScrollMode is BottomSheetScrollMode.Default or BottomSheetScrollMode.HandleOnly)
         {
             return;
@@ -212,7 +212,7 @@ internal sealed class SheetResize
             return;
         }
 
-        if (host.Resize.SetBottomSheetDetent(host.BottomSheet.DetentIndex + (upward ? 1 : -1)))
+        if (host.Resize.SetBottomSheetDetent(host.BottomSheet.Modal.DetentIndex + (upward ? 1 : -1)))
         {
             host.Input.CancelSheetPointer();
             host.Resize._consumedScroll = args.Id;

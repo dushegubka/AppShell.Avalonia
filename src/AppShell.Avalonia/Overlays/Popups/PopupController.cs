@@ -54,7 +54,7 @@ internal sealed class PopupController
         flyout.Content = CreatePopupContent(presentation);
 
         if (presentation.IsClosed || Current is not null ||
-            (presentation.AnchoredPresentation is not null && !CanOpenAdaptivePopup(presentation)) ||
+            (presentation.Modal.Anchored is not null && !CanOpenAdaptivePopup(presentation)) ||
             !anchor.IsAttachedToVisualTree() || !anchor.IsEffectivelyEnabled || !anchor.IsEffectivelyVisible ||
             AppShellOverlayHost.GetPopupAnchor(anchor) != id)
         {
@@ -142,7 +142,7 @@ internal sealed class PopupController
             return;
         }
 
-        if (!_host.Input.EffectiveDismissal.HasFlag(ModalDismissal.Backdrop) || popup.DismissalGuard is not null)
+        if (!_host.Input.EffectiveDismissal.HasFlag(ModalDismissal.Backdrop) || popup.Modal.Guard is not null)
         {
             args.Cancel = true;
             _host.Input.RequestUserDismissal(popup, ModalDismissal.Backdrop, ModalDismissTrigger.Backdrop);
@@ -255,7 +255,7 @@ internal sealed class PopupController
             return;
         }
 
-        var anchorId = modal.SuspendedAnchor ?? modal.AnchoredPresentation!.Anchor;
+        var anchorId = modal.Modal.SuspendedAnchor ?? modal.Modal.Anchored!.Anchor;
         try
         {
             DismissStandalonePopup();
@@ -273,7 +273,7 @@ internal sealed class PopupController
         }
         catch (Exception exception)
         {
-            modal.PresentationFailed!(exception);
+            modal.Fail(exception);
             return;
         }
 
@@ -285,9 +285,9 @@ internal sealed class PopupController
 
     private void MoveFromUnavailableAnchor(OverlayPresentation popup)
     {
-        if (ReferenceEquals(_host.Modals.Current, popup) && popup.AnchoredPresentation?.FallbackOnAnchorLoss == true)
+        if (ReferenceEquals(_host.Modals.Current, popup) && popup.Modal.Anchored?.FallbackOnAnchorLoss == true)
         {
-            popup.AnchorWasLost = true;
+            popup.Modal.AnchorWasLost = true;
             _host.Modals.SetModal(popup);
         }
         else

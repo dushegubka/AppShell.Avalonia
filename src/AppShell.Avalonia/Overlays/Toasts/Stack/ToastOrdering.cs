@@ -54,7 +54,7 @@ internal sealed class ToastOrdering
     internal void ReconcileVisibleToasts()
     {
         var excessInteractive = _host.MaxVisibleInteractiveToasts is { } limit
-            ? _host.Stack.Toasts.Count(static toast => toast.IsBackDismissible) - limit
+            ? _host.Stack.Toasts.Count(static toast => toast.Toast.IsInteractive) - limit
             : 0;
         if (excessInteractive <= 0 && _host.Stack.Toasts.Count <= _host.Stack.VisibleToastLimit &&
             (_host.Stack.Pending.Count == 0 || _host.Stack.VisibleToastLimit == 0))

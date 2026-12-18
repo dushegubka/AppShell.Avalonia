@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Overlays.Hosting;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Overlays.Results;
 
-internal sealed class OverlayCompletion<TResult>
+internal sealed class OverlayCompletion<TResult> : IOverlayCompletion
 {
     private readonly TaskCompletionSource<OverlayResult<TResult>> _completion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -19,17 +19,17 @@ internal sealed class OverlayCompletion<TResult>
 
     internal Task<OverlayResult<TResult>> Task => _completion.Task;
 
-    internal OverlayPresentation CreatePresentation(object content)
+    internal OverlayPresentation CreatePresentation(object content, OverlayKind kind)
     {
-        _presentation = new OverlayPresentation(content, Close);
+        _presentation = new OverlayPresentation(content, this, kind);
         return _presentation;
     }
 
-    internal void Close(OverlayDismissal reason) => Finish(new OverlayResult<TResult>.Closed(reason));
+    public void Close(OverlayDismissal reason) => Finish(new OverlayResult<TResult>.Closed(reason));
 
     internal void Finish(OverlayResult<TResult> result) => End(result, null);
 
-    internal void Fail(Exception exception) => End(null, exception);
+    public void Fail(Exception exception) => End(null, exception);
 
     internal void RequestCancellation()
     {
@@ -85,21 +85,26 @@ internal sealed class OverlayCompletion<TResult>
 
     private static void Release(AppShellOverlayHost? previousHost, OverlayPresentation current)
     {
-        current.IsClosed = true;
-        current.ModalServices = null;
-        var guard = current.DismissalGuard;
-        current.DismissalGuard = null;
+        current.Detach();
+        if (current.IsToast)
+        {
+            current.Toast.Lifetime?.Dispose();
+            current.Toast.Lifetime = null;
+            previousHost?.Stack.RemoveToast(current);
+            return;
+        }
+
+        var modal = current.Modal;
+        modal.Services = null;
+        var guard = modal.Guard;
+        modal.Guard = null;
         try
         {
             guard?.Dispose();
         }
         finally
         {
-            current.ToastLifetime?.Dispose();
-            if (previousHost is not null && !previousHost.Modals.TryRemove(current))
-            {
-                previousHost.Stack.RemoveToast(current);
-            }
+            previousHost?.Modals.TryRemove(current);
         }
     }
 }

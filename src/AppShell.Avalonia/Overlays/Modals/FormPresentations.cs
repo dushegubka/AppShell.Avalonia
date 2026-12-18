@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.Overlays.Modals;
 
-using Hosting;
 using Registration;
 
 /// <summary>Per-window presentation rules. Explicit ShowChildAsync arguments take precedence.</summary>
@@ -18,7 +17,7 @@ public sealed class FormPresentations
     {
         ArgumentNullException.ThrowIfNull(parent);
         ArgumentNullException.ThrowIfNull(child);
-        OverlayServices.ValidateModalPresentation(presentation);
+        ModalRequest.Validate(presentation);
         if (!Enum.IsDefined(parentVisibility))
         {
             throw new ArgumentOutOfRangeException(nameof(parentVisibility));

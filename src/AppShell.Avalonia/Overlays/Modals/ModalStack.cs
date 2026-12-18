@@ -11,6 +11,7 @@ using global::AppShell.Avalonia.Overlays.Results;
 
 internal sealed class ModalStack
 {
+    internal ModalQueue Queue => field ??= new ModalQueue();
     private readonly List<OverlayPresentation> _modals = [];
     internal OverlayPresentation? Current { get; private set; }
     private bool _closingModals;
@@ -69,10 +70,16 @@ internal sealed class ModalStack
             if (ReferenceEquals(Current, presentation))
             {
                 var next = _closingModals ? null : _modals.FirstOrDefault();
-                var restoreFocus = ReferenceEquals(next, presentation.ModalParent)
-                    ? presentation.ModalParentFocus
+                var restoreFocus = ReferenceEquals(next, presentation.Modal.Parent)
+                    ? presentation.Modal.ParentFocus
                     : null;
                 SetModal(next, restoreFocus);
+                // A property observer may run a nested message loop while SetModal publishes the change.
+                if (Current is null && !_closingModals)
+                {
+                    Queue.Advance();
+                }
+
                 if (Current is null && _previousFocus is { } focus)
                 {
                     _previousFocus = null;
@@ -88,8 +95,8 @@ internal sealed class ModalStack
                 CloseChildWhenOwnerCloses(modalIndex, presentation);
             }
 
-            presentation.ModalParent = null;
-            presentation.ModalParentFocus = null;
+            presentation.Modal.Parent = null;
+            presentation.Modal.ParentFocus = null;
         }
 
         return modalIndex >= 0 || wasPopup;
@@ -99,6 +106,7 @@ internal sealed class ModalStack
     {
         _previousFocus = null;
         _closingModals = true;
+        Queue.Close();
         try
         {
             _host.Popups.Current?.Dismiss(OverlayDismissal.HostClosed);
@@ -254,7 +262,7 @@ internal sealed class ModalStack
                 return;
             }
 
-            owner.SuspendedAnchor = anchor;
+            owner.Modal.SuspendedAnchor = anchor;
             _modals.Insert(0, owner);
             if (!child.CanMount(_host, services))
             {
@@ -279,15 +287,15 @@ internal sealed class ModalStack
             }
         }
 
-        child.ModalParent = owner;
-        child.ParentVisibility = parentVisibility;
-        child.ModalParentFocus = focused;
+        child.Modal.Parent = owner;
+        child.Modal.ParentVisibility = parentVisibility;
+        child.Modal.ParentFocus = focused;
         _modals.Insert(0, child);
         SetModal(child);
     }
 
     private static bool IsFixedDialog(OverlayPresentation modal) =>
-        !modal.IsBottomSheet && modal.AdaptivePresentation is null && modal.AnchoredPresentation is null;
+        !modal.Modal.IsBottomSheet && modal.Modal.Adaptive is null && modal.Modal.Anchored is null;
 
     private void CloseChildWhenOwnerCloses(int ownerIndex, OverlayPresentation owner)
     {
@@ -297,17 +305,17 @@ internal sealed class ModalStack
         }
 
         var child = _modals[ownerIndex - 1];
-        if (ReferenceEquals(child.ModalParent, owner))
+        if (ReferenceEquals(child.Modal.Parent, owner))
         {
             // If several ancestors close together, return focus to the first one that survives.
-            child.ModalParent = owner.ModalParent;
-            child.ModalParentFocus = owner.ModalParentFocus;
+            child.Modal.Parent = owner.Modal.Parent;
+            child.Modal.ParentFocus = owner.Modal.ParentFocus;
             child.Dismiss(OverlayDismissal.OwnerClosed);
         }
     }
 
     internal static bool IsAdaptive(OverlayPresentation modal) =>
-        modal.AdaptivePresentation is not null || modal.AnchoredPresentation is not null;
+        modal.Modal.Adaptive is not null || modal.Modal.Anchored is not null;
 
     private ModalSurface ResolveSurface(OverlayPresentation? modal)
     {
@@ -316,14 +324,14 @@ internal sealed class ModalStack
             return ModalSurface.None;
         }
 
-        if (modal.SuspendedAnchor is not null)
+        if (modal.Modal.SuspendedAnchor is not null)
         {
             return ModalSurface.AnchoredPopup;
         }
 
-        if (modal.AnchoredPresentation is { } anchored)
+        if (modal.Modal.Anchored is { } anchored)
         {
-            if (!modal.AnchorWasLost && _host.Bounds.Width >= anchored.WideMinWidth)
+            if (!modal.Modal.AnchorWasLost && _host.Bounds.Width >= anchored.WideMinWidth)
             {
                 return ModalSurface.AnchoredPopup;
             }
@@ -331,12 +339,12 @@ internal sealed class ModalStack
             return ResolveModalPlacement(anchored.Fallback);
         }
 
-        if (modal.AdaptivePresentation is { } adaptive)
+        if (modal.Modal.Adaptive is { } adaptive)
         {
             return ResolveModalPlacement(_host.Bounds.Width < adaptive.WideMinWidth ? adaptive.Narrow : adaptive.Wide);
         }
 
-        return modal.IsBottomSheet ? ModalSurface.BottomSheet : ModalSurface.Dialog;
+        return modal.Modal.IsBottomSheet ? ModalSurface.BottomSheet : ModalSurface.Dialog;
     }
 
     private ModalSurface ResolveModalPlacement(ModalPlacement placement) =>

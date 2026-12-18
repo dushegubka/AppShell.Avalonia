@@ -54,91 +54,25 @@ internal sealed class ToastStack
     internal int VisibleToastLimit => _host.MaxVisibleToasts ?? int.MaxValue;
 
     internal bool HasInteractiveToastSlot => _host.MaxVisibleInteractiveToasts is not { } limit ||
-                                             _toasts.Count(static toast => toast.IsBackDismissible) < limit;
+                                             _toasts.Count(static toast => toast.Toast.IsInteractive) < limit;
 
     internal void ShowToast(OverlayPresentation presentation, bool isInteractive = false)
     {
-        presentation.IsBackDismissible = isInteractive;
-        presentation.ToastArrivalOrder = _nextToastArrivalOrder++;
-        if (!TryAdmit(presentation, out var plan))
+        presentation.Toast.IsInteractive = isInteractive;
+        presentation.Toast.ArrivalOrder = _nextToastArrivalOrder++;
+        if (!_host.Plans.TryAdmit(presentation, out var plan))
         {
             return;
         }
 
         if (plan is not null)
         {
-            SubmitPlan(plan, presentation);
+            _host.Plans.SubmitPlan(plan, presentation);
         }
         else
         {
             QueueOrShowToast(presentation);
         }
-    }
-
-    private bool TryAdmit(OverlayPresentation toast, out ToastPlanScheduler? matching)
-    {
-        matching = null;
-        if (!QueueIsFull(toast))
-        {
-            if (_host.Plans.Scheduler?.Policy is null)
-            {
-                return true;
-            }
-
-            if (!_host.Plans.TryClassifyToast(toast, out matching))
-            {
-                return false;
-            }
-
-            // The application's filter may have enqueued another toast.
-            if (!QueueIsFull(toast) &&
-                (_host.MaxPendingToasts > 0 || matching?.Policy?.Execution != ToastStackExecution.Background))
-            {
-                return true;
-            }
-        }
-
-        toast.Dismiss(OverlayDismissal.QueueFull);
-        return false;
-    }
-
-    private void SubmitPlan(ToastPlanScheduler plan, OverlayPresentation toast)
-    {
-        plan.Add(toast);
-        plan.Schedule();
-        // A policy can change during Decide and move the request to another queue.
-        if (_host.MaxPendingToasts == 0 && !toast.IsClosed && !_toasts.Contains(toast))
-        {
-            toast.Dismiss(OverlayDismissal.QueueFull);
-        }
-    }
-
-    private bool QueueIsFull(OverlayPresentation incoming)
-    {
-        var limit = _host.MaxPendingToasts;
-        var waiting = _pending.Count;
-        if (_host.Plans.Scheduler is { Count: > 0 } plan)
-        {
-            waiting += plan.Count;
-            if (waiting >= limit)
-            {
-                foreach (var visible in _toasts)
-                {
-                    if (plan.Contains(visible))
-                    {
-                        waiting--;
-                    }
-                }
-            }
-        }
-
-        if (limit > 0)
-        {
-            return waiting >= limit;
-        }
-
-        return waiting != 0 || _toasts.Count >= VisibleToastLimit || NotifyingToastCollection ||
-               _host.Ordering.IsUpdating || incoming.IsBackDismissible && !HasInteractiveToastSlot;
     }
 
     private void QueueOrShowToast(OverlayPresentation presentation)
@@ -154,7 +88,7 @@ internal sealed class ToastStack
         var canUpdateImmediately = !NotifyingToastCollection && !_host.Ordering.IsUpdating;
         var visibleLimit = VisibleToastLimit;
         if (canUpdateImmediately && _pending.Count == 0 && _toasts.Count < visibleLimit &&
-            (!presentation.IsBackDismissible || HasInteractiveToastSlot))
+            (!presentation.Toast.IsInteractive || HasInteractiveToastSlot))
         {
             AddVisibleToast(presentation);
             return;
@@ -175,7 +109,7 @@ internal sealed class ToastStack
         // FIFO never displaces a toast. An ordinary arrival cannot change the
         // interactive-first policy's choice of which interactive toast to show.
         return !ReferenceEquals(policy, ToastStackPolicies.Fifo) &&
-               (incoming.IsBackDismissible || !ReferenceEquals(policy, ToastStackPolicies.InteractiveFirst));
+               (incoming.Toast.IsInteractive || !ReferenceEquals(policy, ToastStackPolicies.InteractiveFirst));
     }
 
     internal bool UpdateToast(ToastKey key, string message, TimeSpan? duration, double? progress)
@@ -185,18 +119,38 @@ internal sealed class ToastStack
             return false;
         }
 
+        // Evaluate user code before publishing a change to the entry or its running timer.
+        IToastPlanPolicy? classifiedBy = null;
+        var matches = false;
+        if (!Equals(presentation.Content, message) && _host.Plans.Scheduler is { Policy: not null } plan)
+        {
+            matches = plan.AppliesTo(presentation, message);
+            classifiedBy = plan.Policy;
+            if (presentation.IsClosed)
+            {
+                return false;
+            }
+        }
+
         if (duration is { } remaining)
         {
-            presentation.ToastLifetime?.Reset(remaining, _toasts.Contains(presentation));
+            presentation.Toast.Lifetime?.Reset(remaining, _toasts.Contains(presentation));
         }
 
         presentation.UpdateToastContent(message, progress);
+        // Content notifications can synchronously replace the policy or update the same toast.
+        if (classifiedBy is not null && ReferenceEquals(classifiedBy, _host.ToastStackPolicy) &&
+            Equals(presentation.Content, message))
+        {
+            _host.Plans.Reclassify(presentation, matches);
+        }
+
         return true;
     }
 
     internal void ShowToast(OverlayPresentation presentation, ToastKey key)
     {
-        presentation.ToastKey = key;
+        presentation.Toast.Key = key;
         if (!_keyedToasts.TryGetValue(key, out var previous))
         {
             _keyedToasts.Add(key, presentation);
@@ -204,9 +158,9 @@ internal sealed class ToastStack
             return;
         }
 
-        presentation.ToastArrivalOrder = previous.ToastArrivalOrder;
+        presentation.Toast.ArrivalOrder = previous.Toast.ArrivalOrder;
         // Even a duplicate ShowAsync is a new arrival. UpdateAsync never reserves a slot.
-        if (!TryAdmit(presentation, out var matchingPlan))
+        if (!_host.Plans.TryAdmit(presentation, out var matchingPlan))
         {
             return;
         }
@@ -305,7 +259,7 @@ internal sealed class ToastStack
         // Both entries use the same arrival ID. Keep the original visible until the plan admits its replacement.
         var policy = plan.Policy;
         var wasPlanned = plan.Remove(previous);
-        SubmitPlan(plan, replacement);
+        _host.Plans.SubmitPlan(plan, replacement);
         if (!replacement.IsClosed && _toasts.Contains(replacement))
         {
             _keyedToasts[key] = replacement;
@@ -330,8 +284,8 @@ internal sealed class ToastStack
 
     private void ToastBecameVisible(OverlayPresentation presentation, TimeSpan? policyDefaultDuration = null)
     {
-        presentation.ToastLifetime?.Resume(policyDefaultDuration);
-        if (presentation.IsBackDismissible)
+        presentation.Toast.Lifetime?.Resume(policyDefaultDuration);
+        if (presentation.Toast.IsInteractive)
         {
             _host.Services?.NotifyChanged();
         }
@@ -341,14 +295,14 @@ internal sealed class ToastStack
 
     internal void HideVisibleToast(OverlayPresentation presentation)
     {
-        presentation.ToastLifetime?.Pause();
+        presentation.Toast.Lifetime?.Pause();
         ChangeToasts(() =>
         {
             _toasts.Remove(presentation);
             ToastViewFor(presentation).Remove(presentation);
         });
 
-        if (presentation.IsBackDismissible)
+        if (presentation.Toast.IsInteractive)
         {
             _host.Services?.NotifyChanged();
         }
@@ -385,9 +339,9 @@ internal sealed class ToastStack
         if (NotifyingToastCollection || _host.Ordering.IsUpdating)
         {
             _host.Ordering.Invalidate();
-            if (presentation.IsBackDismissible && _toasts.Contains(presentation))
+            if (presentation.Toast.IsInteractive && _toasts.Contains(presentation))
             {
-                presentation.IsBackDismissible = false;
+                presentation.Toast.IsInteractive = false;
                 _host.Services?.NotifyChanged();
             }
 
@@ -399,7 +353,7 @@ internal sealed class ToastStack
             return;
         }
 
-        if (presentation.ToastKey is { } key &&
+        if (presentation.Toast.Key is { } key &&
             _keyedToasts.TryGetValue(key, out var current) && ReferenceEquals(current, presentation))
         {
             _keyedToasts.Remove(key);

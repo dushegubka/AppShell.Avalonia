@@ -55,6 +55,11 @@ public sealed class AppShellOverlayHost : ContentControl
     public static readonly StyledProperty<ControlTheme?> BottomSheetHandleThemeProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, ControlTheme?>(nameof(BottomSheetHandleTheme));
 
+    /// <summary>Maximum waiting dialogs and sheets, excluding the active form and its children.</summary>
+    public static readonly StyledProperty<int> MaxPendingModalsProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, int>(nameof(MaxPendingModals), 64,
+            validate: static limit => limit >= 0);
+
     /// <summary>Maximum waiting requests, including those waiting for a custom plan. Defaults to 64.</summary>
     public static readonly StyledProperty<int> MaxPendingToastsProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, int>(nameof(MaxPendingToasts), 64,
@@ -247,6 +252,14 @@ public sealed class AppShellOverlayHost : ContentControl
         set => SetValue(BottomSheetHandleThemeProperty, value);
     }
 
+    /// <summary>Maximum waiting top-level modals. Zero rejects overlapping requests.
+    /// Full queues return QueueFull before content creation. Does not evict existing requests.</summary>
+    public int MaxPendingModals
+    {
+        get => GetValue(MaxPendingModalsProperty);
+        set => SetValue(MaxPendingModalsProperty, value);
+    }
+
     /// <summary>New arrivals beyond the limit finish with QueueFull. Existing requests keep their place.</summary>
     public int MaxPendingToasts
     {
@@ -322,7 +335,7 @@ public sealed class AppShellOverlayHost : ContentControl
     /// <summary>Whether the current presentation blocks input to the host content.</summary>
     public bool IsContentBlocked => Modals.Surface is ModalSurface.Dialog or ModalSurface.BottomSheet;
 
-    internal bool HasDismissibleOverlay => TopDismissibleOverlay is not null;
+    internal bool HasDismissibleOverlay => Input.TopDismissibleOverlay is not null;
 
     public ReadOnlyObservableCollection<OverlayPresentation> Toasts => Stack.Toasts;
 
@@ -380,9 +393,6 @@ public sealed class AppShellOverlayHost : ContentControl
     /// <summary>The inactive parent dialog to render behind the current modal.</summary>
     public OverlayPresentation? ParentDialog => _parentDialog;
 
-    private OverlayPresentation? TopDismissibleOverlay =>
-        Popups.Current ?? Modals.Current ?? Stack.Toasts.LastOrDefault(static toast => toast.IsBackDismissible);
-
     /// <summary>Gets the presentation mounted in a decorator that can move with an adaptive dialog.</summary>
     public static OverlayPresentation? GetPresentationContent(Decorator owner) =>
         owner.GetValue(PresentationContentProperty);
@@ -426,7 +436,7 @@ public sealed class AppShellOverlayHost : ContentControl
         _backHost = TopLevel.GetTopLevel(this);
         if (_backHost is { } topLevel)
         {
-            topLevel.BackRequested += OnBackRequested;
+            topLevel.BackRequested += Input.OnBackRequested;
         }
 
         _insets = _backHost?.InsetsManager;
@@ -449,7 +459,7 @@ public sealed class AppShellOverlayHost : ContentControl
         UpdateSafeArea();
         if (_backHost is { } topLevel)
         {
-            topLevel.BackRequested -= OnBackRequested;
+            topLevel.BackRequested -= Input.OnBackRequested;
             _backHost = null;
         }
 
@@ -514,20 +524,7 @@ public sealed class AppShellOverlayHost : ContentControl
         SetAndRaise(SafeAreaPaddingProperty, ref _safeAreaPadding,
             ApplySafeAreaPadding ? _insets?.SafeAreaPadding ?? default : default);
 
-    internal bool TryDismissTop()
-    {
-        var active = TopDismissibleOverlay;
-        if (active is not null && (ReferenceEquals(active, Popups.Current) || ReferenceEquals(active, Modals.Current)))
-        {
-            Input.RequestUserDismissal(active, ModalDismissal.Back, ModalDismissTrigger.Back);
-        }
-        else
-        {
-            active?.RequestDismiss(OverlayDismissal.Dismissed);
-        }
-
-        return active is not null;
-    }
+    internal bool TryDismissTop() => Input.TryDismissTop();
 
     private void Connect(OverlayServices? services)
     {
@@ -576,18 +573,10 @@ public sealed class AppShellOverlayHost : ContentControl
         }
     }
 
-    private void OnBackRequested(object? sender, RoutedEventArgs e)
-    {
-        if (!e.Handled && TryDismissTop())
-        {
-            e.Handled = true;
-        }
-    }
-
     internal void UpdateParentDialog(OverlayPresentation? modal)
     {
-        var parent = HasParentDialogPresenter && modal?.ParentVisibility == ParentModalVisibility.KeepVisible
-            ? modal.ModalParent
+        var parent = HasParentDialogPresenter && modal?.Modal.ParentVisibility == ParentModalVisibility.KeepVisible
+            ? modal.Modal.Parent
             : null;
         SetAndRaise(ParentDialogProperty, ref _parentDialog, parent);
     }

@@ -1,56 +1,58 @@
 namespace AppShell.Avalonia.Overlays.Hosting;
 
+using global::AppShell.Avalonia.Notifications;
 using System.ComponentModel;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.VisualTree;
-using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Modals;
-using global::AppShell.Avalonia.Overlays.Popups;
 using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Content and dismissal action exposed to the host's data templates.</summary>
 public sealed class OverlayPresentation : INotifyPropertyChanged
 {
-    private readonly Action<OverlayDismissal> _dismiss;
+    private IOverlayCompletion? _completion;
     private Control? _contentView;
     private Decorator? _contentOwner;
-    private double? _progress;
+    private readonly ToastState? _toast;
+    private readonly ModalState? _modal;
 
-    internal OverlayPresentation(object content, Action<OverlayDismissal> dismiss)
+    internal OverlayPresentation(object content, IOverlayCompletion completion, OverlayKind kind)
     {
         Content = content;
-        _dismiss = dismiss;
-        DismissCommand = new OverlayCommand(() =>
+        _completion = completion;
+        if (kind is OverlayKind.TextToast or OverlayKind.InteractiveToast)
         {
-            if (ShowCloseButton && !IsClosed && IsDismissalActive)
-            {
-                RequestDismiss(OverlayDismissal.Dismissed, ModalDismissTrigger.CloseButton);
-            }
-        });
+            _toast = new ToastState();
+        }
+        else
+        {
+            _modal = new ModalState();
+        }
     }
+
+    internal bool IsToast => _toast is not null;
+    internal ToastState Toast => _toast ?? throw new InvalidOperationException();
+    internal ModalState Modal => _modal ?? throw new InvalidOperationException();
 
     public object Content { get; private set; }
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    internal BottomSheetDetents? Detents { get; set; }
-    internal int DetentIndex { get; set; }
-    public bool CanResizeBottomSheet => Detents is not null;
-
-    public bool HasProgress => _progress.HasValue;
-    public double Progress => _progress.GetValueOrDefault();
+    public bool CanResizeBottomSheet => _modal?.Detents is not null;
+    public bool HasProgress => _toast?.Progress is not null;
+    public double Progress => _toast?.Progress ?? 0;
 
     internal void UpdateToastContent(string message, double? progress)
     {
         var changedContent = !Equals(Content, message);
-        var changedProgress = _progress != progress;
+        var changedProgress = Toast.Progress != progress;
         var changedVisibility = HasProgress != progress.HasValue;
         Content = message;
-        _progress = progress;
+        Toast.Progress = progress;
 
         if (changedContent)
         {
@@ -59,40 +61,32 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
                 presenter.Content = message;
             }
 
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Content)));
+            ObserverDelivery.Notify(PropertyChanged, this, nameof(Content));
         }
 
         if (changedProgress)
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Progress)));
+            ObserverDelivery.Notify(PropertyChanged, this, nameof(Progress));
         }
 
         if (changedVisibility)
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasProgress)));
+            ObserverDelivery.Notify(PropertyChanged, this, nameof(HasProgress));
         }
     }
 
-    internal ToastKey? ToastKey { get; set; }
-    internal long ToastArrivalOrder { get; set; }
-    internal ToastLifetime? ToastLifetime { get; set; }
-    internal bool IsBackDismissible { get; set; }
-    internal bool IsClosed { get; set; }
-    internal ModalDismissalGuard? DismissalGuard { get; set; }
-    internal OverlayServices? ModalServices { get; set; }
-    internal OverlayPresentation? ModalParent { get; set; }
-    internal Control? ModalParentFocus { get; set; }
-    internal ParentModalVisibility ParentVisibility { get; set; }
-    internal bool IsBottomSheet { get; set; }
-    internal ModalPresentation.Adaptive? AdaptivePresentation { get; set; }
-    internal ModalPresentation.AnchoredAdaptive? AnchoredPresentation { get; set; }
-    internal bool AnchorWasLost { get; set; }
-    internal PopupAnchorId? SuspendedAnchor { get; set; }
-    internal Action<Exception>? PresentationFailed { get; set; }
-    internal Point? RequestedToastPosition { get; set; }
-    public bool HasToastPosition => RequestedToastPosition.HasValue;
-    public Point ToastPosition => RequestedToastPosition.GetValueOrDefault();
-    public ICommand DismissCommand { get; }
+    internal bool IsClosed => _completion is null;
+    public bool HasToastPosition => _toast?.Position is not null;
+    public Point ToastPosition => _toast?.Position ?? default;
+
+    public ICommand DismissCommand => field ??= new OverlayCommand(() =>
+    {
+        if (ShowCloseButton && !IsClosed && IsDismissalActive)
+        {
+            RequestDismiss(OverlayDismissal.Dismissed, ModalDismissTrigger.CloseButton);
+        }
+    });
+
     public bool ShowCloseButton { get; private set; } = true;
     internal bool IsDismissalActive { get; set; } = true;
 
@@ -112,7 +106,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
         if (ShowCloseButton != visible)
         {
             ShowCloseButton = visible;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowCloseButton)));
+            ObserverDelivery.Notify(PropertyChanged, this, nameof(ShowCloseButton));
         }
     }
 
@@ -130,7 +124,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
     private Control BuildContentView(Decorator owner)
     {
-        if (ModalServices is not null)
+        if (_modal?.Services is not null)
         {
             if (Content is Control control)
             {
@@ -181,7 +175,7 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     internal void RequestDismiss(OverlayDismissal reason,
         ModalDismissTrigger trigger = ModalDismissTrigger.Programmatic)
     {
-        if (DismissalGuard is { } guard)
+        if (_modal?.Guard is { } guard)
         {
             guard.Request(reason, trigger);
         }
@@ -191,5 +185,9 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
         }
     }
 
-    internal void Dismiss(OverlayDismissal reason) => _dismiss(reason);
+    internal void Dismiss(OverlayDismissal reason) => _completion?.Close(reason);
+
+    internal void Fail(Exception exception) => _completion?.Fail(exception);
+
+    internal void Detach() => _completion = null;
 }

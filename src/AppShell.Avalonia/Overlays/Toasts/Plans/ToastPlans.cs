@@ -38,6 +38,73 @@ internal sealed class ToastPlans
         Scheduler?.Schedule();
     }
 
+    internal bool TryAdmit(OverlayPresentation toast, out ToastPlanScheduler? matching)
+    {
+        matching = null;
+        if (!QueueIsFull(toast.Toast.IsInteractive))
+        {
+            if (Scheduler?.Policy is null)
+            {
+                return true;
+            }
+
+            if (!TryClassifyToast(toast, out matching))
+            {
+                return false;
+            }
+
+            // The application's filter may have enqueued another toast.
+            if (!QueueIsFull(toast.Toast.IsInteractive) &&
+                (_host.MaxPendingToasts > 0 || matching?.Policy?.Execution != ToastStackExecution.Background))
+            {
+                return true;
+            }
+        }
+
+        toast.Dismiss(OverlayDismissal.QueueFull);
+        return false;
+    }
+
+    internal void SubmitPlan(ToastPlanScheduler plan, OverlayPresentation toast)
+    {
+        plan.Add(toast);
+        plan.Schedule();
+        // A policy can change during Decide and move the request to another queue.
+        if (_host.MaxPendingToasts == 0 && !toast.IsClosed && !_host.Stack.Toasts.Contains(toast))
+        {
+            toast.Dismiss(OverlayDismissal.QueueFull);
+        }
+    }
+
+    internal bool QueueIsFull(bool interactive)
+    {
+        var limit = _host.MaxPendingToasts;
+        var waiting = _host.Stack.Pending.Count;
+        if (Scheduler is { Count: > 0 } plan)
+        {
+            waiting += plan.Count;
+            if (waiting >= limit)
+            {
+                foreach (var visible in _host.Stack.Toasts)
+                {
+                    if (plan.Contains(visible))
+                    {
+                        waiting--;
+                    }
+                }
+            }
+        }
+
+        if (limit > 0)
+        {
+            return waiting >= limit;
+        }
+
+        return waiting != 0 || _host.Stack.Toasts.Count >= _host.Stack.VisibleToastLimit ||
+               _host.Stack.NotifyingToastCollection ||
+               _host.Ordering.IsUpdating || interactive && !_host.Stack.HasInteractiveToastSlot;
+    }
+
     internal bool TryClassifyToast(OverlayPresentation presentation, out ToastPlanScheduler? matchingPlan)
     {
         matchingPlan = null;
@@ -53,6 +120,42 @@ internal sealed class ToastPlans
         }
 
         return CanAdmitToast(presentation, services);
+    }
+
+    internal void Reclassify(OverlayPresentation toast, bool matches)
+    {
+        if (Scheduler is not { Policy: not null } plan)
+        {
+            return;
+        }
+
+        if (toast.IsClosed || !ReferenceEquals(plan.Policy, _host.ToastStackPolicy))
+        {
+            return;
+        }
+
+        if (matches)
+        {
+            if (plan.Contains(toast))
+            {
+                plan.Refresh();
+                return;
+            }
+
+            _host.Stack.RemovePending(toast);
+            plan.Add(toast);
+        }
+        else if (plan.Remove(toast))
+        {
+            if (!_host.Stack.Toasts.Contains(toast))
+            {
+                _host.Stack.Enqueue(toast);
+            }
+
+            _host.Ordering.UpdateVisibleToasts();
+        }
+
+        plan.Schedule();
     }
 
     internal bool CanAdmitToast(OverlayPresentation presentation, OverlayServices? services) =>
@@ -117,7 +220,7 @@ internal sealed class ToastPlans
             if (!plan.Contains(toast))
             {
                 visibleSlots--;
-                if (toast.IsBackDismissible)
+                if (toast.Toast.IsInteractive)
                 {
                     interactiveSlots--;
                 }
@@ -132,14 +235,14 @@ internal sealed class ToastPlans
                 break;
             }
 
-            if (toast.IsClosed || !plan.Contains(toast) || (toast.IsBackDismissible && interactiveSlots <= 0))
+            if (toast.IsClosed || !plan.Contains(toast) || (toast.Toast.IsInteractive && interactiveSlots <= 0))
             {
                 continue;
             }
 
             target.Add(toast);
             visibleSlots--;
-            if (toast.IsBackDismissible)
+            if (toast.Toast.IsInteractive)
             {
                 interactiveSlots--;
             }

@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Overlays.BottomSheets;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Input;
+using global::Avalonia.Layout;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Overlays.Dismissal;
@@ -11,7 +12,11 @@ using global::AppShell.Avalonia.Overlays.Results;
 
 internal sealed class SheetDrawer
 {
-    private const string NativeDrawerPanePart = "PART_PaneRoot";
+    public static readonly AttachedProperty<bool> AnimateCloseProperty =
+        AvaloniaProperty.RegisterAttached<Panel, bool>("AnimateClose", typeof(SheetDrawer));
+
+    public static bool GetAnimateClose(Panel pane) => pane.GetValue(AnimateCloseProperty);
+    public static void SetAnimateClose(Panel pane, bool value) => pane.SetValue(AnimateCloseProperty, value);
 
     private const string MissingBottomSheetDrawer =
         "Bottom sheets require a DrawerPage named PART_BottomSheetDrawer in the overlay host template.";
@@ -61,7 +66,7 @@ internal sealed class SheetDrawer
 
     internal void RefreshSheetMeasure()
     {
-        if (_host.BottomSheet is not { Detents: null })
+        if (_host.BottomSheet is not { Modal.Detents: null })
         {
             return;
         }
@@ -114,7 +119,7 @@ internal sealed class SheetDrawer
     {
         _heightPending = false;
         if (BottomSheetDrawer is { Bounds.Height: > 0 } drawer && _body is { IsMeasureValid: true } body &&
-            _host.BottomSheet is { Detents: null } sheet && ReferenceEquals(body.Content, sheet))
+            _host.BottomSheet is { Modal.Detents: null } sheet && ReferenceEquals(body.Content, sheet))
         {
             _host.Resize.SetSheetLength(drawer, GetSheetHeight(body));
         }
@@ -128,7 +133,7 @@ internal sealed class SheetDrawer
             throw new InvalidOperationException(MissingBottomSheetDrawer);
         }
 
-        presentation.IsBottomSheet = true;
+        presentation.Modal.IsBottomSheet = true;
     }
 
     private void OpenAfterLayout(DrawerPage drawer, OverlayPresentation sheet)
@@ -178,7 +183,7 @@ internal sealed class SheetDrawer
             drawer.SetCurrentValue(InputElement.IsHitTestVisibleProperty, sheet is not null);
             if (sheet is not null)
             {
-                UpdateTemplates(sheet.Detents is null && _host.BottomSheetSizing == BottomSheetSizing.Content);
+                UpdateTemplates(sheet.Modal.Detents is null && _host.BottomSheetSizing == BottomSheetSizing.Content);
                 drawer.SetCurrentValue(DrawerPage.DrawerProperty, sheet);
                 drawer.SetCurrentValue(Visual.IsVisibleProperty, true);
                 _host.Resize.ApplySheetDetent(drawer, sheet);
@@ -202,21 +207,12 @@ internal sealed class SheetDrawer
 
         if (sheet is null)
         {
-            // The native theme animates the pane height after IsOpen becomes false.
-            // Keep the content until it collapses. Custom themes without this part close immediately.
-            var pane = !_host.HasDialog && drawer.Drawer is not null
-                ? drawer.GetVisualDescendants().OfType<Panel>().FirstOrDefault(control =>
-                    control.Name == NativeDrawerPanePart && control.TemplatedParent is SplitView)
+            // Only our theme opts in. A custom pane can remain full-height while translating off screen.
+            _closingDrawerPane = !_host.HasDialog && drawer.Drawer is not null
+                ? drawer.GetVisualDescendants().OfType<Panel>().FirstOrDefault(pane =>
+                    GetAnimateClose(pane) && pane.TemplatedParent is SplitView split && split.TemplatedParent == drawer)
                 : null;
-            if (pane is { Bounds.Height: > 0 })
-            {
-                _closingDrawerPane = pane;
-                pane.PropertyChanged += OnClosingDrawerPaneChanged;
-            }
-            else
-            {
-                ClearDrawerContent();
-            }
+            FinishClose();
         }
         else if (!drawer.IsOpen)
         {
@@ -236,7 +232,7 @@ internal sealed class SheetDrawer
         const ModalDismissal NativeInputs = ModalDismissal.Back | ModalDismissal.Escape |
                                             ModalDismissal.Swipe | ModalDismissal.Backdrop;
         var allowNative = _host.Input.EffectiveDismissal.HasFlag(NativeInputs);
-        if (!allowNative || sheet.DismissalGuard is not null)
+        if (!allowNative || sheet.Modal.Guard is not null)
         {
             args.Cancel = true;
             Dispatcher.UIThread.Post(UpdateDrawer);
@@ -260,7 +256,7 @@ internal sealed class SheetDrawer
         if (args.Property == Visual.BoundsProperty && sender is DrawerPage resized &&
             ReferenceEquals(resized, BottomSheetDrawer) && _host.BottomSheet is { } active)
         {
-            if (active.Detents is not null)
+            if (active.Modal.Detents is not null)
             {
                 _host.Resize.ApplySheetDetent(resized, active);
             }
@@ -303,12 +299,22 @@ internal sealed class SheetDrawer
         });
     }
 
-    private void OnClosingDrawerPaneChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    private void FinishClose()
     {
-        if (args.Property == Visual.BoundsProperty && _closingDrawerPane is { Bounds.Height: <= 0 })
+        if (_closingDrawerPane is { } pane && pane.IsAnimating(Layoutable.HeightProperty) &&
+            TopLevel.GetTopLevel(pane) is { } window)
         {
-            ClearDrawerContent();
+            window.RequestAnimationFrame(_ =>
+            {
+                if (_closingDrawerPane == pane)
+                {
+                    FinishClose();
+                }
+            });
+            return;
         }
+
+        ClearDrawerContent();
     }
 
     internal void ClearDrawerContent()
@@ -319,7 +325,7 @@ internal sealed class SheetDrawer
         {
             drawer.SetCurrentValue(Visual.IsVisibleProperty, false);
             drawer.SetCurrentValue(DrawerPage.DrawerProperty, null);
-            UpdateTemplates(false);
+            _body?.ClearContent();
         }
     }
 
@@ -331,11 +337,7 @@ internal sealed class SheetDrawer
             _pendingOpen = null;
         }
 
-        if (_closingDrawerPane is { } pane)
-        {
-            pane.PropertyChanged -= OnClosingDrawerPaneChanged;
-            _closingDrawerPane = null;
-        }
+        _closingDrawerPane = null;
     }
 
     internal void DisconnectDrawer()
