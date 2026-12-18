@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
 using global::Avalonia;
+using global::Avalonia.Automation;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless;
@@ -30,16 +31,35 @@ internal static class WorkspaceVerification
             throw new InvalidOperationException(Missing);
         }
 
-        var tools = NavigationVerification.VisibleButton(window, "Panels");
-        OverlaysVerification.Activate(tools);
         window.ShowNavigationEvents();
         SampleVerification.Require(menu.ContainerFromIndex(0) is TabItem first && first.Focus(NavigationMethod.Tab),
             StateError);
         window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
         Dispatcher.UIThread.RunJobs();
-        OverlaysVerification.Activate(NavigationVerification.VisibleButton(window, "Inspector"));
+        var openInspector = DrawerVerification.FindToggle(window, DrawerPlacement.Right);
+        OverlaysVerification.Activate(openInspector);
+        var moveBelow = inspector.GetVisualDescendants().OfType<CheckBox>().Single();
+        OverlaysVerification.Activate(moveBelow);
         var originalHeight = window.Height;
+        window.Width = 420;
+        window.UpdateLayout();
+        var notes = DrawerVerification.FindToggle(window, DrawerPlacement.Bottom);
+        OverlaysVerification.Activate(notes);
+        SampleVerification.Require(inspector.IsOpen && inspector.DrawerPlacement == DrawerPlacement.Right, StateError);
+        OverlaysVerification.Activate(notes);
+        SampleVerification.Require(inspector.IsOpen && inspector.DrawerPlacement == DrawerPlacement.Bottom &&
+                                   AutomationProperties.GetName(openInspector)
+                                       ?.Contains("Bottom", StringComparison.OrdinalIgnoreCase) == true &&
+                                   openInspector.GetVisualDescendants().OfType<TextBlock>()
+                                       .Any(text => text.IsEffectivelyVisible && text.Text == "Auto"), StateError);
         window.Height = 360;
+        window.Width = 320;
+        window.UpdateLayout();
+        var left = DrawerVerification.FindToggle(window, DrawerPlacement.Left);
+        OverlaysVerification.Activate(left);
+        SampleVerification.Require(inspector.IsOpen && inspector.DrawerPlacement == DrawerPlacement.Right, StateError);
+        OverlaysVerification.Activate(left);
+        SampleVerification.Require(inspector.IsOpen && inspector.DrawerPlacement == DrawerPlacement.Bottom, StateError);
         foreach (var (width, edge, mode) in new[]
                  {
                      (320, DrawerPlacement.Bottom, SplitViewDisplayMode.Overlay),
@@ -67,11 +87,11 @@ internal static class WorkspaceVerification
         }
 
         window.Height = originalHeight;
+        OverlaysVerification.Activate(moveBelow);
         OverlaysVerification.Activate(InspectorBack(inspector));
         SampleVerification.WaitUntil(() => !inspector.IsOpen, StateError);
         SampleVerification.Require(ReferenceEquals(page, section.CurrentPage), StateError);
         window.ShowNavigationEvents(false);
-        OverlaysVerification.Activate(tools);
         menu.SelectedIndex = 0;
     }
 
