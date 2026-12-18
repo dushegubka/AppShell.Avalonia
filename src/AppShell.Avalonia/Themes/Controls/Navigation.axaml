@@ -4,16 +4,18 @@
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="Template">
       <ControlTemplate>
-        <DockPanel Background="{TemplateBinding Background}">
-          <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-                          ItemsPanel="{TemplateBinding ItemsPanel}" />
-          <Grid Margin="{TemplateBinding Padding}" ClipToBounds="True">
-            <ContentPresenter Name="PART_SelectedContentHost" HorizontalContentAlignment="Stretch"
-                              VerticalContentAlignment="Stretch" />
-            <ContentPresenter Name="PART_SelectedContentHost2" IsVisible="False" HorizontalContentAlignment="Stretch"
-                              VerticalContentAlignment="Stretch" />
-          </Grid>
-        </DockPanel>
+        <Grid Name="PART_Drawers">
+          <DockPanel Name="PART_DrawerContent" Background="{TemplateBinding Background}">
+            <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+            <Grid Margin="{TemplateBinding Padding}" ClipToBounds="True">
+              <ContentPresenter Name="PART_SelectedContentHost" HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+              <ContentPresenter Name="PART_SelectedContentHost2" IsVisible="False" HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </Grid>
+          </DockPanel>
+        </Grid>
       </ControlTemplate>
     </Setter>
     <Style Selector="^[TabStripPlacement=Left], ^[TabStripPlacement=Right]">

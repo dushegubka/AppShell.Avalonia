@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Controls;
 
 using global::AppShell.Avalonia.Notifications;
 using System.Collections.Specialized;
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Automation.Peers;
@@ -17,6 +18,7 @@ using MenuKind = global::AppShell.Avalonia.Controls.NavigationMenu;
 using global::Avalonia.Interactivity;
 using global::AppShell.Avalonia.Controls.Automation;
 using global::AppShell.Avalonia.Controls.Commands;
+using global::AppShell.Avalonia.Controls.Drawers;
 using global::AppShell.Avalonia.Controls.Overflow;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -29,6 +31,27 @@ using global::AppShell.Avalonia.Overlays.Modals;
 /// <summary>Hosts top-level pages and adapts tab placement to the width of the shell.</summary>
 public sealed class AppShell : TabControl
 {
+    /// <summary>A panel above the shell's content hosts the optional application drawers in a custom template.</summary>
+    public const string DrawersPart = "PART_Drawers";
+
+    private ShellDrawers? _drawers;
+    private Panel? _drawerHost;
+    private Control? _drawerContent;
+
+    /// <summary>The main content surface whose margins reserve space for split drawers.</summary>
+    public const string DrawerContentPart = "PART_DrawerContent";
+
+    /// <summary>Independent application drawers. Set <see cref="DrawerPage.Drawer"/> on each panel.</summary>
+    /// <remarks>Use two-way bindings for <see cref="DrawerPage.IsOpen"/>. Back closes the most recently
+    /// opened dismissible drawer after window overlays and the main menu. Cancelling DrawerPage.Closing
+    /// preserves the drawer and its page. A drawer can belong to only one collection at a time.</remarks>
+    public ObservableCollection<DrawerPage> Drawers => _drawers ??= new ShellDrawers(this, _drawerHost, _drawerContent);
+
+    internal bool CanDismissDrawer => IsNavigationDrawerOpen || _drawers?.Top is not null;
+
+    internal NavigationResult? DismissTopDrawer() =>
+        DismissNavigationDrawer() ? NavigationResult.Completed : _drawers?.Dismiss();
+
     public static readonly StyledProperty<IDataTemplate?> SectionTemplateProperty =
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(SectionTemplate));
 
@@ -303,6 +326,9 @@ public sealed class AppShell : TabControl
         _menu?.Dispose();
         base.OnApplyTemplate(e);
         _menu = NavigationMenuHost.Connect(this, e.NameScope);
+        _drawerHost = e.NameScope.Find<Panel>(DrawersPart);
+        _drawerContent = e.NameScope.Find<Control>(DrawerContentPart);
+        _drawers?.SetHost(_drawerHost, _drawerContent);
     }
 
     internal bool IsNavigationDrawerOpen => _menu?.IsOpen == true;
@@ -333,7 +359,9 @@ public sealed class AppShell : TabControl
         }
 
         _selectionCommand.ObserveSections(_navigationItems);
-        _backCommand.Observe(TopLevel.GetTopLevel(this));
+        var window = TopLevel.GetTopLevel(this);
+        _backCommand.Observe(window);
+        _drawers?.ObserveWindow(window);
 
         _selectionCommand.Invalidate();
     }
@@ -342,6 +370,7 @@ public sealed class AppShell : TabControl
     {
         DismissNavigationDrawer();
         _backCommand.Observe(null);
+        _drawers?.ObserveWindow(null);
 
         _selectionCommand.ObserveSections([]);
         var previous = AttachedSession;
@@ -363,6 +392,9 @@ public sealed class AppShell : TabControl
         {
             _menu?.Dispose();
             _menu = null;
+            _drawers?.SetHost(null, null);
+            _drawerContent = null;
+            _drawerHost = null;
         }
 
         if (change.Property == ItemsSourceProperty && !Sections.UpdatingItemsSource)

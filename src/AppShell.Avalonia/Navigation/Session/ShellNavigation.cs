@@ -179,23 +179,28 @@ internal sealed class ShellNavigation
 
     internal async Task<NavigationResult> GoBackInStackAsync(CancellationToken cancellationToken)
     {
-        bool HandleCurrent()
+        NavigationResult? HandleCurrent()
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return _session.TryDismissTop() ||
-                   _session.CurrentStack is { } current && _session.Back.TryHandlePageBack(current);
+            return _session.TryDismissTop() ??
+                   (_session.CurrentStack is { } current && _session.Back.TryHandlePageBack(current)
+                       ? NavigationResult.Completed
+                       : null);
         }
 
-        if (Dispatcher.UIThread.CheckAccess() ? HandleCurrent() : await Dispatcher.UIThread.InvokeAsync(HandleCurrent))
+        var handled = Dispatcher.UIThread.CheckAccess()
+            ? HandleCurrent()
+            : await Dispatcher.UIThread.InvokeAsync(HandleCurrent);
+        if (handled is { } result)
         {
-            return NavigationResult.Completed;
+            return result;
         }
 
         return await DispatchAsync(async host =>
         {
-            if (_session.TryDismissTop())
+            if (_session.TryDismissTop() is { } dismissal)
             {
-                return NavigationResult.Completed;
+                return dismissal;
             }
 
             if (_session.CurrentStack is not { } section)

@@ -93,8 +93,8 @@
       <Setter Property="ItemsPanel" Value="{StaticResource AppShell.NavigationOverflowPanelTemplate}" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Grid Background="{TemplateBinding Background}">
-            <DockPanel>
+          <Grid Name="PART_Drawers" Background="{TemplateBinding Background}">
+            <DockPanel Name="PART_DrawerContent">
               <Button Name="PART_NavigationToggle" DockPanel.Dock="Top" IsVisible="False"
                       AutomationProperties.Name="{DynamicResource AppShell.NavigationMenuLabel}"
                       MinWidth="44" MinHeight="44" Margin="6" Padding="12">
@@ -150,7 +150,7 @@
                 </TransitioningContentControl.Template>
               </TransitioningContentControl>
             </DockPanel>
-            <DrawerPage Name="PART_NavigationDrawer" IsVisible="False" DrawerBehavior="Flyout"
+            <DrawerPage Name="PART_NavigationDrawer" ZIndex="1" IsVisible="False" DrawerBehavior="Flyout"
                         DrawerLayoutBehavior="Overlay" DrawerBreakpointLength="0" DrawerBackground="Transparent"
                         BackdropBrush="{DynamicResource AppShell.NavigationScrimBrush}"
                         KeyboardNavigation.TabNavigation="Cycle" />
