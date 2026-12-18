@@ -6,18 +6,18 @@ using Microsoft.CodeAnalysis;
 
 internal sealed class LinkBindingEmitter
 {
-    private readonly SourceProductionContext _output;
+    private readonly List<Diagnostic> _errors;
     private readonly Location? _location;
 
-    internal LinkBindingEmitter(SourceProductionContext output, Location? location)
+    internal LinkBindingEmitter(List<Diagnostic> errors, Location? location)
     {
-        _output = output;
+        _errors = errors;
         _location = location;
     }
 
     private string? Error(DiagnosticDescriptor diagnostic, string value)
     {
-        _output.ReportDiagnostic(Diagnostic.Create(diagnostic, _location, value));
+        _errors.Add(Diagnostic.Create(diagnostic, _location, value));
         return null;
     }
 

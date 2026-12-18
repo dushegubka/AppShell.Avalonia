@@ -6,18 +6,19 @@ using Microsoft.CodeAnalysis;
 /// <summary>Only generate direct construction when every dependency is known at compile time.</summary>
 internal static class RegionFactory
 {
-    internal static string Target(PageCandidate candidate, INamedTypeSymbol? contract, string targetType,
+    internal static string Target(ITypeSymbol modelType, Compilation compilation, INamedTypeSymbol? contract,
+        string targetType,
         string? pageFactory)
     {
-        var name = GeneratorSymbols.TypeName(candidate.Model);
+        var name = GeneratorSymbols.TypeName(modelType);
         var registration = targetType + ".ForRegistration<" + name + ">()";
-        if (candidate.Model is not INamedTypeSymbol { IsAbstract: false, TypeKind: TypeKind.Class } model ||
+        if (modelType is not INamedTypeSymbol { IsAbstract: false, TypeKind: TypeKind.Class } model ||
             pageFactory is null || GeneratorSymbols.HasRequiredMembers(model))
         {
             return registration;
         }
 
-        var navigation = candidate.Compilation.GetTypeByMetadataName(
+        var navigation = compilation.GetTypeByMetadataName(
             "AppShell.Avalonia.Navigation.Contracts.INavigator");
         var constructors = model.InstanceConstructors.Where(static c =>
             c.DeclaredAccessibility == Accessibility.Public).ToArray();
