@@ -56,6 +56,11 @@
         <Setter Property="IsVisible" Value="False" />
       </Style>
     </ContainerQuery>
+    <Style Selector="DrawerPage#SearchDrawer[DrawerLayoutBehavior=Overlay]">
+      <Setter Property="DrawerBehavior" Value="Flyout" />
+      <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+      <Setter Property="BackdropBrush" Value="{DynamicResource AppShell.Overlay.ScrimBrush}" />
+    </Style>
     <Style Selector="Border#SearchBox">
       <Setter Property="Margin" Value="12" />
       <Setter Property="Padding" Value="16,12" />
@@ -176,8 +181,7 @@
     <shell:AppShell x:Name="Shell" SelectedIndex="0" x:DataType="views:MainView"
                     Classes.alternate="{Binding #AlternateLayout.IsChecked}">
       <shell:AppShell.Header>
-        <Border Background="{DynamicResource Shell.Surface}" BorderBrush="{DynamicResource Shell.Edge}"
-                BorderThickness="0,0,0,1">
+        <Grid Background="{DynamicResource Shell.Surface}">
           <ScrollViewer Classes="toolbar" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="12,8" Spacing="8">
               <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
@@ -243,7 +247,10 @@
               <views:NavigationEventsPanel x:Name="EventsPanel" IsVisible="False" />
             </StackPanel>
           </ScrollViewer>
-        </Border>
+          <Border BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,0,0,1" IsHitTestVisible="False" />
+          <Border Background="{Binding #SearchDrawer.BackdropBrush}" IsVisible="{Binding #SearchDrawer.IsOpen}"
+                  PointerPressed="DismissSearch" />
+        </Grid>
       </shell:AppShell.Header>
       <shell:AppShell.Footer>
         <Grid ColumnDefinitions="*,Auto" Background="{DynamicResource Shell.Control}" x:DataType="views:MainView">
@@ -274,6 +281,8 @@
                      TextTrimming="CharacterEllipsis" Text="{Binding #Shell.SelectedSection.Header}"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource Shell.Accent}" />
+          <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Background="{Binding #SearchDrawer.BackdropBrush}"
+                  IsVisible="{Binding #SearchDrawer.IsOpen}" PointerPressed="DismissSearch" />
         </Grid>
       </shell:AppShell.Footer>
       <shell:AppShell.Drawers>
@@ -340,9 +349,9 @@
             </ScrollViewer>
           </DrawerPage.Drawer>
         </DrawerPage>
-        <DrawerPage x:Name="SearchDrawer" DrawerPlacement="Top" DrawerBackground="Transparent"
-                    SizeChanged="UpdateDrawerLayout"
-                    DrawerLayoutBehavior="Split"
+        <DrawerPage x:Name="SearchDrawer" DrawerPlacement="Top" DrawerBackground="{x:Null}"
+                    SizeChanged="UpdateDrawerLayout" Opened="FocusSearch" DrawerBreakpointLength="0"
+                    DrawerLayoutBehavior="Overlay"
                     IsOpen="{Binding #SearchToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
           <DrawerPage.Drawer>
             <Border x:Name="SearchBox" Background="{DynamicResource Shell.Surface}"
@@ -353,8 +362,12 @@
                 <documents:DocumentSearchViewModel />
               </Border.DataContext>
               <StackPanel Spacing="8">
-                <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Find documents"
-                         AutomationProperties.Name="Find documents" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <TextBox x:Name="SearchInput" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Find documents"
+                           AutomationProperties.Name="Find documents" />
+                  <CheckBox x:Name="PushSearchContent" Grid.Column="1" Content="Push content"
+                            IsCheckedChanged="UpdateDrawerLayout" />
+                </Grid>
                 <TextBlock Text="{Binding Matches}" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </Border>

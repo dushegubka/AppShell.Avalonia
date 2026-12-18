@@ -2,7 +2,9 @@ namespace AppShell.Avalonia.SampleApp.Views;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Hosting;
@@ -60,7 +62,6 @@ public sealed partial class MainView : UserControl
     internal string? LastTicketScanStatus => _travel?.ScanStatus;
     internal Task PopupRenameOperation => _documents.PopupRenameOperation;
 
-    // The top and bottom drawers span the full width. Reserve their visible edges for the side panels.
     private void UpdateDrawerLayout(object? sender, RoutedEventArgs args)
     {
         if (!IsInitialized || SearchDrawer.Bounds is { Width: <= 0 } or { Height: <= 0 })
@@ -75,8 +76,11 @@ public sealed partial class MainView : UserControl
         SearchDrawer.DrawerLength = compact ? 84 : 124;
         NotesDrawer.DrawerLength = compact ? 56 : 148;
 
+        var push = PushSearchContent.IsChecked == true;
+        SearchDrawer.DrawerLayoutBehavior = push ? DrawerLayoutBehavior.Split : DrawerLayoutBehavior.Overlay;
+
         var notesOpen = NotesToggle.IsChecked == true;
-        var top = SearchToggle.IsChecked == true ? SearchDrawer.DrawerLength : 0;
+        var top = push && SearchToggle.IsChecked == true ? SearchDrawer.DrawerLength : 0;
         var bottom = notesOpen ? NotesDrawer.DrawerLength : 0;
         var insets = new Thickness(0, top, 0, bottom);
         ShortcutsDrawer.Margin = insets;
@@ -88,6 +92,27 @@ public sealed partial class MainView : UserControl
             ? Math.Clamp(area.Height - top, 0, 192)
             : Math.Clamp(area.Width - ShortcutsDrawer.DrawerLength, 184, 264);
         InspectorDrawer.Margin = InspectorDrawer.DrawerPlacement == DrawerPlacement.Bottom ? default : insets;
+    }
+
+    private void FocusSearch(object? sender, RoutedEventArgs args)
+    {
+        // On touch devices let the user summon the keyboard by tapping the field.
+        if (TopLevel.GetTopLevel(this) is Window)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (SearchDrawer.IsOpen && SearchInput.IsEffectivelyVisible)
+                {
+                    SearchInput.Focus();
+                }
+            }, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void DismissSearch(object? sender, PointerPressedEventArgs args)
+    {
+        args.Handled = true;
+        SearchDrawer.SetCurrentValue(DrawerPage.IsOpenProperty, false);
     }
 
     private void ToggleNavigationEvents(object? sender, RoutedEventArgs args) =>
