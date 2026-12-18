@@ -21,9 +21,11 @@ internal sealed class DocumentFilterDemo
         _bottomSheets = bottomSheets;
     }
 
-    public IEnumerable<string> VisibleNames => _documents
-        .Where(document => (!_current.ActiveOnly || document.Active) &&
-                           document.Name.Contains(_current.Query, StringComparison.OrdinalIgnoreCase))
+    public IEnumerable<string> VisibleNames => MatchingNames(_current);
+
+    internal static IEnumerable<string> MatchingNames(DocumentFilters filter) => _documents
+        .Where(document => (!filter.ActiveOnly || document.Active) &&
+                           document.Name.Contains(filter.Query, StringComparison.OrdinalIgnoreCase))
         .Select(document => document.Name)
         .ToArray();
 

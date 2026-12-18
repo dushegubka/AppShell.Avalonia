@@ -28,21 +28,23 @@
     <ControlTheme x:Key="AlternateShellTheme" TargetType="shell:AppShell">
       <Setter Property="Template">
         <ControlTemplate>
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Left" Margin="12" Spacing="8"
-                        IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}">
-              <Button Content="Back" Command="{TemplateBinding BackCommand}" />
-              <ItemsControl ItemsSource="{TemplateBinding NavigationItems}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="sections:ShellNavigationItem">
-                    <Button Content="{Binding Section.Header}" CommandParameter="{Binding Item}"
-                            Command="{Binding $parent[shell:AppShell].SelectItemCommand}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-            <ContentPresenter Content="{TemplateBinding SelectedSection}" />
-          </DockPanel>
+          <Grid Name="PART_Drawers">
+            <DockPanel Name="PART_DrawerContent">
+              <StackPanel DockPanel.Dock="Left" Margin="12" Spacing="8"
+                          IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}">
+                <Button Content="Back" Command="{TemplateBinding BackCommand}" />
+                <ItemsControl ItemsSource="{TemplateBinding NavigationItems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="sections:ShellNavigationItem">
+                      <Button Content="{Binding Section.Header}" CommandParameter="{Binding Item}"
+                              Command="{Binding $parent[shell:AppShell].SelectItemCommand}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <ContentPresenter Content="{TemplateBinding SelectedSection}" />
+            </DockPanel>
+          </Grid>
         </ControlTemplate>
       </Setter>
     </ControlTheme>
@@ -96,6 +98,7 @@
                       Content="Use alternate layout" Click="SwitchLayout" />
         <ToggleButton x:Name="EventToggle" Margin="0,0,0,6" Content="Navigation events"
                       IsCheckedChanged="ToggleNavigationEvents" />
+        <ToggleButton x:Name="DrawerTools" Content="Panels" Margin="8,0,0,6" />
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,6" VerticalAlignment="Center"
                     x:DataType="views:MainView" IsVisible="{Binding !#AlternateLayout.IsChecked}">
           <TextBlock Text="{Binding #Shell.NavigationMenu}" FontWeight="SemiBold"
@@ -105,8 +108,78 @@
                      Foreground="{DynamicResource Shell.Muted}" />
         </StackPanel>
       </WrapPanel>
+      <WrapPanel DockPanel.Dock="Top" Margin="12,0,12,4" IsVisible="{Binding #DrawerTools.IsChecked}"
+                 x:DataType="views:MainView">
+        <ToggleButton x:Name="ShortcutsToggle" Content="Shortcuts" Margin="0,0,6,6" />
+        <ToggleButton x:Name="InspectorToggle" Content="Inspector" Margin="0,0,6,6" />
+        <ToggleButton x:Name="SearchToggle" Content="Search" Margin="0,0,6,6" />
+        <ToggleButton x:Name="NotesToggle" Content="Notes" Margin="0,0,6,6" />
+      </WrapPanel>
       <views:NavigationEventsPanel x:Name="EventsPanel" DockPanel.Dock="Top" IsVisible="False" />
       <shell:AppShell x:Name="Shell" SelectedIndex="0">
+        <shell:AppShell.Drawers>
+          <DrawerPage DrawerPlacement="Left" DrawerLength="172" DrawerLayoutBehavior="Split"
+                      IsOpen="{Binding #ShortcutsToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
+            <DrawerPage.Drawer>
+              <ScrollViewer>
+                <StackPanel Margin="14,20" Spacing="8">
+                  <TextBlock Text="Shortcuts" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
+                  <Button Content="My documents" Command="{Binding #Shell.SelectItemCommand}"
+                          CommandParameter="{Binding #DocumentsSection}" />
+                  <Button Content="Mail" Command="{Binding #Shell.SelectItemCommand}"
+                          CommandParameter="{Binding #MailSection}" />
+                  <Button Content="Archive folder" Command="{Binding #Shell.SelectItemCommand}"
+                          CommandParameter="{Binding #ArchiveSection}" />
+                </StackPanel>
+              </ScrollViewer>
+            </DrawerPage.Drawer>
+          </DrawerPage>
+          <DrawerPage DrawerPlacement="Right" DrawerLength="202"
+                      IsOpen="{Binding #InspectorToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
+            <DrawerPage.Drawer>
+              <ScrollViewer>
+                <StackPanel Margin="18,20" Spacing="8">
+                  <TextBlock Text="Inspector" FontSize="18" FontWeight="SemiBold" />
+                  <TextBlock Text="Section" Margin="0,12,0,0" Foreground="{DynamicResource Shell.Muted}" />
+                  <TextBlock Text="{Binding #Shell.SelectedSection.Header}" TextWrapping="Wrap" />
+                  <TextBlock Text="Navigation side" Margin="0,8,0,0" Foreground="{DynamicResource Shell.Muted}" />
+                  <TextBlock Text="{Binding #Shell.TabStripPlacement}" />
+                  <TextBlock Text="Menu" Margin="0,8,0,0" Foreground="{DynamicResource Shell.Muted}" />
+                  <TextBlock Text="{Binding #Shell.NavigationMenu}" />
+                  <Button Content="Back" Command="{Binding #Shell.BackCommand}" Margin="0,12,0,0" />
+                </StackPanel>
+              </ScrollViewer>
+            </DrawerPage.Drawer>
+          </DrawerPage>
+          <DrawerPage DrawerPlacement="Top" DrawerLength="124" DrawerBackground="Transparent"
+                      IsOpen="{Binding #SearchToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
+            <DrawerPage.Drawer>
+              <Border Background="{DynamicResource Shell.Surface}" BorderBrush="{DynamicResource Shell.Edge}"
+                      BorderThickness="1" CornerRadius="16" Margin="12" Padding="16,12" MaxWidth="520"
+                      BoxShadow="0 3 12 0 #20000000" x:DataType="documents:DocumentSearchViewModel">
+                <Border.DataContext>
+                  <documents:DocumentSearchViewModel />
+                </Border.DataContext>
+                <StackPanel Spacing="8">
+                  <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Find documents"
+                           AutomationProperties.Name="Find documents" />
+                  <TextBlock Text="{Binding Matches}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+            </DrawerPage.Drawer>
+          </DrawerPage>
+          <DrawerPage DrawerPlacement="Bottom" DrawerLength="142" DrawerLayoutBehavior="Split"
+                      x:DataType="views:MainView"
+                      IsOpen="{Binding #NotesToggle.IsChecked, Mode=TwoWay}">
+            <DrawerPage.Drawer>
+              <StackPanel Margin="18,12" Spacing="8">
+                <TextBlock Text="Quick notes" FontSize="16" FontWeight="SemiBold" />
+                <TextBox AcceptsReturn="True" TextWrapping="Wrap" Height="82"
+                         PlaceholderText="Keep a note while switching sections" AutomationProperties.Name="Quick notes" />
+              </StackPanel>
+            </DrawerPage.Drawer>
+          </DrawerPage>
+        </shell:AppShell.Drawers>
         <shell:AppShell.NavigationLayouts>
           <shell:NavigationLayout Placement="Bottom" Menu="Bar" Labels="SelectedOnly"
                                   IsFloating="True" Spacing="3" />
@@ -252,7 +325,7 @@
           </sections:ShellSection.Icon>
           <views:ReportsPage />
         </sections:ShellSection>
-        <sections:ShellSection Id="archive" Header="Archive">
+        <sections:ShellSection x:Name="ArchiveSection" Id="archive" Header="Archive">
           <sections:ShellSection.Icon>
             <Path Theme="{StaticResource SectionIcon}" Data="M1,3 H21 V8 H1 Z M3,8 V19 H19 V8 M8,12 H14" />
           </sections:ShellSection.Icon>
@@ -278,7 +351,7 @@
             </StackPanel>
           </ContentPage>
         </sections:ShellSection>
-        <sections:ShellSection Id="inbox" Header="Inbox">
+        <sections:ShellSection x:Name="MailSection" Id="inbox" Header="Inbox">
           <sections:ShellSection.Icon>
             <Path Theme="{StaticResource SectionIcon}"
                   Data="M1,13 L5,3 H17 L21,13 V19 H1 Z M1,13 H7 L9,16 H13 L15,13 H21" />
