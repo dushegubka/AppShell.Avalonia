@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Controls.Workspace;
 using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
@@ -72,6 +73,86 @@ public sealed class DrawerResizeTests
         length.Should().BeLessThanOrEqualTo(available);
         panel.DrawerLength.Should().Be(520);
         panel.IsOpen.Should().BeTrue();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(DrawerPlacement.Left)]
+    [InlineData(DrawerPlacement.Right)]
+    public async Task SideGrip_PointerAndKeyboard_RevealOnlyWhileInteracting(DrawerPlacement edge)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var input = new TextBox();
+        var panel = new DrawerPage { Drawer = input, IsOpen = true };
+        Drawer.GetLayouts(panel).Add(new DrawerLayout { Placement = edge, Length = 220, IsResizable = true });
+        f.Shell.Drawers.Add(panel);
+        f.Resize(940);
+        var handle = Handle(panel);
+        var point = handle.TranslatePoint(new Point(handle.Bounds.Width / 2, 60), f.Window)!.Value;
+        var idle = handle.Opacity;
+
+        // Act
+        f.Window.MouseMove(point);
+        var hover = handle.Opacity;
+        f.Window.MouseMove(default);
+        var afterLeave = handle.Opacity;
+        handle.Focus(NavigationMethod.Tab).Should().BeTrue();
+        var focused = handle.Opacity;
+        input.Focus(NavigationMethod.Tab).Should().BeTrue();
+
+        // Assert
+        idle.Should().Be(0);
+        hover.Should().Be(1);
+        afterLeave.Should().Be(0);
+        focused.Should().Be(1);
+        handle.Opacity.Should().Be(0);
+    }
+
+    [AvaloniaFact]
+    public async Task SideGrip_CustomDrawerTemplate_PreservesTheCustomIndicator()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var panel = new DrawerPage
+        {
+            Drawer = "tools",
+            IsOpen = true,
+            DrawerPlacement = DrawerPlacement.Right,
+            Template = new FuncControlTemplate<DrawerPage>((_, _) => new Thumb { Name = "PART_DrawerResize" })
+        };
+        Drawer.GetLayouts(panel).Add(new DrawerLayout { IsResizable = true });
+
+        // Act
+        f.Shell.Drawers.Add(panel);
+        f.Resize(940);
+
+        // Assert
+        Handle(panel).Opacity.Should().Be(1);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(DrawerPlacement.Top)]
+    [InlineData(DrawerPlacement.Bottom)]
+    public async Task Grip_ChangingFromSideToHorizontalEdge_RestoresIdleIndicator(DrawerPlacement edge)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var panel = new DrawerPage { Drawer = "tools", IsOpen = true };
+        var layouts = Drawer.GetLayouts(panel);
+        layouts.Add(new DrawerLayout { Placement = edge, Length = 160, IsResizable = true });
+        layouts.Add(new DrawerLayout
+            { Placement = DrawerPlacement.Right, Length = 220, MinWidth = 720, IsResizable = true });
+        f.Shell.Drawers.Add(panel);
+        f.Resize(940);
+
+        // Act
+        f.Resize(719);
+        var horizontal = Handle(panel).Opacity;
+        f.Resize(720);
+
+        // Assert
+        horizontal.Should().Be(1);
+        Handle(panel).Opacity.Should().Be(0);
     }
 
     [AvaloniaFact]

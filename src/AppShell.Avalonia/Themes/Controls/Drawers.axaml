@@ -33,6 +33,11 @@
                   </Thumb.Template>
                   <Thumb.Styles>
                     <Style
+                      Selector="DrawerPage[DrawerPlacement=Left] /template/ Thumb:not(:pointerover):not(:focus-visible),
+                                     DrawerPage[DrawerPlacement=Right] /template/ Thumb:not(:pointerover):not(:focus-visible)">
+                      <Setter Property="Opacity" Value="0" />
+                    </Style>
+                    <Style
                       Selector="Thumb:focus-visible /template/ Border#Grip, Thumb:pointerover /template/ Border#Grip">
                       <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
                     </Style>
