@@ -182,7 +182,7 @@ internal sealed class ShellNavigation
         bool HandleCurrent()
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return _session.Overlays.TryDismissTop() ||
+            return _session.TryDismissTop() ||
                    _session.CurrentStack is { } current && _session.Back.TryHandlePageBack(current);
         }
 
@@ -193,7 +193,7 @@ internal sealed class ShellNavigation
 
         return await DispatchAsync(async host =>
         {
-            if (_session.Overlays.TryDismissTop())
+            if (_session.TryDismissTop())
             {
                 return NavigationResult.Completed;
             }

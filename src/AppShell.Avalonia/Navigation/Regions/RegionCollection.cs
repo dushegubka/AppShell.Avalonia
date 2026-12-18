@@ -204,7 +204,7 @@ internal sealed class RegionCollection
         }
 
         token.ThrowIfCancellationRequested();
-        if (_session.Overlays.TryDismissTop())
+        if (_session.TryDismissTop())
         {
             return NavigationResult.Completed;
         }

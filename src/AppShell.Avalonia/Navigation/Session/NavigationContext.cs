@@ -165,6 +165,12 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal OverlayServices Overlays { get; }
 
+    internal bool CanDismissTop => Overlays.CanDismissTop ||
+                                   Region is null && AttachedShell?.IsNavigationDrawerOpen == true;
+
+    internal bool TryDismissTop() => Overlays.TryDismissTop() ||
+                                     Region is null && AttachedShell?.DismissNavigationDrawer() == true;
+
     public IDialogService Dialogs => Overlays;
 
     public IModalService Modals => Overlays;
