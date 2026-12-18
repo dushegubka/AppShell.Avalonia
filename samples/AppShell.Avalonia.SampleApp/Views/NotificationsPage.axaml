@@ -1,0 +1,25 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AppShell.Avalonia.SampleApp.Views.NotificationsPage"
+             x:ClassModifier="internal"
+             NavigationPage.HasNavigationBar="False">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Classes="page">
+      <TextBlock Classes="title" Text="Notifications" />
+      <Border Classes="example">
+        <StackPanel>
+          <TextBlock Classes="heading" Text="Background toast policy" />
+          <TextBlock Classes="hint"
+                     Text="Start the check. A regular toast appears immediately. Finish the check to allow the important review and discard the muted one." />
+          <WrapPanel Classes="actions">
+            <Button x:Name="StartToastPolicyDemo" Content="Run background toast demo"
+                    Classes="primary" Click="RunToastPolicyDemo" />
+            <Button x:Name="ReleaseToastPolicyDemo" Content="Finish background check"
+                    IsEnabled="False" Click="FinishToastPolicyDemo" />
+          </WrapPanel>
+          <TextBlock x:Name="ToastPolicyStatus" Classes="result" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</ContentPage>

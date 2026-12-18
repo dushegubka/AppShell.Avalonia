@@ -36,7 +36,7 @@ public sealed partial class MainWindow : Window
         Content = _view;
     }
 
-    internal static PopupAnchorId RenameAnchor => MainView.RenameAnchor;
+    internal static PopupAnchorId RenameAnchor => DocumentsPage.RenameAnchor;
     internal AppShellSession Session => _view.Session;
     internal NavigationEventsPanel EventsPanel => _view.EventsPanel;
     internal void ShowNavigationEvents(bool show = true) => _view.EventToggle.IsChecked = show;

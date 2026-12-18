@@ -113,7 +113,7 @@ internal sealed class NavigationDemo
             content.Children.Add(action);
         }
 
-        return new ContentPage { Header = title, Content = content };
+        return new ContentPage { Header = title, Content = new ScrollViewer { Content = content } };
     }
 
     private static Button CreateButton(string label, Func<Task> execute)

@@ -1,0 +1,115 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
+             x:Class="AppShell.Avalonia.SampleApp.Views.DocumentsPage"
+             x:ClassModifier="internal" NavigationPage.HasNavigationBar="False">
+  <ContentPage.Styles>
+    <Style Selector="StackPanel.group">
+      <Setter Property="Spacing" Value="14" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.secondary">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,14,0,0" />
+    </Style>
+    <ContainerQuery Name="Documents" Query="min-width:720">
+      <Style Selector="StackPanel.group">
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+      </Style>
+      <Style Selector="StackPanel.secondary">
+        <Setter Property="Grid.Column" Value="1" />
+        <Setter Property="Grid.Row" Value="0" />
+        <Setter Property="Margin" Value="0" />
+      </Style>
+    </ContainerQuery>
+  </ContentPage.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Classes="page" Container.Name="Documents" Container.Sizing="Width">
+      <TextBlock Classes="title" Text="Documents" />
+      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+        <StackPanel Classes="group">
+          <Border Classes="example">
+            <StackPanel>
+              <TextBlock x:Name="DocumentName" Classes="heading" Text="Project notes" />
+              <TextBlock Classes="hint" Text="Edit a draft, then use Back to try the unsaved changes prompt." />
+              <WrapPanel Classes="actions">
+                <Button Classes="primary" Content="Open document" Click="OpenDocument" />
+                <Button x:Name="OpenDiEditorButton" Content="Open DI editor" Click="OpenDiEditor" />
+                <Button x:Name="OpenExistingDraftButton" Content="Open existing draft" Click="OpenExistingDraft" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+          <Border Classes="example">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="Rename" />
+              <TextBlock Classes="hint" Text="Try a different way to edit the same document name." />
+              <WrapPanel Classes="actions">
+                <Button Content="Rename on page" Click="RenameOnPage" />
+                <Button Content="Rename in dialog" Click="RenameInDialog" />
+                <Button Content="Rename adaptively" Click="RenameAdaptively" />
+                <Button Content="Rename in toast" Click="RenameInToast" />
+                <Button Content="Rename in popup" Click="RenameInPopup"
+                        hosting:AppShellOverlayHost.PopupAnchor="rename" />
+              </WrapPanel>
+              <TextBlock x:Name="PageRenameStatus" Classes="result" IsVisible="False" />
+            </StackPanel>
+          </Border>
+          <Border Classes="example">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="Filter documents" />
+              <WrapPanel Classes="actions">
+                <Button Content="Filters" Click="EditFilters" />
+                <Button Content="Resizable filters" Click="EditResizableFilters" />
+              </WrapPanel>
+              <ItemsControl x:Name="FilteredDocuments">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Margin="0,3" Text="{Binding}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="hint" Text="No matching documents" x:Name="EmptyResults" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <StackPanel Classes="group secondary">
+          <Border Classes="example">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="Feedback" />
+              <WrapPanel Classes="actions">
+                <Button Content="Show toast" Click="ShowToast" />
+                <Button Content="Show progress toast" Click="ShowProgressToast" />
+                <Button Content="Show positioned toast" Click="ShowPositionedToast" />
+                <Button Content="Confirm action" Click="ConfirmAction" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+          <Border Classes="example" x:Name="MeetingExample">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="Meeting" />
+              <TextBlock Classes="hint" Text="Open the participant picker inside the meeting form." />
+              <Button x:Name="NewMeetingButton" Content="New meeting" Click="OpenMeeting" />
+              <TextBlock x:Name="SavedMeetingStatus" Classes="result" IsVisible="False" />
+            </StackPanel>
+          </Border>
+          <Border Classes="example" x:Name="DeliveryFormButtons">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="Delivery address" />
+              <TextBlock Classes="hint" Text="Save an address and reopen it in another form." />
+              <WrapPanel Classes="actions">
+                <Button x:Name="DeliveryDialogButton" Content="Delivery dialog" Click="EditDeliveryInDialog" />
+                <Button x:Name="DeliverySheetButton" Content="Delivery sheet" Click="EditDeliveryInSheet" />
+                <Button x:Name="DeliveryPopupButton" Content="Delivery popup" Click="EditDeliveryInPopup"
+                        hosting:AppShellOverlayHost.PopupAnchor="delivery-address" />
+                <Button x:Name="DeliveryToastButton" Content="Delivery toast" Click="EditDeliveryInToast" />
+                <Button x:Name="AdaptiveDeliveryButton" Content="Adaptive delivery" Click="EditDeliveryAdaptively"
+                        hosting:AppShellOverlayHost.PopupAnchor="adaptive-delivery" />
+              </WrapPanel>
+              <TextBlock x:Name="DeliveryAddressStatus" Classes="result" IsVisible="False" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</ContentPage>

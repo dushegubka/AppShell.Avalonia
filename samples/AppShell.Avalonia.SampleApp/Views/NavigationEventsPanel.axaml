@@ -3,17 +3,28 @@
              xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels.Navigation"
              x:Class="AppShell.Avalonia.SampleApp.Views.NavigationEventsPanel"
              x:DataType="vm:NavigationEventsViewModel">
-    <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-            BorderThickness="1" CornerRadius="6" Margin="12,0,12,10" Padding="12,8">
-        <DockPanel>
-            <Button x:Name="OpenWindow" DockPanel.Dock="Right" Content="Open second window"
-                    IsVisible="False" VerticalAlignment="Center" Margin="8,0,0,0" />
-            <StackPanel Spacing="3">
-                <TextBlock x:Name="WindowLabel" Text="This window" FontSize="12" Opacity="0.75" />
-                <TextBlock x:Name="LatestNavigation" Text="{Binding Latest}" FontWeight="SemiBold"
-                           TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Previous}" Opacity="0.75" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
-        </DockPanel>
-    </Border>
+  <UserControl.Styles>
+    <Style Selector="Button#OpenWindow">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Margin" Value="12,0,0,0" />
+    </Style>
+    <ContainerQuery Name="EventPanel" Query="max-width:510">
+      <Style Selector="Button#OpenWindow">
+        <Setter Property="DockPanel.Dock" Value="Bottom" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+  <Border Container.Name="EventPanel" Container.Sizing="Width" Background="{DynamicResource Shell.Control}"
+          CornerRadius="10" Padding="12,8">
+    <DockPanel>
+      <Button x:Name="OpenWindow" Content="Open second window" IsVisible="False" VerticalAlignment="Center" />
+      <StackPanel Spacing="3">
+        <TextBlock x:Name="WindowLabel" Text="This window" FontSize="12" Foreground="{DynamicResource Shell.Muted}" />
+        <TextBlock x:Name="LatestNavigation" Text="{Binding Latest}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Previous}" Foreground="{DynamicResource Shell.Muted}"
+                   TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </DockPanel>
+  </Border>
 </UserControl>

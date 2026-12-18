@@ -1,0 +1,52 @@
+<ContentPage xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:toasts="using:AppShell.Avalonia.Overlays.Toasts"
+             x:DataType="shell:AppShell"
+             x:Class="AppShell.Avalonia.SampleApp.Views.SettingsPage"
+             x:ClassModifier="internal"
+             NavigationPage.HasNavigationBar="False">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Classes="page">
+      <TextBlock Classes="title" Text="Settings" />
+      <Border Classes="example">
+        <StackPanel>
+          <TextBlock Classes="heading" Text="Navigation" />
+          <TextBlock Classes="hint" Text="Automatic follows the width of this window. Pick a side to override it." />
+          <ComboBox x:Name="TabPlacementChoice" SelectionChanged="ChangeTabPlacement"
+                    HorizontalAlignment="Stretch" AutomationProperties.Name="Tab strip placement">
+            <ComboBoxItem Content="Automatic" />
+            <ComboBoxItem Content="Top" Tag="{x:Static Dock.Top}" />
+            <ComboBoxItem Content="Bottom" Tag="{x:Static Dock.Bottom}" />
+            <ComboBoxItem Content="Left" Tag="{x:Static Dock.Left}" />
+            <ComboBoxItem Content="Right" Tag="{x:Static Dock.Right}" />
+          </ComboBox>
+          <Button Content="Back from Settings" Command="{Binding $parent[shell:AppShell].BackCommand}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="example">
+        <StackPanel>
+          <TextBlock Classes="heading" Text="Toast position" />
+          <ComboBox x:Name="ToastCornerChoice" SelectionChanged="ChangeToastCorner"
+                    HorizontalAlignment="Stretch" AutomationProperties.Name="Toast corner">
+            <ComboBoxItem Content="Bottom right" Tag="{x:Static toasts:ToastCorner.BottomRight}" />
+            <ComboBoxItem Content="Bottom left" Tag="{x:Static toasts:ToastCorner.BottomLeft}" />
+            <ComboBoxItem Content="Top right" Tag="{x:Static toasts:ToastCorner.TopRight}" />
+            <ComboBoxItem Content="Top left" Tag="{x:Static toasts:ToastCorner.TopLeft}" />
+          </ComboBox>
+          <CheckBox Content="Toast stack at (250, 100)" IsCheckedChanged="ChangeToastStackPosition" />
+        </StackPanel>
+      </Border>
+      <Border Classes="example">
+        <StackPanel>
+          <TextBlock Classes="heading" Text="Toast stack" />
+          <CheckBox Content="Limit to two visible toasts" IsCheckedChanged="ChangeToastLimit" />
+          <CheckBox Content="Limit to one interactive toast" IsCheckedChanged="ChangeInteractiveToastLimit" />
+          <CheckBox IsCheckedChanged="ChangeToastStackPolicy" AutomationProperties.Name="Show newer toasts first">
+            <TextBlock Text="Show newer toasts first within each type" TextWrapping="Wrap" />
+          </CheckBox>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</ContentPage>

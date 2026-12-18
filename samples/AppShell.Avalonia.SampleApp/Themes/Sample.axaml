@@ -1,0 +1,64 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style
+    Selector="DrawerPage[DrawerPlacement=Left] /template/ Thumb#PART_DrawerResize:not(:pointerover):not(:focus-visible),
+                   DrawerPage[DrawerPlacement=Right] /template/ Thumb#PART_DrawerResize:not(:pointerover):not(:focus-visible)">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="StackPanel.page">
+    <Setter Property="Margin" Value="20,16,20,24" />
+    <Setter Property="Spacing" Value="16" />
+    <Setter Property="MaxWidth" Value="1040" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.hint">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.result">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Border.example">
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+  <Style Selector="Border.example > StackPanel">
+    <Setter Property="Spacing" Value="12" />
+  </Style>
+  <Style Selector="WrapPanel.actions">
+    <Setter Property="ItemSpacing" Value="8" />
+    <Setter Property="LineSpacing" Value="8" />
+  </Style>
+  <Style Selector="WrapPanel.actions > Button">
+    <Setter Property="MinHeight" Value="40" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="Opacity" Value="0.88" />
+  </Style>
+  <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="Opacity" Value="0.72" />
+  </Style>
+  <Style Selector="Button.primary:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Text}" />
+  </Style>
+</Styles>

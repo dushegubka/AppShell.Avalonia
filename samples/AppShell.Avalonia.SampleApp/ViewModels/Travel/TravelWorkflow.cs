@@ -5,6 +5,8 @@ using global::AppShell.Avalonia.Navigation.Groups;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Results;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
 
 internal sealed class TravelWorkflow
 {
@@ -12,6 +14,9 @@ internal sealed class TravelWorkflow
     private const string FlightPattern = "travel://flights/{number}";
     private const string NumberParameter = "number";
     private static readonly FlightNumber _connection = new("TG 730");
+
+    private static readonly Uri _deliveryLink = new("shop://delivery/42%20Market%20Street");
+    private static readonly Uri _flightLink = new("travel://flights/501");
 
     private static readonly PageOptions _scanOptions = new()
     {
@@ -33,12 +38,25 @@ internal sealed class TravelWorkflow
                 static (values, flight) => values.Set<FlightNumber, FlightNumberConverter>(NumberParameter, flight)),
             static _ => new PageOptions { Group = new ShellPageGroup() });
 
-    internal ShellDeepLinks Links => _navigation.Links;
-
     public Task<NavigationResult> TrackFlightAsync() =>
         OpenFlightAsync(_sampleFlight, new ShellPageGroup());
 
-    public Task<NavigationResult> OpenLinkAsync(Uri link) => _navigation.OpenAsync(link);
+    public Task<NavigationResult> OpenFlightLinkAsync() => _navigation.OpenAsync(_flightLink);
+
+    public async Task<ShellPageResult<TicketCode>?> ScanLinkedTicketAsync()
+    {
+        var links = _navigation.Links;
+        var uri = links.CreateUri(AppShellPages.TicketScanner, TicketFormat.Aztec);
+        var result = await links.OpenForResultAsync<TicketCode>(uri);
+        return result.Page;
+    }
+
+    public async Task<OverlayResult<string>?> OpenDeliveryLinkAsync(ModalPresentation presentation)
+    {
+        var links = _navigation.Links.Present(AppShellOverlays.DeliveryAddress, presentation);
+        var result = await links.OpenForResultAsync<string>(_deliveryLink);
+        return result.Form;
+    }
 
     public Task<NavigationResult> AddConnectionAsync(ShellPageGroup group) => OpenFlightAsync(_connection, group);
 

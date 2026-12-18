@@ -1,7 +1,6 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
 using global::Avalonia.Controls;
-using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +25,8 @@ internal static class NavigationVerification
     private const string IsolationError = "Selecting a section in one window must leave the other unchanged.";
 
     private const string ThemeSwitchError = "The sample must expose a working alternate shell layout.";
+
+    private const string TitleError = "Opening a renamed document must display the new title.";
 
     private const string DraftError = "A document draft must stay open when discarding changes is declined.";
 
@@ -61,11 +62,11 @@ internal static class NavigationVerification
         SampleVerification.Require(
             SampleVerification.Complete(navigation.SelectSectionAsync(settings)) == NavigationResult.Rejected &&
             ReferenceEquals(navigation.Current.CurrentContent, document), GuardError);
-        OverlaysVerification.Activate(VisibleButton(window, "Use alternate layout"));
+        OverlaysVerification.Activate(VisibleButton(window, "Template"));
         try
         {
             window.UpdateLayout();
-            SampleVerification.Require(shell.Theme is ControlTheme, ThemeSwitchError);
+            SampleVerification.Require(shell.Theme is not null, ThemeSwitchError);
             SampleVerification.Require(ReferenceEquals(shell.SelectedSection, documents) && scope.Disposals == 0,
                 ScopeError);
             allowLeave = true;
@@ -76,7 +77,7 @@ internal static class NavigationVerification
         }
         finally
         {
-            OverlaysVerification.Activate(VisibleButton(window, "Use alternate layout"));
+            OverlaysVerification.Activate(VisibleButton(window, "Template"));
             window.UpdateLayout();
             SampleVerification.Require(shell.Theme is null, ThemeSwitchError);
         }
@@ -116,6 +117,7 @@ internal static class NavigationVerification
     {
         var shell = window.ShellControl;
         var session = window.Session;
+        var title = window.GetVisualDescendants().OfType<TextBlock>().Single(item => item.Name == "DocumentName").Text;
         OverlaysVerification.Activate(VisibleButton(window, "Open document"));
         TextBox? editor = null;
         SampleVerification.WaitUntil(() =>
@@ -126,13 +128,14 @@ internal static class NavigationVerification
             return editor is not null;
         });
         var original = editor!.Text!;
+        SampleVerification.Require(Equals(shell.SelectedSection?.CurrentPage?.Header, title), TitleError);
         OverlaysVerification.EnterName(editor, "Changed draft");
-        OverlaysVerification.Activate(VisibleButton(window, "Use alternate layout"));
+        OverlaysVerification.Activate(VisibleButton(window, "Template"));
         window.UpdateLayout();
         editor = window.GetVisualDescendants().OfType<TextBox>()
             .Single(candidate => candidate.IsEffectivelyVisible && candidate.Name == "DocumentEditor");
         SampleVerification.Require(editor.Text == "Changed draft", DraftError);
-        OverlaysVerification.Activate(VisibleButton(window, "Use alternate layout"));
+        OverlaysVerification.Activate(VisibleButton(window, "Template"));
         window.UpdateLayout();
         editor = window.GetVisualDescendants().OfType<TextBox>()
             .Single(candidate => candidate.IsEffectivelyVisible && candidate.Name == "DocumentEditor");
@@ -163,6 +166,7 @@ internal static class NavigationVerification
                 first.Window.Show();
                 second.Window.Show();
                 SampleVerification.Require(!ReferenceEquals(first.Window.Session, second.Window.Session), DiScopeError);
+                CompactLayoutVerification.VerifyDesktop(first.Window);
                 VerifyWindowEvents(first.Window, second.Window);
                 var settings = new ShellSectionId("settings");
                 SampleVerification.Require(
@@ -189,6 +193,7 @@ internal static class NavigationVerification
                 ModalDismissalVerification.VerifyGeneratedPopupAndToast(first.Window);
                 ModalDismissalVerification.VerifyAdaptiveDelivery(first.Window);
                 NestedModalsVerification.VerifyNestedMeeting(first.Window);
+                CompactLayoutVerification.Run(first.Window);
                 OverlaysVerification.Activate(VisibleButton(first.Window, "Open document"));
                 SampleVerification.WaitUntil(() =>
                     first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
@@ -232,12 +237,13 @@ internal static class NavigationVerification
         first.ShellControl.SelectedSection!.PageTransition = null;
         SampleVerification.Complete(first.Session.Navigation.PushAsync(new ShellPageRequest("Example")));
         SampleVerification.Require(Last(first)?.Contains("PagePushed", StringComparison.Ordinal) == true &&
-            Last(second) == untouched, PanelError);
+                                   Last(second) == untouched, PanelError);
         SampleVerification.Complete(first.Session.Navigation.GoBackAsync());
         var popped = Last(first);
         second.ShellControl.SelectedIndex = 1;
         SampleVerification.Require(popped?.Contains("PagePopped", StringComparison.Ordinal) == true &&
-            popped == Last(first) && Last(second)?.Contains("SectionChanged", StringComparison.Ordinal) == true,
+                                   popped == Last(first) &&
+                                   Last(second)?.Contains("SectionChanged", StringComparison.Ordinal) == true,
             PanelError);
         second.ShellControl.SelectedIndex = 0;
         first.ShowNavigationEvents(false);
@@ -335,7 +341,7 @@ internal static class NavigationVerification
             window.UpdateLayout();
             return window.OverlayHost.BottomSheet is null && !delivery.IsAttachedToVisualTree();
         }, DeliveryCloseError);
-        pane.ClearValue(Panel.TransitionsProperty);
+        pane.ClearValue(global::Avalonia.Animation.Animatable.TransitionsProperty);
 
         SampleVerification.Require(
             SampleVerification.Complete(navigation.SelectSectionAsync(documents)) == NavigationResult.Completed,

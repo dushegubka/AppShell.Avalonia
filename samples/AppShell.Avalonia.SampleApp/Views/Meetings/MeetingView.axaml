@@ -3,23 +3,27 @@
              xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels.Meetings"
              x:Class="AppShell.Avalonia.SampleApp.Views.Meetings.MeetingView"
              x:DataType="vm:MeetingForm">
-    <StackPanel MinWidth="300" Spacing="8">
-        <TextBlock Text="New meeting" FontSize="20" FontWeight="SemiBold" />
-        <TextBox Name="MeetingTitleInput" PlaceholderText="Meeting title" Text="{Binding Title, Mode=TwoWay}" />
-        <TextBox Name="MeetingTimeInput" PlaceholderText="Meeting time" Text="{Binding StartsAt, Mode=TwoWay}" />
-        <ItemsControl ItemsSource="{Binding Participants}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:Participant">
-                    <TextBlock Text="{Binding Name}" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <CheckBox Name="KeepMeetingVisible" Content="Keep meeting visible behind the picker"
-                  IsCheckedChanged="ChangePickerVisibility" />
-        <Button Name="PickParticipantsButton" Content="Choose participants" Click="PickParticipants" />
-        <WrapPanel>
-            <Button Content="Save meeting" Command="{Binding Save}" />
-            <Button Content="Cancel meeting" Command="{Binding Cancel}" />
-        </WrapPanel>
-    </StackPanel>
+  <StackPanel MinWidth="192" Spacing="8">
+    <TextBlock Text="New meeting" FontSize="20" FontWeight="SemiBold" />
+    <TextBox Name="MeetingTitleInput" AutomationProperties.Name="Meeting title" PlaceholderText="Meeting title"
+             Text="{Binding Title, Mode=TwoWay}" />
+    <TextBox Name="MeetingTimeInput" AutomationProperties.Name="Meeting time" PlaceholderText="Meeting time"
+             Text="{Binding StartsAt, Mode=TwoWay}" />
+    <ItemsControl ItemsSource="{Binding Participants}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:Participant">
+          <TextBlock Text="{Binding Name}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <CheckBox Name="KeepMeetingVisible" IsCheckedChanged="ChangePickerVisibility"
+              AutomationProperties.Name="Keep meeting visible behind the picker">
+      <TextBlock Text="Keep meeting visible behind the picker" TextWrapping="Wrap" />
+    </CheckBox>
+    <Button Name="PickParticipantsButton" Content="Choose participants" Click="PickParticipants" />
+    <WrapPanel Classes="actions">
+      <Button Classes="primary" Content="Save meeting" Command="{Binding Save}" />
+      <Button Content="Cancel meeting" Command="{Binding Cancel}" />
+    </WrapPanel>
+  </StackPanel>
 </UserControl>
