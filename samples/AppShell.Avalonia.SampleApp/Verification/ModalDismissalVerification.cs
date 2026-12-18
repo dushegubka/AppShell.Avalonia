@@ -191,7 +191,8 @@ internal static class ModalDismissalVerification
         {
             if (bottomSheet)
             {
-                var drawer = host.GetVisualDescendants().OfType<DrawerPage>().Single();
+                var drawer = host.GetVisualDescendants().OfType<DrawerPage>()
+                    .Single(page => page.Name == AppShellOverlayHost.BottomSheetDrawerPart);
                 drawer.IsOpen = false;
             }
             else
