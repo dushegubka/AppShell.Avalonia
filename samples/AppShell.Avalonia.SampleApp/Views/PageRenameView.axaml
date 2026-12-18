@@ -8,15 +8,17 @@
              NavigationPage.HasNavigationBar="{Binding #ShowHeader.IsChecked}"
              shell:AppShell.IsNavigationVisible="{Binding #ShowSections.IsChecked}"
              shell:AppShell.CanLeaveCommand="{Binding CanLeaveCommand}">
-    <StackPanel Margin="24" Spacing="8">
-        <TextBlock Text="Document name" />
-        <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
-        <CheckBox x:Name="ShowSections" Content="Show section navigation" IsChecked="True" />
-        <CheckBox x:Name="ShowHeader" Content="Show page header" IsChecked="True" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Back" IsVisible="{Binding !#ShowHeader.IsChecked}"
-                    Command="{Binding $parent[shell:AppShell].BackCommand}" />
-            <Button Content="Confirm rename" Click="ConfirmRename" />
-        </StackPanel>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Classes="page">
+      <TextBlock Text="Document name" Classes="heading" />
+      <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
+      <CheckBox x:Name="ShowSections" Content="Show section navigation" IsChecked="True" />
+      <CheckBox x:Name="ShowHeader" Content="Show page header" IsChecked="True" />
+      <WrapPanel Classes="actions">
+        <Button Content="Back" IsVisible="{Binding !#ShowHeader.IsChecked}"
+                Command="{Binding $parent[shell:AppShell].BackCommand}" />
+        <Button Classes="primary" Content="Confirm rename" Click="ConfirmRename" />
+      </WrapPanel>
     </StackPanel>
+  </ScrollViewer>
 </ContentPage>

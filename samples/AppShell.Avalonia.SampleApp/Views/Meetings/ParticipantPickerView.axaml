@@ -3,18 +3,18 @@
              xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels.Meetings"
              x:Class="AppShell.Avalonia.SampleApp.Views.Meetings.ParticipantPickerView"
              x:DataType="vm:ParticipantPickerForm" Loaded="LoadParticipants">
-    <StackPanel MinWidth="240" Spacing="8">
-        <TextBlock Text="Choose participants" FontSize="20" FontWeight="SemiBold" />
-        <ItemsControl ItemsSource="{Binding Choices}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ParticipantChoice">
-                    <CheckBox Content="{Binding Participant.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <WrapPanel>
-            <Button Name="ApplyParticipantsButton" Content="Apply participants" Click="ApplyParticipants" />
-            <Button Content="Cancel selection" Click="CancelSelection" />
-        </WrapPanel>
-    </StackPanel>
+  <StackPanel MinWidth="192" Spacing="8">
+    <TextBlock Text="Choose participants" TextWrapping="Wrap" FontSize="20" FontWeight="SemiBold" />
+    <ItemsControl ItemsSource="{Binding Choices}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ParticipantChoice">
+          <CheckBox Content="{Binding Participant.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <WrapPanel Classes="actions">
+      <Button Name="ApplyParticipantsButton" Classes="primary" Content="Apply participants" Click="ApplyParticipants" />
+      <Button Content="Cancel selection" Click="CancelSelection" />
+    </WrapPanel>
+  </StackPanel>
 </UserControl>

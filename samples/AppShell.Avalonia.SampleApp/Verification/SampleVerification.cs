@@ -35,7 +35,7 @@ internal static class SampleVerification
 
     public static void Run()
     {
-        var window = new MainWindow(new ShellPageTransitions(Forward: null, Back: null));
+        var window = new MainWindow(new ShellPageTransitions(Forward: null, Back: null)) { Width = 760 };
         window.Show();
         try
         {
@@ -44,8 +44,8 @@ internal static class SampleVerification
             var documents = (ShellSection)shell.Items[0]!;
             var settingsTab = (TabItem)shell.ContainerFromIndex(1)!;
             var documentsTab = (TabItem)shell.ContainerFromIndex(0)!;
-            Require(ControlAutomationPeer.CreatePeerForElement(documentsTab)?.GetName() == "Documents" &&
-                    ControlAutomationPeer.CreatePeerForElement(settingsTab)?.GetName() == "Settings", SelectionError);
+            Require(ControlAutomationPeer.CreatePeerForElement(documentsTab).GetName() == "Documents" &&
+                    ControlAutomationPeer.CreatePeerForElement(settingsTab).GetName() == "Settings", SelectionError);
             Require(documentsTab.Focus(NavigationMethod.Tab), SelectionError);
             window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
             Dispatcher.UIThread.RunJobs();
@@ -74,6 +74,7 @@ internal static class SampleVerification
                         ReferenceEquals(documents.CurrentPage, page) && page!.IsAttachedToVisualTree(), LayoutError);
             }
 
+            WorkspaceVerification.Run(window);
             DrawerVerification.Run(window);
             window.Width = 1000;
             Dispatcher.UIThread.RunJobs();
@@ -90,9 +91,10 @@ internal static class SampleVerification
                 .First(button => Equals(button.Content, "Confirm action"));
             Require(opener.Focus(NavigationMethod.Tab), FocusError);
             var confirm = session.Dialogs.ConfirmAsync(DocumentName);
-            WaitUntil(() => window.OverlayHost.HasDialog && window.FocusManager?.GetFocusedElement() != opener);
+            WaitUntil(() =>
+                window.OverlayHost.HasDialog && !ReferenceEquals(window.FocusManager.GetFocusedElement(), opener));
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            Require(!Complete(confirm) && ReferenceEquals(window.FocusManager?.GetFocusedElement(), opener),
+            Require(!Complete(confirm) && ReferenceEquals(window.FocusManager.GetFocusedElement(), opener),
                 FocusError);
             OverlaysVerification.VerifyOverlays(window);
             NavigationVerification.VerifyNavigationSession(window);

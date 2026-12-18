@@ -5,7 +5,6 @@ using global::AppShell.Avalonia.Overlays.Dialogs;
 
 internal sealed class DocumentWorkflow
 {
-    private const string DocumentTitle = "Project notes";
     private const string DiscardPrompt = "Leave this document with unsaved changes?";
     private const string DraftText = "Existing project draft";
     private readonly INavigator _navigation;
@@ -24,10 +23,10 @@ internal sealed class DocumentWorkflow
     public Task<NavigationResult> OpenDraftAsync() =>
         _navigation.PushViewModelAsync(_draft);
 
-    public Task<NavigationResult> OpenAsync()
+    public Task<NavigationResult> OpenAsync(string title)
     {
         var editor = new DocumentEditor();
-        return _navigation.PushViewModelAsync(editor, title: DocumentTitle,
+        return _navigation.PushViewModelAsync(editor, title: title,
             canLeave: token => new ValueTask<bool>(CanLeaveAsync(editor, token)));
     }
 

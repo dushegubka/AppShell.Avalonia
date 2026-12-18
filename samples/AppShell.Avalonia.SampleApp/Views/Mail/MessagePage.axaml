@@ -4,16 +4,16 @@
              x:Class="AppShell.Avalonia.SampleApp.Views.Mail.MessagePage"
              x:DataType="mail:MessageViewModel"
              NavigationPage.HasNavigationBar="False">
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="12,16" Spacing="12">
-            <TextBlock Text="{Binding Message.Sender}" Opacity="0.7" />
-            <TextBlock Text="{Binding Message.Subject}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Message.Body}" TextWrapping="Wrap" />
-            <WrapPanel>
-                <Button x:Name="OpenAttachment" Classes="accent" Content="{Binding Message.Attachment}"
-                        Command="{Binding OpenAttachment}" Margin="0,0,8,8" />
-                <Button Content="Local dialog" Command="{Binding ShowDetails}" Margin="0,0,0,8" />
-            </WrapPanel>
-        </StackPanel>
-    </ScrollViewer>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="12,16" Spacing="12">
+      <TextBlock Text="{Binding Message.Sender}" Opacity="0.7" />
+      <TextBlock Text="{Binding Message.Subject}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Message.Body}" TextWrapping="Wrap" />
+      <WrapPanel>
+        <Button x:Name="OpenAttachment" Classes="primary" Content="{Binding Message.Attachment}"
+                Command="{Binding OpenAttachment}" Margin="0,0,8,8" />
+        <Button Content="Local dialog" Command="{Binding ShowDetails}" Margin="0,0,0,8" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
 </ContentPage>

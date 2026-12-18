@@ -1,4 +1,4 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="AppShell.Avalonia.SampleApp.Views.MainWindow"
-        Title="AppShell.Avalonia.SampleApp" Width="760" Height="640" MinWidth="320" MinHeight="360" />
+        Title="AppShell · Sample" Width="1200" Height="760" MinWidth="320" MinHeight="360" />

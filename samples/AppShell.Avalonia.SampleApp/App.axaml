@@ -3,16 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="AppShell.Avalonia.SampleApp.App"
              RequestedThemeVariant="Default">
-    <Application.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="avares://AppShell.Avalonia/Themes/AppShellTheme.axaml" />
-                <ResourceInclude Source="avares://AppShell.Avalonia/Themes/OverlayTheme.axaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Application.Resources>
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/AppShellTheme.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/OverlayTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
 
-    <Application.Styles>
-        <controlThemes:ShellTheme />
-    </Application.Styles>
+  <Application.Styles>
+    <controlThemes:ShellTheme />
+    <StyleInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/Sample.axaml" />
+  </Application.Styles>
 </Application>

@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.SampleApp.Views.Meetings;
 
-using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.SampleApp.Services.Meetings;

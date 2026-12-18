@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -25,6 +24,7 @@ public partial class App : global::Avalonia.Application
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             desktop.MainWindow = scope.Window;
             var closing = false;
+
             void DeferApplicationClose(object? sender, WindowClosingEventArgs args)
             {
                 if (args.Cancel || args.CloseReason != WindowCloseReason.ApplicationShutdown)
@@ -64,7 +64,6 @@ public partial class App : global::Avalonia.Application
                 }
             };
         }
-
         else if (ApplicationLifetime is IActivityApplicationLifetime activity)
         {
             activity.MainViewFactory = static () => new MainView();
