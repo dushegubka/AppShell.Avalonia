@@ -43,7 +43,7 @@ internal sealed class NavigationBackCommand : ICommand
         }
 
         if ((_shell.ItemsPanelRoot as NavigationOverflowPanel)?.TryDismiss() == true ||
-            _shell.AttachedSession?.Overlays.TryDismissTop() == true)
+            _shell.AttachedSession?.TryDismissTop() == true)
         {
             e.Handled = true;
             return;

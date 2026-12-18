@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls"
+                    xmlns:sections="using:AppShell.Avalonia.Controls.Sections">
+  <ControlTemplate x:Key="CustomShellTemplate" TargetType="shell:AppShell">
+    <ContentPresenter Content="{TemplateBinding SelectedSection}" />
+  </ControlTemplate>
+
+  <DataTemplate x:Key="ConfiguredShell">
+    <shell:AppShell>
+      <shell:AppShell.NavigationLayouts>
+        <shell:NavigationLayout Menu="Bar" Placement="Bottom" IsFloating="True" Labels="SelectedOnly" />
+        <shell:NavigationLayout MinWidth="700" Menu="Rail" Placement="Right"
+                                Width="88" Spacing="6" Margin="9,7" Padding="4" CornerRadius="16"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" />
+      </shell:AppShell.NavigationLayouts>
+      <sections:ShellSection Id="root" Header="Inbox" Icon="I">
+        <ContentPage />
+      </sections:ShellSection>
+    </shell:AppShell>
+  </DataTemplate>
+</ResourceDictionary>

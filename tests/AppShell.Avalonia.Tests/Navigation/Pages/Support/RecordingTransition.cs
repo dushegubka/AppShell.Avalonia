@@ -5,11 +5,12 @@ using global::Avalonia.Animation;
 
 internal sealed class RecordingTransition : IPageTransition
 {
-    public int Calls { get; private set; }
+    public int Calls => Directions.Count;
+    public List<bool> Directions { get; } = [];
 
     public Task Start(Visual? from, Visual? to, bool forward, CancellationToken cancellationToken)
     {
-        Calls++;
+        Directions.Add(forward);
         return Task.CompletedTask;
     }
 }

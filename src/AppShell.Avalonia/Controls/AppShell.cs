@@ -5,11 +5,15 @@ using System.Collections.Specialized;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Automation.Peers;
+using global::Avalonia.Collections;
+using Layouts;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
+using MenuKind = global::AppShell.Avalonia.Controls.NavigationMenu;
 using global::Avalonia.Interactivity;
 using global::AppShell.Avalonia.Controls.Automation;
 using global::AppShell.Avalonia.Controls.Commands;
@@ -80,6 +84,48 @@ public sealed class AppShell : TabControl
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
         AvaloniaProperty.Register<AppShell, AppShellSession?>(nameof(Session),
             coerce: static (shell, session) => ((AppShell)shell).ValidateSession(session));
+
+    public static readonly StyledProperty<NavigationMenu?> NavigationMenuProperty =
+        AvaloniaProperty.Register<AppShell, NavigationMenu?>(nameof(NavigationMenu),
+            coerce: static (owner, value) => ((AppShell)owner).CurrentLayout?.Menu ?? value);
+
+    public static readonly StyledProperty<NavigationLabels> NavigationLabelsProperty =
+        AvaloniaProperty.Register<AppShell, NavigationLabels>(nameof(NavigationLabels),
+            coerce: static (owner, value) => ((AppShell)owner).CurrentLayout?.Labels ?? value);
+
+    public static readonly StyledProperty<bool> IsNavigationFloatingProperty =
+        AvaloniaProperty.Register<AppShell, bool>(nameof(IsNavigationFloating),
+            coerce: static (owner, value) => ((AppShell)owner).CurrentLayout?.IsFloating ?? value);
+
+    private NavigationLayoutSet? _layouts;
+    private NavigationMenuHost? _menu;
+    private bool _changingLayout;
+    internal NavigationLayout? CurrentLayout => _layouts?.Current;
+
+    /// <summary>Optional width rules. The last matching rule with the highest minimum width wins.</summary>
+    public AvaloniaList<NavigationLayout> NavigationLayouts =>
+        (_layouts ??= new NavigationLayoutSet(this)).Rules;
+
+    /// <summary>The selected built-in menu. Null keeps the original tab theme.</summary>
+    public NavigationMenu? NavigationMenu
+    {
+        get => GetValue(NavigationMenuProperty);
+        set => SetValue(NavigationMenuProperty, value);
+    }
+
+    /// <summary>When to show labels. Sections without an icon keep their title.</summary>
+    public NavigationLabels NavigationLabels
+    {
+        get => GetValue(NavigationLabelsProperty);
+        set => SetValue(NavigationLabelsProperty, value);
+    }
+
+    /// <summary>Show a detached, rounded navigation surface.</summary>
+    public bool IsNavigationFloating
+    {
+        get => GetValue(IsNavigationFloatingProperty);
+        set => SetValue(IsNavigationFloatingProperty, value);
+    }
 
     public static readonly StyledProperty<bool> IsAdaptiveProperty =
         AvaloniaProperty.Register<AppShell, bool>(nameof(IsAdaptive), true);
@@ -252,6 +298,17 @@ public sealed class AppShell : TabControl
 
     protected override AutomationPeer OnCreateAutomationPeer() => new AppShellAutomationPeer(this);
 
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        _menu?.Dispose();
+        base.OnApplyTemplate(e);
+        _menu = NavigationMenuHost.Connect(this, e.NameScope);
+    }
+
+    internal bool IsNavigationDrawerOpen => _menu?.IsOpen == true;
+
+    internal bool DismissNavigationDrawer() => _menu?.Dismiss() == true;
+
     protected override bool RegisterContentPresenter(ContentPresenter presenter)
     {
         // Keep TabControl's selection and transitions, but let each presenter manage
@@ -262,7 +319,7 @@ public sealed class AppShell : TabControl
     }
 
     protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) =>
-        new AppShellTabItem();
+        Tabs.CreateTab(index);
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -283,6 +340,7 @@ public sealed class AppShell : TabControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        DismissNavigationDrawer();
         _backCommand.Observe(null);
 
         _selectionCommand.ObserveSections([]);
@@ -301,6 +359,12 @@ public sealed class AppShell : TabControl
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
+        if (change.Property == TemplateProperty)
+        {
+            _menu?.Dispose();
+            _menu = null;
+        }
+
         if (change.Property == ItemsSourceProperty && !Sections.UpdatingItemsSource)
         {
             Sections.UpdatingItemsSource = true;
@@ -320,7 +384,28 @@ public sealed class AppShell : TabControl
             return;
         }
 
-        base.OnPropertyChanged(change);
+        if (change.Property == SelectedIndexProperty)
+        {
+            _menu?.SetDirection(change.GetOldValue<int>(), change.GetNewValue<int>());
+        }
+
+        if (change.Property == TabStripPlacementProperty && _menu is not null &&
+            ItemsPanelRoot is NavigationOverflowPanel panel)
+        {
+            Tabs.BeginPlacementChange(panel);
+            try
+            {
+                base.OnPropertyChanged(change);
+            }
+            finally
+            {
+                Tabs.EndPlacementChange();
+            }
+        }
+        else
+        {
+            base.OnPropertyChanged(change);
+        }
 
         if (change.Property == SessionProperty && AttachedSession is not null)
         {
@@ -342,6 +427,22 @@ public sealed class AppShell : TabControl
             Tabs.RefreshRealizedTabs();
         }
 
+        if (!_changingLayout && (change.Property == NavigationMenuProperty ||
+                                 change.Property == NavigationLabelsProperty ||
+                                 change.Property == IsNavigationFloatingProperty ||
+                                 change.Property == TabStripPlacementProperty))
+        {
+            ApplyMenu();
+        }
+        else if (change.Property == SelectedSectionProperty)
+        {
+            DismissNavigationDrawer();
+        }
+        else if (change.Property == IsNavigationEffectivelyVisibleProperty)
+        {
+            _menu?.Apply();
+        }
+
         if (change.Property == BoundsProperty || change.Property == IsAdaptiveProperty ||
             change.Property == WideLayoutMinWidthProperty)
         {
@@ -359,6 +460,11 @@ public sealed class AppShell : TabControl
                                    pointer.Properties.PointerUpdateKind is PointerUpdateKind.LeftButtonPressed
                                        or PointerUpdateKind.LeftButtonReleased &&
                                    ShouldTriggerSelection(container, pointer);
+            if (index == SelectedIndex && pointerSelection && IsNavigationDrawerOpen)
+            {
+                DismissNavigationDrawer();
+            }
+
             if (index == SelectedIndex && pointerSelection && SelectedSection is { } section &&
                 (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section) ||
                  session.EventTracker?.ObservesReselection == true) &&
@@ -520,18 +626,68 @@ public sealed class AppShell : TabControl
 
     internal Dock FallbackTabStripPlacement => _fallbackTabStripPlacement;
 
-    private void UpdatePlacement()
+    internal void UpdatePlacement(bool rulesChanged = false)
     {
         // Changing TabControl's layout during attachment can suppress the first section template.
         // Wait for the first measured width before applying an adaptive side.
         if (IsAdaptive && Bounds.Width <= 0)
         {
+            if (_layouts is not null)
+            {
+                PseudoClasses.Set(":navigation-menu", _layouts.Rules.Count > 0 || NavigationMenu is not null);
+            }
+
             return;
         }
 
-        var placement = !IsAdaptive ? Dock.Top : Bounds.Width >= WideLayoutMinWidth ? Dock.Left : Dock.Bottom;
-        // Keep the original value source so styles and bindings applied by the app retain precedence.
-        SetAndRaise(_fallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, placement);
+        var previous = CurrentLayout;
+        var changed = _layouts?.Select(IsAdaptive ? Bounds.Width : -1) == true;
+        var placement = CurrentLayout?.Placement ??
+                        (!IsAdaptive ? Dock.Top : Bounds.Width >= WideLayoutMinWidth ? Dock.Left : Dock.Bottom);
+        if (!changed && !rulesChanged && _fallbackTabStripPlacement == placement)
+        {
+            if (NavigationMenu == MenuKind.Drawer)
+            {
+                _menu?.UpdateDrawerLength();
+            }
+
+            return;
+        }
+
+        _changingLayout = true;
+        try
+        {
+            if (changed)
+            {
+                CoerceValue(NavigationMenuProperty);
+                CoerceValue(NavigationLabelsProperty);
+                CoerceValue(IsNavigationFloatingProperty);
+            }
+
+            // Preserve explicit placements and bindings at their original priority.
+            SetAndRaise(_fallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, placement);
+        }
+        finally
+        {
+            _changingLayout = false;
+        }
+
+        if (!ReferenceEquals(previous?.ItemTemplate, CurrentLayout?.ItemTemplate))
+        {
+            Tabs.RefreshRealizedTabs();
+        }
+
+        ApplyMenu();
+    }
+
+    private void ApplyMenu()
+    {
+        PseudoClasses.Set(":navigation-menu", NavigationMenu is not null || _layouts?.Rules.Count > 0);
+        if (_menu is not null)
+        {
+            _menu.Apply();
+            Tabs.UpdateLayout();
+        }
     }
 
     private const string BusySession =

@@ -8,10 +8,48 @@ using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Data;
 using global::Avalonia.Interactivity;
 using global::Avalonia.LogicalTree;
+using global::Avalonia.Layout;
 
 internal sealed class AppShellTabItem : TabItem
 {
+    private static readonly DirectProperty<AppShellTabItem, bool> _showLabelProperty =
+        AvaloniaProperty.RegisterDirect<AppShellTabItem, bool>(nameof(ShowLabel), tab => tab.ShowLabel);
+
+    private static readonly DirectProperty<AppShellTabItem, Orientation> _headerOrientationProperty =
+        AvaloniaProperty.RegisterDirect<AppShellTabItem, Orientation>(nameof(HeaderOrientation),
+            tab => tab.HeaderOrientation);
+
+    private bool _showLabel = true;
+    private Orientation _headerOrientation;
     private IDisposable? _overflowFocus;
+
+    public bool ShowLabel => _showLabel;
+    public Orientation HeaderOrientation => _headerOrientation;
+
+    internal void UpdateLayout(AppShell shell)
+    {
+        var menu = shell.NavigationMenu;
+        PseudoClasses.Set(":bar", menu == NavigationMenu.Bar);
+        PseudoClasses.Set(":rail", menu == NavigationMenu.Rail);
+        PseudoClasses.Set(":sidebar", menu == NavigationMenu.Sidebar);
+        PseudoClasses.Set(":tabs", menu == NavigationMenu.Tabs);
+        PseudoClasses.Set(":drawer", menu == NavigationMenu.Drawer);
+        var stacked = menu is NavigationMenu.Bar or NavigationMenu.Rail;
+        var label = Icon is null || shell.NavigationLabels == NavigationLabels.Always ||
+                    shell.NavigationLabels == NavigationLabels.SelectedOnly && IsSelected;
+        SetAndRaise(_showLabelProperty, ref _showLabel, label);
+        SetAndRaise(_headerOrientationProperty, ref _headerOrientation,
+            stacked ? Orientation.Vertical : Orientation.Horizontal);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if ((change.Property == IsSelectedProperty || change.Property == IconProperty) && Parent is AppShell shell)
+        {
+            UpdateLayout(shell);
+        }
+    }
 
     internal bool IsOverflowed => _overflowFocus is not null;
 

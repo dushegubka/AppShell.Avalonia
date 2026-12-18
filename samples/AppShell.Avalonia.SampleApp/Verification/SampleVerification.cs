@@ -8,6 +8,7 @@ using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
@@ -15,6 +16,8 @@ using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class SampleVerification
 {
+    private const string LayoutError = "Changing menu layouts must preserve the open document and section.";
+
     private const string SelectionError = "Keyboard selection and accessible tab names must agree.";
 
     internal const string NavigationError = "The open document must survive layout changes and close on Back.";
@@ -57,6 +60,20 @@ internal static class SampleVerification
                 Complete(session.Navigation.PushAsync(new ShellPageRequest(DocumentName))) ==
                 NavigationResult.Completed,
                 NavigationError);
+            var page = documents.CurrentPage;
+            foreach (var (width, menu) in new[]
+                     {
+                         (420, NavigationMenu.Bar), (600, NavigationMenu.Drawer), (760, NavigationMenu.Tabs),
+                         (1000, NavigationMenu.Rail), (1240, NavigationMenu.Sidebar)
+                     })
+            {
+                window.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Require(shell.NavigationMenu == menu && ReferenceEquals(shell.SelectedSection, documents) &&
+                        ReferenceEquals(documents.CurrentPage, page) && page!.IsAttachedToVisualTree(), LayoutError);
+            }
+
             window.Width = 1000;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();

@@ -81,7 +81,7 @@ internal sealed class ActiveStackObserver
         var content = page is ContentPage contentPage ? contentPage.Content : page;
         // A pop already guarantees Back availability. The actual request still runs the contextual command first.
         var canGoBack = section is { StackDepth: > 1 } or { ModalStack.Count: > 0 } ||
-                        _session.Overlays.CanDismissTop || _session.Regions?.CanGoBack == true ||
+                        _session.CanDismissTop || _session.Regions?.CanGoBack == true ||
                         _session.Region?.CanClearRoot == true ||
                         section is ShellSection selected && _session.AttachedShell is { } host &&
                         _session.Navigator.Sections.CanReturnToPreviousSection(host, selected) ||

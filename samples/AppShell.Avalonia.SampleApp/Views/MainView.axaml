@@ -1,229 +1,297 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        xmlns:shell="using:AppShell.Avalonia.Controls"
-        xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
-        xmlns:dismissal="using:AppShell.Avalonia.Overlays.Dismissal"
-        xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
-        xmlns:modals="using:AppShell.Avalonia.Overlays.Modals"
-        xmlns:toasts="using:AppShell.Avalonia.Overlays.Toasts"
-        xmlns:documents="using:AppShell.Avalonia.SampleApp.ViewModels.Documents"
-        xmlns:search="using:AppShell.Avalonia.SampleApp.ViewModels.CitySearch"
-        xmlns:views="using:AppShell.Avalonia.SampleApp.Views"
-        xmlns:mail="using:AppShell.Avalonia.SampleApp.Views.Mail"
-        xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
-        x:Class="AppShell.Avalonia.SampleApp.Views.MainView">
-    <UserControl.Resources>
-        <ControlTheme x:Key="AlternateShellTheme" TargetType="shell:AppShell">
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Left" Margin="12" Spacing="8"
-                                    IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}">
-                            <Button Content="Back" Command="{TemplateBinding BackCommand}" />
-                            <ItemsControl ItemsSource="{TemplateBinding NavigationItems}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="sections:ShellNavigationItem">
-                                        <Button Content="{Binding Section.Header}" CommandParameter="{Binding Item}"
-                                                Command="{Binding $parent[shell:AppShell].SelectItemCommand}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                        <ContentPresenter Content="{TemplateBinding SelectedSection}" />
-                    </DockPanel>
-                </ControlTemplate>
-            </Setter>
-        </ControlTheme>
-    </UserControl.Resources>
-    <UserControl.DataTemplates>
-        <DataTemplate DataType="documents:DocumentEditor" x:DataType="documents:DocumentEditor">
-            <StackPanel Margin="24" Spacing="8">
-                <TextBlock Text="Draft" FontSize="26" />
-                <TextBox x:Name="DocumentEditor" Text="{Binding Text, Mode=TwoWay}"
-                         AutomationProperties.Name="Draft" />
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
+             xmlns:dismissal="using:AppShell.Avalonia.Overlays.Dismissal"
+             xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
+             xmlns:modals="using:AppShell.Avalonia.Overlays.Modals"
+             xmlns:toasts="using:AppShell.Avalonia.Overlays.Toasts"
+             xmlns:documents="using:AppShell.Avalonia.SampleApp.ViewModels.Documents"
+             xmlns:search="using:AppShell.Avalonia.SampleApp.ViewModels.CitySearch"
+             xmlns:views="using:AppShell.Avalonia.SampleApp.Views"
+             xmlns:mail="using:AppShell.Avalonia.SampleApp.Views.Mail"
+             xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
+             x:Class="AppShell.Avalonia.SampleApp.Views.MainView">
+  <UserControl.Resources>
+    <ControlTheme x:Key="SectionIcon" TargetType="Path">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="StrokeThickness" Value="1.7" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </ControlTheme>
+    <ControlTheme x:Key="AlternateShellTheme" TargetType="shell:AppShell">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Left" Margin="12" Spacing="8"
+                        IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}">
+              <Button Content="Back" Command="{TemplateBinding BackCommand}" />
+              <ItemsControl ItemsSource="{TemplateBinding NavigationItems}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="sections:ShellNavigationItem">
+                    <Button Content="{Binding Section.Header}" CommandParameter="{Binding Item}"
+                            Command="{Binding $parent[shell:AppShell].SelectItemCommand}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
-        </DataTemplate>
-        <DataTemplate DataType="rename:RenameEditor" x:DataType="rename:RenameEditor">
-            <StackPanel MinWidth="200" Spacing="8">
-                <TextBlock Text="Document name" />
-                <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Save" Command="{Binding Save}" />
-                    <Button Content="Cancel" Command="{Binding Cancel}" />
-                </StackPanel>
-            </StackPanel>
-        </DataTemplate>
-        <DataTemplate DataType="rename:DiscardRenamePrompt" x:DataType="rename:DiscardRenamePrompt">
-            <StackPanel Spacing="12">
-                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            <ContentPresenter Content="{TemplateBinding SelectedSection}" />
+          </DockPanel>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+  </UserControl.Resources>
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="documents:DocumentEditor" x:DataType="documents:DocumentEditor">
+      <StackPanel Margin="24" Spacing="8">
+        <TextBlock Text="Draft" FontSize="26" />
+        <TextBox x:Name="DocumentEditor" Text="{Binding Text, Mode=TwoWay}"
+                 AutomationProperties.Name="Draft" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="rename:RenameEditor" x:DataType="rename:RenameEditor">
+      <StackPanel MinWidth="200" Spacing="8">
+        <TextBlock Text="Document name" />
+        <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Save" Command="{Binding Save}" />
+          <Button Content="Cancel" Command="{Binding Cancel}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="rename:DiscardRenamePrompt" x:DataType="rename:DiscardRenamePrompt">
+      <StackPanel Spacing="12">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        <WrapPanel>
+          <Button Content="Keep editing" Click="KeepEditingRename" />
+          <Button Content="Discard changes" Click="DiscardRename" />
+        </WrapPanel>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="documents:DocumentFilterEditor" x:DataType="documents:DocumentFilterEditor">
+      <StackPanel Spacing="12" dismissal:Modal.DismissOn="Back, Escape, Swipe">
+        <TextBlock Text="Filters" FontSize="26" />
+        <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Document name"
+                 AutomationProperties.Name="Document name filter" />
+        <CheckBox Content="Active only" IsChecked="{Binding ActiveOnly, Mode=TwoWay}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Back" Click="BackFromFilters" />
+          <Button Content="Apply" Classes="accent" Click="ApplyFilters" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <hosting:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True" ToastSwipeDirection="Auto"
+                               BottomSheetSizing="Content" MaxBottomSheetHeight="480"
+                               BottomSheetScrollMode="ExpandFirst">
+    <DockPanel>
+      <WrapPanel DockPanel.Dock="Top" Margin="12,10,12,4">
+        <ToggleButton x:Name="AlternateLayout" Margin="0,0,8,6"
+                      Content="Use alternate layout" Click="SwitchLayout" />
+        <ToggleButton x:Name="EventToggle" Margin="0,0,0,6" Content="Navigation events"
+                      IsCheckedChanged="ToggleNavigationEvents" />
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,6" VerticalAlignment="Center"
+                    x:DataType="views:MainView" IsVisible="{Binding !#AlternateLayout.IsChecked}">
+          <TextBlock Text="{Binding #Shell.NavigationMenu}" FontWeight="SemiBold"
+                     Foreground="{DynamicResource Shell.Accent}" />
+          <TextBlock Text="{Binding #Shell.TabStripPlacement}" />
+          <TextBlock Text="{Binding #Shell.Bounds.Width, StringFormat='{}{0:0} DIP'}"
+                     Foreground="{DynamicResource Shell.Muted}" />
+        </StackPanel>
+      </WrapPanel>
+      <views:NavigationEventsPanel x:Name="EventsPanel" DockPanel.Dock="Top" IsVisible="False" />
+      <shell:AppShell x:Name="Shell" SelectedIndex="0">
+        <shell:AppShell.NavigationLayouts>
+          <shell:NavigationLayout Placement="Bottom" Menu="Bar" Labels="SelectedOnly"
+                                  IsFloating="True" Spacing="3" />
+          <shell:NavigationLayout MinWidth="540" Placement="Right" Menu="Drawer" Width="248" />
+          <shell:NavigationLayout MinWidth="680" Placement="Top" Menu="Tabs" Spacing="4" />
+          <shell:NavigationLayout MinWidth="880" Placement="Left" Menu="Rail" Labels="Never"
+                                  IsFloating="True" Width="72" Spacing="4" />
+          <shell:NavigationLayout MinWidth="1120" Placement="Left" Menu="Sidebar"
+                                  Width="212" Padding="10" Spacing="4" />
+        </shell:AppShell.NavigationLayouts>
+        <shell:AppShell.Dialogs>
+          <modals:ModalOptions DismissOn="Back, Escape, CloseButton, Shortcut">
+            <modals:ModalOptions.DismissGestures>
+              <KeyGesture>Ctrl+W</KeyGesture>
+            </modals:ModalOptions.DismissGestures>
+          </modals:ModalOptions>
+        </shell:AppShell.Dialogs>
+        <shell:AppShell.BottomSheets>
+          <modals:ModalOptions DismissOn="Back, Escape, Swipe, Backdrop" />
+        </shell:AppShell.BottomSheets>
+        <shell:AppShell.Popups>
+          <modals:ModalOptions DismissOn="Back, Escape, Backdrop" />
+        </shell:AppShell.Popups>
+        <sections:ShellSection x:Name="DocumentsSection" Id="documents" Header="Documents">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}"
+                  Data="M4,1 L13,1 19,7 19,21 4,21 Z M13,1 L13,7 19,7 M8,12 H15 M8,16 H13" />
+          </sections:ShellSection.Icon>
+          <ContentPage>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="24" Spacing="12">
+                <TextBlock Text="Documents" FontSize="26" />
                 <WrapPanel>
-                    <Button Content="Keep editing" Click="KeepEditingRename" />
-                    <Button Content="Discard changes" Click="DiscardRename" />
+                  <Button Content="Open document" Click="OpenDocument" />
+                  <Button x:Name="OpenDiEditorButton" Content="Open DI editor" Click="OpenDiEditor" IsVisible="False" />
+                  <Button x:Name="OpenExistingDraftButton" Content="Open existing draft"
+                          Click="OpenExistingDraft" IsVisible="False" />
+                  <Button Content="Filters" Click="EditFilters" />
+                  <Button Content="Resizable filters" Click="EditResizableFilters" />
                 </WrapPanel>
+                <ItemsControl x:Name="FilteredDocuments" />
+                <WrapPanel>
+                  <Button Content="Show toast" Click="ShowToast" />
+                  <Button Content="Show progress toast" Click="ShowProgressToast" />
+                  <Button Content="Show positioned toast" Click="ShowPositionedToast" />
+                </WrapPanel>
+                <Button Content="Confirm action" Click="ConfirmAction" />
+                <TextBlock x:Name="DocumentName" Text="Project notes" />
+                <WrapPanel>
+                  <Button Content="Rename on page" Click="RenameOnPage" />
+                  <Button Content="Rename in dialog" Click="RenameInDialog" />
+                  <Button Content="Rename adaptively" Click="RenameAdaptively" />
+                  <Button Content="Rename in toast" Click="RenameInToast" />
+                  <Button Content="Rename in popup" Click="RenameInPopup"
+                          hosting:AppShellOverlayHost.PopupAnchor="rename" />
+                </WrapPanel>
+                <TextBlock x:Name="PageRenameStatus" IsVisible="False" />
+                <WrapPanel x:Name="DeliveryFormButtons">
+                  <Button x:Name="DeliveryDialogButton" Content="Delivery dialog" Click="EditDeliveryInDialog" />
+                  <Button x:Name="DeliverySheetButton" Content="Delivery sheet" Click="EditDeliveryInSheet" />
+                  <Button x:Name="DeliveryPopupButton" Content="Delivery popup" Click="EditDeliveryInPopup"
+                          hosting:AppShellOverlayHost.PopupAnchor="delivery-address" />
+                  <Button x:Name="DeliveryToastButton" Content="Delivery toast" Click="EditDeliveryInToast" />
+                  <Button x:Name="AdaptiveDeliveryButton" Content="Adaptive delivery" Click="EditDeliveryAdaptively"
+                          hosting:AppShellOverlayHost.PopupAnchor="adaptive-delivery" />
+                </WrapPanel>
+                <TextBlock x:Name="DeliveryAddressStatus" IsVisible="False" />
+                <Button x:Name="NewMeetingButton" Content="New meeting" Click="OpenMeeting" IsVisible="False" />
+                <TextBlock x:Name="SavedMeetingStatus" IsVisible="False" />
+              </StackPanel>
+            </ScrollViewer>
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="settings" Header="Settings">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}"
+                  Data="M1,6 H7 M13,6 H21 M1,16 H13 M19,16 H21 M7,6 A3,3 0 1 0 13,6 A3,3 0 1 0 7,6 M13,16 A3,3 0 1 0 19,16 A3,3 0 1 0 13,16" />
+          </sections:ShellSection.Icon>
+          <ContentPage>
+            <StackPanel Margin="24" Spacing="12">
+              <TextBlock Text="Settings" FontSize="26" />
+              <Button Content="Back from Settings" Command="{Binding #Shell.BackCommand}" />
+              <ToggleSwitch Content="Show notifications" />
+              <TextBlock Text="Tab strip placement" />
+              <ComboBox x:Name="TabPlacementChoice" SelectionChanged="ChangeTabPlacement">
+                <ComboBoxItem Content="Automatic" />
+                <ComboBoxItem Content="Top" Tag="{x:Static Dock.Top}" />
+                <ComboBoxItem Content="Bottom" Tag="{x:Static Dock.Bottom}" />
+                <ComboBoxItem Content="Left" Tag="{x:Static Dock.Left}" />
+                <ComboBoxItem Content="Right" Tag="{x:Static Dock.Right}" />
+              </ComboBox>
+              <TextBlock Text="Toast corner" />
+              <ComboBox x:Name="ToastCornerChoice" SelectionChanged="ChangeToastCorner">
+                <ComboBoxItem Content="Bottom right" Tag="{x:Static toasts:ToastCorner.BottomRight}" />
+                <ComboBoxItem Content="Bottom left" Tag="{x:Static toasts:ToastCorner.BottomLeft}" />
+                <ComboBoxItem Content="Top right" Tag="{x:Static toasts:ToastCorner.TopRight}" />
+                <ComboBoxItem Content="Top left" Tag="{x:Static toasts:ToastCorner.TopLeft}" />
+              </ComboBox>
+              <CheckBox Content="Toast stack at (250, 100)" IsCheckedChanged="ChangeToastStackPosition" />
+              <CheckBox Content="Limit to two visible toasts" IsCheckedChanged="ChangeToastLimit" />
+              <CheckBox Content="Limit to one interactive toast" IsCheckedChanged="ChangeInteractiveToastLimit" />
+              <CheckBox Content="Custom policy: newer toasts first within each type"
+                        IsCheckedChanged="ChangeToastStackPolicy" />
             </StackPanel>
-        </DataTemplate>
-        <DataTemplate DataType="documents:DocumentFilterEditor" x:DataType="documents:DocumentFilterEditor">
-            <StackPanel Spacing="12" dismissal:Modal.DismissOn="Back, Escape, Swipe">
-                <TextBlock Text="Filters" FontSize="26" />
-                <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Document name"
-                         AutomationProperties.Name="Document name filter" />
-                <CheckBox Content="Active only" IsChecked="{Binding ActiveOnly, Mode=TwoWay}" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Back" Click="BackFromFilters" />
-                    <Button Content="Apply" Classes="accent" Click="ApplyFilters" />
-                </StackPanel>
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="lifecycle" Header="Lifecycle"
+                               x:DataType="search:CitySearchViewModel"
+                               shell:AppShell.Lifecycle="{Binding Section}">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}" Data="M1,11 H5 L8,3 14,19 17,11 H21" />
+          </sections:ShellSection.Icon>
+          <sections:ShellSection.DataContext>
+            <search:CitySearchViewModel />
+          </sections:ShellSection.DataContext>
+          <views:LifecyclePage />
+        </sections:ShellSection>
+        <sections:ShellSection x:Name="TravelSection" Id="travel" Header="Travel">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}"
+                  Data="M1,5 L7,2 15,5 21,2 V17 L15,20 7,17 1,20 Z M7,2 V17 M15,5 V20" />
+          </sections:ShellSection.Icon>
+          <ContentPage>
+            <StackPanel Margin="24" Spacing="12">
+              <Button x:Name="TrackFlightButton" Content="Track flight" Click="TrackFlight" />
+              <Button x:Name="ScanTicketButton" Content="Scan ticket" Click="ScanTicket" />
+              <Button Content="Open travel://flights/501" Click="OpenFlightLink" />
+              <Button Content="Open travel://scan/Aztec" Click="ScanLinkedTicket" />
+              <Button Content="Open delivery link" Click="OpenDeliveryLink" />
+              <TextBlock x:Name="LinkedAddress" TextWrapping="Wrap" />
+              <TextBlock x:Name="TicketScanStatus" />
             </StackPanel>
-        </DataTemplate>
-    </UserControl.DataTemplates>
-    <hosting:AppShellOverlayHost x:Name="Layers" ShowBottomSheetHandle="True" ToastSwipeDirection="Auto"
-                                   BottomSheetSizing="Content" MaxBottomSheetHeight="480"
-                                   BottomSheetScrollMode="ExpandFirst">
-        <DockPanel>
-            <WrapPanel DockPanel.Dock="Top" Margin="12,10,12,4">
-                <ToggleButton x:Name="AlternateLayout" Margin="0,0,8,6"
-                              Content="Use alternate layout" Click="SwitchLayout" />
-                <ToggleButton x:Name="EventToggle" Margin="0,0,0,6" Content="Navigation events"
-                              IsCheckedChanged="ToggleNavigationEvents" />
-            </WrapPanel>
-            <views:NavigationEventsPanel x:Name="EventsPanel" DockPanel.Dock="Top" IsVisible="False" />
-            <shell:AppShell x:Name="Shell" SelectedIndex="0">
-                <shell:AppShell.Dialogs>
-                    <modals:ModalOptions DismissOn="Back, Escape, CloseButton, Shortcut">
-                        <modals:ModalOptions.DismissGestures>
-                            <KeyGesture>Ctrl+W</KeyGesture>
-                        </modals:ModalOptions.DismissGestures>
-                    </modals:ModalOptions>
-                </shell:AppShell.Dialogs>
-                <shell:AppShell.BottomSheets>
-                    <modals:ModalOptions DismissOn="Back, Escape, Swipe, Backdrop" />
-                </shell:AppShell.BottomSheets>
-                <shell:AppShell.Popups>
-                    <modals:ModalOptions DismissOn="Back, Escape, Backdrop" />
-                </shell:AppShell.Popups>
-            <sections:ShellSection x:Name="DocumentsSection" Id="documents" Header="Documents">
-                <ContentPage>
-                    <StackPanel Margin="24" Spacing="12">
-                        <TextBlock Text="Documents" FontSize="26" />
-                        <WrapPanel>
-                            <Button Content="Open document" Click="OpenDocument" />
-                            <Button x:Name="OpenDiEditorButton" Content="Open DI editor" Click="OpenDiEditor" IsVisible="False" />
-                            <Button x:Name="OpenExistingDraftButton" Content="Open existing draft"
-                                    Click="OpenExistingDraft" IsVisible="False" />
-                            <Button Content="Filters" Click="EditFilters" />
-                            <Button Content="Resizable filters" Click="EditResizableFilters" />
-                        </WrapPanel>
-                        <ItemsControl x:Name="FilteredDocuments" />
-                        <WrapPanel>
-                            <Button Content="Show toast" Click="ShowToast" />
-                            <Button Content="Show progress toast" Click="ShowProgressToast" />
-                            <Button Content="Show positioned toast" Click="ShowPositionedToast" />
-                        </WrapPanel>
-                        <Button Content="Confirm action" Click="ConfirmAction" />
-                        <TextBlock x:Name="DocumentName" Text="Project notes" />
-                        <WrapPanel>
-                            <Button Content="Rename on page" Click="RenameOnPage" />
-                            <Button Content="Rename in dialog" Click="RenameInDialog" />
-                            <Button Content="Rename adaptively" Click="RenameAdaptively" />
-                            <Button Content="Rename in toast" Click="RenameInToast" />
-                            <Button Content="Rename in popup" Click="RenameInPopup"
-                                    hosting:AppShellOverlayHost.PopupAnchor="rename" />
-                        </WrapPanel>
-                        <TextBlock x:Name="PageRenameStatus" IsVisible="False" />
-                        <WrapPanel x:Name="DeliveryFormButtons">
-                            <Button x:Name="DeliveryDialogButton" Content="Delivery dialog" Click="EditDeliveryInDialog" />
-                            <Button x:Name="DeliverySheetButton" Content="Delivery sheet" Click="EditDeliveryInSheet" />
-                            <Button x:Name="DeliveryPopupButton" Content="Delivery popup" Click="EditDeliveryInPopup"
-                                    hosting:AppShellOverlayHost.PopupAnchor="delivery-address" />
-                            <Button x:Name="DeliveryToastButton" Content="Delivery toast" Click="EditDeliveryInToast" />
-                            <Button x:Name="AdaptiveDeliveryButton" Content="Adaptive delivery" Click="EditDeliveryAdaptively"
-                                    hosting:AppShellOverlayHost.PopupAnchor="adaptive-delivery" />
-                        </WrapPanel>
-                        <TextBlock x:Name="DeliveryAddressStatus" IsVisible="False" />
-                        <Button x:Name="NewMeetingButton" Content="New meeting" Click="OpenMeeting" IsVisible="False" />
-                        <TextBlock x:Name="SavedMeetingStatus" IsVisible="False" />
-                    </StackPanel>
-                </ContentPage>
-            </sections:ShellSection>
-            <sections:ShellSection Id="settings" Header="Settings">
-                <ContentPage>
-                    <StackPanel Margin="24" Spacing="12">
-                        <TextBlock Text="Settings" FontSize="26" />
-                        <Button Content="Back from Settings" Command="{Binding #Shell.BackCommand}" />
-                        <ToggleSwitch Content="Show notifications" />
-                        <TextBlock Text="Tab strip placement" />
-                        <ComboBox x:Name="TabPlacementChoice" SelectionChanged="ChangeTabPlacement">
-                            <ComboBoxItem Content="Automatic" />
-                            <ComboBoxItem Content="Top" Tag="{x:Static Dock.Top}" />
-                            <ComboBoxItem Content="Bottom" Tag="{x:Static Dock.Bottom}" />
-                            <ComboBoxItem Content="Left" Tag="{x:Static Dock.Left}" />
-                            <ComboBoxItem Content="Right" Tag="{x:Static Dock.Right}" />
-                        </ComboBox>
-                        <TextBlock Text="Toast corner" />
-                        <ComboBox x:Name="ToastCornerChoice" SelectionChanged="ChangeToastCorner">
-                            <ComboBoxItem Content="Bottom right" Tag="{x:Static toasts:ToastCorner.BottomRight}" />
-                            <ComboBoxItem Content="Bottom left" Tag="{x:Static toasts:ToastCorner.BottomLeft}" />
-                            <ComboBoxItem Content="Top right" Tag="{x:Static toasts:ToastCorner.TopRight}" />
-                            <ComboBoxItem Content="Top left" Tag="{x:Static toasts:ToastCorner.TopLeft}" />
-                        </ComboBox>
-                        <CheckBox Content="Toast stack at (250, 100)" IsCheckedChanged="ChangeToastStackPosition" />
-                        <CheckBox Content="Limit to two visible toasts" IsCheckedChanged="ChangeToastLimit" />
-                        <CheckBox Content="Limit to one interactive toast" IsCheckedChanged="ChangeInteractiveToastLimit" />
-                        <CheckBox Content="Custom policy: newer toasts first within each type"
-                                  IsCheckedChanged="ChangeToastStackPolicy" />
-                    </StackPanel>
-                </ContentPage>
-            </sections:ShellSection>
-            <sections:ShellSection Id="lifecycle" Header="Lifecycle"
-                                   x:DataType="search:CitySearchViewModel"
-                                   shell:AppShell.Lifecycle="{Binding Section}">
-                <sections:ShellSection.DataContext>
-                    <search:CitySearchViewModel />
-                </sections:ShellSection.DataContext>
-                <views:LifecyclePage />
-            </sections:ShellSection>
-            <sections:ShellSection x:Name="TravelSection" Id="travel" Header="Travel">
-                <ContentPage>
-                    <StackPanel Margin="24" Spacing="12">
-                        <Button x:Name="TrackFlightButton" Content="Track flight" Click="TrackFlight" />
-                        <Button x:Name="ScanTicketButton" Content="Scan ticket" Click="ScanTicket" />
-                        <Button Content="Open travel://flights/501" Click="OpenFlightLink" />
-                        <Button Content="Open travel://scan/Aztec" Click="ScanLinkedTicket" />
-                        <Button Content="Open delivery link" Click="OpenDeliveryLink" />
-                        <TextBlock x:Name="LinkedAddress" TextWrapping="Wrap" />
-                        <TextBlock x:Name="TicketScanStatus" />
-                    </StackPanel>
-                </ContentPage>
-            </sections:ShellSection>
-            <sections:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True" />
-            <sections:ShellSection Id="reports" Header="Reports" BackTarget="{Binding #DocumentsSection}">
-                <views:ReportsPage />
-            </sections:ShellSection>
-            <sections:ShellSection Id="archive" Header="Archive">
-                <ContentPage>
-                    <TextBlock Margin="24" FontSize="26" Text="Archived documents" />
-                </ContentPage>
-            </sections:ShellSection>
-            <sections:ShellSection Id="notifications" Header="Notifications">
-                <ContentPage>
-                    <StackPanel Margin="24" Spacing="12">
-                        <TextBlock FontSize="26" Text="Notifications" />
-                        <WrapPanel>
-                            <Button x:Name="StartToastPolicyDemo" Content="Run background toast demo"
-                                    Click="RunToastPolicyDemo" />
-                            <Button x:Name="ReleaseToastPolicyDemo" Content="Finish background check"
-                                    IsEnabled="False" Click="FinishToastPolicyDemo" />
-                        </WrapPanel>
-                        <TextBlock x:Name="ToastPolicyStatus" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ContentPage>
-            </sections:ShellSection>
-            <sections:ShellSection Id="inbox" Header="Inbox">
-                <mail:InboxPage x:Name="RegionInbox" />
-            </sections:ShellSection>
-            </shell:AppShell>
-        </DockPanel>
-    </hosting:AppShellOverlayHost>
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}" Data="M1,10 L21,1 12,21 10,12 Z" />
+          </sections:ShellSection.Icon>
+        </sections:ShellSection>
+        <sections:ShellSection Id="reports" Header="Reports" BackTarget="{Binding #DocumentsSection}">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}" Data="M2,2 V20 H21 M7,16 V10 M12,16 V4 M17,16 V7" />
+          </sections:ShellSection.Icon>
+          <views:ReportsPage />
+        </sections:ShellSection>
+        <sections:ShellSection Id="archive" Header="Archive">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}" Data="M1,3 H21 V8 H1 Z M3,8 V19 H19 V8 M8,12 H14" />
+          </sections:ShellSection.Icon>
+          <ContentPage>
+            <TextBlock Margin="24" FontSize="26" Text="Archived documents" />
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="notifications" Header="Notifications">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}"
+                  Data="M3,16 H19 L17,13 V9 C17,0 5,0 5,9 V13 Z M9,19 C9,22 13,22 13,19" />
+          </sections:ShellSection.Icon>
+          <ContentPage>
+            <StackPanel Margin="24" Spacing="12">
+              <TextBlock FontSize="26" Text="Notifications" />
+              <WrapPanel>
+                <Button x:Name="StartToastPolicyDemo" Content="Run background toast demo"
+                        Click="RunToastPolicyDemo" />
+                <Button x:Name="ReleaseToastPolicyDemo" Content="Finish background check"
+                        IsEnabled="False" Click="FinishToastPolicyDemo" />
+              </WrapPanel>
+              <TextBlock x:Name="ToastPolicyStatus" TextWrapping="Wrap" />
+            </StackPanel>
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="inbox" Header="Inbox">
+          <sections:ShellSection.Icon>
+            <Path Theme="{StaticResource SectionIcon}"
+                  Data="M1,13 L5,3 H17 L21,13 V19 H1 Z M1,13 H7 L9,16 H13 L15,13 H21" />
+          </sections:ShellSection.Icon>
+          <sections:ShellSection.Badge>
+            <Border Background="{DynamicResource Shell.Accent}" CornerRadius="9" Padding="6,1">
+              <TextBlock Text="2" Foreground="{DynamicResource Shell.Surface}" FontSize="12"
+                         FontWeight="SemiBold" />
+            </Border>
+          </sections:ShellSection.Badge>
+          <mail:InboxPage x:Name="RegionInbox" />
+        </sections:ShellSection>
+      </shell:AppShell>
+    </DockPanel>
+  </hosting:AppShellOverlayHost>
 </UserControl>

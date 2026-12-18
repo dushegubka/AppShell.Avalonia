@@ -4,6 +4,7 @@ using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Controls;
 using global::Avalonia.Input;
+using global::Avalonia.Layout;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -65,6 +66,10 @@ internal sealed class NavigationOverflowPanel : StackPanel
         if (_shell is not null)
         {
             _shell.PropertyChanged += OnShellPropertyChanged;
+            if (_shell.NavigationMenu is not null)
+            {
+                ApplyLayout(_shell);
+            }
         }
     }
 
@@ -105,9 +110,36 @@ internal sealed class NavigationOverflowPanel : StackPanel
         }
     }
 
+    internal void ApplyLayout(AppShell shell)
+    {
+        var vertical = shell.NavigationMenu == NavigationMenu.Drawer ||
+                       shell.TabStripPlacement is Dock.Left or Dock.Right;
+        Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal;
+        Spacing = shell.CurrentLayout?.Spacing ?? 0;
+        if (vertical && _more.IsVisible)
+        {
+            UpdateButton(false, 0);
+            foreach (var child in Children)
+            {
+                if (child is AppShellTabItem tab)
+                {
+                    tab.SetOverflowed(false);
+                }
+            }
+
+            UpdateMenuItems();
+            UpdateKeyboardTarget();
+        }
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var desired = base.MeasureOverride(availableSize);
+        if (Orientation == Orientation.Vertical)
+        {
+            return desired;
+        }
+
         UpdateButton(desired.Width > availableSize.Width, availableSize.Height);
         return new Size(Math.Min(desired.Width, availableSize.Width),
             Math.Max(desired.Height, _more.DesiredSize.Height));
@@ -115,6 +147,11 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        if (Orientation == Orientation.Vertical)
+        {
+            return base.ArrangeOverride(finalSize);
+        }
+
         var totalWidth = 0d;
         foreach (var child in Children)
         {

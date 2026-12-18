@@ -1,0 +1,143 @@
+namespace AppShell.Avalonia.Tests.Controls.Layouts;
+
+using AwesomeAssertions;
+using global::Avalonia;
+using global::Avalonia.Controls;
+using global::Avalonia.Headless.XUnit;
+using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
+using global::Avalonia.Automation.Peers;
+using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Templates;
+using global::Avalonia.Interactivity;
+using global::Avalonia.Layout;
+using global::Avalonia.Styling;
+
+public sealed class NavigationMenuTests
+{
+    [AvaloniaTheory]
+    [InlineData(NavigationMenu.Rail, Dock.Right, Orientation.Vertical)]
+    [InlineData(NavigationMenu.Bar, Dock.Bottom, Orientation.Horizontal)]
+    [InlineData(NavigationMenu.Sidebar, Dock.Left, Orientation.Vertical)]
+    [InlineData(NavigationMenu.Tabs, Dock.Top, Orientation.Horizontal)]
+    public async Task Menu_UsesTheDeclaredEdgeIconAndSurface(NavigationMenu menu, Dock placement,
+        Orientation orientation)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            Placement = placement, Menu = menu, IsFloating = true, Padding = new Thickness(7),
+            Margin = new Thickness(11), Spacing = 5, CornerRadius = new CornerRadius(14)
+        });
+
+        // Act
+        f.Resize(760);
+        var tab = (TabItem)f.Shell.ContainerFromIndex(0)!;
+        var panel = (StackPanel)f.Shell.ItemsPanelRoot!;
+
+        // Assert
+        var surface = panel.GetVisualAncestors().OfType<Border>().Should()
+            .ContainSingle(x => x.CornerRadius == new CornerRadius(14)).Which;
+        surface.Margin.Should().Be(new Thickness(11));
+        surface.Padding.Should().Be(new Thickness(7));
+        panel.Orientation.Should().Be(orientation);
+        panel.Spacing.Should().Be(5);
+        tab.GetVisualDescendants().OfType<ContentPresenter>().Should()
+            .Contain(p => Equals(p.Content, "M") && p.IsEffectivelyVisible);
+        var offset = tab.TranslatePoint(default, f.Shell)!.Value;
+        (placement switch
+        {
+            Dock.Left => offset.X < f.Shell.Bounds.Width / 2,
+            Dock.Right => offset.X > f.Shell.Bounds.Width / 2,
+            Dock.Top => offset.Y < f.Shell.Bounds.Height / 2,
+            _ => offset.Y > f.Shell.Bounds.Height / 2
+        }).Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Labels_SelectionAndMissingIcon_KeepNamesAndBadgesAvailable()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Main.Badge = "12";
+        f.Shell.NavigationMenu = NavigationMenu.Bar;
+        f.Shell.NavigationLabels = NavigationLabels.SelectedOnly;
+        f.Resize(420);
+        var tab = (TabItem)f.Shell.ContainerFromIndex(0)!;
+        var header = tab.GetVisualDescendants().OfType<ContentPresenter>().Single(p => Equals(p.Content, "Mail"));
+
+        // Act
+        var initiallyVisible = header.IsEffectivelyVisible;
+        f.Shell.SelectedIndex = 1;
+        f.Resize(420);
+
+        // Assert
+        initiallyVisible.Should().BeTrue();
+        header.IsEffectivelyVisible.Should().BeFalse();
+        ControlAutomationPeer.CreatePeerForElement(tab).GetName().Should().Be("Mail");
+        tab.GetVisualDescendants().OfType<ContentPresenter>().Should().Contain(p =>
+            Equals(p.Content, "12") && p.IsEffectivelyVisible);
+        f.Shell.NavigationLabels = NavigationLabels.Never;
+        f.Main.Icon = null;
+        f.Resize(420);
+        header.IsEffectivelyVisible.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task SamePlacement_UpdatesThemeAndTemplateWithoutRebuildingTheTab()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var template = new FuncDataTemplate<ShellNavigationItem>((item, _) => new TextBlock { Text = item.Section.Id });
+        var theme = new ControlTheme(typeof(Border)) { Setters = { new Setter(Visual.OpacityProperty, 0.8d) } };
+        f.Shell.NavigationLayouts.Add(new NavigationLayout { Menu = NavigationMenu.Bar });
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            MinWidth = 640, Menu = NavigationMenu.Tabs, Theme = theme, ItemTemplate = template
+        });
+        f.Resize(420);
+        var first = f.Shell.ContainerFromIndex(0)!;
+
+        // Act
+        f.Resize(680);
+
+        // Assert
+        f.Shell.ContainerFromIndex(0).Should().BeSameAs(first);
+        first.GetVisualDescendants().OfType<TextBlock>().Should().Contain(b => b.Text == "mail");
+        first.GetVisualAncestors().OfType<Border>().Should().Contain(b => b.Theme == theme);
+        f.Resize(510);
+        first.GetVisualDescendants().OfType<TextBlock>().Should().NotContain(b => b.Text == "mail");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Dock.Left, DrawerPlacement.Left)]
+    [InlineData(Dock.Right, DrawerPlacement.Right)]
+    [InlineData(Dock.Bottom, DrawerPlacement.Bottom)]
+    [InlineData(Dock.Top, DrawerPlacement.Top)]
+    public async Task Drawer_ToggleAndBack_KeepSectionAndCloseBeforeNavigating(Dock side, DrawerPlacement edge)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Shell.NavigationLayouts.Add(new NavigationLayout { Menu = NavigationMenu.Drawer, Placement = side });
+        f.Resize(540);
+        var toggle = f.Shell.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_NavigationToggle");
+
+        // Act
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        f.Resize(540);
+        var drawer = f.Shell.GetVisualDescendants().OfType<DrawerPage>().Single();
+        var open = drawer.IsOpen && drawer.IsEffectivelyVisible;
+        var back = new RoutedEventArgs(TopLevel.BackRequestedEvent);
+        f.Window.RaiseEvent(back);
+        f.Resize(540);
+
+        // Assert
+        drawer.DrawerPlacement.Should().Be(edge);
+        open.Should().BeTrue();
+        drawer.IsOpen.Should().BeFalse();
+        back.Handled.Should().BeTrue();
+        f.Shell.SelectedSection.Should().BeSameAs(f.Main);
+    }
+}
