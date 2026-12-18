@@ -12,8 +12,10 @@ internal static class DrawerVerification
 {
     private const string Missing = "The sample must expose a working panel on each of the four edges.";
     private const string Hidden = "All four drawer buttons must be visible in the header without opening another menu.";
-    private const string Overlap = "Search and notes must leave both side drawers accessible when all four are open.";
-    private const string SearchFailure = "Search must filter documents inside the top drawer.";
+
+    private const string Overlap =
+        "Only the notes drawer may reserve space along the sides while search overlays the page.";
+
     private const string DismissFailure = "Back must dismiss the last opened drawer and keep the open document.";
 
     internal static void Run(MainWindow window)
@@ -21,7 +23,7 @@ internal static class DrawerVerification
         var shell = window.ShellControl;
         var page = shell.SelectedSection!.CurrentPage;
         var originalSize = window.ClientSize;
-        var edges = new[] { DrawerPlacement.Left, DrawerPlacement.Right, DrawerPlacement.Top, DrawerPlacement.Bottom };
+        var edges = new[] { DrawerPlacement.Left, DrawerPlacement.Right, DrawerPlacement.Bottom, DrawerPlacement.Top };
         foreach (var (width, height) in new[]
                      { (320, 360), (360, 740), (420, 755), (719, 680), (720, 680), (1240, 760) })
         {
@@ -37,7 +39,15 @@ internal static class DrawerVerification
             {
                 var toggle = FindToggle(window, edge);
                 var drawer = shell.Drawers.Single(d => d.DrawerPlacement == edge);
-                OverlaysVerification.Activate(toggle);
+                if (edge == DrawerPlacement.Top)
+                {
+                    SearchDrawerVerification.Open(window, toggle, drawer);
+                }
+                else
+                {
+                    OverlaysVerification.Activate(toggle);
+                }
+
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 active.Push((drawer, toggle));
@@ -51,7 +61,7 @@ internal static class DrawerVerification
                          d.DrawerPlacement is DrawerPlacement.Left or DrawerPlacement.Right))
             {
                 var origin = side.TranslatePoint(default, search);
-                SampleVerification.Require(origin is { } point && point.Y >= search.DrawerLength &&
+                SampleVerification.Require(origin is { } point && point.Y == 0 &&
                                            side.Bounds.Height >= 60 &&
                                            point.Y + side.Bounds.Height <= search.Bounds.Height - notes.DrawerLength,
                     Overlap);
@@ -65,7 +75,6 @@ internal static class DrawerVerification
                     Overlap);
             }
 
-            VerifySearch(search);
             while (active.TryPop(out var entry))
             {
                 var result = SampleVerification.Complete(window.Session.Navigation.GoBackAsync());
@@ -97,14 +106,5 @@ internal static class DrawerVerification
         }
 
         return button;
-    }
-
-    private static void VerifySearch(DrawerPage search)
-    {
-        var query = search.GetVisualDescendants().OfType<TextBox>().Single();
-        query.SetCurrentValue(TextBox.TextProperty, "inv");
-        Dispatcher.UIThread.RunJobs();
-        SampleVerification.Require(search.GetVisualDescendants().OfType<TextBlock>()
-            .Any(text => text.Text == "Invoice"), SearchFailure);
     }
 }
