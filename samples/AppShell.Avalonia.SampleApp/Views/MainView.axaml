@@ -63,11 +63,11 @@
     </Style>
     <Style Selector="Border#SearchBox">
       <Setter Property="Margin" Value="12" />
-      <Setter Property="Padding" Value="16,12" />
+      <Setter Property="Padding" Value="16,9" />
     </Style>
     <Style Selector="DrawerPage.compact Border#SearchBox">
-      <Setter Property="Margin" Value="8,4" />
-      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="Margin" Value="8,1" />
+      <Setter Property="Padding" Value="12,2" />
     </Style>
     <Style Selector="DrawerPage.compact TextBlock#NotesTitle">
       <Setter Property="IsVisible" Value="False" />
@@ -248,8 +248,6 @@
             </StackPanel>
           </ScrollViewer>
           <Border BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,0,0,1" IsHitTestVisible="False" />
-          <Border Background="{Binding #SearchDrawer.BackdropBrush}" IsVisible="{Binding #SearchDrawer.IsOpen}"
-                  PointerPressed="DismissSearch" />
         </Grid>
       </shell:AppShell.Header>
       <shell:AppShell.Footer>
@@ -281,8 +279,6 @@
                      TextTrimming="CharacterEllipsis" Text="{Binding #Shell.SelectedSection.Header}"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource Shell.Accent}" />
-          <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Background="{Binding #SearchDrawer.BackdropBrush}"
-                  IsVisible="{Binding #SearchDrawer.IsOpen}" PointerPressed="DismissSearch" />
         </Grid>
       </shell:AppShell.Footer>
       <shell:AppShell.Drawers>
@@ -351,7 +347,7 @@
         </DrawerPage>
         <DrawerPage x:Name="SearchDrawer" DrawerPlacement="Top" DrawerBackground="{x:Null}"
                     SizeChanged="UpdateDrawerLayout" Opened="FocusSearch" DrawerBreakpointLength="0"
-                    DrawerLayoutBehavior="Overlay"
+                    DrawerLayoutBehavior="Overlay" shell:Drawer.BackdropScope="Shell"
                     IsOpen="{Binding #SearchToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
           <DrawerPage.Drawer>
             <Border x:Name="SearchBox" Background="{DynamicResource Shell.Surface}"
@@ -361,15 +357,21 @@
               <Border.DataContext>
                 <documents:DocumentSearchViewModel />
               </Border.DataContext>
-              <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                  <TextBox x:Name="SearchInput" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Find documents"
-                           AutomationProperties.Name="Find documents" />
-                  <CheckBox x:Name="PushSearchContent" Grid.Column="1" Content="Push content"
-                            IsCheckedChanged="UpdateDrawerLayout" />
-                </Grid>
-                <TextBlock Text="{Binding Matches}" TextTrimming="CharacterEllipsis" />
-              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+                <TextBox x:Name="SearchInput" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Find documents"
+                         AutomationProperties.Name="Find documents" />
+                <CheckBox x:Name="PushSearchContent" Grid.Row="0" Grid.Column="1" Content="Push content"
+                          IsCheckedChanged="UpdateDrawerLayout" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Matches}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <ComboBox x:Name="SearchBackdrop" Grid.Row="1" Grid.Column="1" SelectedIndex="0"
+                          AutomationProperties.Name="Backdrop area" IsEnabled="{Binding !#PushSearchContent.IsChecked}"
+                          SelectionChanged="ChangeSearchBackdrop">
+                  <ComboBoxItem Content="Shell" Tag="{x:Static shell:DrawerBackdropScope.Shell}" />
+                  <ComboBoxItem Content="Content" Tag="{x:Static shell:DrawerBackdropScope.Content}" />
+                  <ComboBoxItem Content="Auto" />
+                </ComboBox>
+              </Grid>
             </Border>
           </DrawerPage.Drawer>
         </DrawerPage>
