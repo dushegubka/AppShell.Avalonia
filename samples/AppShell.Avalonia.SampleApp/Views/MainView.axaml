@@ -136,6 +136,21 @@
       <Setter Property="StrokeLineCap" Value="Round" />
       <Setter Property="StrokeJoin" Value="Round" />
     </ControlTheme>
+    <sections:SectionGroup x:Key="ExamplesGroup" Header="Examples">
+      <sections:SectionGroup.Icon>
+        <Path Theme="{StaticResource SectionIcon}" Data="M11,1 L21,6 11,11 1,6 Z M1,11 L11,16 21,11 M1,16 L11,21 21,16" />
+      </sections:SectionGroup.Icon>
+    </sections:SectionGroup>
+    <sections:SectionGroup x:Key="WorkflowsGroup" Header="Workflows" Parent="{StaticResource ExamplesGroup}">
+      <sections:SectionGroup.Icon>
+        <Path Theme="{StaticResource SectionIcon}" Data="M1,1 H9 V9 H1 Z M13,13 H21 V21 H13 Z M9,5 H17 V13" />
+      </sections:SectionGroup.Icon>
+    </sections:SectionGroup>
+    <sections:SectionGroup x:Key="WorkspaceGroup" Header="Workspace">
+      <sections:SectionGroup.Icon>
+        <Path Theme="{StaticResource SectionIcon}" Data="M1,5 H9 L12,8 H21 V20 H1 Z M1,10 H21" />
+      </sections:SectionGroup.Icon>
+    </sections:SectionGroup>
     <ControlTheme x:Key="AlternateShellTheme" TargetType="shell:AppShell">
       <Setter Property="Template">
         <ControlTemplate>
@@ -438,13 +453,13 @@
       </shell:AppShell.Drawers>
       <shell:AppShell.NavigationLayouts>
         <shell:NavigationLayout Placement="Bottom" Menu="Bar" Labels="SelectedOnly"
-                                IsFloating="True" Spacing="3" />
-        <shell:NavigationLayout MinWidth="540" Placement="Right" Menu="Drawer" Width="248" />
+                                GroupDisplay="DrillDown" IsFloating="True" Spacing="3" />
+        <shell:NavigationLayout MinWidth="540" Placement="Right" Menu="Drawer" Width="248" GroupDisplay="Inline" />
         <shell:NavigationLayout MinWidth="680" Placement="Top" Menu="Tabs" Spacing="4" />
-        <shell:NavigationLayout MinWidth="880" Placement="Left" Menu="Rail" Labels="Never"
+        <shell:NavigationLayout MinWidth="880" Placement="Left" Menu="Rail" Labels="Never" GroupDisplay="Flyout"
                                 IsFloating="True" Width="72" Spacing="4" />
-        <shell:NavigationLayout MinWidth="1120" Placement="Left" Menu="Sidebar"
-                                Width="212" Padding="10" Spacing="4" />
+        <shell:NavigationLayout MinWidth="1040" Placement="Left" Menu="Sidebar" GroupDisplay="Inline"
+                                Width="220" Padding="10" Spacing="4" />
       </shell:AppShell.NavigationLayouts>
       <shell:AppShell.Dialogs>
         <modals:ModalOptions DismissOn="Back, Escape, CloseButton, Shortcut">
@@ -471,7 +486,7 @@
                 Data="M1,6 H7 M13,6 H21 M1,16 H13 M19,16 H21 M7,6 A3,3 0 1 0 13,6 A3,3 0 1 0 7,6 M13,16 A3,3 0 1 0 19,16 A3,3 0 1 0 13,16" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
-      <sections:ShellSection Id="lifecycle" Header="Lifecycle"
+      <sections:ShellSection Id="lifecycle" Header="Lifecycle" Group="{StaticResource ExamplesGroup}"
                              x:DataType="search:CitySearchViewModel"
                              shell:AppShell.Lifecycle="{Binding Section}">
         <sections:ShellSection.Icon>
@@ -482,24 +497,27 @@
         </sections:ShellSection.DataContext>
         <views:LifecyclePage />
       </sections:ShellSection>
-      <sections:ShellSection x:Name="TravelSection" Id="travel" Header="Travel">
+      <sections:ShellSection x:Name="TravelSection" Id="travel" Header="Travel" Group="{StaticResource WorkflowsGroup}">
         <sections:ShellSection.Icon>
           <Path Theme="{StaticResource SectionIcon}"
                 Data="M1,5 L7,2 15,5 21,2 V17 L15,20 7,17 1,20 Z M7,2 V17 M15,5 V20" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
-      <sections:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True">
+      <sections:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True"
+                             Group="{StaticResource WorkflowsGroup}">
         <sections:ShellSection.Icon>
           <Path Theme="{StaticResource SectionIcon}" Data="M1,10 L21,1 12,21 10,12 Z" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
-      <sections:ShellSection Id="reports" Header="Reports" BackTarget="{Binding #DocumentsSection}">
+      <sections:ShellSection Id="reports" Header="Reports" Group="{StaticResource WorkspaceGroup}"
+                             BackTarget="{Binding #DocumentsSection}">
         <sections:ShellSection.Icon>
           <Path Theme="{StaticResource SectionIcon}" Data="M2,2 V20 H21 M7,16 V10 M12,16 V4 M17,16 V7" />
         </sections:ShellSection.Icon>
         <views:ReportsPage />
       </sections:ShellSection>
-      <sections:ShellSection x:Name="ArchiveSection" Id="archive" Header="Archive">
+      <sections:ShellSection x:Name="ArchiveSection" Id="archive" Header="Archive"
+                             Group="{StaticResource WorkspaceGroup}">
         <sections:ShellSection.Icon>
           <Path Theme="{StaticResource SectionIcon}" Data="M1,3 H21 V8 H1 Z M3,8 V19 H19 V8 M8,12 H14" />
         </sections:ShellSection.Icon>
