@@ -6,6 +6,7 @@ using global::Avalonia.Animation.Easings;
 using global::Avalonia.Controls;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
+using Transitions;
 
 /// <summary>Slides the drawer by its actual width or height, starting at its current position on reversal.</summary>
 public sealed class DrawerSlide : IPageTransition
@@ -55,9 +56,24 @@ public sealed class DrawerSlide : IPageTransition
         // would make a short reversal finish in a single frame with a sharp acceleration spike.
         var fraction = Math.Min(1, remaining);
         var ticks = (long)(Duration.Ticks * (Easing is SineEaseInOut ? Math.Sqrt(fraction) : fraction));
+        var duration = TimeSpan.FromTicks(Math.Max(1, ticks));
+        var fromFrame = vertical ? new MotionFrame { Y = start } : new MotionFrame { X = start };
+        var toFrame = vertical ? new MotionFrame { Y = end } : new MotionFrame { X = end };
+        if (fadeIn)
+        {
+            fromFrame.Opacity = surface.Opacity;
+            toFrame.Opacity = 1;
+        }
+
+        if (CompositionTransition.TrySlide(surface, fromFrame, toFrame, duration, Easing, cancellationToken)
+            is { } task)
+        {
+            return task;
+        }
+
         var slide = new Animation
         {
-            Duration = TimeSpan.FromTicks(Math.Max(1, ticks)),
+            Duration = duration,
             Easing = Easing,
             FillMode = FillMode.Forward,
             Children =

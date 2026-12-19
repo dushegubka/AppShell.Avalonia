@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Controls.Drawers;
 using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Animation;
+using global::Avalonia.Animation.Easings;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Headless;
@@ -168,17 +169,32 @@ public sealed class DrawerTransitionLifetimeTests
         var exiting = motion.Calls[1].From!;
         exiting.Opacity = 0.3;
         exiting.RenderTransform = new TranslateTransform(0, -50);
-        Drawer.SetTransition(drawer, new DrawerSlide { Duration = TimeSpan.FromMinutes(1) });
+        Drawer.SetTransition(drawer,
+            new DrawerSlide { Duration = TimeSpan.FromMilliseconds(90), Easing = new LinearEasing() });
+        var completed = new TaskCompletionSource<double>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Act
         drawer.IsOpen = true;
         f.Resize(820);
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        exiting.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == Visual.RenderTransformProperty && change.NewValue is null)
+            {
+                completed.TrySetResult(exiting.Opacity);
+            }
+        };
+
+        var startOpacity = exiting.Opacity;
+        var uiAnimation = exiting.IsAnimating(Visual.OpacityProperty);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(4);
+        f.Resize(820);
         motion.Calls[1].Completion.SetResult();
+        var finalOpacity = await completed.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
         // Assert
-        exiting.Opacity.Should().BeApproximately(0.3, 0.01);
-        exiting.IsAnimating(Visual.OpacityProperty).Should().BeTrue();
+        startOpacity.Should().BeApproximately(0.3, 0.01);
+        uiAnimation.Should().BeFalse();
+        finalOpacity.Should().Be(1);
     }
 
     [AvaloniaFact]
