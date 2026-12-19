@@ -16,6 +16,7 @@ internal sealed class DrawerLayoutController
     private IDisposable? _edge;
     private IDisposable? _behavior;
     private IDisposable? _backdropScope;
+    private IDisposable? _transition;
     private IDisposable? _length;
     private DrawerResize? _resize;
     private Dictionary<DrawerLayout, double>? _sizes;
@@ -124,6 +125,11 @@ internal sealed class DrawerLayoutController
         Override(ref _edge, DrawerPage.DrawerPlacementProperty, rule?.Placement);
         Override(ref _behavior, DrawerPage.DrawerLayoutBehaviorProperty, rule?.LayoutBehavior);
         Override(ref _backdropScope, Drawer.BackdropScopeProperty, rule?.BackdropScope);
+        var previous = _transition;
+        _transition = rule?.Transition is { } transition
+            ? _drawer.SetValue(Drawer.TransitionProperty, transition, BindingPriority.Animation)
+            : null;
+        previous?.Dispose();
         UpdateLength(rule);
         _drawer.Classes.Set("floating-drawer", rule?.IsFloating == true);
         _drawer.Classes.Set("resizable-drawer", rule?.IsResizable == true);

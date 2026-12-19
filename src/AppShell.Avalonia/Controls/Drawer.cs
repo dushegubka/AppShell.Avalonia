@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Controls;
 
 using global::Avalonia;
+using global::Avalonia.Animation;
 using global::Avalonia.Collections;
 using global::Avalonia.Controls;
 using Drawers;
@@ -8,6 +9,22 @@ using Drawers;
 /// <summary>Presentation and adaptive layout options for a native DrawerPage.</summary>
 public static class Drawer
 {
+    /// <summary>Overrides the drawer theme's entrance and exit on the moving surface.</summary>
+    public static readonly AttachedProperty<IPageTransition?> TransitionProperty =
+        AvaloniaProperty.RegisterAttached<DrawerPage, IPageTransition?>("Transition", typeof(Drawer));
+
+    /// <summary>Gets the transition selected by the current layout, or the drawer's own value.</summary>
+    public static IPageTransition? GetTransition(DrawerPage drawer) => drawer.GetValue(TransitionProperty);
+
+    /// <summary>Sets the transition used by the drawer template. Null restores the theme behavior.</summary>
+    /// <remarks>Opening passes (null, surface, true), closing passes (surface, null, false).
+    /// The surface is the isolated decorator in the AppShell SplitView template, not the drawer's content.
+    /// On reversal the host cancels the previous run and seeds the current translation and opacity.
+    /// Custom transitions must honor cancellation and consume that starting state for a seamless reversal.
+    /// A completely replaced SplitView template owns its own motion. Compact modes keep the visible strip in place.</remarks>
+    public static void SetTransition(DrawerPage drawer, IPageTransition? value) =>
+        drawer.SetValue(TransitionProperty, value);
+
     /// <summary>Controls how far a hosted drawer's non-null backdrop extends. Defaults to the content area.</summary>
     public static readonly AttachedProperty<DrawerBackdropScope> BackdropScopeProperty =
         AvaloniaProperty.RegisterAttached<DrawerPage, DrawerBackdropScope>("BackdropScope", typeof(Drawer),

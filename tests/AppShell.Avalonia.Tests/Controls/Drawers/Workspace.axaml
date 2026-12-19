@@ -2,6 +2,48 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Controls"
                     xmlns:sections="using:AppShell.Avalonia.Controls.Sections">
+  <DataTemplate x:Key="Animated">
+    <DrawerPage DrawerPlacement="Top" DrawerLength="100">
+      <shell:Drawer.Transition>
+        <shell:KeyFrameTransition>
+          <shell:KeyFrameTransition.Enter>
+            <Animation Duration="0:1:0" x:SetterTargetType="Control">
+              <KeyFrame Cue="0%">
+                <Setter Property="TranslateTransform.Y" Value="-100" />
+                <Setter Property="Opacity" Value="0" />
+              </KeyFrame>
+              <KeyFrame Cue="100%">
+                <Setter Property="TranslateTransform.Y" Value="0" />
+                <Setter Property="Opacity" Value="1" />
+              </KeyFrame>
+            </Animation>
+          </shell:KeyFrameTransition.Enter>
+          <shell:KeyFrameTransition.Exit>
+            <Animation Duration="0:1:0" x:SetterTargetType="Control">
+              <KeyFrame Cue="0%">
+                <Setter Property="TranslateTransform.Y" Value="0" />
+                <Setter Property="Opacity" Value="1" />
+              </KeyFrame>
+              <KeyFrame Cue="100%">
+                <Setter Property="TranslateTransform.Y" Value="-100" />
+                <Setter Property="Opacity" Value="0" />
+              </KeyFrame>
+            </Animation>
+          </shell:KeyFrameTransition.Exit>
+        </shell:KeyFrameTransition>
+      </shell:Drawer.Transition>
+      <shell:Drawer.Layouts>
+        <shell:DrawerLayout MinWidth="720">
+          <shell:DrawerLayout.Transition>
+            <shell:DrawerSlide Duration="0:0:0.2" Easing="CubicEaseOut" />
+          </shell:DrawerLayout.Transition>
+        </shell:DrawerLayout>
+      </shell:Drawer.Layouts>
+      <DrawerPage.Drawer>
+        <Border />
+      </DrawerPage.Drawer>
+    </DrawerPage>
+  </DataTemplate>
   <DataTemplate x:Key="Workspace" x:DataType="ToggleButton">
     <shell:AppShell SelectedIndex="0">
       <shell:AppShell.Drawers>
