@@ -99,10 +99,10 @@
     </ContainerQuery>
   </UserControl.Styles>
   <UserControl.Resources>
-    <shell:DrawerSlide x:Key="DrawerSlide" Duration="0:0:0.22" Easing="CubicEaseOut" />
+    <shell:DrawerSlide x:Key="DrawerSlide" />
     <shell:KeyFrameTransition x:Key="SearchFade">
       <shell:KeyFrameTransition.Enter>
-        <Animation Duration="0:0:0.2" Easing="CubicEaseOut" x:SetterTargetType="Control">
+        <Animation Duration="0:0:0.24" Easing="SineEaseInOut" FillMode="Forward" x:SetterTargetType="Control">
           <KeyFrame Cue="0%">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="TranslateTransform.Y" Value="-16" />
@@ -114,7 +114,7 @@
         </Animation>
       </shell:KeyFrameTransition.Enter>
       <shell:KeyFrameTransition.Exit>
-        <Animation Duration="0:0:0.14" Easing="CubicEaseIn" x:SetterTargetType="Control">
+        <Animation Duration="0:0:0.22" Easing="SineEaseInOut" FillMode="Forward" x:SetterTargetType="Control">
           <KeyFrame Cue="0%">
             <Setter Property="Opacity" Value="1" />
             <Setter Property="TranslateTransform.Y" Value="0" />
@@ -276,7 +276,7 @@
                              VerticalAlignment="Center" />
                 </DockPanel>
                 <StackPanel Grid.Row="0" Grid.Column="2" Classes="tools" Orientation="Horizontal" Spacing="6">
-                  <ComboBox x:Name="SearchMotion" Width="110" MinHeight="40" SelectedIndex="0"
+                  <ComboBox x:Name="SearchMotion" Width="110" MinHeight="40" Padding="6,7" SelectedIndex="0"
                             AutomationProperties.Name="Top drawer transition" ToolTip.Tip="Top drawer transition">
                     <ComboBoxItem Content="Top · Slide" Tag="{StaticResource DrawerSlide}" />
                     <ComboBoxItem Content="Top · XAML" Tag="{StaticResource SearchFade}" />

@@ -19,10 +19,10 @@ internal static class DrawerMotion
 
         KeyFrameTransition.Validate(animation);
         var first = PrepareFirstFrame(animation, surface, reversing);
-        // Avalonia writes the final fill as a local value. A drawer reuses the same surface on the next open.
-        if (first is not null || animation.FillMode is FillMode.Forward or FillMode.Both)
+        var fill = ResolveFill(animation);
+        if (first is not null || animation.FillMode != fill)
         {
-            animation = CopyForRun(animation, first);
+            animation = CopyForRun(animation, first, fill);
         }
 
         return animation.RunAsync(surface, token);
@@ -74,7 +74,28 @@ internal static class DrawerMotion
         return replacement;
     }
 
-    private static Animation CopyForRun(Animation animation, KeyFrame? first)
+    private static FillMode ResolveFill(Animation animation)
+    {
+        // Keep the last frame until the host hides the surface. Restrict final fill to the properties
+        // the host restores, otherwise a layout setter such as Height=0 survives the next opening.
+        var backwards = animation.FillMode is FillMode.Backward or FillMode.Both;
+        foreach (var frame in animation.Children)
+        {
+            foreach (var item in frame.Setters)
+            {
+                if (item is not Setter { Property: { } property } ||
+                    (property != Visual.OpacityProperty && property != TranslateTransform.XProperty &&
+                     property != TranslateTransform.YProperty))
+                {
+                    return backwards ? FillMode.Backward : FillMode.None;
+                }
+            }
+        }
+
+        return backwards ? FillMode.Both : FillMode.Forward;
+    }
+
+    private static Animation CopyForRun(Animation animation, KeyFrame? first, FillMode fill)
     {
         var resumed = new Animation
         {
@@ -85,7 +106,7 @@ internal static class DrawerMotion
             IterationCount = animation.IterationCount,
             PlaybackBehavior = animation.PlaybackBehavior,
             PlaybackDirection = animation.PlaybackDirection,
-            FillMode = animation.FillMode is FillMode.Both or FillMode.Backward ? FillMode.Backward : FillMode.None,
+            FillMode = fill,
             SpeedRatio = animation.SpeedRatio
         };
         for (var index = 0; index < animation.Children.Count; index++)

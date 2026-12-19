@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
 using global::Avalonia;
+using global::Avalonia.Animation;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless;
@@ -15,6 +16,10 @@ using global::AppShell.Avalonia.SampleApp.Views.Transitions;
 internal static class SearchDrawerVerification
 {
     private const string TransitionError = "The search motion picker must select three distinct drawer transitions.";
+
+    private const string AbruptStep =
+        "The sampled search easing advanced by more than a quarter of its range in 33 ms.";
+
     private const string ModalScrim = "AppShell.Overlay.ScrimBrush";
     private const string OverlayError = "Opening search must shade the entire shell without moving or resizing it.";
     private const string PushError = "Only the explicit push option should reserve space and remove the scrim.";
@@ -102,11 +107,29 @@ internal static class SearchDrawerVerification
                 _ => Drawer.GetTransition(search) is SearchTransition
             };
             SampleVerification.Require(expected && search.IsOpen, TransitionError);
+            if (Drawer.GetTransition(search) is KeyFrameTransition { Enter: { } enter, Exit: { } exit })
+            {
+                VerifyPacing(enter);
+                VerifyPacing(exit);
+            }
+
             Activate(window, toggle);
             SampleVerification.Require(!search.IsOpen, TransitionError);
         }
 
         picker!.SelectedIndex = 0;
+    }
+
+    private static void VerifyPacing(Animation motion)
+    {
+        // Check the two-keyframe sample at different offsets, independently of wall-clock speed.
+        var step = motion.SpeedRatio / (30 * motion.Duration.TotalSeconds);
+        SampleVerification.Require(motion.Children.Count == 2 && step is > 0 and < 1, AbruptStep);
+        for (var t = 0d; t < 1; t += 0.01)
+        {
+            var change = motion.Easing.Ease(Math.Min(1, t + step)) - motion.Easing.Ease(t);
+            SampleVerification.Require(change is >= 0 and <= 0.25, AbruptStep);
+        }
     }
 
     private static void VerifyScopes(MainWindow window, DrawerPage search, ComboBox area, ToggleButton right)
