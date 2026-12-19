@@ -19,6 +19,9 @@ public sealed class DrawerLayout
     /// <summary>Whether to reserve space for the panel or place it over the content.</summary>
     public DrawerLayoutBehavior? LayoutBehavior { get; init; }
 
+    /// <summary>Optional override for <see cref="Drawer.BackdropScopeProperty"/> in this width range.</summary>
+    public DrawerBackdropScope? BackdropScope { get; init; }
+
     /// <summary>Drawer width at the sides or height at the top and bottom.</summary>
     public double? Length
     {

@@ -35,6 +35,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     public const string DrawersPart = "PART_Drawers";
 
     private ShellDrawers? _drawers;
+    private DrawerBackdrop? _drawerBackdrop;
     private Panel? _drawerHost;
     private Control? _drawerContent;
 
@@ -44,8 +45,26 @@ public sealed class AppShell : TabControl, INavigationMenu
     /// <summary>Independent application drawers. Set <see cref="DrawerPage.Drawer"/> on each panel.</summary>
     /// <remarks>Use two-way bindings for <see cref="DrawerPage.IsOpen"/>. Back closes the most recently
     /// opened dismissible drawer after window overlays and the main menu. Cancelling DrawerPage.Closing
-    /// preserves the drawer and its page. A drawer can belong to only one collection at a time.</remarks>
+    /// preserves the drawer and its page. A drawer can belong to only one collection at a time.
+    /// Use <see cref="Drawer.BackdropScopeProperty"/> to extend the top overlay's backdrop to this shell.</remarks>
     public ObservableCollection<DrawerPage> Drawers => _drawers ??= new ShellDrawers(this, _drawerHost, _drawerContent);
+
+    internal void UpdateDrawerBackdrop(DrawerPage? top)
+    {
+        if (top is
+            {
+                BackdropBrush: not null,
+                DisplayMode: SplitViewDisplayMode.Overlay or SplitViewDisplayMode.CompactOverlay
+            } &&
+            Drawer.GetBackdropScope(top) == DrawerBackdropScope.Shell)
+        {
+            (_drawerBackdrop ??= new DrawerBackdrop(this, VisualChildren)).Update(top);
+        }
+        else
+        {
+            _drawerBackdrop?.Update(null);
+        }
+    }
 
     internal bool CanDismissDrawer => IsNavigationDrawerOpen || _drawers?.Top is not null;
 
