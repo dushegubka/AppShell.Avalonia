@@ -92,6 +92,11 @@
         <Setter Property="MaxHeight" Value="104" />
       </Style>
     </ContainerQuery>
+    <ContainerQuery Name="Workspace" Query="max-width:420">
+      <Style Selector="TextBlock#LayoutWidth">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
     <ContainerQuery Name="Workspace" Query="max-width:480">
       <Style Selector="TextBlock#DrawersLabel, Grid#SideStatus">
         <Setter Property="IsVisible" Value="False" />
@@ -231,7 +236,7 @@
                                ShowBottomSheetHandle="True" ToastSwipeDirection="Auto"
                                BottomSheetSizing="Content" MaxBottomSheetHeight="480"
                                BottomSheetScrollMode="ExpandFirst">
-    <shell:AppShell x:Name="Shell" SelectedIndex="0" x:DataType="views:MainView"
+    <shell:AppShell x:Name="Shell" SelectedIndex="0" SizeChanged="UpdateRailOptions" x:DataType="views:MainView"
                     Classes.alternate="{Binding #AlternateLayout.IsChecked}">
       <shell:AppShell.Header>
         <Grid Background="{DynamicResource Shell.Surface}">
@@ -322,15 +327,23 @@
           </shell:ShellNavigationView>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="4,0,12,0"
                       VerticalAlignment="Center" IsVisible="{Binding #LayoutStatus.IsSelected}">
-            <TextBlock Text="{Binding #Shell.NavigationMenu}" IsVisible="{Binding !#AlternateLayout.IsChecked}"
-                       FontWeight="SemiBold" Foreground="{DynamicResource Shell.Accent}" />
+            <ComboBox x:Name="RailMode" Width="140" SelectedIndex="0" MinHeight="40" Padding="8,6"
+                      IsVisible="{Binding !#AlternateLayout.IsChecked}" SelectionChanged="ChangeRailMode"
+                      AutomationProperties.Name="Navigation layout"
+                      ToolTip.Tip="Preview either rail mode at this width">
+              <ComboBoxItem Content="{Binding #Shell.NavigationMenu, StringFormat='Auto · {0}'}" />
+              <ComboBoxItem x:Name="InlineRail" Content="Rail · Inline" Tag="{x:Static SplitViewDisplayMode.Inline}"
+                            ToolTip.Tip="Requires room for the rail and a 320 DIP page" />
+              <ComboBoxItem x:Name="OverlayRail" Content="Rail · Overlay" Tag="{x:Static SplitViewDisplayMode.Overlay}" />
+            </ComboBox>
             <TextBlock Text="Template" IsVisible="{Binding #AlternateLayout.IsChecked}"
                        FontWeight="SemiBold" Foreground="{DynamicResource Shell.Accent}" />
-            <Grid x:Name="SideStatus">
+            <Grid x:Name="SideStatus" VerticalAlignment="Center">
               <TextBlock Text="{Binding #Shell.TabStripPlacement}" IsVisible="{Binding !#AlternateLayout.IsChecked}" />
               <TextBlock Text="Top" IsVisible="{Binding #AlternateLayout.IsChecked}" />
             </Grid>
-            <TextBlock Text="{Binding #Shell.Bounds.Width, StringFormat='{}{0:0} DIP'}"
+            <TextBlock x:Name="LayoutWidth" VerticalAlignment="Center"
+                       Text="{Binding #Shell.Bounds.Width, StringFormat='{}{0:0} DIP'}"
                        Foreground="{DynamicResource Shell.Muted}" />
           </StackPanel>
           <TextBlock Grid.Column="1" Margin="4,0,12,0" VerticalAlignment="Center"
@@ -456,7 +469,8 @@
                                 GroupDisplay="DrillDown" IsFloating="True" Spacing="3" />
         <shell:NavigationLayout MinWidth="540" Placement="Right" Menu="Drawer" Width="248" GroupDisplay="Inline" />
         <shell:NavigationLayout MinWidth="680" Placement="Top" Menu="Tabs" Spacing="4" />
-        <shell:NavigationLayout MinWidth="880" Placement="Left" Menu="Rail" Labels="Never" GroupDisplay="Flyout"
+        <shell:NavigationLayout MinWidth="880" Placement="Left" Menu="Rail" Labels="Never"
+                                ShowExpandButton="True" ExpandedWidth="232" ExpansionMode="Inline"
                                 IsFloating="True" Width="72" Spacing="4" />
         <shell:NavigationLayout MinWidth="1040" Placement="Left" Menu="Sidebar" GroupDisplay="Inline"
                                 Width="220" Padding="10" Spacing="4" />
