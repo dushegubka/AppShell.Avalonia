@@ -1,4 +1,5 @@
-<ResourceDictionary xmlns:embedding="using:Avalonia.Controls.Embedding"
+<ResourceDictionary xmlns:themes="using:AppShell.Avalonia.Themes"
+                    xmlns:embedding="using:Avalonia.Controls.Embedding"
                     xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ControlTheme x:Key="Shell.Root" TargetType="TopLevel">
     <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
@@ -233,16 +234,7 @@
     </Setter>
     <Style Selector="^:indeterminate /template/ Border#PART_Indicator">
       <Setter Property="Width" Value="80" />
-      <Style.Animations>
-        <Animation Duration="0:0:1" IterationCount="Infinite" PlaybackDirection="Alternate">
-          <KeyFrame Cue="0%">
-            <Setter Property="Opacity" Value="0.3" />
-          </KeyFrame>
-          <KeyFrame Cue="100%">
-            <Setter Property="Opacity" Value="1" />
-          </KeyFrame>
-        </Animation>
-      </Style.Animations>
+      <Setter Property="themes:ProgressPulse.Active" Value="True" />
     </Style>
   </ControlTheme>
 
