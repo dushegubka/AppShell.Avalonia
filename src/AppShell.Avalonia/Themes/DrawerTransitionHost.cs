@@ -10,6 +10,7 @@ using global::Avalonia.Logging;
 using global::Avalonia.Media;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Transitions;
 
 /// <summary>Runs transitions on the template's isolated decorator, never on the application's drawer content.</summary>
 internal sealed class DrawerTransitionHost
@@ -231,9 +232,10 @@ internal sealed class DrawerTransitionHost
     {
         var source = _defaultTransform is null ? (Control)_surface : _pane;
         var translation = source.RenderTransform as TranslateTransform;
-        var x = translation?.X ?? 0;
-        var y = translation?.Y ?? 0;
-        var opacity = source.Opacity;
+        var frame = previous is null ? null : CompositionTransition.Interrupt(source);
+        var x = frame?.X ?? translation?.X ?? 0;
+        var y = frame?.Y ?? translation?.Y ?? 0;
+        var opacity = frame?.Opacity ?? source.Opacity;
         Cancel(previous);
         if (previous is not null)
         {
@@ -271,6 +273,11 @@ internal sealed class DrawerTransitionHost
     private void Stop()
     {
         _surface.LayoutUpdated -= OnLaidOut;
+        if (_active is not null)
+        {
+            CompositionTransition.Interrupt(_defaultTransform is null ? _surface : _pane);
+        }
+
         Cancel(_active);
         if (_active is not null)
         {

@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Controls;
 
 using global::Avalonia;
 using global::Avalonia.Animation;
+using Transitions;
 
 /// <summary>Applies independent Avalonia animations to the incoming and outgoing visuals.</summary>
 /// <remarks>Each animation must be finite. An omitted direction completes immediately.</remarks>
@@ -39,14 +40,15 @@ public sealed class KeyFrameTransition : IPageTransition
         Validate(exit);
         if (enter is null)
         {
-            return exit?.RunAsync(from!, cancellationToken) ?? Task.CompletedTask;
+            return exit is null ? Task.CompletedTask : CompositionTransition.PlayAsync(from!, exit, cancellationToken);
         }
 
         if (exit is null)
         {
-            return enter.RunAsync(to!, cancellationToken);
+            return CompositionTransition.PlayAsync(to!, enter, cancellationToken);
         }
 
-        return Task.WhenAll(enter.RunAsync(to!, cancellationToken), exit.RunAsync(from!, cancellationToken));
+        return Task.WhenAll(CompositionTransition.PlayAsync(to!, enter, cancellationToken),
+            CompositionTransition.PlayAsync(from!, exit, cancellationToken));
     }
 }

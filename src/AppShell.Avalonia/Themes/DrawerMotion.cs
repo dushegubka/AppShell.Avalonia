@@ -5,6 +5,7 @@ using global::Avalonia.Animation;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Transitions;
 
 /// <summary>Seeds the presenter's first frame before the animation clock ticks.</summary>
 internal static class DrawerMotion
@@ -25,7 +26,7 @@ internal static class DrawerMotion
             animation = CopyForRun(animation, first, fill);
         }
 
-        return animation.RunAsync(surface, token);
+        return CompositionTransition.PlayAsync(surface, animation, token, isolated: true);
     }
 
     private static KeyFrame? PrepareFirstFrame(Animation animation, Visual surface, bool reversing)
