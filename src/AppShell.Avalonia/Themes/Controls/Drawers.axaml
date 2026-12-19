@@ -133,6 +133,7 @@
     </Style>
   </ControlTheme>
 
+  <sys:TimeSpan x:Key="AppShell.RailTransitionDuration">0:0:0.18</sys:TimeSpan>
   <ControlTheme x:Key="{x:Type SplitView}" TargetType="SplitView">
 
     <Setter Property="Template">
@@ -146,7 +147,7 @@
           <Panel Name="PART_PaneRoot" sheets:SheetDrawer.AnimateClose="True"
                  Background="{TemplateBinding PaneBackground}" ClipToBounds="True">
             <Panel.Styles>
-              <Style Selector="SplitView /template/ Panel#PART_PaneRoot">
+              <Style Selector="SplitView:not(.expandable-rail) /template/ Panel#PART_PaneRoot">
                 <Setter Property="Transitions">
                   <Transitions>
                     <DoubleTransition Property="Height" Duration="0:0:0.18" />
@@ -165,6 +166,14 @@
         </Grid>
       </ControlTemplate>
     </Setter>
+    <Style Selector="^.expandable-rail /template/ Panel#PART_PaneRoot, ^.expandable-rail /template/ Border#Reserve">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Width" Duration="{StaticResource AppShell.RailTransitionDuration}"
+                            Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
     <Style Selector="^.drawer-page /template/ Panel#PART_PaneRoot">
       <Setter Property="Background" Value="{x:Null}" />
     </Style>
@@ -221,6 +230,9 @@
 ^[PanePlacement=Left][DisplayMode=CompactInline][IsPaneOpen=True] /template/ Border#Reserve,
 ^[PanePlacement=Right][DisplayMode=CompactInline][IsPaneOpen=True] /template/ Border#Reserve">
       <Setter Property="Width" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style Selector="^.local-overlay /template/ Border#Reserve">
+      <Setter Property="Width" Value="{Binding $parent[SplitView].CompactPaneLength}" />
     </Style>
     <Style
       Selector="^[PanePlacement=Left][DisplayMode=CompactInline][IsPaneOpen=False] /template/ Panel#PART_PaneRoot,

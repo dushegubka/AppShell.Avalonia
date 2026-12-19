@@ -20,6 +20,9 @@ public sealed partial class MainView : UserControl
 {
     private readonly DocumentsPage _documents;
     private readonly TravelPage? _travel;
+    private const double DemoRailWidth = 232;
+    private const double MinimumPageWidth = 320;
+    private readonly NavigationLayout[] _adaptiveLayouts;
 
     public MainView() : this(SampleComposition.CreateSession())
     {
@@ -34,6 +37,7 @@ public sealed partial class MainView : UserControl
         TravelWorkflow? travel = null, DeliveryAddressDemo? delivery = null)
     {
         InitializeComponent();
+        _adaptiveLayouts = Shell.NavigationLayouts.ToArray();
         Session = session;
         var navigationDemo = new NavigationDemo(session.Navigation, demoTransitions);
         _documents = new DocumentsPage(session, documents, delivery);
@@ -61,6 +65,40 @@ public sealed partial class MainView : UserControl
     internal AppShellOverlayHost OverlayHost => Layers;
     internal string? LastTicketScanStatus => _travel?.ScanStatus;
     internal Task PopupRenameOperation => _documents.PopupRenameOperation;
+
+    private void UpdateRailOptions(object? sender, SizeChangedEventArgs args)
+    {
+        var fits = args.NewSize.Width >= MinimumPageWidth + DemoRailWidth;
+        if (!fits && ReferenceEquals(RailMode.SelectedItem, InlineRail))
+        {
+            RailMode.SelectedItem = OverlayRail;
+        }
+
+        InlineRail.IsEnabled = fits;
+    }
+
+    private void ChangeRailMode(object? sender, SelectionChangedEventArgs args)
+    {
+        if (!IsInitialized || sender is not ComboBox { SelectedItem: ComboBoxItem choice })
+        {
+            return;
+        }
+
+        Shell.IsRailExpanded = false;
+        var rules = Shell.NavigationLayouts;
+        rules.Clear();
+        if (choice.Tag is not SplitViewDisplayMode mode)
+        {
+            rules.AddRange(_adaptiveLayouts);
+            return;
+        }
+
+        rules.Add(new NavigationLayout
+        {
+            Menu = NavigationMenu.Rail, Placement = Dock.Left, Labels = NavigationLabels.Never,
+            Width = 72, ExpandedWidth = DemoRailWidth, ShowExpandButton = true, ExpansionMode = mode, Spacing = 4
+        });
+    }
 
     private void UpdateDrawerLayout(object? sender, RoutedEventArgs args)
     {

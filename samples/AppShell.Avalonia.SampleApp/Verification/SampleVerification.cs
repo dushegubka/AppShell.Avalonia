@@ -81,6 +81,7 @@ internal static class SampleVerification
                         ReferenceEquals(documents.CurrentPage, page) && page!.IsAttachedToVisualTree(), LayoutError);
             }
 
+            RailVerification.Run(window);
             DrawerVerification.Run(window);
             WorkspaceVerification.Run(window);
             window.Width = 1000;

@@ -1,6 +1,9 @@
 namespace AppShell.Avalonia.Controls.Sections;
 
+using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Navigation.Contracts;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation.Session;
 
@@ -100,7 +103,7 @@ internal sealed class SectionSelection
             _restoringSelection = false;
         }
 
-        RequestSelection(session, requested);
+        _ = RequestSelectionAsync(session, requested);
     }
 
     internal void CommitSelection(object item)
@@ -141,11 +144,18 @@ internal sealed class SectionSelection
         }
     }
 
-    internal async void RequestSelection(NavigationContext session, object item, bool reselect = false)
+    internal async Task RequestSelectionAsync(NavigationContext session, object item, bool reselect = false,
+        Control? anchor = null)
     {
         try
         {
-            await session.SelectItemAsync(item, reselect);
+            var result = await session.SelectItemAsync(item, reselect);
+            // Reselecting a section leaves SelectedSection unchanged. A denied reset keeps its menu open.
+            if (result == NavigationResult.Completed && anchor?.IsAttachedToVisualTree() == true &&
+                ReferenceEquals(_shell.AttachedSession, session))
+            {
+                _shell.DismissSectionMenus();
+            }
         }
         catch (Exception exception)
         {
@@ -174,7 +184,7 @@ internal sealed class SectionSelection
                 ReferenceEquals(target, _shell.SelectedSection) &&
                 (target.HasReselectAction || NeedsSectionRoot(target))))
         {
-            RequestSelection(session, item, reselect);
+            _ = RequestSelectionAsync(session, item, reselect);
         }
         else
         {

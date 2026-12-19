@@ -29,7 +29,7 @@ internal sealed class NavigationRow
         _node = node;
         _list = list;
         _showIcon = showIcon;
-        _compact = !list && shell.NavigationMenu is NavigationMenu.Bar or NavigationMenu.Rail;
+        _compact = !list && shell.PresentedMenu is NavigationMenu.Bar or NavigationMenu.Rail;
         _button = new Button
         {
             DataContext = node,
@@ -38,7 +38,7 @@ internal sealed class NavigationRow
             HorizontalContentAlignment = list ? HorizontalAlignment.Stretch : HorizontalAlignment.Center
         };
         _button.Classes.Set("compact", _compact);
-        _button.Classes.Set("tabs", !list && shell.NavigationMenu == NavigationMenu.Tabs);
+        _button.Classes.Set("tabs", !list && shell.PresentedMenu == NavigationMenu.Tabs);
         _button.Classes.Set("branch", node.Group is not null);
         _button.AttachedToVisualTree += OnAttached;
         _button.DetachedFromVisualTree += OnDetached;

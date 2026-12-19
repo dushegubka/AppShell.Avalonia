@@ -112,7 +112,7 @@ internal static class ModalDismissalVerification
                                        field.Text == AdaptiveAddress && model.Address == AdaptiveAddress,
                 AdaptiveDeliveryError);
             // This verification drives layout without the desktop animation clock.
-            var pane = window.OverlayHost.GetVisualDescendants().OfType<Panel>()
+            var pane = view.GetVisualAncestors().OfType<Panel>()
                 .Single(control => control.Name == "PART_PaneRoot" && control.TemplatedParent is SplitView);
             pane.Transitions = null;
             window.UpdateLayout();

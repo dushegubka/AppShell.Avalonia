@@ -26,6 +26,7 @@ internal sealed class NavigationMenuHost : IDisposable
     private readonly Button _toggle;
     private readonly object? _flatMenu;
     private SectionMenu? _groups;
+    private NavigationRail? _rail;
 
     private NavigationMenuHost(INavigationMenu shell, Decorator dock, Border surface, ScrollViewer scroll,
         DrawerPage drawer, Button toggle, TransitioningContentControl? content)
@@ -40,7 +41,7 @@ internal sealed class NavigationMenuHost : IDisposable
         _toggle = toggle;
         _toggle.Click += Toggle;
         _drawer.PropertyChanged += OnDrawerChanged;
-        _drawer.KeyDown += OnKeyDown;
+        _shell.Control.KeyDown += OnKeyDown;
     }
 
     internal static NavigationMenuHost? Connect(INavigationMenu shell, INameScope scope)
@@ -56,6 +57,11 @@ internal sealed class NavigationMenuHost : IDisposable
 
         var host = new NavigationMenuHost(shell, dock, surface, scroll, drawer, toggle,
             scope.Find<TransitioningContentControl>("PART_SectionContent"));
+        if (shell.Control is AppShell owner && scope.Find<SplitView>("PART_NavigationRail") is { } split)
+        {
+            host._rail = new NavigationRail(owner, split, scope);
+        }
+
         host.Apply();
         return host;
     }
@@ -77,23 +83,29 @@ internal sealed class NavigationMenuHost : IDisposable
         var drawer = _shell.NavigationMenu == NavigationMenu.Drawer;
         var floating = _shell.IsNavigationFloating;
 
-        if (drawer != ReferenceEquals(_drawer.Drawer, _surface))
+        var rail = _rail?.IsActive == true;
+        if (drawer != ReferenceEquals(_drawer.Drawer, _surface) || rail != (_rail?.HasPane == true))
         {
-            Dismiss();
+            if (_drawer.IsOpen)
+            {
+                Dismiss();
+            }
+
+            _dock.Child = null;
+            _drawer.Drawer = null;
+            _rail?.SetPane(rail ? _surface : null);
             if (drawer)
             {
-                _dock.Child = null;
                 _drawer.Drawer = _surface;
             }
-            else
+            else if (!rail)
             {
-                _drawer.Drawer = null;
                 _dock.Child = _surface;
             }
         }
 
         _toggle.IsVisible = drawer && _shell.IsNavigationEffectivelyVisible;
-        _dock.IsVisible = !drawer && _shell.IsNavigationEffectivelyVisible;
+        _dock.IsVisible = !drawer && !rail && _shell.IsNavigationEffectivelyVisible;
         if (!_shell.IsNavigationEffectivelyVisible)
         {
             Dismiss();
@@ -102,8 +114,8 @@ internal sealed class NavigationMenuHost : IDisposable
         _surface.Theme = layout?.Theme;
         _surface.Classes.Set("default-surface", layout?.Theme is null);
         _surface.Classes.Set("floating", floating);
-        _surface.Classes.Set("sidebar", _shell.NavigationMenu == NavigationMenu.Sidebar && vertical);
-        _surface.Classes.Set("rail", _shell.NavigationMenu == NavigationMenu.Rail && vertical);
+        _surface.Classes.Set("sidebar", _shell.NavigationMenu == NavigationMenu.Sidebar && vertical && !rail);
+        _surface.Classes.Set("rail", _shell.NavigationMenu == NavigationMenu.Rail && vertical && !rail);
         _scroll.VerticalScrollBarVisibility =
             vertical || drawer ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
         if (_shell.Control.ItemsPanelRoot is NavigationOverflowPanel panel)
@@ -113,6 +125,8 @@ internal sealed class NavigationMenuHost : IDisposable
 
         RefreshGroups(focused);
         ApplyGeometry(layout, vertical, drawer, floating);
+        _rail?.Apply();
+        Track(IsOpen);
         if (drawer)
         {
             _toggle.HorizontalAlignment = edge == Dock.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
@@ -175,7 +189,7 @@ internal sealed class NavigationMenuHost : IDisposable
 
         if (mode == GroupDisplay.Auto)
         {
-            mode = shell.NavigationMenu switch
+            mode = shell.PresentedMenu switch
             {
                 NavigationMenu.Drawer or NavigationMenu.Sidebar => GroupDisplay.Inline,
                 NavigationMenu.Bar => GroupDisplay.DrillDown,
@@ -228,9 +242,10 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private void ApplyGeometry(NavigationLayout? layout, bool vertical, bool drawer, bool floating)
     {
-        SetOptional(Layoutable.WidthProperty, drawer && vertical || double.IsNaN(layout?.Width ?? double.NaN)
-            ? null
-            : layout?.Width);
+        // The animated SplitView slot owns the rail width, including with a fixed-width surface theme.
+        var rail = _rail?.HasPane == true;
+        var width = drawer && vertical || double.IsNaN(layout?.Width ?? double.NaN) ? null : layout?.Width;
+        SetOptional(Layoutable.WidthProperty, rail ? double.NaN : width);
         SetOptional(Layoutable.HeightProperty, drawer && !vertical || double.IsNaN(layout?.Height ?? double.NaN)
             ? null
             : layout?.Height);
@@ -239,7 +254,9 @@ internal sealed class NavigationMenuHost : IDisposable
         SetOptional(Border.CornerRadiusProperty, layout?.CornerRadius);
         var center = floating && !drawer && layout?.Theme is null;
         SetOptional(Layoutable.HorizontalAlignmentProperty,
-            layout?.HorizontalAlignment ?? (center && !vertical ? HorizontalAlignment.Center : null));
+            rail
+                ? HorizontalAlignment.Stretch
+                : layout?.HorizontalAlignment ?? (center && !vertical ? HorizontalAlignment.Center : null));
         SetOptional(Layoutable.VerticalAlignmentProperty,
             layout?.VerticalAlignment ?? (center && vertical ? VerticalAlignment.Center : null));
     }
@@ -278,10 +295,16 @@ internal sealed class NavigationMenuHost : IDisposable
         }
     }
 
-    internal bool IsOpen => _drawer.IsOpen;
+    internal bool IsOpen => _drawer.IsOpen || _rail?.IsOverlayOpen == true;
 
     internal bool Dismiss()
     {
+        if (_rail?.IsOverlayOpen == true)
+        {
+            _rail.Collapse();
+            return true;
+        }
+
         if (!_drawer.IsOpen)
         {
             return false;
@@ -380,7 +403,7 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private void OnKeyDown(object? sender, KeyEventArgs args)
     {
-        if (args.Key == Key.Escape && Dismiss())
+        if (args.Key == Key.Escape && args.KeyModifiers == KeyModifiers.None && Dismiss())
         {
             args.Handled = true;
         }
@@ -396,8 +419,9 @@ internal sealed class NavigationMenuHost : IDisposable
         }
 
         Deactivate();
+        _rail?.Dispose();
         _toggle.Click -= Toggle;
         _drawer.PropertyChanged -= OnDrawerChanged;
-        _drawer.KeyDown -= OnKeyDown;
+        _shell.Control.KeyDown -= OnKeyDown;
     }
 }

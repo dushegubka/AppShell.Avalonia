@@ -4,6 +4,7 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Markup.Xaml.Styling;
 using global::Avalonia.Threading;
+using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -41,6 +42,22 @@ internal sealed class LayoutFixture : IAsyncDisposable
     {
         Id = "team", Header = "Team", Icon = "T", PageTransition = null, Content = new ContentPage()
     };
+
+    internal Button RailToggle => Shell.GetVisualDescendants().OfType<Button>()
+        .Single(button => button.Name == "PART_RailToggle" && button.IsEffectivelyVisible);
+
+    internal void DisableRailTransitions()
+    {
+        // Geometry assertions need the final bounds without advancing the headless animation clock.
+        var split = RailToggle.GetVisualAncestors().OfType<SplitView>().First();
+        foreach (var visual in split.GetVisualDescendants().OfType<Control>())
+        {
+            if (visual.TemplatedParent == split)
+            {
+                visual.Transitions = null;
+            }
+        }
+    }
 
     internal void Resize(double width)
     {
