@@ -17,6 +17,56 @@
       </sections:ShellSection>
     </shell:AppShell>
   </DataTemplate>
+  <DataTemplate x:Key="Shaded">
+    <DrawerPage DrawerPlacement="Right" DrawerLength="180" IsOpen="True" BackdropBrush="Red"
+                shell:Drawer.BackdropScope="Content">
+      <shell:Drawer.Layouts>
+        <shell:DrawerLayout BackdropScope="Shell" />
+        <shell:DrawerLayout MinWidth="720" />
+      </shell:Drawer.Layouts>
+      <DrawerPage.Drawer>
+        <TextBox Text="draft" />
+      </DrawerPage.Drawer>
+    </DrawerPage>
+  </DataTemplate>
+  <ControlTemplate x:Key="Clipped" TargetType="shell:AppShell">
+    <Border Padding="26,70,42,38" Background="Green">
+      <Grid Name="PART_Drawers" ClipToBounds="True">
+        <ContentPresenter Name="PART_DrawerContent" Content="{TemplateBinding SelectedSection}" />
+      </Grid>
+    </Border>
+  </ControlTemplate>
+  <ControlTemplate x:Key="Elevated" TargetType="shell:AppShell">
+    <Border Padding="0,60" ZIndex="10" Background="Green">
+      <Grid Name="PART_Drawers">
+        <ContentPresenter Name="PART_DrawerContent" Content="{TemplateBinding SelectedSection}" />
+      </Grid>
+    </Border>
+  </ControlTemplate>
+  <ControlTemplate x:Key="Cropped" TargetType="shell:AppShell">
+    <Border Padding="0,80" Background="Green">
+      <Grid ClipToBounds="True">
+        <Grid Name="PART_Drawers" Margin="0,-60">
+          <ContentPresenter Name="PART_DrawerContent" Content="{TemplateBinding SelectedSection}" />
+        </Grid>
+      </Grid>
+    </Border>
+  </ControlTemplate>
+  <ControlTemplate x:Key="Scaled" TargetType="shell:AppShell">
+    <Grid Background="Green">
+      <Grid Name="PART_Drawers" RenderTransform="scale(0.75)" RenderTransformOrigin="0%,0%">
+        <ContentPresenter Name="PART_DrawerContent" Content="{TemplateBinding SelectedSection}" />
+      </Grid>
+    </Grid>
+  </ControlTemplate>
+  <ControlTemplate x:Key="ToolPanel" TargetType="DrawerPage">
+    <Grid IsVisible="{TemplateBinding IsOpen}">
+      <Border Name="PART_Backdrop" Background="{TemplateBinding BackdropBrush}" />
+      <ContentPresenter Content="{TemplateBinding Drawer}" Width="{TemplateBinding DrawerLength}"
+                        HorizontalAlignment="Left" VerticalContentAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch" />
+    </Grid>
+  </ControlTemplate>
   <ControlTemplate x:Key="Alternate" TargetType="shell:AppShell">
     <Grid Name="PART_Drawers">
       <DockPanel Name="PART_DrawerContent">

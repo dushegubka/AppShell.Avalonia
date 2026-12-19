@@ -23,6 +23,7 @@ public sealed class ShellDrawerTests
         // Arrange
         await using var f = new LayoutFixture();
         f.Shell.IsAdaptive = adaptive;
+        f.Shell.Resources["AppShell.TopDrawerSlideDuration"] = TimeSpan.Zero;
         if (adaptive)
         {
             f.Shell.NavigationLayouts.Add(new NavigationLayout());

@@ -8,6 +8,7 @@ using global::Avalonia.Input;
 using global::Avalonia.Media;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class SearchDrawerVerification
@@ -18,6 +19,9 @@ internal static class SearchDrawerVerification
 
     private const string DismissError =
         "Tapping the shaded shell must dismiss only search and leave the other panels open.";
+
+    private const string ScopeError =
+        "Selecting the backdrop scope must update the shell without replacing the search field.";
 
     private const string FocusError = "Keyboard navigation must start in the search field and stay inside the overlay.";
     private const string QueryError = "Changing the presentation must preserve the open search and its query.";
@@ -41,16 +45,19 @@ internal static class SearchDrawerVerification
                                    BoundsInWindow(left, window) == leftBounds &&
                                    BoundsInWindow(right, window) == rightBounds, OverlayError);
 
-        var query = search.GetVisualDescendants().OfType<TextBox>().Single();
+        var query = search.GetVisualDescendants().OfType<TextBox>().Single(item => item.Name == "SearchInput");
         query.SetCurrentValue(TextBox.TextProperty, "inv");
         var push = search.GetVisualDescendants().OfType<CheckBox>().Single();
         var rightButton = DrawerVerification.FindToggle(window, DrawerPlacement.Right);
-        VerifyKeyboard(window, query, push);
+        var area = search.GetVisualDescendants().OfType<ComboBox>().Single();
+        VerifyKeyboard(window, query, push, area);
+        VerifyScopes(window, search, area, rightButton);
         Activate(window, push);
         var inset = new Thickness(0, search.DrawerLength, 0, 0);
         AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
         var hit = window.InputHitTest(BoundsInWindow(rightButton, window).Center) as Visual;
-        SampleVerification.Require(search.IsOpen && search.DisplayMode == SplitViewDisplayMode.Inline &&
+        SampleVerification.Require(search.IsOpen && !area.IsEffectivelyEnabled &&
+                                   search.DisplayMode == SplitViewDisplayMode.Inline &&
                                    search.BackdropBrush is null && hit is not null &&
                                    (ReferenceEquals(hit, rightButton) || rightButton.IsVisualAncestorOf(hit)) &&
                                    BoundsInWindow(section, window) == pageBounds.Deflate(inset) &&
@@ -74,12 +81,39 @@ internal static class SearchDrawerVerification
         SampleVerification.Require(search.IsOpen && query.Text == "inv", QueryError);
     }
 
-    private static void VerifyKeyboard(MainWindow window, TextBox query, CheckBox push)
+    private static void VerifyScopes(MainWindow window, DrawerPage search, ComboBox area, ToggleButton right)
+    {
+        var headerPoint = BoundsInWindow(right, window).Center;
+        var footerPoint = BoundsInWindow((Control)window.ShellControl.Footer!, window).Center;
+        foreach (var index in new[] { 1, 2, 0 })
+        {
+            area.SelectedIndex = index;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            var expected = index == 0 || (index == 2 && window.ShellControl.Bounds.Width < 720)
+                ? DrawerBackdropScope.Shell
+                : DrawerBackdropScope.Content;
+            var shadeFrame = expected == DrawerBackdropScope.Shell;
+            SampleVerification.Require(search.IsOpen && Drawer.GetBackdropScope(search) == expected &&
+                                       IsShaded(headerPoint) == shadeFrame && IsShaded(footerPoint) == shadeFrame &&
+                                       IsShaded(BoundsInWindow(search, window).BottomLeft + new Vector(34, -15)),
+                ScopeError);
+        }
+
+        bool IsShaded(Point point) => window.InputHitTest(point) is Border target &&
+                                      ReferenceEquals(target.Background, search.BackdropBrush);
+    }
+
+    private static void VerifyKeyboard(MainWindow window, TextBox query, CheckBox push, ComboBox area)
     {
         SampleVerification.Require(query.IsFocused, FocusError);
         window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
         Dispatcher.UIThread.RunJobs();
         SampleVerification.Require(push.IsFocused, FocusError);
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Dispatcher.UIThread.RunJobs();
+        SampleVerification.Require(area.IsFocused, FocusError);
         window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
         Dispatcher.UIThread.RunJobs();
         SampleVerification.Require(query.IsFocused, FocusError);

@@ -2,9 +2,9 @@ namespace AppShell.Avalonia.SampleApp.Views;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Hosting;
@@ -109,10 +109,23 @@ public sealed partial class MainView : UserControl
         }
     }
 
-    private void DismissSearch(object? sender, PointerPressedEventArgs args)
+    private void ChangeSearchBackdrop(object? sender, SelectionChangedEventArgs args)
     {
-        args.Handled = true;
-        SearchDrawer.SetCurrentValue(DrawerPage.IsOpenProperty, false);
+        if (!IsInitialized || sender is not ComboBox { SelectedItem: ComboBoxItem choice })
+        {
+            return;
+        }
+
+        var layouts = Drawer.GetLayouts(SearchDrawer);
+        layouts.Clear();
+        if (choice.Tag is DrawerBackdropScope scope)
+        {
+            Drawer.SetBackdropScope(SearchDrawer, scope);
+            return;
+        }
+
+        Drawer.SetBackdropScope(SearchDrawer, DrawerBackdropScope.Shell);
+        layouts.Add(new DrawerLayout { MinWidth = 720, BackdropScope = DrawerBackdropScope.Content });
     }
 
     private void ToggleNavigationEvents(object? sender, RoutedEventArgs args) =>

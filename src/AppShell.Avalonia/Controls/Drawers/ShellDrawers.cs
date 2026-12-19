@@ -158,6 +158,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
     private void Update()
     {
         _layout.Update(this);
+        _shell.UpdateDrawerBackdrop(Top);
         ObserveWindow(_shell.AttachedSession is null ? null : TopLevel.GetTopLevel(_shell));
         _shell.AttachedSession?.Publish();
     }
@@ -220,12 +221,26 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
                 BringToFront(drawer);
             }
         }
+        else if (change.Property == Drawer.BackdropScopeProperty || change.Property == DrawerPage.BackdropBrushProperty)
+        {
+            if (drawer.IsOpen)
+            {
+                _shell.UpdateDrawerBackdrop(Top);
+            }
+
+            return;
+        }
         else if (change.Property == DrawerPage.DisplayModeProperty ||
                  change.Property == DrawerPage.DrawerLengthProperty ||
                  change.Property == DrawerPage.CompactDrawerLengthProperty ||
                  change.Property == DrawerPage.DrawerPlacementProperty)
         {
             _layout.Update(this);
+            if (change.Property == DrawerPage.DisplayModeProperty)
+            {
+                _shell.UpdateDrawerBackdrop(Top);
+            }
+
             return;
         }
         else if (change.Property != DrawerPage.DrawerBehaviorProperty && change.Property != Visual.IsVisibleProperty)
