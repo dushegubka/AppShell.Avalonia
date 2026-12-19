@@ -66,10 +66,15 @@ public sealed class AppShell : TabControl, INavigationMenu
         }
     }
 
-    internal bool CanDismissDrawer => IsNavigationDrawerOpen || _drawers?.Top is not null;
+    internal bool CanDismissDrawer => _menu?.GroupOpen == true || IsNavigationDrawerOpen || _drawers?.Top is not null;
 
     internal NavigationResult? DismissTopDrawer()
     {
+        if (_menu?.BackInGroup() == true)
+        {
+            return NavigationResult.Completed;
+        }
+
         if (_openMenus is not { Count: > 0 })
         {
             return _drawers?.Dismiss();
@@ -123,6 +128,16 @@ public sealed class AppShell : TabControl, INavigationMenu
     public static readonly StyledProperty<IDataTemplate?> SectionTemplateProperty =
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(SectionTemplate));
 
+    public static readonly StyledProperty<IDataTemplate?> NavigationGroupTemplateProperty =
+        AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(NavigationGroupTemplate));
+
+    /// <summary>Header template receiving a SectionGroup. A layout may supply its own GroupTemplate.</summary>
+    public IDataTemplate? NavigationGroupTemplate
+    {
+        get => GetValue(NavigationGroupTemplateProperty);
+        set => SetValue(NavigationGroupTemplateProperty, value);
+    }
+
     public static readonly StyledProperty<IDataTemplate?> NavigationItemTemplateProperty =
         AvaloniaProperty.Register<AppShell, IDataTemplate?>(nameof(NavigationItemTemplate));
 
@@ -171,6 +186,10 @@ public sealed class AppShell : TabControl, INavigationMenu
     public static readonly DirectProperty<AppShell, IReadOnlyList<ShellNavigationItem>> NavigationItemsProperty =
         AvaloniaProperty.RegisterDirect<AppShell, IReadOnlyList<ShellNavigationItem>>(
             nameof(NavigationItems), shell => shell.NavigationItems);
+
+    public static readonly DirectProperty<AppShell, IReadOnlyList<NavigationNode>> NavigationTreeProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, IReadOnlyList<NavigationNode>>(
+            nameof(NavigationTree), shell => shell.NavigationTree);
 
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
         AvaloniaProperty.Register<AppShell, AppShellSession?>(nameof(Session),
@@ -248,7 +267,8 @@ public sealed class AppShell : TabControl, INavigationMenu
     internal NavigationContext? AttachedSession { get; private set; }
     private NavigationContext? _detachedSession;
 
-    private SectionTabs Tabs { get; }
+    internal SectionTabs Tabs { get; }
+    internal bool UsesGroupedMenu => _menu?.UsesGroups == true;
     internal SectionSelection Sections { get; }
 
     public static bool GetIsNavigationVisible(Page page) => page.GetValue(IsNavigationVisibleProperty);
@@ -365,6 +385,26 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     public IReadOnlyList<ShellNavigationItem> NavigationItems => _navigationItems;
 
+    private SectionHierarchy? _hierarchy;
+
+    /// <summary>Window-local menu tree. A structural change publishes a new snapshot.
+    /// Each node independently notifies selection, expansion and availability changes.</summary>
+    public IReadOnlyList<NavigationNode> NavigationTree
+    {
+        get
+        {
+            if (_hierarchy is null)
+            {
+                _hierarchy = new SectionHierarchy(this);
+                _hierarchy.Rebuild(AttachedSession is not null);
+            }
+
+            return _hierarchy.Roots;
+        }
+    }
+
+    internal bool HasGroups => _hierarchy?.HasGroups == true;
+
     public ICommand SelectItemCommand => _selectionCommand;
 
     public ICommand BackCommand => _backCommand;
@@ -439,7 +479,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     {
         base.OnAttachedToVisualTree(e);
         UpdatePlacement();
-        UpdateSelectedSection();
+        Sections.PrepareInitialSelection();
         AttachSession();
         if (AttachedSession is null)
         {
@@ -447,6 +487,11 @@ public sealed class AppShell : TabControl, INavigationMenu
         }
 
         _selectionCommand.ObserveSections(_navigationItems);
+        if (_hierarchy is not null || _navigationItems.Any(static item => item.Section.Group is not null))
+        {
+            RefreshGroups();
+        }
+
         var window = TopLevel.GetTopLevel(this);
         _backCommand.Observe(window);
         _drawers?.ObserveWindow(window);
@@ -460,6 +505,7 @@ public sealed class AppShell : TabControl, INavigationMenu
         _backCommand.Observe(null);
         _drawers?.ObserveWindow(null);
 
+        _hierarchy?.Disconnect();
         _selectionCommand.ObserveSections([]);
         var previous = AttachedSession;
         _detachedSession = previous;
@@ -545,6 +591,11 @@ public sealed class AppShell : TabControl, INavigationMenu
         else if (change.Property == NavigationItemTemplateProperty || change.Property == ItemTemplateProperty)
         {
             Tabs.RefreshRealizedTabs();
+            _menu?.RefreshGroups();
+        }
+        else if (change.Property == NavigationGroupTemplateProperty)
+        {
+            _menu?.RefreshGroups();
         }
 
         if (!_changingLayout && (change.Property == NavigationMenuProperty ||
@@ -556,6 +607,8 @@ public sealed class AppShell : TabControl, INavigationMenu
         }
         else if (change.Property == SelectedSectionProperty)
         {
+            _hierarchy?.Select(SelectedSection);
+            _menu?.SelectionChanged();
             DismissNavigationDrawer();
         }
         else if (change.Property == IsNavigationEffectivelyVisibleProperty)
@@ -588,7 +641,7 @@ public sealed class AppShell : TabControl, INavigationMenu
             if (index == SelectedIndex && pointerSelection && SelectedSection is { } section &&
                 (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section) ||
                  session.EventTracker?.ObservesReselection == true) &&
-                TabbedPage.GetIsTabEnabled(section))
+                section.IsAvailable)
             {
                 Sections.ClearPendingItem();
                 if (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section))
@@ -676,11 +729,13 @@ public sealed class AppShell : TabControl, INavigationMenu
     internal void RefreshNavigationItems()
     {
         var items = new List<ShellNavigationItem>(ItemsView.Count);
+        var hasGroups = false;
         foreach (var item in ItemsView)
         {
             if (item is not null && Sections.ResolveSection(item) is { } section)
             {
                 items.Add(new ShellNavigationItem(item, section));
+                hasGroups |= section.Group is not null;
             }
         }
 
@@ -690,7 +745,49 @@ public sealed class AppShell : TabControl, INavigationMenu
         }
 
         SetAndRaise(NavigationItemsProperty, ref _navigationItems, items.AsReadOnly());
+        if (_hierarchy is not null || AttachedSession is not null && hasGroups)
+        {
+            RefreshGroups();
+        }
+        else
+        {
+            _selectionCommand.Invalidate();
+        }
+    }
+
+    internal void RefreshGroups()
+    {
+        _hierarchy ??= new SectionHierarchy(this);
+        var old = _hierarchy.Roots;
+        _hierarchy.Rebuild(AttachedSession is not null);
+        RaisePropertyChanged(NavigationTreeProperty, old, _hierarchy.Roots);
+        PseudoClasses.Set(":navigation-menu", HasGroups || NavigationMenu is not null || _layouts?.Rules.Count > 0);
+        _menu?.RefreshGroups();
+        Tabs.RefreshRealizedTabs();
         _selectionCommand.Invalidate();
+        AttachedSession?.OnSectionAvailabilityChanged();
+    }
+
+    internal void RefreshGroupAvailability()
+    {
+        if (_hierarchy is not null)
+        {
+            _hierarchy.UpdateAvailability();
+            if (HasGroups && !UsesGroupedMenu)
+            {
+                for (var i = 0; i < ItemsView.Count; i++)
+                {
+                    if (ResolveSection(ItemsView[i]) is { Group: not null } section &&
+                        ContainerFromIndex(i) is TabItem tab)
+                    {
+                        tab.SetCurrentValue(IsEnabledProperty, section.IsAvailable);
+                    }
+                }
+            }
+        }
+
+        _selectionCommand.Invalidate();
+        AttachedSession?.OnSectionAvailabilityChanged();
     }
 
     internal void ObserveNavigationVisibility(Page? page)
@@ -754,7 +851,8 @@ public sealed class AppShell : TabControl, INavigationMenu
         {
             if (_layouts is not null)
             {
-                PseudoClasses.Set(":navigation-menu", _layouts.Rules.Count > 0 || NavigationMenu is not null);
+                PseudoClasses.Set(":navigation-menu",
+                    HasGroups || _layouts.Rules.Count > 0 || NavigationMenu is not null);
             }
 
             return;
@@ -802,7 +900,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     private void ApplyMenu()
     {
-        PseudoClasses.Set(":navigation-menu", NavigationMenu is not null || _layouts?.Rules.Count > 0);
+        PseudoClasses.Set(":navigation-menu", HasGroups || NavigationMenu is not null || _layouts?.Rules.Count > 0);
         if (_menu is not null)
         {
             _menu.Apply();

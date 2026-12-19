@@ -1,0 +1,33 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls"
+                    xmlns:s="using:AppShell.Avalonia.Controls.Sections">
+  <DataTemplate x:Key="Workspace">
+    <shell:AppShell SelectedIndex="0">
+      <shell:AppShell.Resources>
+        <s:SectionGroup x:Key="Sales" Header="Sales" />
+        <s:SectionGroup x:Key="Reports" Parent="{StaticResource Sales}" Header="Reports" />
+        <DataTemplate x:Key="Wide" x:DataType="s:SectionGroup">
+          <TextBlock Text="Wide template" />
+        </DataTemplate>
+      </shell:AppShell.Resources>
+      <shell:AppShell.NavigationGroupTemplate>
+        <DataTemplate x:DataType="s:SectionGroup">
+          <TextBlock Text="Root template" />
+        </DataTemplate>
+      </shell:AppShell.NavigationGroupTemplate>
+      <shell:AppShell.NavigationLayouts>
+        <shell:NavigationLayout Menu="Tabs" Placement="Top" GroupDisplay="Flyout" />
+        <shell:NavigationLayout MinWidth="800" Menu="Sidebar" Placement="Left" GroupDisplay="Inline"
+                                GroupTemplate="{StaticResource Wide}" />
+        <shell:NavigationLayout MinWidth="1000" Menu="Sidebar" Placement="Left" GroupDisplay="Flat" />
+      </shell:AppShell.NavigationLayouts>
+      <s:ShellSection Id="margin" Header="Margin" Group="{StaticResource Reports}">
+        <ContentPage />
+      </s:ShellSection>
+      <s:ShellSection Id="home" Header="Home">
+        <ContentPage />
+      </s:ShellSection>
+    </shell:AppShell>
+  </DataTemplate>
+</ResourceDictionary>

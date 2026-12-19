@@ -9,6 +9,7 @@ using global::Avalonia.Threading;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
 using Overflow;
+using Sections;
 
 /// <summary>Moves only the existing section menu between a dock and a native drawer.</summary>
 internal sealed class NavigationMenuHost : IDisposable
@@ -23,6 +24,8 @@ internal sealed class NavigationMenuHost : IDisposable
     private readonly ScrollViewer _scroll;
     private readonly DrawerPage _drawer;
     private readonly Button _toggle;
+    private readonly object? _flatMenu;
+    private SectionMenu? _groups;
 
     private NavigationMenuHost(INavigationMenu shell, Decorator dock, Border surface, ScrollViewer scroll,
         DrawerPage drawer, Button toggle, TransitioningContentControl? content)
@@ -32,6 +35,7 @@ internal sealed class NavigationMenuHost : IDisposable
         _dock = dock;
         _surface = surface;
         _scroll = scroll;
+        _flatMenu = scroll.Content;
         _drawer = drawer;
         _toggle = toggle;
         _toggle.Click += Toggle;
@@ -66,6 +70,7 @@ internal sealed class NavigationMenuHost : IDisposable
 
     internal void Apply()
     {
+        var focused = FocusedNode();
         var layout = _shell.CurrentLayout;
         var edge = _shell.Control.TabStripPlacement;
         var vertical = edge is Dock.Left or Dock.Right;
@@ -106,6 +111,7 @@ internal sealed class NavigationMenuHost : IDisposable
             panel.ApplyLayout(_shell);
         }
 
+        RefreshGroups(focused);
         ApplyGeometry(layout, vertical, drawer, floating);
         if (drawer)
         {
@@ -120,6 +126,104 @@ internal sealed class NavigationMenuHost : IDisposable
             };
             UpdateDrawerLength();
         }
+    }
+
+    internal bool UsesGroups => _groups is not null;
+    internal bool GroupOpen => _groups?.IsOpen == true;
+    internal bool BackInGroup() => _groups?.Back() == true;
+
+    internal void SelectionChanged()
+    {
+        _groups?.Close();
+        if (_groups is not null && _scroll.Content is NavigationOverflowPanel panel)
+        {
+            panel.RefreshGroupSelection();
+        }
+    }
+
+    private NavigationNode? FocusedNode() => _scroll.IsKeyboardFocusWithin &&
+                                             TopLevel.GetTopLevel(_scroll)?.FocusManager.GetFocusedElement() is Button
+                                             {
+                                                 DataContext: NavigationNode node
+                                             }
+        ? node
+        : null;
+
+    internal void RefreshGroups() => RefreshGroups(FocusedNode());
+
+    private void RefreshGroups(NavigationNode? focused)
+    {
+        if (_shell.Control is not AppShell shell)
+        {
+            return;
+        }
+
+        _groups?.Close();
+        var mode = shell.CurrentLayout?.GroupDisplay ?? GroupDisplay.Auto;
+        if (!shell.HasGroups || mode == GroupDisplay.Flat)
+        {
+            if (_groups is not null)
+            {
+                _groups = null;
+                _scroll.Content = _flatMenu;
+                shell.Tabs.RefreshRealizedTabs();
+                RestoreFocus(focused);
+            }
+
+            return;
+        }
+
+        if (mode == GroupDisplay.Auto)
+        {
+            mode = shell.NavigationMenu switch
+            {
+                NavigationMenu.Drawer or NavigationMenu.Sidebar => GroupDisplay.Inline,
+                NavigationMenu.Bar => GroupDisplay.DrillDown,
+                null when shell.TabStripPlacement is Dock.Left or Dock.Right => GroupDisplay.Inline,
+                _ => GroupDisplay.Flyout
+            };
+        }
+
+        var wasFlat = _groups is null;
+        _groups = new SectionMenu(shell, mode);
+        if (wasFlat)
+        {
+            shell.Tabs.RefreshRealizedTabs();
+        }
+
+        _scroll.Content = _groups.Build();
+        RestoreFocus(focused);
+    }
+
+    private void RestoreFocus(NavigationNode? focused)
+    {
+        if (focused is null)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_scroll.IsAttachedToVisualTree() ||
+                TopLevel.GetTopLevel(_scroll)?.FocusManager.GetFocusedElement() is not null)
+            {
+                return;
+            }
+
+            if (_toggle.IsVisible && !_drawer.IsOpen)
+            {
+                _toggle.Focus(NavigationMethod.Tab);
+                return;
+            }
+
+            if (_groups is null)
+            {
+                _shell.Control.ContainerFromIndex(_shell.CommittedIndex)?.Focus(NavigationMethod.Tab);
+                return;
+            }
+
+            SectionMenu.FocusTarget(_scroll, focused)?.Focus(NavigationMethod.Tab);
+        }, DispatcherPriority.Loaded);
     }
 
     private void ApplyGeometry(NavigationLayout? layout, bool vertical, bool drawer, bool floating)
@@ -199,7 +303,13 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         if (_drawer.IsOpen && _drawer.IsAttachedToVisualTree())
         {
-            _shell.Control.ContainerFromIndex(_shell.CommittedIndex)?.Focus();
+            if (_groups is null)
+            {
+                _shell.Control.ContainerFromIndex(_shell.CommittedIndex)?.Focus();
+                return;
+            }
+
+            SectionMenu.FocusTarget(_scroll)?.Focus();
         }
     }
 
@@ -213,6 +323,7 @@ internal sealed class NavigationMenuHost : IDisposable
         Track(_drawer.IsOpen);
         if (!_drawer.IsOpen)
         {
+            _groups?.Close();
             _drawer.IsVisible = false;
             if (_toggle.IsEffectivelyVisible)
             {
@@ -246,6 +357,7 @@ internal sealed class NavigationMenuHost : IDisposable
 
     internal void Deactivate()
     {
+        _groups?.Close();
         // A veto can preserve the native open flag but must not keep an invisible menu in Back.
         try
         {

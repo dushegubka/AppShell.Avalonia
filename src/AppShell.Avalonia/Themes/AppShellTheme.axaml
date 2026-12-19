@@ -4,6 +4,37 @@
                     xmlns:converters="using:Avalonia.Data.Converters"
                     xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
                     xmlns:overflow="using:AppShell.Avalonia.Controls.Overflow">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/SectionGroups.axaml" />
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate x:Key="AppShell.DefaultMenuHeader" x:DataType="sections:ShellNavigationItem">
+    <StackPanel Name="MenuHeader" Spacing="6"
+                Orientation="{Binding $parent[sections:AppShellTabItem].HeaderOrientation}">
+      <ContentPresenter Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Icon}"
+                        ContentTemplate="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.IconTemplate}"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+        <ContentPresenter.Styles>
+          <Style Selector="ContentPresenter:empty">
+            <Setter Property="IsVisible" Value="False" />
+          </Style>
+        </ContentPresenter.Styles>
+      </ContentPresenter>
+      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppShell.NavigationItemSpacing}"
+                  VerticalAlignment="Center">
+        <ContentPresenter
+          Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Header}"
+          RecognizesAccessKey="True"
+          VerticalContentAlignment="Center"
+          ContentTemplate="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.HeaderTemplate}"
+          IsVisible="{Binding $parent[sections:AppShellTabItem].ShowLabel}" />
+        <ContentPresenter
+          Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge}"
+          VerticalContentAlignment="Center"
+          IsVisible="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </StackPanel>
+  </DataTemplate>
+
   <x:Double x:Key="AppShell.NavigationItemSpacing">6</x:Double>
   <x:String x:Key="AppShell.NavigationOverflowLabel">More</x:String>
 
@@ -216,35 +247,8 @@
       <Setter Property="ItemContainerTheme" Value="{StaticResource AppShell.NavigationTabTheme}" />
       <Setter Property="ItemsPanel" Value="{StaticResource AppShell.NavigationOverflowPanelTemplate}" />
       <Setter Property="Template" Value="{StaticResource AppShell.NavigationTemplate}" />
-      <Setter Property="NavigationItemTemplate">
-        <DataTemplate x:DataType="sections:ShellNavigationItem">
-          <StackPanel Name="MenuHeader" Spacing="6"
-                      Orientation="{Binding $parent[sections:AppShellTabItem].HeaderOrientation}">
-            <ContentPresenter Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Icon}"
-                              ContentTemplate="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.IconTemplate}"
-                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
-              <ContentPresenter.Styles>
-                <Style Selector="ContentPresenter:empty">
-                  <Setter Property="IsVisible" Value="False" />
-                </Style>
-              </ContentPresenter.Styles>
-            </ContentPresenter>
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppShell.NavigationItemSpacing}"
-                        VerticalAlignment="Center">
-              <ContentPresenter
-                Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Header}"
-                RecognizesAccessKey="True"
-                VerticalContentAlignment="Center"
-                ContentTemplate="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.HeaderTemplate}"
-                IsVisible="{Binding $parent[sections:AppShellTabItem].ShowLabel}" />
-              <ContentPresenter
-                Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge}"
-                VerticalContentAlignment="Center"
-                IsVisible="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
-            </StackPanel>
-          </StackPanel>
-        </DataTemplate>
-      </Setter>
+      <Setter Property="NavigationItemTemplate" Value="{StaticResource AppShell.DefaultMenuHeader}" />
+
     </Style>
   </ControlTheme>
 </ResourceDictionary>

@@ -1,0 +1,119 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:s="using:AppShell.Avalonia.Controls.Sections">
+  <ControlTheme x:Key="AppShell.NavigationTree" TargetType="TreeView">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationTreeItem" TargetType="TreeViewItem" x:DataType="s:NavigationNode">
+    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+    <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel>
+          <ContentPresenter Name="PART_Header" Content="{TemplateBinding Header}"
+                            HorizontalContentAlignment="Stretch" />
+          <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"
+                          Margin="14,0,0,0" IsVisible="{TemplateBinding IsExpanded}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationButton" TargetType="Button">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="MinWidth" Value="44" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.58" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationRow" TargetType="Button"
+                BasedOn="{StaticResource AppShell.NavigationButton}">
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="RowBackground" Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding CornerRadius}">
+          <DockPanel VerticalAlignment="Center">
+            <Path Name="Chevron" DockPanel.Dock="Right" Data="M0,0 L5,5 0,10" Width="6" Height="11"
+                  Margin="7,0,1,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                  VerticalAlignment="Center" IsVisible="False" />
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="Center" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.branch:not(.compact) /template/ Path#Chevron">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^.branch.expanded.inline /template/ Path#Chevron">
+      <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+    <Style Selector="^.compact">
+      <Setter Property="Padding" Value="6,7" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector="^.active">
+      <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    </Style>
+    <Style Selector="^.branch.expanded.inline">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="^.tabs">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+    <Style Selector="^.tabs.active">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#RowBackground">
+      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#RowBackground">
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#RowBackground">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationBack" TargetType="Button"
+                BasedOn="{StaticResource AppShell.NavigationButton}">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="12,8">
+          <DockPanel>
+            <Path DockPanel.Dock="Left" Data="M6,0 L0,6 6,12 M0,6 H15" Width="16" Height="14"
+                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6" Margin="0,0,12,0"
+                  VerticalAlignment="Center" />
+            <ContentPresenter Content="{TemplateBinding Content}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover, ^:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

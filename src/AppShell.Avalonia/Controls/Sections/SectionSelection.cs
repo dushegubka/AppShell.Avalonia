@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.Controls.Sections;
 
-using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Navigation.Session;
 
@@ -29,6 +29,28 @@ internal sealed class SectionSelection
         ApplyPendingActiveItem();
     }
 
+    internal void PrepareInitialSelection()
+    {
+        // TabControl may not have realized its disabled containers when the session starts loading roots.
+        if (ResolveSection(_shell.SelectedItem) is not { Group: not null, IsAvailable: false })
+        {
+            _shell.UpdateSelectedSection();
+            return;
+        }
+
+        foreach (var entry in _shell.NavigationItems)
+        {
+            if (entry.Section.IsAvailable)
+            {
+                CommitSelection(entry.Item);
+                return;
+            }
+        }
+
+        PublishActiveItem(null);
+        _shell.UpdateSelectedSection(null);
+    }
+
     internal void OnSelectedItemChanged()
     {
         if (_restoringSelection || UpdatingItemsSource)
@@ -39,7 +61,9 @@ internal sealed class SectionSelection
         var requested = _shell.SelectedItem;
         if (!_acceptingSelection && requested is not null && CommittedItem is { } previous &&
             IndexOfSectionItem(previous) >= 0 && _shell.AttachedSession is { } session &&
-            session.HasSectionGuard(_shell.SelectedSection) && !_sections.Comparer.Equals(requested, previous))
+            !_sections.Comparer.Equals(requested, previous) &&
+            (session.HasSectionGuard(_shell.SelectedSection) ||
+             _shell.HasGroups && ResolveSection(requested) is { Group: not null, IsAvailable: false }))
         {
             Dispatcher.UIThread.Post(() => RestoreAndRequestSelection(session, previous, requested),
                 DispatcherPriority.Send);
@@ -69,7 +93,7 @@ internal sealed class SectionSelection
         _restoringSelection = true;
         try
         {
-            _shell.SetCurrentValue(TabControl.SelectedIndexProperty, previousIndex);
+            _shell.SetCurrentValue(SelectingItemsControl.SelectedIndexProperty, previousIndex);
         }
         finally
         {
@@ -91,7 +115,7 @@ internal sealed class SectionSelection
         _acceptingSelection = true;
         try
         {
-            _shell.SetCurrentValue(TabControl.SelectedIndexProperty, index);
+            _shell.SetCurrentValue(SelectingItemsControl.SelectedIndexProperty, index);
         }
         finally
         {
@@ -131,7 +155,7 @@ internal sealed class SectionSelection
 
     internal void SelectRequestedItem(object item, bool reselect = false)
     {
-        if (ResolveSection(item) is not { } target || !TabbedPage.GetIsTabEnabled(target))
+        if (ResolveSection(item) is not { } target || !target.IsAvailable)
         {
             return;
         }
@@ -204,7 +228,7 @@ internal sealed class SectionSelection
         {
             var pendingIndex = IndexOfSectionItem(_pendingActiveItem);
             if (pendingIndex >= 0 && ResolveSection(_shell.ItemsView[pendingIndex]) is { } section &&
-                TabbedPage.GetIsTabEnabled(section))
+                section.IsAvailable)
             {
                 index = pendingIndex;
                 _pendingActiveItem = null;
@@ -213,7 +237,7 @@ internal sealed class SectionSelection
 
         if (index >= 0 && index != _shell.SelectedIndex)
         {
-            _shell.SetCurrentValue(TabControl.SelectedIndexProperty, index);
+            _shell.SetCurrentValue(SelectingItemsControl.SelectedIndexProperty, index);
         }
     }
 

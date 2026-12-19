@@ -69,6 +69,12 @@ public sealed class NavigationLayout
     /// <summary>Alignment within the space reserved for the menu.</summary>
     public VerticalAlignment? VerticalAlignment { get; init; }
 
+    /// <summary>How to present section groups. Auto follows the menu kind.</summary>
+    public GroupDisplay GroupDisplay { get; init; }
+
+    /// <summary>Optional header template for SectionGroup in this width range.</summary>
+    public IDataTemplate? GroupTemplate { get; init; }
+
     /// <summary>Optional header template for ShellNavigationItem.</summary>
     public IDataTemplate? ItemTemplate { get; init; }
 

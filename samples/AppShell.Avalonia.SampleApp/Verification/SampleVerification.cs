@@ -42,8 +42,14 @@ internal static class SampleVerification
             window.UpdateLayout();
             var shell = window.ShellControl;
             var documents = (ShellSection)shell.Items[0]!;
-            var settingsTab = (TabItem)shell.ContainerFromIndex(1)!;
-            var documentsTab = (TabItem)shell.ContainerFromIndex(0)!;
+            var firstLevel = shell.NavigationTree;
+            Require(firstLevel.Any(group => group.Children.Any(child =>
+                child.Group is not null && child.Children.Count > 0)), LayoutError);
+            var buttons = shell.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.IsEffectivelyVisible && button.DataContext is NavigationNode)
+                .ToArray();
+            var documentsTab = buttons.Single(button => ReferenceEquals(button.DataContext, firstLevel[0]));
+            var settingsTab = buttons.Single(button => ReferenceEquals(button.DataContext, firstLevel[1]));
             Require(ControlAutomationPeer.CreatePeerForElement(documentsTab).GetName() == "Documents" &&
                     ControlAutomationPeer.CreatePeerForElement(settingsTab).GetName() == "Settings", SelectionError);
             Require(documentsTab.Focus(NavigationMethod.Tab), SelectionError);
@@ -70,7 +76,8 @@ internal static class SampleVerification
                 window.Width = width;
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                Require(shell.NavigationMenu == menu && ReferenceEquals(shell.SelectedSection, documents) &&
+                Require(ReferenceEquals(shell.NavigationTree, firstLevel) && shell.NavigationMenu == menu &&
+                        ReferenceEquals(shell.SelectedSection, documents) &&
                         ReferenceEquals(documents.CurrentPage, page) && page!.IsAttachedToVisualTree(), LayoutError);
             }
 

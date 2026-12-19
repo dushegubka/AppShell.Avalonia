@@ -39,7 +39,7 @@ internal sealed class SelectionCommand : ICommand
 
     public bool CanExecute(object? parameter) => parameter is not null && _shell.IndexOfSectionItem(parameter) >= 0 &&
                                                  _shell.ResolveSection(parameter) is { } section &&
-                                                 TabbedPage.GetIsTabEnabled(section);
+                                                 section.IsAvailable;
 
     public void Execute(object? parameter)
     {
@@ -51,10 +51,13 @@ internal sealed class SelectionCommand : ICommand
 
     private void OnSectionPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (args.Property == TabbedPage.IsTabEnabledProperty)
+        if (args.Property == ShellSection.GroupProperty)
         {
-            Invalidate();
-            _shell.AttachedSession?.OnSectionAvailabilityChanged();
+            _shell.RefreshGroups();
+        }
+        else if (args.Property == TabbedPage.IsTabEnabledProperty)
+        {
+            _shell.RefreshGroupAvailability();
         }
         else if (args.Property == ShellSection.BackTargetProperty && ReferenceEquals(sender, _shell.SelectedSection))
         {
