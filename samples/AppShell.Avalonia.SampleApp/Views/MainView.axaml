@@ -11,6 +11,7 @@
              xmlns:documents="using:AppShell.Avalonia.SampleApp.ViewModels.Documents"
              xmlns:search="using:AppShell.Avalonia.SampleApp.ViewModels.CitySearch"
              xmlns:views="using:AppShell.Avalonia.SampleApp.Views"
+             xmlns:motion="using:AppShell.Avalonia.SampleApp.Views.Transitions"
              xmlns:mail="using:AppShell.Avalonia.SampleApp.Views.Mail"
              xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
              x:Class="AppShell.Avalonia.SampleApp.Views.MainView">
@@ -43,7 +44,7 @@
       <Setter Property="StrokeJoin" Value="Round" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <ContainerQuery Name="Workspace" Query="max-width:759">
+    <ContainerQuery Name="Workspace" Query="max-width:859">
       <Style Selector="DockPanel#DrawerBar">
         <Setter Property="Grid.Column" Value="0" />
         <Setter Property="Grid.Row" Value="1" />
@@ -52,6 +53,15 @@
       </Style>
     </ContainerQuery>
     <ContainerQuery Name="Workspace" Query="max-width:419">
+      <Style Selector="ToggleButton#AlternateLayout">
+        <Setter Property="MaxWidth" Value="78" />
+      </Style>
+      <Style Selector="ToggleButton#EventToggle">
+        <Setter Property="MaxWidth" Value="60" />
+      </Style>
+      <Style Selector="StackPanel.tools > ToggleButton">
+        <Setter Property="Padding" Value="5,6" />
+      </Style>
       <Style Selector="Path.edgeIcon">
         <Setter Property="IsVisible" Value="False" />
       </Style>
@@ -72,7 +82,7 @@
     <Style Selector="DrawerPage.compact TextBlock#NotesTitle">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <ContainerQuery Name="Workspace" Query="max-width:355">
+    <ContainerQuery Name="Workspace" Query="max-width:419">
       <Style Selector="TextBlock#AppTitle">
         <Setter Property="IsVisible" Value="False" />
       </Style>
@@ -89,6 +99,34 @@
     </ContainerQuery>
   </UserControl.Styles>
   <UserControl.Resources>
+    <shell:DrawerSlide x:Key="DrawerSlide" Duration="0:0:0.22" Easing="CubicEaseOut" />
+    <shell:KeyFrameTransition x:Key="SearchFade">
+      <shell:KeyFrameTransition.Enter>
+        <Animation Duration="0:0:0.2" Easing="CubicEaseOut" x:SetterTargetType="Control">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="TranslateTransform.Y" Value="-16" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="TranslateTransform.Y" Value="0" />
+          </KeyFrame>
+        </Animation>
+      </shell:KeyFrameTransition.Enter>
+      <shell:KeyFrameTransition.Exit>
+        <Animation Duration="0:0:0.14" Easing="CubicEaseIn" x:SetterTargetType="Control">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="TranslateTransform.Y" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="TranslateTransform.Y" Value="-24" />
+          </KeyFrame>
+        </Animation>
+      </shell:KeyFrameTransition.Exit>
+    </shell:KeyFrameTransition>
+    <motion:SearchTransition x:Key="SearchBounce" />
     <ControlTheme x:Key="SectionIcon" TargetType="Path">
       <Setter Property="Width" Value="20" />
       <Setter Property="Height" Value="20" />
@@ -238,6 +276,12 @@
                              VerticalAlignment="Center" />
                 </DockPanel>
                 <StackPanel Grid.Row="0" Grid.Column="2" Classes="tools" Orientation="Horizontal" Spacing="6">
+                  <ComboBox x:Name="SearchMotion" Width="110" MinHeight="40" SelectedIndex="0"
+                            AutomationProperties.Name="Top drawer transition" ToolTip.Tip="Top drawer transition">
+                    <ComboBoxItem Content="Top · Slide" Tag="{StaticResource DrawerSlide}" />
+                    <ComboBoxItem Content="Top · XAML" Tag="{StaticResource SearchFade}" />
+                    <ComboBoxItem Content="Top · C#" Tag="{StaticResource SearchBounce}" />
+                  </ComboBox>
                   <ToggleButton x:Name="AlternateLayout" Content="Template"
                                 AutomationProperties.Name="Template for alternate navigation" />
                   <ToggleButton x:Name="EventToggle" Content="Events" IsCheckedChanged="ToggleNavigationEvents"
@@ -307,9 +351,9 @@
         <DrawerPage x:Name="InspectorDrawer" DrawerPlacement="Right" DrawerLength="264"
                     IsOpen="{Binding #InspectorToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
           <shell:Drawer.Layouts>
-            <shell:DrawerLayout LayoutBehavior="Overlay" />
+            <shell:DrawerLayout LayoutBehavior="Overlay" Transition="{StaticResource DrawerSlide}" />
             <shell:DrawerLayout MinWidth="720" Placement="Right" Length="264" LayoutBehavior="Overlay"
-                                IsFloating="True" />
+                                IsFloating="True" Transition="{StaticResource DrawerSlide}" />
             <shell:DrawerLayout MinWidth="1100" Placement="Right" Length="264" LayoutBehavior="Split"
                                 IsResizable="True" />
           </shell:Drawer.Layouts>
@@ -348,6 +392,7 @@
         <DrawerPage x:Name="SearchDrawer" DrawerPlacement="Top" DrawerBackground="{x:Null}"
                     SizeChanged="UpdateDrawerLayout" Opened="FocusSearch" DrawerBreakpointLength="0"
                     DrawerLayoutBehavior="Overlay" shell:Drawer.BackdropScope="Shell"
+                    shell:Drawer.Transition="{Binding #SearchMotion.((ComboBoxItem)SelectedItem).Tag}"
                     IsOpen="{Binding #SearchToggle.IsChecked, Mode=TwoWay}" x:DataType="views:MainView">
           <DrawerPage.Drawer>
             <Border x:Name="SearchBox" Background="{DynamicResource Shell.Surface}"

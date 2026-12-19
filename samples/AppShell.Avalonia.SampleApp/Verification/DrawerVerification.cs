@@ -11,7 +11,9 @@ using global::AppShell.Avalonia.SampleApp.Views;
 internal static class DrawerVerification
 {
     private const string Missing = "The sample must expose a working panel on each of the four edges.";
-    private const string Hidden = "All four drawer buttons must be visible in the header without opening another menu.";
+
+    private const string Hidden =
+        "The {0} drawer button at {1} with size {2} must fit inside the {3} header.";
 
     private const string Overlap =
         "Only the notes drawer may reserve space along the sides while search overlays the page.";
@@ -102,7 +104,8 @@ internal static class DrawerVerification
             origin.X + button.Bounds.Width > header.Bounds.Width + 1 ||
             origin.Y + button.Bounds.Height > header.Bounds.Height + 1)
         {
-            throw new InvalidOperationException(Hidden);
+            throw new InvalidOperationException(string.Format(Hidden, edge, button?.TranslatePoint(default, header),
+                button?.Bounds.Size, header.Bounds.Size));
         }
 
         return button;
