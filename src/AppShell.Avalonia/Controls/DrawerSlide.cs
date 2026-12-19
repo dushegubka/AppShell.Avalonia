@@ -10,10 +10,10 @@ using global::Avalonia.Styling;
 /// <summary>Slides the drawer by its actual width or height, starting at its current position on reversal.</summary>
 public sealed class DrawerSlide : IPageTransition
 {
-    private static readonly CubicEaseOut _defaultEasing = new();
+    private static readonly SineEaseInOut _defaultEasing = new();
 
     /// <summary>Time for the full travel. Zero disables the slide.</summary>
-    public TimeSpan Duration { get; set; } = TimeSpan.FromMilliseconds(200);
+    public TimeSpan Duration { get; set; } = TimeSpan.FromMilliseconds(240);
 
     /// <summary>Timing curve for each direction.</summary>
     public Easing Easing { get; set; } = _defaultEasing;
@@ -51,7 +51,10 @@ public sealed class DrawerSlide : IPageTransition
 
         var distance = Math.Abs(end - start) / length;
         var remaining = fadeIn ? Math.Max(distance, 1 - surface.Opacity) : distance;
-        var ticks = (long)(Duration.Ticks * Math.Min(1, remaining));
+        // For an eased slide, acceleration scales with distance / duration². Linear shortening
+        // would make a short reversal finish in a single frame with a sharp acceleration spike.
+        var fraction = Math.Min(1, remaining);
+        var ticks = (long)(Duration.Ticks * (Easing is SineEaseInOut ? Math.Sqrt(fraction) : fraction));
         var slide = new Animation
         {
             Duration = TimeSpan.FromTicks(Math.Max(1, ticks)),

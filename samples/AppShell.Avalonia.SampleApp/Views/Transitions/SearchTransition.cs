@@ -9,8 +9,7 @@ using global::Avalonia.Styling;
 /// <summary>Bounce into place from the measured top edge, then lift and fade on dismissal.</summary>
 public sealed class SearchTransition : IPageTransition
 {
-    private static readonly QuadraticEaseOut _enter = new();
-    private static readonly CubicEaseIn _exit = new();
+    private static readonly SineEaseInOut _easing = new();
 
     public Task Start(Visual? from, Visual? to, bool forward, CancellationToken cancellationToken)
     {
@@ -26,8 +25,8 @@ public sealed class SearchTransition : IPageTransition
         var end = forward ? 0 : Math.Max(-surface.Bounds.Height, position.Y - 24d);
         var animation = new Animation
         {
-            Duration = TimeSpan.FromMilliseconds(forward ? 310 : 140),
-            Easing = forward ? _enter : _exit,
+            Duration = TimeSpan.FromMilliseconds(forward ? 310 : 210),
+            Easing = _easing,
             FillMode = FillMode.Forward,
             Children = { Frame(0, position.Y, surface.Opacity) }
         };
