@@ -43,6 +43,44 @@
   <x:Double x:Key="AppShell.SidebarWidth">232</x:Double>
   <x:Double x:Key="AppShell.RailWidth">96</x:Double>
 
+  <x:String x:Key="AppShell.ExpandRailLabel">Expand navigation</x:String>
+  <x:String x:Key="AppShell.CollapseRailLabel">Collapse navigation</x:String>
+  <ControlTheme x:Key="AppShell.RailToggleTheme" TargetType="Button"
+                BasedOn="{StaticResource AppShell.NavigationButton}">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="AutomationProperties.Name" Value="{DynamicResource AppShell.ExpandRailLabel}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}">
+          <Path Name="RailIcon" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6"
+                HorizontalAlignment="Center" VerticalAlignment="Center" Width="22" Height="22"
+                Data="M3,2 H19 Q21,2 21,4 V18 Q21,20 19,20 H3 Q1,20 1,18 V4 Q1,2 3,2 Z M8,2 V20 M13,8 L16,11 13,14" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.expanded">
+      <Setter Property="AutomationProperties.Name" Value="{DynamicResource AppShell.CollapseRailLabel}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="^.expanded:not(.points-left)">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="^.points-left /template/ Path#RailIcon">
+      <Setter Property="RenderTransform" Value="scaleX(-1)" />
+    </Style>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    </Style>
+    <Style Selector="^:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    </Style>
+  </ControlTheme>
+
   <ItemsPanelTemplate x:Key="AppShell.NavigationOverflowPanelTemplate">
     <overflow:NavigationOverflowPanel Orientation="Horizontal"
                                       OverflowLabel="{DynamicResource AppShell.NavigationOverflowLabel}">
@@ -129,31 +167,50 @@
                   <Setter Property="CornerRadius" Value="22" />
                 </Style>
               </Border.Styles>
-              <ScrollViewer Name="PART_NavigationScroll" HorizontalScrollBarVisibility="Disabled"
-                            HorizontalContentAlignment="Stretch">
-                <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
-              </ScrollViewer>
+              <DockPanel>
+                <Button Name="PART_RailToggle" DockPanel.Dock="Top" IsVisible="False"
+                        Theme="{DynamicResource AppShell.RailToggleTheme}" />
+                <ScrollViewer Name="PART_NavigationScroll" HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
+                  <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ScrollViewer>
+              </DockPanel>
             </Border>
           </Decorator>
-          <!-- TabControl clears SelectedContent during header recycling on each placement change.
-                     Drive the native transition from the stable section instead. -->
-          <TransitioningContentControl Name="PART_SectionContent" Margin="{TemplateBinding Padding}"
-                                       ClipToBounds="True"
-                                       PageTransition="{TemplateBinding PageTransition}"
-                                       ContentTemplate="{TemplateBinding SelectedContentTemplate}">
-            <TransitioningContentControl.Template>
-              <ControlTemplate>
-                <Panel>
-                  <ContentPresenter Name="PART_ContentPresenter" HorizontalContentAlignment="Stretch"
-                                    ContentTemplate="{TemplateBinding ContentTemplate}"
-                                    VerticalContentAlignment="Stretch" />
-                  <ContentPresenter Name="PART_ContentPresenter2" HorizontalContentAlignment="Stretch"
-                                    ContentTemplate="{TemplateBinding ContentTemplate}"
-                                    VerticalContentAlignment="Stretch" IsVisible="False" />
-                </Panel>
-              </ControlTemplate>
-            </TransitioningContentControl.Template>
-          </TransitioningContentControl>
+          <SplitView Name="PART_NavigationRail" DisplayMode="Inline" IsPaneOpen="False"
+                     PaneBackground="Transparent">
+            <Panel>
+              <!-- TabControl clears SelectedContent during header recycling on each placement change.
+                         Drive the native transition from the stable section instead. -->
+              <TransitioningContentControl Name="PART_SectionContent" Margin="{TemplateBinding Padding}"
+                                           ClipToBounds="True"
+                                           PageTransition="{TemplateBinding PageTransition}"
+                                           ContentTemplate="{TemplateBinding SelectedContentTemplate}">
+                <TransitioningContentControl.Template>
+                  <ControlTemplate>
+                    <Panel>
+                      <ContentPresenter Name="PART_ContentPresenter" HorizontalContentAlignment="Stretch"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                                        VerticalContentAlignment="Stretch" />
+                      <ContentPresenter Name="PART_ContentPresenter2" HorizontalContentAlignment="Stretch"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                                        VerticalContentAlignment="Stretch" IsVisible="False" />
+                    </Panel>
+                  </ControlTemplate>
+                </TransitioningContentControl.Template>
+              </TransitioningContentControl>
+              <Button Name="PART_RailBackdrop" IsVisible="False" Focusable="False"
+                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      Background="{DynamicResource AppShell.NavigationScrimBrush}"
+                      AutomationProperties.Name="{DynamicResource AppShell.CollapseRailLabel}">
+                <Button.Template>
+                  <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" />
+                  </ControlTemplate>
+                </Button.Template>
+              </Button>
+            </Panel>
+          </SplitView>
         </DockPanel>
         <DrawerPage Name="PART_NavigationDrawer" ZIndex="1" IsVisible="False" DrawerBehavior="Flyout"
                     DrawerLayoutBehavior="Overlay" DrawerBreakpointLength="0" DrawerBackground="Transparent"
@@ -200,7 +257,7 @@
     <Setter Property="ItemContainerTheme" Value="{StaticResource AppShell.SelectorTabTheme}" />
     <Setter Property="ItemsPanel" Value="{StaticResource AppShell.NavigationOverflowPanelTemplate}" />
     <Setter Property="Template" Value="{StaticResource AppShell.NavigationTemplate}" />
-    <Style Selector="^ /template/ TransitioningContentControl#PART_SectionContent">
+    <Style Selector="^ /template/ SplitView#PART_NavigationRail">
       <Setter Property="IsVisible" Value="False" />
     </Style>
   </ControlTheme>

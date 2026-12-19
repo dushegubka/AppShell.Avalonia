@@ -44,6 +44,20 @@ public sealed class NavigationLayout
         init => field = Dimension(value, nameof(Width));
     } = double.NaN;
 
+    /// <summary>Width of the expanded side rail. NaN uses the sidebar width defined by the theme.</summary>
+    public double ExpandedWidth
+    {
+        get;
+        init => field = Dimension(value, nameof(ExpandedWidth));
+    } = double.NaN;
+
+    /// <summary>Show the built-in expand and collapse button for a left or right AppShell rail.</summary>
+    public bool ShowExpandButton { get; init; }
+
+    /// <summary>Inline resizes the content. Overlay keeps its width. Both retain the compact strip when closed.</summary>
+    /// <remarks>The corresponding compact SplitView modes are also accepted.</remarks>
+    public SplitViewDisplayMode ExpansionMode { get; init; } = SplitViewDisplayMode.Inline;
+
     /// <summary>Requested height. NaN uses the built-in size or the supplied surface theme.</summary>
     public double Height
     {

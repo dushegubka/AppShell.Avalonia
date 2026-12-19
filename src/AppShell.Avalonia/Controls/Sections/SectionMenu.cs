@@ -4,7 +4,6 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
-using global::AppShell.Avalonia.Navigation.Contracts;
 using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using Overflow;
@@ -54,7 +53,7 @@ internal sealed class SectionMenu
 
     internal Button Row(NavigationNode node, bool nested, bool showIcon = true)
     {
-        var list = nested || _shell.NavigationMenu is NavigationMenu.Sidebar or NavigationMenu.Drawer;
+        var list = nested || _shell.PresentedMenu is NavigationMenu.Sidebar or NavigationMenu.Drawer;
         var button = new NavigationRow(_shell, node, list, showIcon).Button;
         button.Click += OnClick;
         return button;
@@ -70,9 +69,9 @@ internal sealed class SectionMenu
         args.Handled = true;
         if (node.Group is null)
         {
-            if (node.IsActive && node.Item is { } item)
+            if (node.IsActive && node.Item is { } item && _shell.AttachedSession is { } session)
             {
-                _ = ReselectAsync(anchor, item);
+                _ = _shell.Sections.RequestSelectionAsync(session, item, reselect: true, anchor: anchor);
             }
             else
             {
@@ -93,24 +92,6 @@ internal sealed class SectionMenu
         else
         {
             _popup.Open(anchor, node, _display == GroupDisplay.DrillDown);
-        }
-    }
-
-    private async Task ReselectAsync(Button anchor, object item)
-    {
-        try
-        {
-            if (_shell.AttachedSession is { } session &&
-                await session.SelectItemAsync(item, reselect: true) == NavigationResult.Completed &&
-                anchor.IsAttachedToVisualTree())
-            {
-                Close();
-                _shell.DismissNavigationDrawer();
-            }
-        }
-        catch (Exception error)
-        {
-            _shell.ReportNavigationFailure(error);
         }
     }
 

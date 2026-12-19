@@ -199,6 +199,18 @@ public sealed class AppShell : TabControl, INavigationMenu
         AvaloniaProperty.Register<AppShell, NavigationMenu?>(nameof(NavigationMenu),
             coerce: static (owner, value) => ((AppShell)owner).CurrentLayout?.Menu ?? value);
 
+    public static readonly StyledProperty<bool> IsRailExpandedProperty =
+        AvaloniaProperty.Register<AppShell, bool>(nameof(IsRailExpanded), defaultBindingMode: BindingMode.TwoWay);
+
+    /// <summary>Show a side rail as a full section list. Other menu kinds ignore this preference.</summary>
+    /// <remarks>Bind to a custom toggle or enable <see cref="NavigationLayout.ShowExpandButton"/>.
+    /// Inline expansion stays open on selection. A transient overlay can also be dismissed with Back.</remarks>
+    public bool IsRailExpanded
+    {
+        get => GetValue(IsRailExpandedProperty);
+        set => SetValue(IsRailExpandedProperty, value);
+    }
+
     public static readonly StyledProperty<NavigationLabels> NavigationLabelsProperty =
         AvaloniaProperty.Register<AppShell, NavigationLabels>(nameof(NavigationLabels),
             coerce: static (owner, value) => ((AppShell)owner).CurrentLayout?.Labels ?? value);
@@ -212,7 +224,16 @@ public sealed class AppShell : TabControl, INavigationMenu
     private bool _changingLayout;
     internal NavigationLayout? CurrentLayout => _layouts?.Current;
 
+    internal bool IsSideRail => NavigationMenu == MenuKind.Rail && TabStripPlacement is Dock.Left or Dock.Right;
+    internal NavigationMenu? PresentedMenu => IsRailExpanded && IsSideRail ? MenuKind.Sidebar : NavigationMenu;
+
     TabControl INavigationMenu.Control => this;
+    NavigationMenu? INavigationMenu.NavigationMenu => PresentedMenu;
+
+    NavigationLabels INavigationMenu.NavigationLabels => IsRailExpanded && IsSideRail
+        ? NavigationLabels.Always
+        : NavigationLabels;
+
     NavigationLayout? INavigationMenu.CurrentLayout => CurrentLayout;
     int INavigationMenu.CommittedIndex => IndexOfSectionItem(ActiveItem);
 
@@ -461,7 +482,14 @@ public sealed class AppShell : TabControl, INavigationMenu
         AttachedSession?.Publish();
     }
 
-    internal bool DismissNavigationDrawer() => _openMenus is { Count: > 0 } && _openMenus[^1].Dismiss();
+    internal void DismissSectionMenus()
+    {
+        _menu?.SelectionChanged();
+        if (_openMenus is { Count: > 0 })
+        {
+            _openMenus[^1].Dismiss();
+        }
+    }
 
     protected override bool RegisterContentPresenter(ContentPresenter presenter)
     {
@@ -598,7 +626,9 @@ public sealed class AppShell : TabControl, INavigationMenu
             _menu?.RefreshGroups();
         }
 
-        if (!_changingLayout && (change.Property == NavigationMenuProperty ||
+        var railChanged = (change.Property == IsRailExpandedProperty || change.Property == HandleSystemBackProperty) &&
+                          IsSideRail && IsNavigationEffectivelyVisible;
+        if (!_changingLayout && (railChanged || change.Property == NavigationMenuProperty ||
                                  change.Property == NavigationLabelsProperty ||
                                  change.Property == IsNavigationFloatingProperty ||
                                  change.Property == TabStripPlacementProperty))
@@ -608,8 +638,7 @@ public sealed class AppShell : TabControl, INavigationMenu
         else if (change.Property == SelectedSectionProperty)
         {
             _hierarchy?.Select(SelectedSection);
-            _menu?.SelectionChanged();
-            DismissNavigationDrawer();
+            DismissSectionMenus();
         }
         else if (change.Property == IsNavigationEffectivelyVisibleProperty)
         {
@@ -633,24 +662,20 @@ public sealed class AppShell : TabControl, INavigationMenu
                                    pointer.Properties.PointerUpdateKind is PointerUpdateKind.LeftButtonPressed
                                        or PointerUpdateKind.LeftButtonReleased &&
                                    ShouldTriggerSelection(container, pointer);
-            if (index == SelectedIndex && pointerSelection && IsNavigationDrawerOpen)
-            {
-                DismissNavigationDrawer();
-            }
-
             if (index == SelectedIndex && pointerSelection && SelectedSection is { } section &&
                 (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section) ||
-                 session.EventTracker?.ObservesReselection == true) &&
+                 session.EventTracker?.ObservesReselection == true || IsNavigationDrawerOpen) &&
                 section.IsAvailable)
             {
                 Sections.ClearPendingItem();
                 if (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section))
                 {
-                    Sections.RequestSelection(session, item, reselect: true);
+                    _ = Sections.RequestSelectionAsync(session, item, reselect: true, anchor: container);
                 }
                 else
                 {
                     session.EventTracker?.Reselected(section);
+                    DismissSectionMenus();
                 }
 
                 eventArgs.Handled = true;
@@ -664,7 +689,7 @@ public sealed class AppShell : TabControl, INavigationMenu
                 Sections.ClearPendingItem();
                 if (session.HasSectionGuard(SelectedSection))
                 {
-                    Sections.RequestSelection(session, item);
+                    _ = Sections.RequestSelectionAsync(session, item);
                     eventArgs.Handled = true;
                     return true;
                 }
