@@ -17,7 +17,6 @@ internal sealed class NavigationOverflowPanel : StackPanel
     private const string DefaultOverflowLabel = "More";
     private const string ActiveSectionLabel = "{0}, active section: {1}";
     private const string CheckMark = "✓";
-    private const string SelectedSectionStatus = "Selected section";
 
     public static readonly StyledProperty<string> OverflowLabelProperty =
         AvaloniaProperty.Register<NavigationOverflowPanel, string>(nameof(OverflowLabel), DefaultOverflowLabel);
@@ -25,10 +24,13 @@ internal sealed class NavigationOverflowPanel : StackPanel
     private readonly MenuFlyout _menu = new();
     private readonly Button _more;
     private readonly List<TabItem> _menuTabs = [];
-    private Dictionary<TabItem, IDisposable>? _hidden;
+    private SectionMenu? _groups;
+    private Dictionary<Control, IDisposable>? _hidden;
     private INavigationMenu? _shell;
     private int _visibleCount;
     private bool _restoreTabFocus;
+    private string? _activeOverflowName;
+    private string? _lastOverflowLabel;
 
     public NavigationOverflowPanel()
     {
@@ -46,6 +48,13 @@ internal sealed class NavigationOverflowPanel : StackPanel
         _menu.Opening += (_, _) => UpdateMenuLabels();
     }
 
+    internal void UseGroups(SectionMenu groups)
+    {
+        _groups = groups;
+        _more.Flyout = null;
+        _more.Click += (_, _) => groups.OpenOverflow(_more, _visibleCount);
+    }
+
     public string OverflowLabel
     {
         get => GetValue(OverflowLabelProperty);
@@ -54,6 +63,12 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     internal bool TryDismiss()
     {
+        if (_groups is not null)
+        {
+            _groups.Close();
+            return false;
+        }
+
         if (!_menu.IsOpen)
         {
             return false;
@@ -84,7 +99,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
             var shell = _shell;
             shell.Control.PropertyChanged -= OnShellPropertyChanged;
             _shell = null;
-            if (_restoreTabFocus || _more.IsFocused || _menu.IsOpen)
+            if (_restoreTabFocus || _more.IsFocused || _menu.IsOpen || _groups?.HasOverflowPopup == true)
             {
                 Dispatcher.UIThread.Post(() =>
                 {
@@ -125,9 +140,9 @@ internal sealed class NavigationOverflowPanel : StackPanel
             UpdateButton(false, 0);
             foreach (var child in Children)
             {
-                if (child is TabItem tab)
+                if (child is TabItem || _groups is not null)
                 {
-                    SetOverflowed(tab, false);
+                    SetOverflowed(child, false);
                 }
             }
 
@@ -172,6 +187,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
         var x = 0d;
         var overflow = false;
         var restoreFocus = false;
+        var previousCount = _visibleCount;
         _visibleCount = 0;
 
         foreach (var child in Children)
@@ -183,10 +199,10 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
             var width = child.DesiredSize.Width;
             overflow |= hasOverflow && x + width > availableWidth;
-            if (child is TabItem tab)
+            if (child is TabItem || _groups is not null)
             {
-                restoreFocus |= overflow && tab.IsFocused;
-                SetOverflowed(tab, overflow);
+                restoreFocus |= overflow && child.IsFocused;
+                SetOverflowed(child, overflow);
             }
 
             // The clipped bounds also mark the native tab peer offscreen.
@@ -196,6 +212,12 @@ internal sealed class NavigationOverflowPanel : StackPanel
                 x += width + Spacing;
                 _visibleCount++;
             }
+        }
+
+        if (previousCount != _visibleCount && _groups is { IsOpen: true })
+        {
+            _groups.Close();
+            restoreFocus = hasOverflow;
         }
 
         if (hasOverflow)
@@ -220,6 +242,40 @@ internal sealed class NavigationOverflowPanel : StackPanel
         }
 
         return finalSize;
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (_groups is null || e.Handled || e.KeyModifiers != KeyModifiers.None ||
+            e.Source is not Button button)
+        {
+            return;
+        }
+
+        var horizontal = Orientation == Orientation.Horizontal;
+        var direction = e.Key switch
+        {
+            Key.Right when horizontal => NavigationDirection.Right,
+            Key.Left when horizontal => NavigationDirection.Left,
+            Key.Up when !horizontal => NavigationDirection.Up,
+            Key.Down when !horizontal => NavigationDirection.Down,
+            Key.Home => NavigationDirection.First,
+            Key.End => NavigationDirection.Last,
+            _ => (NavigationDirection?)null
+        };
+        if (direction is not { } movement)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var next = GetControlInDirection(movement, button);
+        if (next is Button target && target.Focus(NavigationMethod.Directional) &&
+            target.DataContext is NavigationNode { Section: not null, IsActive: false } node)
+        {
+            _shell?.SelectItemCommand.Execute(node.Item);
+        }
     }
 
     protected override IInputElement? GetControlInDirection(NavigationDirection direction, Control? from)
@@ -250,9 +306,9 @@ internal sealed class NavigationOverflowPanel : StackPanel
         return next;
     }
 
-    private bool IsOverflowed(IInputElement? control) => control is TabItem tab && _hidden?.ContainsKey(tab) == true;
+    private bool IsOverflowed(IInputElement? control) => control is Control tab && _hidden?.ContainsKey(tab) == true;
 
-    private void SetOverflowed(TabItem tab, bool hidden)
+    private void SetOverflowed(Control tab, bool hidden)
     {
         if (hidden)
         {
@@ -272,7 +328,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     private void OnTabDetached(object? sender, VisualTreeAttachmentEventArgs args)
     {
-        if (sender is TabItem tab)
+        if (sender is Control tab)
         {
             SetOverflowed(tab, false);
         }
@@ -284,7 +340,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
         {
             if (!show)
             {
-                _restoreTabFocus |= _more.IsFocused || _menu.IsOpen;
+                _restoreTabFocus |= _more.IsFocused || _menu.IsOpen || _groups?.HasOverflowPopup == true;
                 TryDismiss();
             }
 
@@ -301,6 +357,12 @@ internal sealed class NavigationOverflowPanel : StackPanel
     {
         if (_shell is not { } shell)
         {
+            return;
+        }
+
+        if (_groups is not null)
+        {
+            RefreshGroupSelection();
             return;
         }
 
@@ -348,6 +410,37 @@ internal sealed class NavigationOverflowPanel : StackPanel
         UpdateMenuLabels();
     }
 
+    internal void RefreshGroupSelection()
+    {
+        if (!_more.IsVisible)
+        {
+            return;
+        }
+
+        Control? active = null;
+        for (var i = _visibleCount; i < Children.Count; i++)
+        {
+            if (Children[i].DataContext is NavigationNode { IsActive: true })
+            {
+                active = Children[i];
+                break;
+            }
+        }
+
+        _more.Classes.Set("active-section", active is not null);
+        var name = active is null ? null : AutomationProperties.GetName(active);
+        if (_activeOverflowName != name || _lastOverflowLabel != OverflowLabel)
+        {
+            _activeOverflowName = name;
+            _lastOverflowLabel = OverflowLabel;
+            AutomationProperties.SetName(_more,
+                name is null
+                    ? OverflowLabel
+                    : string.Format(System.Globalization.CultureInfo.CurrentCulture, ActiveSectionLabel, OverflowLabel,
+                        name));
+        }
+    }
+
     private void OnShellPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
     {
         if (change.Property == AppShell.SelectedSectionProperty ||
@@ -364,6 +457,11 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     private static Control? FindVisibleTab(INavigationMenu shell)
     {
+        if (shell.Control is AppShell { UsesGroupedMenu: true } owner)
+        {
+            return SectionMenu.FocusTarget(owner);
+        }
+
         var selected = shell.Control.ContainerFromIndex(shell.CommittedIndex);
         return selected is { IsEffectivelyEnabled: true, IsEffectivelyVisible: true, Focusable: true }
             ? selected
@@ -373,6 +471,11 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     private void UpdateKeyboardTarget()
     {
+        if (_groups is not null)
+        {
+            return;
+        }
+
         if (_shell is not { } shell)
         {
             return;
@@ -390,6 +493,12 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     private void UpdateMenuLabels()
     {
+        if (_groups is not null)
+        {
+            RefreshGroupSelection();
+            return;
+        }
+
         string? activeTitle = null;
         var active = _menuTabs.Count > 0 && _shell is { } menu
             ? menu.Control.ContainerFromIndex(menu.CommittedIndex)
@@ -406,7 +515,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
             menuItem.Header = template is null ? title.Replace("_", "__", StringComparison.Ordinal) : tab.Header;
             AutomationProperties.SetName(menuItem, title);
             var isActive = ReferenceEquals(tab, active);
-            AutomationProperties.SetItemStatus(menuItem, isActive ? SelectedSectionStatus : null);
+            AutomationProperties.SetItemStatus(menuItem, isActive ? NavigationRow.ActiveSection : null);
             if (isActive)
             {
                 activeTitle = title;

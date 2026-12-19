@@ -29,16 +29,21 @@ internal sealed class SectionNavigation
         }
 
         var attachment = _session.Attachment!;
+        if (target.Group is not null && !target.IsAvailable)
+        {
+            return NavigationResult.Rejected;
+        }
+
         if (ReferenceEquals(host.SelectedSection, target))
         {
             var ready = await WaitForSelectedRootAsync(host, target, attachment, cancellationToken);
             return ready == NavigationResult.Completed && reselect && ReferenceEquals(host.SelectedSection, target) &&
-                   TabbedPage.GetIsTabEnabled(target)
+                   target.IsAvailable
                 ? await ReselectAsync(host, target, cancellationToken)
                 : ready;
         }
 
-        if (!TabbedPage.GetIsTabEnabled(target))
+        if (!target.IsAvailable)
         {
             return NavigationResult.Rejected;
         }
@@ -116,7 +121,7 @@ internal sealed class SectionNavigation
 
             return ReferenceEquals(host.SelectedSection, origin) &&
                    ReferenceEquals(NavigationContext.ActivePageOf(origin), originPage) &&
-                   host.IndexOfSectionItem(item) >= 0 && TabbedPage.GetIsTabEnabled(target)
+                   host.IndexOfSectionItem(item) >= 0 && target.IsAvailable
                 ? NavigationResult.Completed
                 : NavigationResult.Rejected;
         }
@@ -331,13 +336,13 @@ internal sealed class SectionNavigation
         }
 
         if (_previousSections?.TryGetValue(section, out var previous) == true &&
-            TabbedPage.GetIsTabEnabled(previous) && FindSectionItem(host.NavigationItems, previous) is { } item)
+            previous.IsAvailable && FindSectionItem(host.NavigationItems, previous) is { } item)
         {
             return item;
         }
 
         return section.BackTarget is { } target && !ReferenceEquals(target, section) &&
-               TabbedPage.GetIsTabEnabled(target)
+               target.IsAvailable
             ? FindSectionItem(host.NavigationItems, target)
             : null;
     }

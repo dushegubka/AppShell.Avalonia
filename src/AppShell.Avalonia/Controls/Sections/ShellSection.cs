@@ -8,6 +8,32 @@ using global::AppShell.Avalonia.Navigation.Pages;
 /// <summary>A top-level destination with its own native navigation stack.</summary>
 public sealed class ShellSection : NavigationPage
 {
+    public static readonly StyledProperty<SectionGroup?> GroupProperty =
+        AvaloniaProperty.Register<ShellSection, SectionGroup?>(nameof(Group));
+
+    /// <summary>Optional navigation group. Reassignment leaves the section's stack intact.</summary>
+    public SectionGroup? Group
+    {
+        get => GetValue(GroupProperty);
+        set => SetValue(GroupProperty, value);
+    }
+
+    internal bool IsAvailable
+    {
+        get
+        {
+            for (var group = Group; group is not null; group = group.Parent)
+            {
+                if (!group.IsEnabled)
+                {
+                    return false;
+                }
+            }
+
+            return TabbedPage.GetIsTabEnabled(this);
+        }
+    }
+
     public static readonly StyledProperty<ShellSection?> BackTargetProperty =
         AvaloniaProperty.Register<ShellSection, ShellSection?>(nameof(BackTarget));
 

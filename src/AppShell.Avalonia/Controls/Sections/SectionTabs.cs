@@ -90,13 +90,29 @@ internal sealed class SectionTabs
     {
         ClearTabBindings(tab);
         tab.SetCurrentValue(ContentControl.ContentProperty, section);
+        if (_shell.UsesGroupedMenu)
+        {
+            tab.SetCurrentValue(HeaderedContentControl.HeaderProperty, null);
+            tab.SetCurrentValue(HeaderedContentControl.HeaderTemplateProperty, null);
+            return;
+        }
+
         var bindings = new List<IDisposable>(5)
         {
             tab.Bind(TabItem.IconProperty, section.GetObservable(Page.IconProperty)),
             tab.Bind(TabItem.IconTemplateProperty, section.GetObservable(Page.IconTemplateProperty)),
-            tab.Bind(AutomationProperties.NameProperty, section.GetObservable(AutomationProperties.NameProperty)),
-            tab.Bind(InputElement.IsEnabledProperty, section.GetObservable(TabbedPage.IsTabEnabledProperty))
+            tab.Bind(AutomationProperties.NameProperty, section.GetObservable(AutomationProperties.NameProperty))
         };
+        if (section.Group is null)
+        {
+            bindings.Add(tab.Bind(InputElement.IsEnabledProperty,
+                section.GetObservable(TabbedPage.IsTabEnabledProperty)));
+        }
+        else
+        {
+            tab.SetCurrentValue(InputElement.IsEnabledProperty, section.IsAvailable);
+        }
+
         if (_shell.ItemTemplate is { } itemTemplate)
         {
             tab.SetCurrentValue(HeaderedContentControl.HeaderProperty, item);
