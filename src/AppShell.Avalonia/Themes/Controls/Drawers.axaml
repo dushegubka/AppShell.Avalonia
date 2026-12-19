@@ -156,13 +156,11 @@
               <Style Selector="SplitView.drawer-page[PanePlacement=Top] /template/ Panel#PART_PaneRoot">
                 <Setter Property="Transitions" Value="{x:Null}" />
               </Style>
-              <Style
-                Selector="SplitView.drawer-page[PanePlacement=Top][IsPaneOpen=True] /template/ Panel#PART_PaneRoot">
-                <Setter Property="themes:DrawerMotion.SlideIn" Value="True" />
-              </Style>
             </Panel.Styles>
-            <ContentPresenter Name="PART_PanePresenter" Content="{TemplateBinding Pane}"
-                              ContentTemplate="{TemplateBinding PaneTemplate}" />
+            <Decorator themes:DrawerTransitionHost.Track="True">
+              <ContentPresenter Name="PART_PanePresenter" Content="{TemplateBinding Pane}"
+                                ContentTemplate="{TemplateBinding PaneTemplate}" />
+            </Decorator>
           </Panel>
         </Grid>
       </ControlTemplate>

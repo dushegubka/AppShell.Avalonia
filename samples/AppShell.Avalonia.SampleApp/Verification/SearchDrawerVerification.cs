@@ -10,9 +10,11 @@ using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.SampleApp.Views;
+using global::AppShell.Avalonia.SampleApp.Views.Transitions;
 
 internal static class SearchDrawerVerification
 {
+    private const string TransitionError = "The search motion picker must select three distinct drawer transitions.";
     private const string ModalScrim = "AppShell.Overlay.ScrimBrush";
     private const string OverlayError = "Opening search must shade the entire shell without moving or resizing it.";
     private const string PushError = "Only the explicit push option should reserve space and remove the scrim.";
@@ -37,6 +39,7 @@ internal static class SearchDrawerVerification
         var rightBounds = BoundsInWindow(right, window);
         var scrim = window.FindResource(ModalScrim) as IBrush;
 
+        VerifyTransitions(window, toggle, search);
         Activate(window, toggle);
         SampleVerification.Require(scrim is not null && search.IsOpen &&
                                    search.DisplayMode == SplitViewDisplayMode.Overlay &&
@@ -79,6 +82,31 @@ internal static class SearchDrawerVerification
         VerifyDismissal(window, toggle, BoundsInWindow(search, window).TopLeft + new Vector(2, 8));
         VerifyDismissal(window, toggle, BoundsInWindow(search, window).BottomLeft + new Vector(34, -15));
         SampleVerification.Require(search.IsOpen && query.Text == "inv", QueryError);
+    }
+
+    private static void VerifyTransitions(MainWindow window, ToggleButton toggle, DrawerPage search)
+    {
+        var header = (Control)window.ShellControl.Header!;
+        var picker = header.GetVisualDescendants().OfType<ComboBox>().SingleOrDefault(c => c.Name == "SearchMotion");
+        SampleVerification.Require(picker is { IsEffectivelyVisible: true, ItemCount: 3 } &&
+                                   picker.Bounds.Width > 0 && picker.Bounds.Height > 0, TransitionError);
+
+        for (var index = 0; index < 3; index++)
+        {
+            picker!.SelectedIndex = index;
+            Activate(window, toggle);
+            var expected = index switch
+            {
+                0 => Drawer.GetTransition(search) is DrawerSlide,
+                1 => Drawer.GetTransition(search) is KeyFrameTransition { Enter: not null, Exit: not null },
+                _ => Drawer.GetTransition(search) is SearchTransition
+            };
+            SampleVerification.Require(expected && search.IsOpen, TransitionError);
+            Activate(window, toggle);
+            SampleVerification.Require(!search.IsOpen, TransitionError);
+        }
+
+        picker!.SelectedIndex = 0;
     }
 
     private static void VerifyScopes(MainWindow window, DrawerPage search, ComboBox area, ToggleButton right)

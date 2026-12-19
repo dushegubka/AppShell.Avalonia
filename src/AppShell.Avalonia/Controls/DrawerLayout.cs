@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Controls;
 
+using global::Avalonia.Animation;
 using global::Avalonia.Controls;
 
 /// <summary>Overrides native drawer settings for a range of available widths, in DIP.
@@ -21,6 +22,9 @@ public sealed class DrawerLayout
 
     /// <summary>Optional override for <see cref="Drawer.BackdropScopeProperty"/> in this width range.</summary>
     public DrawerBackdropScope? BackdropScope { get; init; }
+
+    /// <summary>Override for both directions in this width range. Null keeps the drawer's transition.</summary>
+    public IPageTransition? Transition { get; init; }
 
     /// <summary>Drawer width at the sides or height at the top and bottom.</summary>
     public double? Length
