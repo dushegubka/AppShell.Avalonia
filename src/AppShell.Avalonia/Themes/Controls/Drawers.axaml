@@ -1,5 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:themes="using:AppShell.Avalonia.Themes"
+                    xmlns:sys="using:System"
                     xmlns:sheets="using:AppShell.Avalonia.Overlays.BottomSheets">
+  <sys:TimeSpan x:Key="AppShell.TopDrawerSlideDuration">0:0:0.2</sys:TimeSpan>
   <x:String x:Key="AppShell.DrawerResizeLabel">Resize panel</x:String>
   <Thickness x:Key="AppShell.DrawerFloatingMargin">12</Thickness>
   <CornerRadius x:Key="AppShell.DrawerFloatingRadius">16</CornerRadius>
@@ -142,13 +145,24 @@
           </DockPanel>
           <Panel Name="PART_PaneRoot" sheets:SheetDrawer.AnimateClose="True"
                  Background="{TemplateBinding PaneBackground}" ClipToBounds="True">
+            <Panel.Styles>
+              <Style Selector="SplitView /template/ Panel#PART_PaneRoot">
+                <Setter Property="Transitions">
+                  <Transitions>
+                    <DoubleTransition Property="Height" Duration="0:0:0.18" />
+                  </Transitions>
+                </Setter>
+              </Style>
+              <Style Selector="SplitView.drawer-page[PanePlacement=Top] /template/ Panel#PART_PaneRoot">
+                <Setter Property="Transitions" Value="{x:Null}" />
+              </Style>
+              <Style
+                Selector="SplitView.drawer-page[PanePlacement=Top][IsPaneOpen=True] /template/ Panel#PART_PaneRoot">
+                <Setter Property="themes:DrawerMotion.SlideIn" Value="True" />
+              </Style>
+            </Panel.Styles>
             <ContentPresenter Name="PART_PanePresenter" Content="{TemplateBinding Pane}"
                               ContentTemplate="{TemplateBinding PaneTemplate}" />
-            <Panel.Transitions>
-              <Transitions>
-                <DoubleTransition Property="Height" Duration="0:0:0.18" />
-              </Transitions>
-            </Panel.Transitions>
           </Panel>
         </Grid>
       </ControlTemplate>
