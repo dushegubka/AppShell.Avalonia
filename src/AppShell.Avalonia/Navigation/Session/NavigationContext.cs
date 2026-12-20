@@ -33,6 +33,16 @@ internal sealed class NavigationContext : IAsyncDisposable
     private NavigationEventSource? _events;
     private FormPresentations? _forms;
 
+    internal ModalPresentation DefaultModalPresentation
+    {
+        get;
+        set
+        {
+            ModalRequest.Validate(value);
+            field = value;
+        }
+    } = ModalPresentation.Dialog;
+
     internal FormPresentations Forms => LazyInitializer.EnsureInitialized(ref _forms);
 
     internal ShellDeepLinks GetLinks()

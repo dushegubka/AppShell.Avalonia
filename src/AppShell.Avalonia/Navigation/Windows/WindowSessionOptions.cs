@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Windows;
 
 using Session;
+using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Hosting;
 using global::AppShell.Avalonia.Overlays.Toasts;
 
@@ -10,6 +11,18 @@ public sealed class WindowSessionOptions
     private readonly WindowSessionOptions? _defaults;
     private int? _limit;
     private TimeSpan? _duration;
+    private ModalPresentation? _presentation;
+
+    /// <summary>Default for modals in this window. Inherits the application policy when omitted.</summary>
+    public ModalPresentation DefaultModalPresentation
+    {
+        get => _presentation ?? _defaults?.DefaultModalPresentation ?? ModalPresentation.Dialog;
+        set
+        {
+            ModalRequest.Validate(value);
+            _presentation = value;
+        }
+    }
 
     internal WindowSessionOptions(WindowSessionOptions? defaults = null)
     {
@@ -42,6 +55,11 @@ public sealed class WindowSessionOptions
 
     internal void Apply(AppShellSession session)
     {
+        if (_presentation is { } presentation)
+        {
+            session.Context.DefaultModalPresentation = presentation;
+        }
+
         if (_limit is { } limit)
         {
             session.Context.Queue.Limit = limit;

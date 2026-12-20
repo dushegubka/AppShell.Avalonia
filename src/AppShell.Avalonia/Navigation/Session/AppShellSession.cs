@@ -58,6 +58,14 @@ public sealed class AppShellSession : IAsyncDisposable
         init => Context.Queue.Limit = value;
     }
 
+    /// <summary>Fallback for Modals and nested forms. Defaults to a dialog. Explicit choices and
+    /// per-pair presentation rules take precedence. Dialogs and BottomSheets stay fixed.</summary>
+    public ModalPresentation DefaultModalPresentation
+    {
+        get => Context.WindowSession.DefaultModalPresentation;
+        init => Context.DefaultModalPresentation = value;
+    }
+
     public TimeSpan DefaultToastDuration
     {
         get => Context.DefaultToastDuration;

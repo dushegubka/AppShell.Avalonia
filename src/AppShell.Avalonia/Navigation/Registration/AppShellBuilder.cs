@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Windows;
 using DeepLinks;
+using global::AppShell.Avalonia.Overlays.Modals;
 
 /// <summary>Application-specific registrations applied after generated pages, overlays and links.</summary>
 public sealed class AppShellBuilder
@@ -27,6 +28,13 @@ public sealed class AppShellBuilder
     {
         get => _defaults.MaxPendingNavigations;
         set => _defaults.MaxPendingNavigations = value;
+    }
+
+    /// <summary>Default modal presentation inherited by newly created windows.</summary>
+    public ModalPresentation DefaultModalPresentation
+    {
+        get => _defaults.DefaultModalPresentation;
+        set => _defaults.DefaultModalPresentation = value;
     }
 
     /// <summary>Default visible duration for text toasts in each new window.</summary>

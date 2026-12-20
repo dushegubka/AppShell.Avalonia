@@ -21,12 +21,12 @@ internal sealed class NestedModalFixture : IAsyncDisposable
     private readonly AsyncServiceScope _scope;
     private readonly Window _window;
 
-    public NestedModalFixture()
+    public NestedModalFixture(ModalPresentation? presentation = null)
     {
         _services = new ServiceCollection()
             .AddSingleton<OverlayProbe>()
             .AddScoped<PickerDependency>()
-            .AddAppShell()
+            .AddAppShell(options => options.DefaultModalPresentation = presentation ?? ModalPresentation.Dialog)
             .BuildServiceProvider(validateScopes: true);
         _scope = _services.CreateAsyncScope();
         Session = _scope.ServiceProvider.GetRequiredService<AppShellSession>();
