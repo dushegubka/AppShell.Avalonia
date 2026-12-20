@@ -7,6 +7,40 @@ using global::AppShell.Avalonia.Overlays.Results;
 
 public interface IToastService
 {
+    /// <summary>Queue a text notification and return without waiting for dismissal.</summary>
+    /// <remarks>Uses the usual stack policy, capacity and owner lifetime. Use ShowAsync to observe
+    /// dismissal or queue rejection. Invalid arguments are rejected synchronously.</remarks>
+    void Notify(string message, TimeSpan? duration = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (duration is { } time && !ToastLifetime.IsValidDuration(time))
+        {
+            throw new ArgumentOutOfRangeException(nameof(duration));
+        }
+
+        var operation = ShowAsync(message, duration, cancellationToken);
+        if (!operation.IsCompletedSuccessfully)
+        {
+            _ = ObserveAsync(operation);
+        }
+    }
+
+    private static async Task ObserveAsync(Task<OverlayDismissal> operation)
+    {
+        try
+        {
+            await operation.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (operation.IsCanceled)
+        {
+            // The caller or owner ended the notification.
+        }
+        catch (Exception error)
+        {
+            global::AppShell.Avalonia.Notifications.ObserverDelivery.Report(error);
+        }
+    }
+
     [OverloadResolutionPriority(-1)]
     Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target, TInput input,
         TimeSpan? duration = null, CancellationToken cancellationToken = default);
