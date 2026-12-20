@@ -28,6 +28,8 @@ internal sealed class NavigationOverflowPanel : StackPanel
     private Dictionary<Control, IDisposable>? _hidden;
     private INavigationMenu? _shell;
     private int _visibleCount;
+    private double _extent;
+    private NavigationDistribution _distribution;
     private bool _restoreTabFocus;
     private string? _activeOverflowName;
     private string? _lastOverflowLabel;
@@ -40,6 +42,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
             Name = "PART_OverflowButton",
             Content = OverflowLabel,
             Flyout = _menu,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             IsVisible = false
         };
         // Keep the button outside Children, which belongs to the item container generator.
@@ -135,6 +138,13 @@ internal sealed class NavigationOverflowPanel : StackPanel
                        shell.Control.TabStripPlacement is Dock.Left or Dock.Right;
         Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal;
         Spacing = shell.CurrentLayout?.Spacing ?? 0;
+        var mode = shell.CurrentLayout?.Distribution ?? NavigationDistribution.Auto;
+        if (_distribution != mode)
+        {
+            _distribution = mode;
+            InvalidateMeasure();
+        }
+
         if (vertical && _more.IsVisible)
         {
             UpdateButton(false, 0);
@@ -159,8 +169,11 @@ internal sealed class NavigationOverflowPanel : StackPanel
             return desired;
         }
 
-        UpdateButton(desired.Width > availableSize.Width, availableSize.Height);
-        return new Size(Math.Min(desired.Width, availableSize.Width),
+        _extent = _distribution == NavigationDistribution.Equal
+            ? NavigationSlots.EqualExtent(Children, Spacing)
+            : desired.Width;
+        UpdateButton(_extent > availableSize.Width, availableSize.Height);
+        return new Size(Math.Min(_extent, availableSize.Width),
             Math.Max(desired.Height, _more.DesiredSize.Height));
     }
 
@@ -171,21 +184,12 @@ internal sealed class NavigationOverflowPanel : StackPanel
             return base.ArrangeOverride(finalSize);
         }
 
-        var totalWidth = 0d;
-        foreach (var child in Children)
-        {
-            if (child.IsVisible)
-            {
-                totalWidth += child.DesiredSize.Width + Spacing;
-            }
-        }
-
-        var hasOverflow = totalWidth - Spacing > finalSize.Width;
+        var hasOverflow = _extent > finalSize.Width;
         UpdateButton(hasOverflow, finalSize.Height);
         var buttonWidth = hasOverflow ? Math.Min(_more.DesiredSize.Width, finalSize.Width) : 0;
-        var availableWidth = finalSize.Width - buttonWidth;
-        var x = 0d;
-        var overflow = false;
+        var slots = NavigationSlots.Arrange(Children, finalSize.Width, Spacing, _distribution,
+            hasOverflow ? buttonWidth : null);
+        var x = slots.Inset;
         var restoreFocus = false;
         var previousCount = _visibleCount;
         _visibleCount = 0;
@@ -197,8 +201,8 @@ internal sealed class NavigationOverflowPanel : StackPanel
                 continue;
             }
 
-            var width = child.DesiredSize.Width;
-            overflow |= hasOverflow && x + width > availableWidth;
+            var overflow = _visibleCount >= slots.Visible;
+            var width = overflow ? child.DesiredSize.Width : slots.EqualWidth ?? child.DesiredSize.Width;
             if (child is TabItem || _groups is not null)
             {
                 restoreFocus |= overflow && child.IsFocused;
@@ -209,7 +213,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
             child.Arrange(new Rect(overflow ? finalSize.Width : x, 0, width, finalSize.Height));
             if (!overflow)
             {
-                x += width + Spacing;
+                x += width + slots.Gap;
                 _visibleCount++;
             }
         }
@@ -222,7 +226,11 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
         if (hasOverflow)
         {
-            _more.Arrange(new Rect(availableWidth, 0, buttonWidth, finalSize.Height));
+            buttonWidth = slots.EqualWidth ?? buttonWidth;
+            var left = _distribution == NavigationDistribution.Compact
+                ? x
+                : finalSize.Width - slots.Inset - buttonWidth;
+            _more.Arrange(new Rect(left, 0, buttonWidth, finalSize.Height));
         }
 
         UpdateMenuItems();

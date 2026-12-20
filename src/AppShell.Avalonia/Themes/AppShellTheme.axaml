@@ -294,6 +294,12 @@
       <Setter Property="Content" Value="{Binding $parent[shell:AppShell].Footer}" />
       <Setter Property="ContentTemplate" Value="{Binding $parent[shell:AppShell].FooterTemplate}" />
     </Style>
+    <Style Selector="^[IsHeaderEffectivelyVisible=False] /template/ ContentPresenter#PART_ShellHeader">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^[IsFooterEffectivelyVisible=False] /template/ ContentPresenter#PART_ShellFooter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="^[IsNavigationEffectivelyVisible=False] /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
     </Style>
