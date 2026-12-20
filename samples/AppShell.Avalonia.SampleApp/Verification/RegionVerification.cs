@@ -7,6 +7,7 @@ using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Regions;
+using global::AppShell.Avalonia.SampleApp.ViewModels.Mail;
 using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class RegionVerification
@@ -18,6 +19,7 @@ internal static class RegionVerification
         "Opening the next message must replace the attachment and the previous message.";
 
     private const string UnexpectedPanes = "Resizing should change the number of visible message previews only.";
+    private const string PendingSelectionError = "Only the latest selection should wait for the reader.";
 
     internal static void Run(MainWindow window)
     {
@@ -57,5 +59,31 @@ internal static class RegionVerification
                                    NavigationResult.Completed && host.StackDepth == 0 && section.StackDepth == 1 &&
                                    hint.IsVisible && !host.IsVisible && first.IsEffectivelyVisible,
             UnexpectedStack);
+        VerifyPendingSelection(host);
+    }
+
+    private static void VerifyPendingSelection(NavigationPage host)
+    {
+        var inbox = (InboxViewModel)host.DataContext!;
+        // Hold both requests before attachment so the check does not depend on animation speed.
+        host.SetCurrentValue(AppShell.RegionProperty, null);
+        Task latest;
+        try
+        {
+            var superseded = inbox.OpenFirst();
+            latest = inbox.OpenSecond();
+            SampleVerification.WaitUntil(() => superseded.IsCompleted, PendingSelectionError);
+            SampleVerification.Require(superseded.IsCompletedSuccessfully && !latest.IsCompleted,
+                PendingSelectionError);
+        }
+        finally
+        {
+            host.SetCurrentValue(AppShell.RegionProperty, inbox.Reader);
+        }
+
+        SampleVerification.WaitUntil(() => latest.IsCompleted, PendingSelectionError);
+        SampleVerification.Require(latest.IsCompletedSuccessfully && host.StackDepth == 1 &&
+                                   host.CurrentPage?.DataContext is MessageViewModel model &&
+                                   model.Message == inbox.Second, PendingSelectionError);
     }
 }
