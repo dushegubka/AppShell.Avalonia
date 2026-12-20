@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:reports="using:AppShell.Avalonia.Inventory.ViewModels.Reports"
+             x:DataType="reports:SalesReport" x:Class="AppShell.Avalonia.Inventory.Controls.SalesChart">
+  <Border Classes="card">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="9">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="section" Text="Динамика продаж" />
+        <TextBlock Grid.Column="1" Classes="small" Text="{Binding Period}" />
+      </Grid>
+      <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="7" Height="18">
+        <Ellipse Width="8" Height="8" Fill="{DynamicResource Accent}" />
+        <TextBlock Classes="small" Text="Выручка" />
+        <Ellipse Width="8" Height="8" Fill="#AFBFD1" Margin="9,0,0,0" />
+        <TextBlock Classes="small" Text="Прошлый период" />
+      </StackPanel>
+      <Grid Grid.Row="2" ColumnDefinitions="Auto,*" Margin="0,6,6,0" ColumnSpacing="10">
+        <Grid MinWidth="38">
+          <TextBlock Name="High" Classes="small" VerticalAlignment="Top" Margin="0,-7,0,0" HorizontalAlignment="Right" />
+          <TextBlock Name="Middle" Classes="small" HorizontalAlignment="Right" />
+          <TextBlock Text="0" Classes="small" VerticalAlignment="Bottom" Margin="0,0,0,-6" HorizontalAlignment="Right" />
+        </Grid>
+        <Grid Name="Plot" Grid.Column="1" Background="Transparent" MinHeight="130"
+              PointerMoved="Inspect" PointerPressed="Press" PointerExited="Leave">
+          <Border Height="1" Background="{DynamicResource Faint}" VerticalAlignment="Top" />
+          <Border Height="1" Background="{DynamicResource Faint}" VerticalAlignment="Center" />
+          <Border Height="1" Background="{DynamicResource Faint}" VerticalAlignment="Bottom" />
+          <Path Name="Area">
+            <Path.Fill>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#4A0AB699" Offset="0" />
+                <GradientStop Color="#030AB699" Offset="1" />
+              </LinearGradientBrush>
+            </Path.Fill>
+          </Path>
+          <Path Name="Prior" Stroke="#A8BBD0" StrokeThickness="1.8" StrokeDashArray="4,4" />
+          <Path Name="Current" Stroke="{DynamicResource Accent}" StrokeThickness="2.7" StrokeJoin="Round" />
+          <Canvas IsHitTestVisible="False">
+            <Border Name="Guide" IsVisible="False" Width="1" Background="#64007C70" />
+            <Ellipse Name="Dot" Width="10" Height="10" Fill="{DynamicResource Accent}" Stroke="White"
+                     StrokeThickness="2" />
+            <Border Name="Tip" IsVisible="False" Background="{DynamicResource Ink}" CornerRadius="7" Padding="9,6">
+              <TextBlock Name="Readout" Foreground="White" FontSize="12" />
+            </Border>
+          </Canvas>
+        </Grid>
+      </Grid>
+      <Grid Grid.Row="3" ColumnDefinitions="*,*,*,*,*" Margin="42,2,0,0">
+        <TextBlock Name="FirstDay" Classes="small" />
+        <TextBlock Name="DayTwo" Grid.Column="1" HorizontalAlignment="Center" Classes="small" />
+        <TextBlock Name="DayThree" Grid.Column="2" HorizontalAlignment="Center" Classes="small" />
+        <TextBlock Name="DayFour" Grid.Column="3" HorizontalAlignment="Center" Classes="small" />
+        <TextBlock Name="LastDay" Grid.Column="4" HorizontalAlignment="Right" Classes="small" />
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

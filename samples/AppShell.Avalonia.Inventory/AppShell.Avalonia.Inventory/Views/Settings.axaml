@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Inventory.ViewModels"
+             x:DataType="vm:SettingsViewModel" x:Class="AppShell.Avalonia.Inventory.Views.Settings">
+  <ScrollViewer MaxHeight="480">
+    <StackPanel Spacing="14">
+      <TextBlock Text="Данные склада" Classes="section" />
+      <TextBlock
+        Text="Все склады и документы хранятся локально на этом устройстве. После проведения операции изменения сохраняются автоматически."
+        TextWrapping="Wrap" />
+      <Border Padding="12" Background="{DynamicResource Page}" CornerRadius="10">
+        <TextBlock Text="{Binding StoragePath}" Classes="small" TextWrapping="Wrap" />
+      </Border>
+      <TextBlock
+        Text="В отчёте прибыль считается по себестоимости из карточки на день продажи. Приёмка не меняет цены в каталоге."
+        TextWrapping="Wrap" Classes="muted" />
+      <Button Classes="action" HorizontalAlignment="Stretch" Content="Обновить из файла"
+              Command="{Binding ChooseCommand}" CommandParameter="{x:Static vm:SettingsAction.Refresh}" />
+      <Button Classes="action" HorizontalAlignment="Stretch" Foreground="{DynamicResource Bad}"
+              Content="Вернуть демоданные"
+              Command="{Binding ChooseCommand}" CommandParameter="{x:Static vm:SettingsAction.Reset}" />
+      <Button Classes="link" HorizontalAlignment="Stretch" Content="Закрыть" Command="{Binding CancelCommand}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

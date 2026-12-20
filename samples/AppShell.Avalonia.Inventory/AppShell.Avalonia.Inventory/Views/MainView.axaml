@@ -1,0 +1,185 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Inventory.ViewModels"
+             xmlns:docs="using:AppShell.Avalonia.Inventory.ViewModels.Documents"
+             xmlns:products="using:AppShell.Avalonia.Inventory.ViewModels.Products"
+             xmlns:views="using:AppShell.Avalonia.Inventory.Views"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
+             xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
+             x:DataType="vm:MainViewModel" x:Class="AppShell.Avalonia.Inventory.Views.MainView">
+  <UserControl.Resources>
+    <ControlTheme x:Key="SideMenu" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource White}" />
+      <Setter Property="Padding" Value="10,20,10,12" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Faint}" />
+      <Setter Property="BorderThickness" Value="0,0,1,0" />
+    </ControlTheme>
+    <ControlTheme x:Key="BottomMenu" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource White}" />
+      <Setter Property="Padding" Value="4,7,4,12" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Faint}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </ControlTheme>
+  </UserControl.Resources>
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="docs:EditorViewModel" x:DataType="docs:EditorViewModel">
+      <views:Editor />
+    </DataTemplate>
+    <DataTemplate DataType="docs:OperationPickerViewModel" x:DataType="docs:OperationPickerViewModel">
+      <views:Operations />
+    </DataTemplate>
+    <DataTemplate DataType="docs:PickerViewModel" x:DataType="docs:PickerViewModel">
+      <views:Picker />
+    </DataTemplate>
+    <DataTemplate DataType="docs:DocumentCardViewModel" x:DataType="docs:DocumentCardViewModel">
+      <views:DocumentCard />
+    </DataTemplate>
+    <DataTemplate DataType="products:ProductFormViewModel" x:DataType="products:ProductFormViewModel">
+      <views:ProductForm />
+    </DataTemplate>
+    <DataTemplate DataType="products:ProductCardViewModel" x:DataType="products:ProductCardViewModel">
+      <views:ProductCard />
+    </DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel" x:DataType="vm:SettingsViewModel">
+      <views:Settings />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <UserControl.Styles>
+    <Style Selector="shell|AppShell[TabStripPlacement=Bottom]">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <UniformGrid Rows="1" Columns="5" />
+        </ItemsPanelTemplate>
+      </Setter>
+    </Style>
+    <ContainerQuery Name="Inventory" Query="min-width:640">
+      <Style
+        Selector="views|Operations, views|Picker, views|ProductCard, views|ProductForm, views|DocumentCard, views|Settings">
+        <Setter Property="MinWidth" Value="400" />
+      </Style>
+    </ContainerQuery>
+    <Style Selector="ContentPage">
+      <Setter Property="shell:AppShell.IsNavigationVisible" Value="False" />
+    </Style>
+    <Style Selector="Path.nav">
+      <Setter Property="Stroke" Value="{Binding $parent[TabItem].Foreground}" />
+    </Style>
+    <Style Selector="Grid#Toolbar">
+      <Setter Property="Margin" Value="22,12" />
+    </Style>
+    <ContainerQuery Name="Inventory" Query="max-width:679">
+      <Style Selector="TextBlock#Brand, TextBlock#ActionText, Border#Divider, Path#LocationIcon">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+      <Style Selector="Grid#Toolbar">
+        <Setter Property="Margin" Value="12,9" />
+      </Style>
+      <Style Selector="Button#NewOperation">
+        <Setter Property="Padding" Value="12" />
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+  <Grid Background="{DynamicResource Page}">
+    <hosting:AppShellOverlayHost x:Name="Layers" Container.Name="Inventory" Container.Sizing="WidthAndHeight"
+                                 Session="{Binding Session}" IsVisible="{Binding Ready}"
+                                 ShowBottomSheetHandle="True" BottomSheetSizing="Content"
+                                 MaxBottomSheetHeight="650" BottomSheetScrollMode="ExpandFirst">
+      <shell:AppShell x:Name="Shell" Session="{Binding Session}" SelectedIndex="0"
+                      Background="{DynamicResource Page}" PageTransition="{x:Null}">
+        <shell:AppShell.Header>
+          <Border Background="{DynamicResource White}" BorderBrush="{DynamicResource Faint}"
+                  BorderThickness="0,0,0,1" IsVisible="{Binding !Editing}">
+            <Grid Name="Toolbar" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border Background="{DynamicResource Accent}" CornerRadius="11" Width="37" Height="37">
+                  <Panel Width="26" Height="28">
+                    <Path Data="M1 8 L13 1 25 8 13 15 Z M1 11 L11.5 17 V27 L1 21 Z" Fill="White" />
+                    <Path Data="M25 11 L14.5 17 V27 L25 21 Z" Fill="#85F4D3" />
+                  </Panel>
+                </Border>
+                <TextBlock Name="Brand" Text="Оборот" FontSize="21" FontWeight="Bold" VerticalAlignment="Center" />
+                <Border Name="Divider" Width="1" Height="26" Background="{DynamicResource Faint}" Margin="27,0,8,0" />
+              </StackPanel>
+              <DockPanel Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Path Classes="glyph" Data="{StaticResource Icon.Store}" Name="LocationIcon"
+                      Stroke="{DynamicResource Accent}" Margin="0,0,8,0" />
+                <ComboBox Name="WarehouseSelect" BorderThickness="0" FontWeight="Medium" MaxWidth="190"
+                          AutomationProperties.Name="Склад" ItemsSource="{Binding Locations}" Padding="4,8"
+                          SelectedIndex="{Binding LocationIndex, Mode=TwoWay}" />
+              </DockPanel>
+              <Button Grid.Column="2" Classes="flat" Command="{Binding SettingsCommand}"
+                      ToolTip.Tip="Данные и настройки"
+                      AutomationProperties.Name="Данные и настройки">
+                <Path Classes="glyph" Data="{StaticResource Icon.Settings}" />
+              </Button>
+              <Button Grid.Column="3" Name="NewOperation" Classes="action primary"
+                      Command="{Binding Actions.ChooseCommand}"
+                      AutomationProperties.Name="Новая операция">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="glyph" Data="{StaticResource Icon.Plus}" Stroke="White" Width="16" Height="16" />
+                  <TextBlock Name="ActionText" Text="Новая операция" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Border>
+        </shell:AppShell.Header>
+        <shell:AppShell.NavigationLayouts>
+          <shell:NavigationLayout Menu="Bar" Placement="Bottom" Labels="Always" Theme="{StaticResource BottomMenu}" />
+          <shell:NavigationLayout MinWidth="680" Menu="Rail" Placement="Left" Labels="Never" Width="72"
+                                  ExpandedWidth="202" ExpansionMode="Overlay" ShowExpandButton="True" Spacing="6"
+                                  Padding="7,12" Theme="{StaticResource SideMenu}" />
+          <shell:NavigationLayout MinWidth="960" Menu="Sidebar" Placement="Left" Width="174" Spacing="5"
+                                  Theme="{StaticResource SideMenu}" />
+        </shell:AppShell.NavigationLayouts>
+        <sections:ShellSection Id="overview" Header="Обзор" PageTransition="{x:Null}">
+          <sections:ShellSection.Icon>
+            <Path Classes="glyph nav" Data="{StaticResource Icon.Overview}" />
+          </sections:ShellSection.Icon>
+          <ContentPage NavigationPage.HasNavigationBar="False" shell:AppShell.IsNavigationVisible="True">
+            <views:Dashboard />
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="{x:Static vm:MainViewModel.CatalogSection}" Header="Товары"
+                               PageTransition="{x:Null}">
+          <sections:ShellSection.Icon>
+            <Path Classes="glyph nav" Data="{StaticResource Icon.Box}" />
+          </sections:ShellSection.Icon>
+          <ContentPage NavigationPage.HasNavigationBar="False" shell:AppShell.IsNavigationVisible="True">
+            <views:Catalog />
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="{x:Static vm:MainViewModel.OrdersSection}" Header="Заказы" PageTransition="{x:Null}">
+          <sections:ShellSection.Icon>
+            <Path Classes="glyph nav" Data="{StaticResource Icon.Order}" />
+          </sections:ShellSection.Icon>
+          <ContentPage NavigationPage.HasNavigationBar="False" shell:AppShell.IsNavigationVisible="True">
+            <views:Journal DataContext="{Binding Orders}" />
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="{x:Static vm:MainViewModel.JournalSection}" Header="Журнал"
+                               PageTransition="{x:Null}">
+          <sections:ShellSection.Icon>
+            <Path Classes="glyph nav" Data="{StaticResource Icon.Doc}" />
+          </sections:ShellSection.Icon>
+          <ContentPage NavigationPage.HasNavigationBar="False" shell:AppShell.IsNavigationVisible="True">
+            <views:Journal DataContext="{Binding Journal}" />
+          </ContentPage>
+        </sections:ShellSection>
+        <sections:ShellSection Id="{x:Static vm:MainViewModel.SalesSection}" Header="Отчёты" PageTransition="{x:Null}">
+          <sections:ShellSection.Icon>
+            <Path Classes="glyph nav" Data="{StaticResource Icon.Chart}" />
+          </sections:ShellSection.Icon>
+          <ContentPage NavigationPage.HasNavigationBar="False" shell:AppShell.IsNavigationVisible="True">
+            <views:Reports />
+          </ContentPage>
+        </sections:ShellSection>
+      </shell:AppShell>
+    </hosting:AppShellOverlayHost>
+    <StackPanel IsVisible="{Binding !Ready}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Spacing="15" MaxWidth="360" Margin="16">
+      <TextBlock Text="Оборот" Classes="title" HorizontalAlignment="Center" />
+      <TextBlock Text="{Binding Error}" Classes="error" />
+      <Button Classes="action" Content="Загрузить данные" HorizontalAlignment="Center" Command="{Binding StartCommand}" />
+    </StackPanel>
+  </Grid>
+</UserControl>

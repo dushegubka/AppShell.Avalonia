@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Inventory.ViewModels"
+             xmlns:docs="using:AppShell.Avalonia.Inventory.ViewModels.Documents"
+             xmlns:views="using:AppShell.Avalonia.Inventory.Views"
+             xmlns:ui="using:AppShell.Avalonia.Inventory.Controls"
+             x:DataType="vm:MainViewModel" x:Class="AppShell.Avalonia.Inventory.Views.Dashboard">
+  <UserControl.Styles>
+    <Style Selector="UniformGrid#Totals">
+      <Setter Property="Columns" Value="4" />
+    </Style>
+    <Style Selector="Button.metric">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Faint}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="6" />
+      <Setter Property="Padding" Value="15,13" />
+    </Style>
+    <Style Selector="TextBlock.figure">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="LetterSpacing" Value="-0.5" />
+    </Style>
+    <Style Selector="Border#Critical">
+      <Setter Property="Width" Value="298" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="14,0,0,0" />
+    </Style>
+    <ContainerQuery Name="Inventory" Query="max-width:849">
+      <Style Selector="UniformGrid#Totals">
+        <Setter Property="Columns" Value="2" />
+      </Style>
+      <Style Selector="Border#Critical">
+        <Setter Property="Grid.Column" Value="0" />
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="Margin" Value="0,14,0,0" />
+      </Style>
+      <Style Selector="Button.metric">
+        <Setter Property="Padding" Value="11,9" />
+      </Style>
+      <Style Selector="TextBlock.figure">
+        <Setter Property="FontSize" Value="20" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="Inventory" Query="max-width:479">
+      <Style Selector="TextBlock#Today">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Classes="page" Spacing="14">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+        <StackPanel Orientation="Horizontal" Spacing="16">
+          <TextBlock Classes="title" Text="Обзор" />
+          <TextBlock Name="Today" Classes="muted" Text="{Binding Today}" />
+        </StackPanel>
+        <ui:PeriodSwitch Grid.Column="1" />
+      </Grid>
+      <UniformGrid Name="Totals" Margin="-6">
+        <Button Classes="metric" Command="{Binding SalesCommand}" AutomationProperties.Name="Выручка">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="muted" FontWeight="Medium" Text="Выручка" />
+              <Border Grid.Column="1" Classes="icon" Width="29" Height="29" CornerRadius="9"
+                      Background="{DynamicResource Mint}">
+                <Path Classes="glyph" Data="{StaticResource Icon.Money}" Width="15" Height="15"
+                      Stroke="{DynamicResource Accent}" />
+              </Border>
+            </Grid>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="28">
+              <TextBlock Classes="figure" Text="{Binding Report.RevenueText}" />
+            </Viewbox>
+            <Border Classes="badge" Classes.bad="{Binding Report.IsDown}" HorizontalAlignment="Left" Padding="6,2">
+              <TextBlock Text="{Binding Report.Delta}" />
+            </Border>
+          </StackPanel>
+        </Button>
+        <Button Classes="metric" Command="{Binding SalesCommand}" AutomationProperties.Name="Прибыль">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="muted" FontWeight="Medium" Text="Прибыль" />
+              <Border Grid.Column="1" Classes="icon" Width="29" Height="29" CornerRadius="9"
+                      Background="{DynamicResource Ice}">
+                <Path Classes="glyph" Data="{StaticResource Icon.Trend}" Width="15" Height="15"
+                      Stroke="{DynamicResource Blue}" />
+              </Border>
+            </Grid>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="28">
+              <TextBlock Classes="figure" Text="{Binding Report.ProfitText}" />
+            </Viewbox>
+            <TextBlock Classes="small" Text="{Binding Report.Margin, StringFormat='Маржа {0}'}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="metric" Command="{Binding ProductsCommand}" AutomationProperties.Name="На складе">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="muted" FontWeight="Medium" Text="На складе" />
+              <Border Grid.Column="1" Classes="icon" Width="29" Height="29" CornerRadius="9"
+                      Background="{DynamicResource Lilac}">
+                <Path Classes="glyph" Data="{StaticResource Icon.Box}" Width="15" Height="15"
+                      Stroke="{DynamicResource Purple}" />
+              </Border>
+            </Grid>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="28">
+              <TextBlock Classes="figure" Text="{Binding StockValue}" />
+            </Viewbox>
+            <TextBlock Classes="small" Text="{Binding StockVolume}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="metric" Command="{Binding PendingCommand}" AutomationProperties.Name="В работе">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="muted" FontWeight="Medium" Text="В работе" />
+              <Border Grid.Column="1" Classes="icon" Width="29" Height="29" CornerRadius="9"
+                      Background="{DynamicResource Sand}">
+                <Path Classes="glyph" Data="{StaticResource Icon.Order}" Width="15" Height="15"
+                      Stroke="{DynamicResource Amber}" />
+              </Border>
+            </Grid>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="28">
+              <TextBlock Classes="figure" Text="{Binding OrderTotal}" />
+            </Viewbox>
+            <TextBlock Classes="small" Text="{Binding PendingCount, StringFormat='Открытые заказы · {0}'}" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <ui:SalesChart DataContext="{Binding Report}" MinHeight="258" />
+        <Border Name="Critical" Classes="card" Padding="14,12">
+          <StackPanel Spacing="1">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="section" Text="Пополнить" />
+                <Border Classes="badge warn">
+                  <TextBlock Text="{Binding LowCount}" />
+                </Border>
+              </StackPanel>
+              <Button Grid.Column="1" Content="Все" Classes="link" Command="{Binding LowStockCommand}" />
+            </Grid>
+            <TextBlock Classes="muted" Text="Запасов достаточно" IsVisible="{Binding !Critical.Length}" Margin="0,18" />
+            <ItemsControl ItemsSource="{Binding Critical}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StockRow">
+                  <Button Classes="row" Padding="1,6" CommandParameter="{Binding Item}"
+                          Command="{Binding $parent[views:Dashboard].((vm:MainViewModel)DataContext).Actions.ProductCommand}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                      <ui:ProductIcon DataContext="{Binding Item}" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Classes="rowText" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2"
+                                   FontSize="13" />
+                        <TextBlock Classes="small" Text="{Binding Minimum}" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Classes="badge warn" Classes.bad="{Binding Empty}">
+                        <TextBlock Text="{Binding Free}" />
+                      </Border>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <Border Classes="card">
+        <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="*,Auto" Margin="0,-4,0,0">
+            <TextBlock Classes="section" Text="Последние операции" />
+            <Button Classes="link" Grid.Column="1" Command="{Binding AllDocumentsCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Журнал" />
+                <Path Classes="glyph" Data="{StaticResource Icon.Arrow}" Stroke="{DynamicResource Accent}" Width="14"
+                      Height="14" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Recent}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="docs:EntryRow">
+                <ui:DocumentRow />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
