@@ -8,6 +8,7 @@ using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Registration;
+using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Navigation.Sections;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.SampleApp.Composition;
@@ -311,6 +312,8 @@ internal static class NavigationVerification
             GeneratedDataError);
         SampleVerification.WaitUntil(() => !Equals(accepted, window.TicketScanStatus));
 
+        VerifyScannerOpeningToken(navigation, travel);
+
         OverlaysVerification.Activate(VisibleButton(window, "Open travel://scan/Aztec"));
         SampleVerification.WaitUntil(() => travel.CurrentPage is TicketScannerPage && !travel.IsNavigating,
             ScannerLinkError);
@@ -345,6 +348,24 @@ internal static class NavigationVerification
 
         SampleVerification.Require(
             SampleVerification.Complete(navigation.SelectSectionAsync(documents)) == NavigationResult.Completed,
+            GeneratedDataError);
+    }
+
+    private static void VerifyScannerOpeningToken(INavigator navigation, ShellSection travel)
+    {
+        using var opening = new CancellationTokenSource();
+        var pending = navigation.PushForResultAsync(AppShellPages.TicketScanner, TicketFormat.Qr, opening.Token);
+        SampleVerification.WaitUntil(() => travel.CurrentPage is TicketScannerPage && !travel.IsNavigating,
+            GeneratedDataError);
+
+        // Cancellation after opening must not discard the ticket the user is about to confirm.
+        opening.Cancel();
+        var scanner = (TicketScannerPage)travel.CurrentPage!;
+        var expected = ((TicketScannerViewModel)scanner.DataContext!).SampleTicket;
+        OverlaysVerification.Activate(scanner.AcceptButton);
+        var result = SampleVerification.Complete(pending);
+        SampleVerification.Require(result is ShellPageResult<TicketCode>.Completed accepted &&
+                                   accepted.Value == expected,
             GeneratedDataError);
     }
 

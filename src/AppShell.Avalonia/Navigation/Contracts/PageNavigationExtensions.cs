@@ -1,7 +1,9 @@
 namespace AppShell.Avalonia.Navigation.Contracts;
 
+using System.Runtime.CompilerServices;
 using Pages;
 using Registration;
+using Results;
 
 /// <summary>Open a page, replace the top or replace the stack of a window or region.</summary>
 public static class PageNavigationExtensions
@@ -25,6 +27,18 @@ public static class PageNavigationExtensions
             PageOptions? options = null, CancellationToken cancellationToken = default) =>
             nav.NavigateAsync(PageOperation.Push, target, input, options, cancellationToken);
 
+        // Prefer the existing PageOptions overload for positional default literals.
+        /// <summary>Push a registered page. Use the default page options.</summary>
+        [OverloadResolutionPriority(-1)]
+        public Task<NavigationResult> PushAsync(ShellPageTarget target, CancellationToken cancellationToken) =>
+            nav.PushAsync(target, null, cancellationToken);
+
+        /// <summary>Push a registered page with typed input and default page options.</summary>
+        [OverloadResolutionPriority(-1)]
+        public Task<NavigationResult> PushAsync<TInput>(
+            ShellPageTarget<TInput> target, TInput input, CancellationToken cancellationToken) =>
+            nav.PushAsync(target, input, null, cancellationToken);
+
         /// <summary>Replace the top page without growing the stack. Reuse is not supported.</summary>
         public Task<NavigationResult> ReplaceAsync(
             ShellPageRequest page, CancellationToken cancellationToken = default) =>
@@ -41,6 +55,17 @@ public static class PageNavigationExtensions
             ShellPageTarget<TInput> target, TInput input,
             PageOptions? options = null, CancellationToken cancellationToken = default) =>
             nav.NavigateAsync(PageOperation.Replace, target, input, options, cancellationToken);
+
+        /// <summary>Replace the top page. Use the default page options.</summary>
+        [OverloadResolutionPriority(-1)]
+        public Task<NavigationResult> ReplaceAsync(ShellPageTarget target, CancellationToken cancellationToken) =>
+            nav.ReplaceAsync(target, null, cancellationToken);
+
+        /// <summary>Replace the top page with typed input and default page options.</summary>
+        [OverloadResolutionPriority(-1)]
+        public Task<NavigationResult> ReplaceAsync<TInput>(
+            ShellPageTarget<TInput> target, TInput input, CancellationToken cancellationToken) =>
+            nav.ReplaceAsync(target, input, null, cancellationToken);
 
         /// <summary>Replaces a section's entire non-modal stack with one new root in a single transition.</summary>
         /// <param name="page">The new root and its options. The selected section is used by default.</param>
@@ -96,5 +121,29 @@ public static class PageNavigationExtensions
             ShellPageTarget<TInput> target, TInput input,
             PageOptions? options = null, CancellationToken cancellationToken = default) =>
             nav.NavigateAsync(PageOperation.ReplaceStack, target, input, options, cancellationToken);
+
+        /// <summary>Replace the entire stack after all pages allow leaving. Use the default page options.</summary>
+        [OverloadResolutionPriority(-1)]
+        public Task<NavigationResult> ReplaceStackAsync(ShellPageTarget target, CancellationToken cancellationToken) =>
+            nav.ReplaceStackAsync(target, null, cancellationToken);
+
+        /// <summary>Replace the stack with a typed root after all pages allow leaving.</summary>
+        [OverloadResolutionPriority(-1)]
+        public Task<NavigationResult> ReplaceStackAsync<TInput>(
+            ShellPageTarget<TInput> target, TInput input, CancellationToken cancellationToken) =>
+            nav.ReplaceStackAsync(target, input, null, cancellationToken);
+    }
+
+    extension(IPageResultNavigator nav)
+    {
+        /// <summary>Open a result page using default options. Wait only for opening.</summary>
+        public Task<NavigationResult> PushAsync<TInput, TResult>(
+            ShellPageTarget<TInput, TResult> target, TInput input, CancellationToken cancellationToken) =>
+            nav.PushAsync(target, input, null, cancellationToken);
+
+        /// <summary>Await a typed result using default options. The token cancels only the opening.</summary>
+        public Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(
+            ShellPageTarget<TInput, TResult> target, TInput input, CancellationToken openingCancellationToken) =>
+            nav.PushForResultAsync(target, input, null, openingCancellationToken);
     }
 }

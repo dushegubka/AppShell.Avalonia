@@ -6,6 +6,8 @@ using global::AppShell.Avalonia.Generators.Navigation;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 
 public sealed class NavigationApiTests
 {
@@ -24,6 +26,22 @@ public sealed class NavigationApiTests
 
     [Theory]
     [InlineData("pages.PushAsync(target, 42)", true)]
+    [InlineData("pages.PushAsync(plain, token)", true)]
+    [InlineData("pages.PushAsync(target, 42, token)", true)]
+    [InlineData("pages.ReplaceAsync(plain, token)", true)]
+    [InlineData("pages.ReplaceAsync(target, 42, token)", true)]
+    [InlineData("pages.ReplaceStackAsync(plain, token)", true)]
+    [InlineData("pages.ReplaceStackAsync(target, 42, token)", true)]
+    [InlineData("results.PushAsync(picker, 7, token)", true)]
+    [InlineData("results.PushForResultAsync(picker, 7, token)", true)]
+    [InlineData("nav.PushForResultAsync(picker, 7, token)", true)]
+    [InlineData("n.PushAsync(picker, 7, token)", true)]
+    [InlineData("nav.PushAsync(target, 42, null)", true)]
+    [InlineData("n.PushForResultAsync(picker, 7, openingCancellationToken: token)", true)]
+    [InlineData("nav.PushForResultAsync(picker, 7, options, token)", true)]
+    [InlineData("nav.PushForResultAsync(picker, token)", false)]
+    [InlineData("n.PushForResultAsync(picker, \"wrong\", token)", false)]
+    [InlineData("nav.ReplaceAsync(target, \"wrong\", token)", false)]
     [InlineData("pages.ReplaceAsync(target, 42, options, token)", true)]
     [InlineData("pages.ReplaceStackAsync(target, 42, cancellationToken: token)", true)]
     [InlineData("pages.PushAsync(target)", false)]
@@ -221,6 +239,33 @@ public sealed class NavigationApiTests
         updated.GetDiagnostics(token).Where(item => item.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("pages.PushAsync(plain, default)")]
+    [InlineData("nav.PushAsync(target, 42, default)")]
+    [InlineData("n.ReplaceAsync(plain, default)")]
+    [InlineData("pages.ReplaceAsync(target, 42, default)")]
+    [InlineData("nav.ReplaceStackAsync(plain, default)")]
+    [InlineData("n.ReplaceStackAsync(target, 42, default)")]
+    [InlineData("results.PushAsync(picker, 7, default)")]
+    [InlineData("nav.PushForResultAsync(picker, 7, default)")]
+    [InlineData("n.PushForResultAsync(picker, 7, default)")]
+    public void PositionalDefault_StillBindsToPageOptions(string expression)
+    {
+        // Arrange
+        var compilation = Compile(expression);
+        var token = TestContext.Current.CancellationToken;
+        var tree = compilation.SyntaxTrees.Single();
+        var call = tree.GetRoot(token).DescendantNodes().OfType<InvocationExpressionSyntax>().Single();
+
+        // Act
+        var operation = compilation.GetSemanticModel(tree).GetOperation(call, token);
+
+        // Assert
+        var invocation = operation.Should().BeAssignableTo<IInvocationOperation>().Which;
+        var argument = invocation.Arguments.Single(a => a.Syntax == call.ArgumentList.Arguments.Last());
+        argument.Parameter!.Type.Name.Should().Be(nameof(PageOptions));
+    }
+
     private static CSharpCompilation Compile(string expression)
     {
         var source = $$"""
@@ -232,7 +277,7 @@ public sealed class NavigationApiTests
                        class Caller
                        {
                            void Open(NavigationRegion n, INavigator nav, IPageNavigator pages,
-                               IPageResultNavigator results, ShellPageTarget<int> target,
+                               IPageResultNavigator results, ShellPageTarget plain, ShellPageTarget<int> target,
                                ShellPageTarget<int, string> picker, object model, PageOptions options, CancellationToken token)
                            {
                                {{expression}};

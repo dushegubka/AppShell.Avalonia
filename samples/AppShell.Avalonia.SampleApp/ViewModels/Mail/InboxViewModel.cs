@@ -12,11 +12,36 @@ public sealed class InboxViewModel
         "Here is the agenda for our next review. We’ll start with the navigation prototype.",
         "Agenda", "1. Inbox and attachments", "2. Keyboard navigation and Back");
 
+    private CancellationTokenSource? _pendingOpen;
+
     public NavigationRegion Reader { get; } = new();
 
     public MailMessage First => _itinerary;
     public MailMessage Second => _meeting;
 
-    public Task OpenFirst() => Reader.ReplaceStackAsync(AppShellPages.Message, First);
-    public Task OpenSecond() => Reader.ReplaceStackAsync(AppShellPages.Message, Second);
+    public Task OpenFirst() => OpenAsync(First);
+    public Task OpenSecond() => OpenAsync(Second);
+
+    private async Task OpenAsync(MailMessage message)
+    {
+        using var opening = new CancellationTokenSource();
+        var previous = _pendingOpen;
+        _pendingOpen = opening;
+        try
+        {
+            previous?.Cancel();
+            await Reader.ReplaceStackAsync(AppShellPages.Message, message, opening.Token);
+        }
+        catch (OperationCanceledException) when (opening.IsCancellationRequested)
+        {
+            // A newer selection superseded this request while the reader was busy or detached.
+        }
+        finally
+        {
+            if (ReferenceEquals(_pendingOpen, opening))
+            {
+                _pendingOpen = null;
+            }
+        }
+    }
 }
