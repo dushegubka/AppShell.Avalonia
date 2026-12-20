@@ -18,13 +18,21 @@ public sealed class WindowCollectionTests
         var probe = new CollectionProbe();
 
         // Act
-        var retained = await CloseWindowAsync(probe).WaitAsync(PageScopeNavigationFixture.Timeout);
+        var windows =
+            new List<(AppShellSession Session, IDisposable Subscription, IAsyncEventSubscription AsyncSubscription)>();
+        for (var i = 0; i < 10; i++)
+        {
+            windows.Add(await CloseWindowAsync(probe).WaitAsync(PageScopeNavigationFixture.Timeout));
+        }
 
         // Assert
         await probe.VerifyReleasedAsync();
-        retained.Session.Navigation.Current.CurrentContent.Should().BeNull();
-        retained.Subscription.Dispose();
-        await retained.AsyncSubscription.DisposeAsync();
+        foreach (var retained in windows)
+        {
+            retained.Session.Navigation.Current.CurrentContent.Should().BeNull();
+            retained.Subscription.Dispose();
+            await retained.AsyncSubscription.DisposeAsync().AsTask().WaitAsync(PageScopeNavigationFixture.Timeout);
+        }
     }
 
     private static async Task<(AppShellSession Session, IDisposable Subscription, IAsyncEventSubscription

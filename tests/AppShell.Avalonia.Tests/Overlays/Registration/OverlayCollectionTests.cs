@@ -41,7 +41,10 @@ public sealed class OverlayCollectionTests
         await using var fixture = new GeneratedOverlayFixture(services);
 
         // Act
-        await ShowAndCompleteAsync(fixture, opened, surface).WaitAsync(_timeout);
+        for (var cycle = 0; cycle < 12; cycle++)
+        {
+            await ShowAndCompleteAsync(fixture, opened, surface).WaitAsync(_timeout);
+        }
 
         // Assert
         await probe.VerifyReleasedAsync();

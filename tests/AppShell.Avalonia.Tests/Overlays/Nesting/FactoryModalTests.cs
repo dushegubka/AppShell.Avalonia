@@ -74,6 +74,43 @@ public sealed class FactoryModalTests
     }
 
     [AvaloniaFact]
+    public async Task RepeatedChildFailuresAndBack_KeepDraftAndReleaseQueueOnParentClose()
+    {
+        // Arrange
+        await using var f = new ModalDismissalFixture();
+        var parent = f.Show(ModalPresentation.Dialog);
+        await f.LayoutAsync();
+        var owner = f.Context!;
+        var queued = f.Session.Dialogs.ShowAsync<int, bool>(2, _ => new Button());
+        var error = new InvalidOperationException();
+
+        // Act
+        for (var i = 0; i < 20; i++)
+        {
+            var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                owner.ShowChildAsync<int, bool>(i, _ => throw error).WaitAsync(_timeout));
+            failure.Should().BeSameAs(error);
+            var child = owner.ShowChildAsync<int, bool>(i, _ => new Button());
+            await f.LayoutAsync();
+            (await f.Session.Navigation.GoBackAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
+            (await child.WaitAsync(_timeout)).Should().BeOfType<OverlayResult<bool>.Closed>();
+            await f.LayoutAsync();
+
+            // Assert
+            f.Host.Dialog!.Content.Should().BeSameAs(f.Editor);
+            f.Editor.Text.Should().Be("draft");
+            queued.IsCompleted.Should().BeFalse();
+        }
+
+        owner.Complete("saved");
+        await parent.WaitAsync(_timeout);
+        await f.LayoutAsync();
+        f.Host.Dialog!.Content.Should().BeOfType<Button>();
+        await f.Session.Navigation.GoBackAsync().WaitAsync(_timeout);
+        (await queued.WaitAsync(_timeout)).Should().BeOfType<OverlayResult<bool>.Closed>();
+    }
+
+    [AvaloniaFact]
     public async Task AlreadyCancelledChild_NeverBuildsOrReplacesTheParent()
     {
         // Arrange

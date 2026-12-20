@@ -34,7 +34,12 @@ public sealed class PageCollectionTests
         using var listener = window.Session.NavigationEvents.Subscribe<ShellNavigationEvent>(static _ => { });
 
         // Act
-        await OpenAndPopAsync(window, probe).WaitAsync(_timeout);
+        for (var cycle = 0; cycle < 20; cycle++)
+        {
+            await OpenAndPopAsync(window, probe).WaitAsync(_timeout);
+            await RemoveRegionAsync(window, probe).WaitAsync(_timeout);
+            window.Section.StackDepth.Should().Be(1);
+        }
 
         // Assert
         await probe.VerifyReleasedAsync();
