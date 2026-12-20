@@ -8,6 +8,38 @@ using global::AppShell.Avalonia.Navigation.Registration;
 public sealed class PageNavigationExtensionsTests
 {
     [Fact]
+    public void PositionalToken_WithoutOptions_ForwardsTargetInputTokenAndOriginalTask()
+    {
+        // Arrange
+        var recorder = new RecordingPageNavigator();
+        IPageNavigator pages = recorder;
+        var token = new CancellationToken(canceled: true);
+        var address = ShellPageTarget.ForRegistration<object>();
+        var target = AppShellPages.RegionMessage;
+
+        // Act
+        var calls = new[]
+        {
+            pages.PushAsync(address, token),
+            pages.ReplaceAsync(address, token),
+            pages.ReplaceStackAsync(address, token),
+            pages.PushAsync(target, 42, token),
+            pages.ReplaceAsync(target, 42, token),
+            pages.ReplaceStackAsync(target, 42, token)
+        };
+
+        // Assert
+        calls.Should().OnlyContain(call => ReferenceEquals(call, recorder.Outcome));
+        recorder.Calls.Should().Equal(
+            (PageOperation.Push, address, null, null, token),
+            (PageOperation.Replace, address, null, null, token),
+            (PageOperation.ReplaceStack, address, null, null, token),
+            (PageOperation.Push, target, 42, null, token),
+            (PageOperation.Replace, target, 42, null, token),
+            (PageOperation.ReplaceStack, target, 42, null, token));
+    }
+
+    [Fact]
     public void Dispatch_AllPageOverloads_PreserveOperationArgumentsAndOriginalTask()
     {
         // Arrange
