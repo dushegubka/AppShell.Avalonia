@@ -128,14 +128,21 @@ internal static class SampleVerification
         WaitUntil(() => shell.SelectedSection?.CurrentPage is PageRenameView, PageVisibilityError);
         window.UpdateLayout();
         var page = (PageRenameView)shell.SelectedSection!.CurrentPage!;
+        page.GetVisualDescendants().OfType<CheckBox>().Single(box => box.Name == "ShowShellHeader").IsChecked = false;
+        window.UpdateLayout();
+        Require(!shell.IsHeaderEffectivelyVisible && shell.IsFooterEffectivelyVisible &&
+                shell.IsNavigationEffectivelyVisible && NavigationPage.GetHasNavigationBar(page), PageVisibilityError);
+        page.GetVisualDescendants().OfType<CheckBox>().Single(box => box.Name == "ShowShellFooter").IsChecked = false;
         page.GetVisualDescendants().OfType<CheckBox>().Single(box => box.Name == "ShowSections").IsChecked = false;
         page.GetVisualDescendants().OfType<CheckBox>().Single(box => box.Name == "ShowHeader").IsChecked = false;
         window.UpdateLayout();
-        Require(!shell.IsNavigationEffectivelyVisible && !NavigationPage.GetHasNavigationBar(page),
+        Require(!shell.IsNavigationEffectivelyVisible && !shell.IsFooterEffectivelyVisible &&
+                !NavigationPage.GetHasNavigationBar(page),
             PageVisibilityError);
 
         OverlaysVerification.Activate(NavigationVerification.VisibleButton(window, "Back"));
-        WaitUntil(() => shell.IsNavigationEffectivelyVisible && !window.Session.Navigation.CanGoBack,
+        WaitUntil(() => shell.IsNavigationEffectivelyVisible && shell.IsHeaderEffectivelyVisible &&
+                        shell.IsFooterEffectivelyVisible && !window.Session.Navigation.CanGoBack,
             PageVisibilityError);
     }
 

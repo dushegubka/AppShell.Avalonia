@@ -131,7 +131,7 @@ internal sealed partial class DocumentsPage : ContentPage
         }
     }
 
-    private async void ShowToast(object? sender, RoutedEventArgs args) => await _session.Toasts.ShowAsync(ToastText);
+    private void ShowToast(object? sender, RoutedEventArgs args) => _session.Toasts.Notify(ToastText);
 
     private async void ShowPositionedToast(object? sender, RoutedEventArgs args) =>
         await _session.Toasts.ShowAtAsync(new Point(24, 96), PositionedToastText);
@@ -140,7 +140,7 @@ internal sealed partial class DocumentsPage : ContentPage
     {
         if (await _session.Dialogs.ConfirmAsync(ConfirmText))
         {
-            await _session.Toasts.ShowAsync(ConfirmedText);
+            _session.Toasts.Notify(ConfirmedText);
         }
     }
 
@@ -167,8 +167,7 @@ internal sealed partial class DocumentsPage : ContentPage
         ApplyRename(await _session.Dialogs.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor));
 
     private async void RenameAdaptively(object? sender, RoutedEventArgs args) =>
-        ApplyRename(await _session.Modals.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor,
-            new ModalPresentation.Adaptive(700, ModalPlacement.BottomSheet, ModalPlacement.Dialog)));
+        ApplyRename(await _session.Modals.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor));
 
     private async void RenameInToast(object? sender, RoutedEventArgs args) =>
         ApplyRename(await _session.Toasts.ShowAsync<string, string>(DocumentName.Text!, CreateRenameEditor));

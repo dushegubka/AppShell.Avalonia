@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Composition;
 
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.SampleApp.Services.Meetings;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
@@ -35,6 +36,8 @@ internal sealed class SampleComposition : IAsyncDisposable
     internal static AppShellSession CreateSession(IServiceScopeFactory? pageScopeFactory = null) => new()
     {
         PageScopeFactory = pageScopeFactory,
+        DefaultModalPresentation =
+            new ModalPresentation.Adaptive(700, ModalPlacement.BottomSheet, ModalPlacement.Dialog),
         DefaultToastDuration = TimeSpan.FromSeconds(6)
     };
 

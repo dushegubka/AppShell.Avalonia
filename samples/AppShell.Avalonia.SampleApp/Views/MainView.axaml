@@ -10,6 +10,7 @@
              xmlns:modals="using:AppShell.Avalonia.Overlays.Modals"
              xmlns:documents="using:AppShell.Avalonia.SampleApp.ViewModels.Documents"
              xmlns:search="using:AppShell.Avalonia.SampleApp.ViewModels.CitySearch"
+             xmlns:local="using:AppShell.Avalonia.SampleApp"
              xmlns:views="using:AppShell.Avalonia.SampleApp.Views"
              xmlns:motion="using:AppShell.Avalonia.SampleApp.Views.Transitions"
              xmlns:mail="using:AppShell.Avalonia.SampleApp.Views.Mail"
@@ -160,8 +161,10 @@
       <Setter Property="Template">
         <ControlTemplate>
           <DockPanel>
-            <ContentPresenter DockPanel.Dock="Top" Content="{TemplateBinding Header}" />
-            <ContentPresenter DockPanel.Dock="Bottom" Content="{TemplateBinding Footer}" />
+            <ContentPresenter DockPanel.Dock="Top" Content="{TemplateBinding Header}"
+                              IsVisible="{TemplateBinding IsHeaderEffectivelyVisible}" />
+            <ContentPresenter DockPanel.Dock="Bottom" Content="{TemplateBinding Footer}"
+                              IsVisible="{TemplateBinding IsFooterEffectivelyVisible}" />
             <Grid Name="PART_Drawers">
               <DockPanel Name="PART_DrawerContent">
                 <DockPanel DockPanel.Dock="Top" Margin="12,8" LastChildFill="True"
@@ -200,16 +203,7 @@
                  AutomationProperties.Name="Draft" />
       </StackPanel>
     </DataTemplate>
-    <DataTemplate DataType="rename:RenameEditor" x:DataType="rename:RenameEditor">
-      <StackPanel MinWidth="200" Spacing="8">
-        <TextBlock Text="Document name" />
-        <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Content="Save" Command="{Binding Save}" />
-          <Button Content="Cancel" Command="{Binding Cancel}" />
-        </StackPanel>
-      </StackPanel>
-    </DataTemplate>
+    <local:AppShellViews />
     <DataTemplate DataType="rename:DiscardRenamePrompt" x:DataType="rename:DiscardRenamePrompt">
       <StackPanel Spacing="12">
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
@@ -466,6 +460,7 @@
       </shell:AppShell.Drawers>
       <shell:AppShell.NavigationLayouts>
         <shell:NavigationLayout Placement="Bottom" Menu="Bar" Labels="SelectedOnly"
+                                Distribution="Equal" HorizontalAlignment="Stretch"
                                 GroupDisplay="DrillDown" IsFloating="True" Spacing="3" />
         <shell:NavigationLayout MinWidth="540" Placement="Right" Menu="Drawer" Width="248" GroupDisplay="Inline" />
         <shell:NavigationLayout MinWidth="680" Placement="Top" Menu="Tabs" Spacing="4" />

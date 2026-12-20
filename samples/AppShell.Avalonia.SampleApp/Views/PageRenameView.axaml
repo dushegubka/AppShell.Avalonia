@@ -6,12 +6,16 @@
              x:DataType="rename:PageRenameEditor"
              Header="Rename document"
              NavigationPage.HasNavigationBar="{Binding #ShowHeader.IsChecked}"
+             shell:AppShell.IsHeaderVisible="{Binding #ShowShellHeader.IsChecked}"
+             shell:AppShell.IsFooterVisible="{Binding #ShowShellFooter.IsChecked}"
              shell:AppShell.IsNavigationVisible="{Binding #ShowSections.IsChecked}"
              shell:AppShell.CanLeaveCommand="{Binding CanLeaveCommand}">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Classes="page">
       <TextBlock Text="Document name" Classes="heading" />
       <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
+      <CheckBox x:Name="ShowShellHeader" Content="Show shell header" IsChecked="True" />
+      <CheckBox x:Name="ShowShellFooter" Content="Show shell footer" IsChecked="True" />
       <CheckBox x:Name="ShowSections" Content="Show section navigation" IsChecked="True" />
       <CheckBox x:Name="ShowHeader" Content="Show page header" IsChecked="True" />
       <WrapPanel Classes="actions">
