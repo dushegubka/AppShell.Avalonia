@@ -71,6 +71,10 @@
     <Setter Property="Template">
       <ControlTemplate>
         <DockPanel>
+          <ContentPresenter Name="CustomHeader" DockPanel.Dock="Top" Content="{TemplateBinding Header}"
+                            IsVisible="{TemplateBinding IsHeaderEffectivelyVisible}" />
+          <ContentPresenter Name="CustomFooter" DockPanel.Dock="Bottom" Content="{TemplateBinding Footer}"
+                            IsVisible="{TemplateBinding IsFooterEffectivelyVisible}" />
           <Border Name="CustomRail" DockPanel.Dock="Left" Width="80"
                   IsVisible="{TemplateBinding IsNavigationEffectivelyVisible}" />
           <ContentPresenter Content="{TemplateBinding SelectedSection}" />

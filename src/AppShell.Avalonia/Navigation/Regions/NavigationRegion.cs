@@ -135,6 +135,7 @@ public sealed class NavigationRegion : INavigator
         CancellationToken cancellationToken = default) =>
         Pages.OpenInstanceAsync(viewModel, options, title, canLeave, cancellationToken);
 
+    /// <inheritdoc />
     public async Task<NavigationResult> PushAsync<TInput, TResult>(ShellPageTarget<TInput, TResult> target,
         TInput input, PageOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -142,6 +143,7 @@ public sealed class NavigationRegion : INavigator
         return opening.Status;
     }
 
+    /// <inheritdoc />
     public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(
         ShellPageTarget<TInput, TResult> target,
         TInput input, PageOptions? options = null, CancellationToken openingCancellationToken = default)
@@ -151,6 +153,7 @@ public sealed class NavigationRegion : INavigator
         return await opening.Completion.ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task<ShellPageResult<TResult>> PushForResultAsync<TInput, TResult>(TInput input,
         Func<PageContext<TInput, TResult>, ShellPageContent> contentFactory,
         CancellationToken openingCancellationToken = default)

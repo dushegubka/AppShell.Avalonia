@@ -65,6 +65,59 @@ public sealed class NavigationQueueTests
     }
 
     [AvaloniaFact]
+    public async Task FailedFactoryAfterMassCancellation_ReleasesCapacityAndPreservesStack()
+    {
+        // Arrange
+        const int Capacity = 32;
+        await using var f = new PageScopeNavigationFixture(maxPending: Capacity);
+        var nav = f.Session.Navigation;
+        var root = f.Section.CurrentPage;
+        var release = new TaskCompletionSource<ShellPageContent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var active = nav.PushAsync(new ShellPageRequest(token =>
+            new ValueTask<ShellPageContent>(release.Task.WaitAsync(token))));
+        using var cancel = new CancellationTokenSource();
+        var calls = 0;
+        var waiting = Enumerable.Range(0, Capacity).Select(_ => nav.PushAsync(new ShellPageRequest(_ =>
+        {
+            calls++;
+            return ValueTask.FromResult(new ShellPageContent(new object()));
+        }), cancel.Token)).ToArray();
+
+        // Act
+        cancel.Cancel();
+        var all = Task.WhenAll(waiting);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => all.WaitAsync(_timeout));
+        var failure = new InvalidOperationException();
+        release.SetException(failure);
+        var observed = await Assert.ThrowsAsync<InvalidOperationException>(() => active.WaitAsync(_timeout));
+
+        // Assert
+        observed.Should().BeSameAs(failure);
+        waiting.Should().OnlyContain(task => task.IsCanceled);
+        calls.Should().Be(0);
+        f.Section.CurrentPage.Should().BeSameAs(root);
+        var resume = new TaskCompletionSource<ShellPageContent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var next = nav.PushAsync(new ShellPageRequest(token =>
+            new ValueTask<ShellPageContent>(resume.Task.WaitAsync(token))));
+        var refill = Enumerable.Range(0, Capacity).Select(i => nav.ReplaceAsync(new ShellPageRequest(i))).ToArray();
+        try
+        {
+            refill.Should().OnlyContain(task => !task.IsCompleted);
+            (await nav.PushAsync(new ShellPageRequest("overflow")).WaitAsync(_timeout))
+                .Should().Be(NavigationResult.QueueFull);
+        }
+        finally
+        {
+            resume.TrySetResult(new ShellPageContent(new object()));
+        }
+
+        (await next.WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
+        (await Task.WhenAll(refill).WaitAsync(_timeout)).Should()
+            .Equal(Enumerable.Repeat(NavigationResult.Completed, Capacity));
+        f.Section.StackDepth.Should().Be(2);
+    }
+
+    [AvaloniaFact]
     public async Task CancelPending_ReleasesSlotAndPreservesCurrentOperation()
     {
         // Arrange

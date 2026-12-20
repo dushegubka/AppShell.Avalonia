@@ -10,10 +10,18 @@ internal static class ViewTemplateRegistration
     private const string AttributeName = "AppShell.Avalonia.Navigation.Registration.AppShellViewAttribute`1";
     private const string ControlName = "Avalonia.Controls.Control";
 
-    private const string InvalidViewMessage =
-        "The view '{0}' must be an accessible Avalonia control with a public parameterless or model-only constructor and an accessible concrete model";
+    private const string InvalidViewMessage = "Cannot map '{0}' to '{1}'. {2}.";
+    private const string InvalidTypes = "Use an accessible Avalonia control and an accessible concrete model";
 
-    private const string DuplicateViewMessage = "Multiple AppShell views map to the model '{0}' in this assembly";
+    private const string InvalidConstructor =
+        "Provide a public constructor with no parameters or just the model by value. " +
+        "Avoid Obsolete(error: true) and service parameters. For required members, initialize them in the constructor and mark it with SetsRequiredMembers";
+
+    private const string DuplicateViewMessage =
+        "Both '{1}' and '{2}' map to '{0}'. Keep AppShellView on one view per model in this assembly.";
+
+    private const string ObsoleteViewMessage =
+        "The view is marked obsolete with error. Remove AppShellView or use a supported view";
 
     private static readonly DiagnosticDescriptor _invalid = new(
         "ASHELL026", "Invalid AppShell view template", InvalidViewMessage, "AppShell",
@@ -51,11 +59,20 @@ internal static class ViewTemplateRegistration
                        target.TargetNode.GetLocation();
         var entry = new ViewRegistration(GeneratorSymbols.TypeName(view), GeneratorSymbols.TypeName(model), null,
             location);
-        if (model.TypeKind != TypeKind.Class || model.IsAbstract ||
-            !GeneratorSymbols.IsValidView(view, model, target.SemanticModel.Compilation, ControlName) ||
-            !ViewFactory.TryBuildTemplate(view, model, out var factory))
+        if (GeneratorSymbols.IsObsoleteError(view))
         {
-            return entry.Fail(_invalid, entry.View);
+            return entry.Fail(_invalid, entry.Model, entry.View, ObsoleteViewMessage);
+        }
+
+        if (model.TypeKind != TypeKind.Class || model.IsAbstract ||
+            !GeneratorSymbols.IsValidView(view, model, target.SemanticModel.Compilation, ControlName))
+        {
+            return entry.Fail(_invalid, entry.Model, entry.View, InvalidTypes);
+        }
+
+        if (!ViewFactory.TryBuildTemplate(view, model, out var factory))
+        {
+            return entry.Fail(_invalid, entry.Model, entry.View, InvalidConstructor);
         }
 
         entry.Mapping = factory;
@@ -66,12 +83,15 @@ internal static class ViewTemplateRegistration
     {
         foreach (var group in entries.GroupBy(entry => entry.Model, StringComparer.Ordinal))
         {
-            var ambiguous = group.Count(entry => entry.Mapping is not null) > 1;
+            var first = group.FirstOrDefault(entry => entry.Mapping is not null);
+            var second = group.FirstOrDefault(entry => entry.Mapping is not null && entry != first);
             foreach (var entry in group)
             {
-                if (ambiguous && entry.Mapping is not null)
+                if (second is not null && entry.Mapping is not null)
                 {
-                    yield return Diagnostic.Create(_duplicate, entry.Location, entry.Model);
+                    var other = entry == first ? second : first!;
+                    yield return Diagnostic.Create(_duplicate, entry.Location, new[] { other.Location },
+                        entry.Model, entry.View, other.View);
                 }
 
                 foreach (var error in entry.Errors)

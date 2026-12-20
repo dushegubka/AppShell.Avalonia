@@ -24,8 +24,8 @@ internal static class GeneratorSymbols
         return false;
     }
 
-    internal static bool IsObsoleteError(IMethodSymbol constructor) =>
-        constructor.GetAttributes().Any(attribute =>
+    internal static bool IsObsoleteError(ISymbol symbol) =>
+        symbol.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == "System.ObsoleteAttribute" &&
             attribute.ConstructorArguments.Length == 2 && attribute.ConstructorArguments[1].Value is true);
 

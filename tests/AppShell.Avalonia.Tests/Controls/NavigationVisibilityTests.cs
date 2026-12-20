@@ -157,6 +157,50 @@ public sealed class NavigationVisibilityTests
     }
 
     [AvaloniaFact]
+    public async Task CustomTemplate_RepeatedReplacement_KeepsPanelsAndStackIndependent()
+    {
+        // Arrange
+        await using var f = new NavigationVisibilityFixture();
+        var header = new Border { Height = 20 };
+        var footer = new Border { Height = 30 };
+        f.Shell.Header = header;
+        f.Shell.Footer = footer;
+        var page = new ContentPage();
+        var root = f.Section.CurrentPage;
+        var custom = f.Window.FindResource("CustomNavigation").Should().BeOfType<ControlTheme>().Which;
+        var timeout = TimeSpan.FromSeconds(5);
+        (await f.Session.Navigation.PushAsync(new ShellPageRequest(page)).WaitAsync(timeout))
+            .Should().Be(NavigationResult.Completed);
+
+        // Act
+        for (var i = 0; i < 10; i++)
+        {
+            f.Shell.Theme = null;
+            f.Window.UpdateLayout();
+            f.Shell.GetVisualDescendants().OfType<Border>().Should().NotContain(b => b.Name == "CustomRail");
+            AppShell.SetIsHeaderVisible(page, i % 2 == 0);
+            AppShell.SetIsFooterVisible(page, i % 2 != 0);
+            f.Shell.Theme = custom;
+            f.Window.UpdateLayout();
+
+            // Assert
+            f.Section.CurrentPage.Should().BeSameAs(page);
+            f.Shell.GetVisualDescendants().OfType<Border>().Should().ContainSingle(b => b.Name == "CustomRail");
+            (header.IsAttachedToVisualTree() && header.IsEffectivelyVisible).Should().Be(i % 2 == 0);
+            (footer.IsAttachedToVisualTree() && footer.IsEffectivelyVisible).Should().Be(i % 2 != 0);
+            f.Section.StackDepth.Should().Be(2);
+        }
+
+        (await f.Session.Navigation.GoBackAsync().WaitAsync(timeout)).Should().Be(NavigationResult.Completed);
+        f.Window.UpdateLayout();
+        f.Section.CurrentPage.Should().BeSameAs(root);
+        header.IsAttachedToVisualTree().Should().BeTrue();
+        footer.IsAttachedToVisualTree().Should().BeTrue();
+        header.IsEffectivelyVisible.Should().BeTrue();
+        footer.IsEffectivelyVisible.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
     public async Task SwitchingTemplates_PreservesTheActivePageSetting()
     {
         // Arrange
