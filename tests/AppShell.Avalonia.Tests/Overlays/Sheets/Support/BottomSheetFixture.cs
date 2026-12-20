@@ -14,10 +14,10 @@ using global::AppShell.Avalonia.Tests.Platform;
 
 internal sealed class BottomSheetFixture : IAsyncDisposable
 {
-    public BottomSheetFixture(IInputPane? inputPane = null)
+    public BottomSheetFixture(IInputPane? inputPane = null, IInsetsManager? insets = null)
     {
         Host = new AppShellOverlayHost { Session = Session, Content = Opener };
-        Window = inputPane is null ? new Window() : new Window(PlatformFeatureProxy.CreateWindow(inputPane));
+        Window = inputPane is null ? new Window() : new Window(PlatformFeatureProxy.CreateWindow(inputPane, insets));
         Window.Width = 480;
         Window.Height = 400;
         Window.Content = Host;

@@ -10,15 +10,24 @@ public class PlatformFeatureProxy : DispatchProxy
 {
     private Func<MethodInfo, object?[]?, object?> _invoke = null!;
 
-    public static IWindowImpl CreateWindow<TFeature>(TFeature feature) where TFeature : class
+    public static IWindowImpl CreateWindow<TFeature>(TFeature feature, IInsetsManager? insets = null)
+        where TFeature : class
     {
         var platform = PlatformManager.CreateWindow();
         return Wrap<IWindowImpl>((method, args) =>
         {
             if (method.Name == nameof(IOptionalFeatureProvider.TryGetFeature) &&
-                args is [Type featureType] && featureType == typeof(TFeature))
+                args is [Type featureType])
             {
-                return feature;
+                if (featureType == typeof(TFeature))
+                {
+                    return feature;
+                }
+
+                if (featureType == typeof(IInsetsManager) && insets is not null)
+                {
+                    return insets;
+                }
             }
 
             try

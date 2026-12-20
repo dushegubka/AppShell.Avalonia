@@ -19,11 +19,14 @@ internal sealed class TestInputPane
 
     private InputPaneState State => _occlusion.Height > 0 ? InputPaneState.Open : InputPaneState.Closed;
 
-    public void SetOcclusion(Rect bounds)
+    public void SetOcclusion(Rect bounds, bool notify = true, TimeSpan duration = default)
     {
         var previous = _occlusion;
         _occlusion = bounds;
-        _changed?.Invoke(this, new InputPaneStateEventArgs(State, previous, bounds));
+        if (notify)
+        {
+            _changed?.Invoke(this, new InputPaneStateEventArgs(State, previous, bounds, duration, null));
+        }
     }
 
     private object? Invoke(MethodInfo method, object?[]? args)
