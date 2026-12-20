@@ -82,7 +82,59 @@ public sealed class ViewTemplateTests
     }
 
     [Theory]
+    [InlineData("public required string Title { get; init; }", "SetsRequiredMembers")]
+    [InlineData("[System.Obsolete(null, true)] public CardView() { }", "Obsolete")]
+    public void RejectedConstructor_ExplainsRestrictions(string member, string hint)
+    {
+        // Arrange
+        var compilation = NavigationApiTests.CompileSource($$"""
+                                                             using AppShell.Avalonia.Navigation.Registration;
+                                                             using Avalonia.Controls;
+                                                             public sealed class Card { }
+                                                             [AppShellView<Card>] class CardView : UserControl { {{member}} }
+                                                             """);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
+
+        // Act
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out var diagnostics,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        var error = diagnostics.Should().ContainSingle().Which;
+        error.Id.Should().Be("ASHELL026");
+        error.GetMessage().Should().Contain(hint);
+    }
+
+    [Fact]
+    public void AmbiguousMapping_IdentifiesBothViewsInEachDiagnostic()
+    {
+        // Arrange
+        var compilation = NavigationApiTests.CompileSource("""
+                                                           using AppShell.Avalonia.Navigation.Registration;
+                                                           using Avalonia.Controls;
+                                                           public sealed class Item { }
+                                                           [AppShellView<Item>] class ShortView : UserControl { }
+                                                           [AppShellView<Item>] class LongView : UserControl { }
+                                                           """);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
+
+        // Act
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out var diagnostics,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.Should().HaveCount(2);
+        foreach (var diagnostic in diagnostics)
+        {
+            diagnostic.Id.Should().Be("ASHELL027");
+            diagnostic.GetMessage().Should().Contain("ShortView").And.Contain("LongView");
+            diagnostic.AdditionalLocations.Should().ContainSingle().Which.Should().NotBe(diagnostic.Location);
+        }
+    }
+
+    [Theory]
     [InlineData("[AppShellView<Item>] class PageA : UserControl { public PageA(string name) { } }", "ASHELL026")]
+    [InlineData("[System.Obsolete(null, true), AppShellView<Item>] class OldView : UserControl { }", "ASHELL026")]
     [InlineData("[AppShellView<Item>] class PageA { }", "ASHELL026")]
     [InlineData("[AppShellView<Item>] class A : UserControl { } [AppShellView<Item>] class B : UserControl { }",
         "ASHELL027")]
