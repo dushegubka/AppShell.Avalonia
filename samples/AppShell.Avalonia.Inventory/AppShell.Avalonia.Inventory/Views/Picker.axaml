@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Inventory.ViewModels"
+             xmlns:docs="using:AppShell.Avalonia.Inventory.ViewModels.Documents"
+             xmlns:views="using:AppShell.Avalonia.Inventory.Views"
+             xmlns:ui="using:AppShell.Avalonia.Inventory.Controls"
+             x:DataType="docs:PickerViewModel" x:Class="AppShell.Avalonia.Inventory.Views.Picker">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" MaxHeight="492">
+    <TextBlock Classes="section" Focusable="True" Text="Добавить товар" />
+    <Grid Grid.Row="1">
+      <TextBox PlaceholderText="Название или артикул" Text="{Binding Search, Mode=TwoWay}"
+               AutomationProperties.Name="Название или артикул">
+        <TextBox.InnerLeftContent>
+          <Path Classes="glyph" Data="{StaticResource Icon.Search}" Width="15" Height="15" Margin="0,0,9,0" />
+        </TextBox.InnerLeftContent>
+      </TextBox>
+    </Grid>
+    <Panel Grid.Row="2" Height="326">
+      <ListBox ItemsSource="{Binding Rows}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:StockRow">
+            <Button Classes="row" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}"
+                    Command="{Binding $parent[views:Picker].((docs:PickerViewModel)DataContext).ChooseCommand}">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <ui:ProductIcon DataContext="{Binding Item}" />
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <TextBlock Classes="rowText" Text="{Binding Name}" />
+                  <TextBlock Classes="small" Text="{Binding Sku}" />
+                </StackPanel>
+                <Border Grid.Column="2" Classes="badge" Classes.warn="{Binding Low}">
+                  <TextBlock Text="{Binding Free}" />
+                </Border>
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock Classes="muted" IsVisible="{Binding !Rows.Length}" Text="Товары не найдены"
+                 HorizontalAlignment="Center" />
+    </Panel>
+    <Button Grid.Row="3" Classes="action" Content="Отмена" HorizontalAlignment="Stretch"
+            Command="{Binding CancelCommand}" />
+  </Grid>
+</UserControl>

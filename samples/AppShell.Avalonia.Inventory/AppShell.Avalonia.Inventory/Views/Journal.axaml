@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:docs="using:AppShell.Avalonia.Inventory.ViewModels.Documents"
+             xmlns:ui="using:AppShell.Avalonia.Inventory.Controls"
+             x:DataType="docs:JournalViewModel" x:Class="AppShell.Avalonia.Inventory.Views.Journal">
+  <UserControl.Styles>
+    <Style Selector="StackPanel#DocumentFilters">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <ContainerQuery Name="Inventory" Query="max-width:820">
+      <Style Selector="Grid#TableHeaders">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="Inventory" Query="max-width:775">
+      <Style Selector="StackPanel#DocumentFilters">
+        <Setter Property="Grid.Column" Value="0" />
+        <Setter Property="Grid.Row" Value="1" />
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+  <Grid Classes="page" RowDefinitions="Auto,Auto,*" RowSpacing="14">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <TextBlock Classes="title" IsVisible="{Binding Orders}" Text="Заказы" />
+      <TextBlock Classes="title" IsVisible="{Binding !Orders}" Text="Журнал операций" />
+      <Border Classes="badge">
+        <TextBlock Text="{Binding Rows.Length}" />
+      </Border>
+    </StackPanel>
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+      <TextBox PlaceholderText="Номер, товар, контрагент" Text="{Binding Search, Mode=TwoWay}"
+               AutomationProperties.Name="Номер, товар, контрагент">
+        <TextBox.InnerLeftContent>
+          <Path Classes="glyph" Data="{StaticResource Icon.Search}" Width="15" Height="15" Margin="0,0,9,0" />
+        </TextBox.InnerLeftContent>
+      </TextBox>
+      <StackPanel Name="DocumentFilters" Orientation="Horizontal" Spacing="8">
+        <ComboBox Width="164" ItemsSource="{Binding Types}" AutomationProperties.Name="Операция"
+                  SelectedIndex="{Binding KindIndex, Mode=TwoWay}" />
+        <ToggleButton Classes="filter" Padding="9,6" Content="В работе" IsChecked="{Binding OnlyPending, Mode=TwoWay}" />
+        <Button Classes="flat" Command="{Binding ClearCommand}" AutomationProperties.Name="Сбросить фильтры">
+          <Path Classes="glyph" Data="{StaticResource Icon.Close}" Width="13" Height="13" />
+        </Button>
+      </StackPanel>
+    </Grid>
+    <Border Grid.Row="2" Classes="card" Padding="10">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,168,96,98" Margin="8,7,16,12" ColumnSpacing="7" Name="TableHeaders">
+          <TextBlock Classes="caption" Text="Операция" />
+          <TextBlock Classes="caption" Grid.Column="1" Text="Контрагент" />
+          <TextBlock Classes="caption" Grid.Column="2" Text="Статус" TextAlignment="Center" />
+          <TextBlock Classes="caption" Grid.Column="3" Text="Сумма" TextAlignment="Right" />
+        </Grid>
+        <Panel Grid.Row="1">
+          <ListBox ItemsSource="{Binding Rows}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="docs:EntryRow">
+                <ui:DocumentRow />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10"
+                      IsVisible="{Binding !Rows.Length}">
+            <TextBlock Classes="section" Text="Документы не найдены" />
+            <Button Classes="link" HorizontalAlignment="Center" Content="Показать все" Command="{Binding ClearCommand}" />
+          </StackPanel>
+        </Panel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

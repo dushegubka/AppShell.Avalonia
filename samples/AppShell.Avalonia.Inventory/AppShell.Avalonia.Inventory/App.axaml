@@ -1,0 +1,76 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:AppShell.Avalonia.Themes" x:Class="AppShell.Avalonia.Inventory.App"
+             RequestedThemeVariant="Light">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/AppShellTheme.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/OverlayTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <x:String x:Key="AppShell.Overlay.ConfirmLabel">Подтвердить</x:String>
+      <x:String x:Key="AppShell.Overlay.CancelLabel">Отмена</x:String>
+      <x:String x:Key="AppShell.Overlay.DismissLabel">Закрыть</x:String>
+      <x:String x:Key="AppShell.ExpandRailLabel">Развернуть меню</x:String>
+      <x:String x:Key="AppShell.CollapseRailLabel">Свернуть меню</x:String>
+      <CornerRadius x:Key="AppShell.Overlay.CornerRadius">18</CornerRadius>
+      <Thickness x:Key="AppShell.Overlay.Padding">20</Thickness>
+      <x:Double x:Key="AppShell.Overlay.DialogMaxWidth">532</x:Double>
+      <SolidColorBrush x:Key="Shell.Surface" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Shell.Text" Color="#18263C" />
+      <SolidColorBrush x:Key="Shell.Control" Color="#F3F6F9" />
+      <SolidColorBrush x:Key="Shell.Edge" Color="#DFE6EF" />
+      <SolidColorBrush x:Key="Shell.Muted" Color="#62758B" />
+      <SolidColorBrush x:Key="Shell.Hover" Color="#F1F6F8" />
+      <SolidColorBrush x:Key="Shell.Selected" Color="#DDF4EE" />
+      <SolidColorBrush x:Key="Shell.Accent" Color="#00796B" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#00796B" />
+      <SolidColorBrush x:Key="Ink" Color="#15253A" />
+      <SolidColorBrush x:Key="Accent" Color="#007D70" />
+      <SolidColorBrush x:Key="Dim" Color="#65778B" />
+      <SolidColorBrush x:Key="Faint" Color="#E3E9F0" />
+      <SolidColorBrush x:Key="Page" Color="#F3F6F9" />
+      <SolidColorBrush x:Key="Positive" Color="#098567" />
+      <SolidColorBrush x:Key="Mint" Color="#E0F6EE" />
+      <SolidColorBrush x:Key="Blue" Color="#3167D7" />
+      <SolidColorBrush x:Key="Ice" Color="#EAF1FF" />
+      <SolidColorBrush x:Key="Amber" Color="#AB580D" />
+      <SolidColorBrush x:Key="Sand" Color="#FFF2DF" />
+      <SolidColorBrush x:Key="Bad" Color="#C1403C" />
+      <SolidColorBrush x:Key="Rose" Color="#FFECEB" />
+      <SolidColorBrush x:Key="Purple" Color="#7351C9" />
+      <SolidColorBrush x:Key="Lilac" Color="#F0ECFF" />
+      <SolidColorBrush x:Key="White" Color="#FFFFFF" />
+      <StreamGeometry x:Key="Icon.Overview">M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Box">M2 7 L12 2 22 7 12 12 2 7 V17 L12 22 22 17 V7 M12 12 V22 M7 4.5 L17 9.5</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Order">M5 8 H19 L21 21 H3 Z M8 9 V6 A4 4 0 0 1 16 6 V9</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Doc">M5 3 H15 L20 8 V21 H5 Z M14 3 V9 H20 M9 13 H16 M9 17 H14</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Chart">M3 21 V4 M3 21 H22 M8 17 V12 M13 17 V7 M18 17 V3</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Store">M2 9 L12 3 22 9 V21 H2 Z M6 21 V11 H18 V21 M6 15 H18 M6 18 H18</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Plus">M12 4 V20 M4 12 H20</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Close">M5 5 L19 19 M19 5 L5 19</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Arrow">M4 12 H20 M14 6 L20 12 14 18</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Settings">M3 6 H8 M14 6 H21 M3 18 H12 M18 18 H21 M8 6 A3 3 0 1 1 14 6 A3 3 0 1 1 8 6 M12 18 A3 3 0 1 1 18 18 A3 3 0 1 1 12 18</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Money">M3 7 H21 V20 H3 Z M3 7 V5 L17 2 V7 M21 11 H15 A2 2 0 0 0 15 16 H21 M16 13.5 H17</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Trend">M3 18 L9 12 13 16 21 6 M14 6 H21 V13</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Sale">M5 18 L19 4 M7 4 H19 V16</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Receipt">M19 5 L5 19 M5 7 V19 H17</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Reserve">M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 0 1 16 7 V10 M12 14 V17</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Purchase">M2 4 H5 L8 16 H19 L22 8 H6 M9 20 H10 M17 20 H18</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Transfer">M2 8 H21 L16 3 M22 16 H3 L8 21</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Count">M9 5 H5 V22 H19 V5 H15 M9 2 H15 V7 H9 Z M8 14 L11 17 16 11</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Writeoff">M3 6 H21 M8 6 V3 H16 V6 M6 6 L7 21 H17 L18 6 M10 10 V17 M14 10 V17</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Search">M3 10 A7 7 0 1 1 17 10 A7 7 0 1 1 3 10 M15 15 L21 21</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Audio">M3 16 V11 A9 9 0 0 1 21 11 V16 M3 12 H7 V21 H5 Q3 21 3 19 Z M21 12 H17 V21 H19 Q21 21 21 19 Z</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Mouse">M5 10 A7 7 0 0 1 19 10 V15 A7 7 0 0 1 5 15 Z M12 3 V11 M5 11 H19 M12 6 V8</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Drive">M3 5 H21 V19 H3 Z M6 8 H13 V13 H6 Z M16 8 H18 M16 12 H18 M6 16 H7 M10 16 H11</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Screen">M2 4 H22 V17 H2 Z M8 21 H16 M12 17 V21</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Network">M2 8 Q12 -1 22 8 M5 12 Q12 6 19 12 M8 16 Q12 12 16 16 M12 19 V20</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Power">M13 2 L4 14 H11 L10 22 20 9 H13 Z</StreamGeometry>
+      <StreamGeometry x:Key="Icon.Edit">M4 16 L17 3 21 7 8 20 3 21 Z M14 6 L18 10</StreamGeometry>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <themes:ShellTheme />
+    <StyleInclude Source="avares://AppShell.Avalonia.Inventory/Themes/Inventory.axaml" />
+  </Application.Styles>
+</Application>

@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Inventory.ViewModels"
+             xmlns:products="using:AppShell.Avalonia.Inventory.ViewModels.Products"
+             xmlns:ui="using:AppShell.Avalonia.Inventory.Controls"
+             x:DataType="products:ProductCardViewModel" x:Class="AppShell.Avalonia.Inventory.Views.ProductCard">
+  <ScrollViewer MaxHeight="560">
+    <StackPanel Spacing="12">
+      <DockPanel>
+        <ui:ProductIcon Margin="0,0,10,0" DataContext="{Binding Selected.Item}" />
+        <Button DockPanel.Dock="Right" Classes="flat" Command="{Binding ChooseCommand}"
+                AutomationProperties.Name="Изменить товар"
+                CommandParameter="{x:Static products:ProductAction.Edit}">
+          <Path Classes="glyph" Data="{StaticResource Icon.Edit}" Stroke="{DynamicResource Accent}" />
+        </Button>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="section" TextWrapping="Wrap" Text="{Binding Selected.Name}" />
+          <TextBlock Classes="small" Text="{Binding Selected.Sku}" />
+        </StackPanel>
+      </DockPanel>
+      <Border CornerRadius="12" Background="{DynamicResource Page}" Padding="12">
+        <UniformGrid Columns="2">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="small" Text="Цена продажи" />
+            <TextBlock Classes="section" Text="{Binding Selected.Price}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="small" Text="Себестоимость" />
+            <TextBlock Classes="section" Text="{Binding Selected.Cost}" />
+          </StackPanel>
+        </UniformGrid>
+      </Border>
+      <Grid ColumnDefinitions="*,55,60,55">
+        <TextBlock Text="Склад" Classes="caption" />
+        <TextBlock Grid.Column="1" Text="Всего" Classes="caption" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="2" Text="Резерв" Classes="caption" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="3" Text="В пути" Classes="caption" HorizontalAlignment="Right" />
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Warehouses}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:StockRow">
+            <Grid ColumnDefinitions="*,55,60,55" Margin="0,4">
+              <TextBlock Classes="rowText" Text="{Binding Location}" FontSize="13" />
+              <TextBlock Grid.Column="1" Text="{Binding Stock.OnHand}" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="2" Text="{Binding Stock.Reserved}" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="3" Text="{Binding Stock.Expected}" HorizontalAlignment="Right" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="rowText" Text="{Binding Selected.Location}" />
+        <Border Grid.Column="1" Classes="badge" Classes.warn="{Binding Selected.Low}">
+          <TextBlock Text="{Binding Selected.Free, StringFormat='Свободно · {0}'}" />
+        </Border>
+      </Grid>
+      <UniformGrid Columns="2" Margin="-3">
+        <Button Classes="action primary" Command="{Binding ChooseCommand}"
+                CommandParameter="{x:Static products:ProductAction.Sell}"
+                HorizontalAlignment="Stretch" Margin="3" Padding="5,8" Content="Продажа" FontSize="13" />
+        <Button Classes="action" Command="{Binding ChooseCommand}"
+                CommandParameter="{x:Static products:ProductAction.Receive}"
+                HorizontalAlignment="Stretch" Margin="3" Padding="5,8" Content="Приёмка" FontSize="13" />
+        <Button Classes="action" Command="{Binding ChooseCommand}"
+                CommandParameter="{x:Static products:ProductAction.Reserve}"
+                HorizontalAlignment="Stretch" Margin="3" Padding="5,8" Content="Резерв" FontSize="13" />
+        <Button Classes="action" Command="{Binding ChooseCommand}"
+                CommandParameter="{x:Static products:ProductAction.Order}"
+                HorizontalAlignment="Stretch" Margin="3" Padding="5,8" Content="Закупка" FontSize="13" />
+        <Button Classes="action" Command="{Binding ChooseCommand}"
+                CommandParameter="{x:Static products:ProductAction.Transfer}"
+                HorizontalAlignment="Stretch" Margin="3" Padding="5,8" Content="Перемещение" FontSize="13" />
+        <Button Classes="action" Command="{Binding ChooseCommand}"
+                CommandParameter="{x:Static products:ProductAction.Count}"
+                HorizontalAlignment="Stretch" Margin="3" Padding="5,8" Content="Пересчёт" FontSize="13" />
+      </UniformGrid>
+      <TextBlock Classes="caption" Text="Последние движения" IsVisible="{Binding !!Recent.Length}" />
+      <ItemsControl ItemsSource="{Binding Recent}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="products:ProductMovement">
+            <Grid ColumnDefinitions="60,*,Auto" Margin="0,4">
+              <TextBlock Classes="small" Text="{Binding Entry.Date}" />
+              <TextBlock Grid.Column="1" Classes="rowText" Text="{Binding Entry.Title}" />
+              <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Amount}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Classes="link" Content="Закрыть" Command="{Binding CancelCommand}" HorizontalAlignment="Stretch" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

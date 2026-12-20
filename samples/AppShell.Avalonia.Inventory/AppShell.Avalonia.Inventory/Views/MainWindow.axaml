@@ -1,0 +1,5 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:AppShell.Avalonia.Inventory.Views" x:Class="AppShell.Avalonia.Inventory.Views.MainWindow"
+        Title="Оборот  ·  Складской учёт" Width="1280" Height="820" MinWidth="360" MinHeight="460">
+  <views:MainView />
+</Window>

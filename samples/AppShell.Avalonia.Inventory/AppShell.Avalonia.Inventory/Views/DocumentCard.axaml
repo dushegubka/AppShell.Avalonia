@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:docs="using:AppShell.Avalonia.Inventory.ViewModels.Documents"
+             x:DataType="docs:DocumentCardViewModel" x:Class="AppShell.Avalonia.Inventory.Views.DocumentCard">
+  <ScrollViewer MaxHeight="540">
+    <StackPanel Spacing="13">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <StackPanel Spacing="5">
+          <TextBlock Classes="section" Text="{Binding Row.Title}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="small" Text="{Binding Row.Number}" />
+            <TextBlock Classes="small" Text="{Binding Row.Date}" />
+          </StackPanel>
+        </StackPanel>
+        <Border Grid.Column="1" Classes="badge" Classes.warn="{Binding Row.Pending}"
+                Classes.bad="{Binding Row.Cancelled}">
+          <TextBlock Text="{Binding Row.Status}" />
+        </Border>
+      </Grid>
+      <TextBlock Text="{Binding Row.Party}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Row.Document.Note}" IsVisible="{Binding !!Row.Document.Note.Length}" Classes="muted"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Related}" IsVisible="{Binding !!Related.Length}" Classes="muted" />
+      <Separator />
+      <ItemsControl ItemsSource="{Binding Lines}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="docs:DetailLine">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="rowText" Text="{Binding Item.Name}" TextWrapping="Wrap" />
+                <TextBlock Classes="small" Text="{Binding Detail}" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding Amount}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Separator />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="muted" Text="{Binding Row.Volume}" />
+        <TextBlock Grid.Column="1" Classes="section" Text="{Binding Row.Total}" />
+      </Grid>
+      <StackPanel IsVisible="{Binding Row.Pending}" Spacing="5">
+        <Button HorizontalAlignment="Stretch" Content="{Binding Confirm}" Classes="action primary"
+                Command="{Binding FulfillCommand}" />
+        <Button HorizontalAlignment="Stretch" Content="Отменить заказ" Classes="link"
+                Foreground="{DynamicResource Bad}" Command="{Binding RejectCommand}" />
+      </StackPanel>
+      <Button HorizontalAlignment="Stretch" Content="Закрыть" Classes="action" Command="{Binding CancelCommand}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
