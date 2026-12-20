@@ -1,0 +1,118 @@
+namespace AppShell.Avalonia.Tests.Overlays.Nesting;
+
+using AwesomeAssertions;
+using global::Avalonia.Controls;
+using global::Avalonia.Headless.XUnit;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Tests.Overlays.Dismissal.Support;
+
+public sealed class FactoryModalTests
+{
+    private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
+
+    [AvaloniaTheory]
+    [InlineData(ParentModalVisibility.Hide)]
+    [InlineData(ParentModalVisibility.KeepVisible)]
+    public async Task Child_NoServices_RestoresOriginalParentBeforeQueuedDialog(ParentModalVisibility visibility)
+    {
+        // Arrange
+        await using var f = new ModalDismissalFixture();
+        var parent = f.Show(ModalPresentation.Dialog);
+        await f.LayoutAsync();
+        var queued = f.Session.Dialogs.ShowAsync<int, bool>(2, _ => new Button());
+        var opened =
+            new TaskCompletionSource<OverlayContext<int, string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Act
+        var child = f.Context!.ShowChildAsync<int, string>(42, context =>
+        {
+            opened.SetResult(context);
+            return new TextBox();
+        }, ModalPresentation.Dialog, visibility);
+        var editor = await opened.Task.WaitAsync(_timeout);
+        await f.LayoutAsync();
+
+        // Assert
+        editor.Input.Should().Be(42);
+        (f.Host.ParentDialog is not null).Should().Be(visibility == ParentModalVisibility.KeepVisible);
+        editor.Complete("accepted");
+        (await child.WaitAsync(_timeout)).Should().Be(new OverlayResult<string>.Completed("accepted"));
+        await f.LayoutAsync();
+        f.Host.Dialog!.Content.Should().BeSameAs(f.Editor);
+        f.Editor.Text.Should().Be("draft");
+        parent.IsCompleted.Should().BeFalse();
+        queued.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Child_AdaptiveSwitchAndBack_LeavesParentActive()
+    {
+        // Arrange
+        await using var f = new ModalDismissalFixture();
+        var parent = f.Show(ModalPresentation.Dialog);
+        await f.LayoutAsync();
+        var view = new TextBox();
+        var presentation = new ModalPresentation.Adaptive(600, ModalPlacement.BottomSheet, ModalPlacement.Dialog);
+        var child = f.Context!.ShowChildAsync<int, bool>(3, _ => view, presentation,
+            TestContext.Current.CancellationToken);
+        await f.LayoutAsync();
+        f.Host.Dialog!.Content.Should().BeSameAs(view);
+
+        // Act
+        f.Window.Width = 480;
+        await f.LayoutAsync();
+        f.Host.BottomSheet!.Content.Should().BeSameAs(view);
+        var back = await f.Session.Navigation.GoBackAsync().WaitAsync(_timeout);
+
+        // Assert
+        back.Should().Be(NavigationResult.Completed);
+        (await child.WaitAsync(_timeout)).Should().Be(new OverlayResult<bool>.Closed(OverlayDismissal.Dismissed));
+        f.Host.Dialog!.Content.Should().BeSameAs(f.Editor);
+        parent.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task AlreadyCancelledChild_NeverBuildsOrReplacesTheParent()
+    {
+        // Arrange
+        await using var f = new ModalDismissalFixture();
+        var parent = f.Show(ModalPresentation.Dialog);
+        await f.LayoutAsync();
+        var calls = 0;
+
+        // Act
+        var result = await f.Context!.ShowChildAsync<int, bool>(1, _ => ++calls,
+            new CancellationToken(canceled: true)).WaitAsync(_timeout);
+
+        // Assert
+        result.Should().Be(new OverlayResult<bool>.Closed(OverlayDismissal.Cancelled));
+        calls.Should().Be(0);
+        f.Host.Dialog!.Content.Should().BeSameAs(f.Editor);
+        parent.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Child_UnsupportedOrStaleOwner_DoesNotInvokeFactory()
+    {
+        // Arrange
+        await using var f = new ModalDismissalFixture();
+        var parent = f.Show(ModalPresentation.Dialog);
+        await f.LayoutAsync();
+        var calls = 0;
+        var owner = f.Context!;
+
+        // Act
+        var rejected = await owner.ShowChildAsync<int, bool>(1, _ => ++calls,
+            ModalPresentation.BottomSheet, ParentModalVisibility.KeepVisible).WaitAsync(_timeout);
+        owner.Complete("saved");
+        await parent.WaitAsync(_timeout);
+        var closed = await owner.ShowChildAsync<int, bool>(1, _ => ++calls).WaitAsync(_timeout);
+
+        // Assert
+        rejected.Should().Be(new OverlayResult<bool>.Closed(OverlayDismissal.UnsupportedPresentation));
+        closed.Should().Be(new OverlayResult<bool>.Closed(OverlayDismissal.OwnerClosed));
+        calls.Should().Be(0);
+    }
+}

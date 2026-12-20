@@ -32,6 +32,7 @@ internal static class OverlaysVerification
             SampleVerification.Complete(dialog) is OverlayResult<string>.Completed { Value: RenamedDocument },
             EditorError);
 
+        CheckChildForm(window);
         var toast = session.Toasts.ShowAsync<string, string>(SampleVerification.DocumentName,
             static context => new RenameEditor(context));
         SampleVerification.WaitUntil(() => host.Toasts.Count == 1);
@@ -105,6 +106,34 @@ internal static class OverlaysVerification
         var operation = window.PopupRenameOperation;
         SampleVerification.WaitUntil(() => operation.IsCompleted && !editor.IsAttachedToVisualTree());
         operation.GetAwaiter().GetResult();
+    }
+
+    private static void CheckChildForm(MainWindow window)
+    {
+        var host = window.OverlayHost;
+        var pending = window.Session.Modals.ShowAsync<string, string>(SampleVerification.DocumentName,
+            static context => new RenameEditor(context));
+        SampleVerification.WaitUntil(() => host.HasDialog, EditorError);
+        var original = host.Dialog!.Content;
+        var editor = FindPopupEditor(window);
+        EnterName(editor, DiscardedName);
+        Activate(NavigationVerification.VisibleButton(window, "Suggest a name"));
+        SampleVerification.WaitUntil(() => host.Dialog?.Content is { } content &&
+                                           !ReferenceEquals(content, original), EditorError);
+        SampleVerification.Complete(window.Session.Navigation.GoBackAsync());
+        SampleVerification.WaitUntil(() => ReferenceEquals(host.Dialog?.Content, original), EditorError);
+        SampleVerification.Require(FindPopupEditor(window).Text == DiscardedName, EditorError);
+        Activate(NavigationVerification.VisibleButton(window, "Suggest a name"));
+        SampleVerification.WaitUntil(() => host.Dialog?.Content is { } content &&
+                                           !ReferenceEquals(content, original), EditorError);
+        window.UpdateLayout();
+        Activate(NavigationVerification.VisibleButton(window, "Use suggestion"));
+        SampleVerification.WaitUntil(() => ReferenceEquals(host.Dialog?.Content, original) &&
+                                           FindPopupEditor(window).Text != DiscardedName, EditorError);
+        var result = FindPopupEditor(window).Text;
+        Activate(NavigationVerification.VisibleButton(window, "Save"));
+        SampleVerification.Require(SampleVerification.Complete(pending) is OverlayResult<string>.Completed saved &&
+                                   saved.Value == result, EditorError);
     }
 
     private static TextBox FindPopupEditor(Window window)

@@ -47,6 +47,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     internal NavigationContext Owner => _owner;
     IDialogService IOverlayServices.Dialogs => this;
     IModalService IOverlayServices.Modals => this;
+    public ModalPresentation DefaultPresentation => _owner.WindowSession.DefaultModalPresentation;
     IBottomSheetService IOverlayServices.BottomSheets => this;
     IPopupService IOverlayServices.Popups => this;
     IToastService IOverlayServices.Toasts => this;
@@ -365,7 +366,6 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         OverlayPresentation owner, ShellOverlayTarget<TInput, TResult> target, TInput input,
         ModalPresentation presentation, ParentModalVisibility parentVisibility, CancellationToken cancellationToken)
     {
-        ModalRequest.Validate(presentation);
         var nested = new NestedModalRequest(owner, parentVisibility, presentation == ModalPresentation.Dialog);
         return RegisteredOverlay.ShowAsync(this, target, factory =>
             ModalRequest.ShowAsync(this, input, factory, presentation, cancellationToken, nested));

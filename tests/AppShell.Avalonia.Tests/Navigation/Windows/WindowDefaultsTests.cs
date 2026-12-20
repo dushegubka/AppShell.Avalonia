@@ -7,6 +7,7 @@ using global::Avalonia.Headless.XUnit;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Tests.Navigation.SessionDisposal.Support;
 using global::AppShell.Avalonia.Themes;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -18,6 +19,34 @@ using Microsoft.Extensions.DependencyInjection;
 public sealed class WindowDefaultsTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
+
+    [AvaloniaFact]
+    public async Task ForWindow_OverridesModalPresentationWithoutAffectingOtherSessions()
+    {
+        // Arrange
+        var policy = new ModalPresentation.Adaptive(680, ModalPlacement.BottomSheet, ModalPlacement.Dialog);
+        var services = new ServiceCollection().AddScoped<WindowResource>().AddAppShell(shell =>
+        {
+            shell.DefaultModalPresentation = policy;
+            shell.ForWindow<ReportWindow>(options => options.DefaultModalPresentation = ModalPresentation.BottomSheet);
+        });
+        await using var container = services.BuildServiceProvider(validateScopes: true);
+        await using var scope = container.CreateAsyncScope();
+        var ordinary = scope.ServiceProvider.GetRequiredService<AppShellSession>();
+
+        // Act
+        var report = await container.OpenShellWindowAsync<ReportWindow>().WaitAsync(_timeout);
+        try
+        {
+            // Assert
+            report.Session.Modals.DefaultPresentation.Should().BeSameAs(ModalPresentation.BottomSheet);
+            ordinary.Modals.DefaultPresentation.Should().BeSameAs(policy);
+        }
+        finally
+        {
+            report.Close();
+        }
+    }
 
     [AvaloniaFact]
     public async Task ForWindow_UsesCurrentDefaultsAndOneScopePerInstance()

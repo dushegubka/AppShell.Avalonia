@@ -26,3 +26,5 @@ ASHELL022 | AppShell | Warning | A page address cannot be used as content or as 
 ASHELL023 | AppShell | Warning | A newly constructed address has no registration
 ASHELL024 | AppShell | Warning | Repeated While replaces the preceding lifecycle condition
 ASHELL025 | AppShell | Error | Invalid generated target name
+ASHELL026 | AppShell | Error | Invalid AppShell view template
+ASHELL027 | AppShell | Error | Ambiguous AppShell view template

@@ -20,8 +20,6 @@ internal static class ViewFactory
 
     internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol model, out string factory, out bool needsServices)
     {
-        needsServices = false;
-        factory = string.Empty;
         var constructors = view.InstanceConstructors
             .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public).ToArray();
         var marked = constructors.Where(constructor =>
@@ -31,6 +29,39 @@ internal static class ViewFactory
             : marked.Length == 0 && constructors.Length == 1
                 ? constructors[0]
                 : null;
+        return TryBuildConstructor(view, model, selected, out factory, out needsServices);
+    }
+
+    internal static bool TryBuildTemplate(INamedTypeSymbol view, ITypeSymbol model, out string factory)
+    {
+        IMethodSymbol? parameterless = null;
+        foreach (var constructor in view.InstanceConstructors)
+        {
+            if (constructor.DeclaredAccessibility != Accessibility.Public)
+            {
+                continue;
+            }
+
+            if (constructor.Parameters.IsEmpty)
+            {
+                parameterless = constructor;
+            }
+            else if (constructor.Parameters.Length == 1 &&
+                     SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, model) &&
+                     TryBuildConstructor(view, model, constructor, out factory, out _))
+            {
+                return true;
+            }
+        }
+
+        return TryBuildConstructor(view, model, parameterless, out factory, out _);
+    }
+
+    private static bool TryBuildConstructor(INamedTypeSymbol view, ITypeSymbol model, IMethodSymbol? selected,
+        out string factory, out bool needsServices)
+    {
+        needsServices = false;
+        factory = string.Empty;
         if (selected is null || GeneratorSymbols.IsObsoleteError(selected) ||
             GeneratorSymbols.HasRequiredMembers(view) &&
             !GeneratorSymbols.HasAttribute(selected, "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute"))

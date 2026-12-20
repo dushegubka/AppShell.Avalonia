@@ -168,6 +168,8 @@ public sealed class AppShellOverlayHost : ContentControl
 
     private TopLevel? _backHost;
     private IInsetsManager? _insets;
+    private bool _inputPaneReportedOpen;
+    private bool _inputPaneCheckPending;
     private Thickness _safeAreaPadding;
     private ITransform? _toastStackTransform;
     private OverlayPresentation? _parentDialog;
@@ -443,6 +445,11 @@ public sealed class AppShellOverlayHost : ContentControl
         if (_insets is { } insets)
         {
             insets.SafeAreaChanged += OnSafeAreaChanged;
+            if (_backHost?.InputPane is { } pane)
+            {
+                _inputPaneReportedOpen = pane.State == InputPaneState.Open;
+                pane.StateChanged += OnInputPaneChanged;
+            }
         }
 
         UpdateSafeArea();
@@ -453,6 +460,12 @@ public sealed class AppShellOverlayHost : ContentControl
         if (_insets is { } insets)
         {
             insets.SafeAreaChanged -= OnSafeAreaChanged;
+            if (_backHost?.InputPane is { } pane)
+            {
+                pane.StateChanged -= OnInputPaneChanged;
+            }
+
+            _inputPaneReportedOpen = false;
             _insets = null;
         }
 
@@ -518,7 +531,46 @@ public sealed class AppShellOverlayHost : ContentControl
         base.OnKeyDown(e);
     }
 
-    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => UpdateSafeArea();
+    private void OnInputPaneChanged(object? sender, InputPaneStateEventArgs e) =>
+        _inputPaneReportedOpen = e.NewState == InputPaneState.Open;
+
+    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e)
+    {
+        UpdateSafeArea();
+        if (_inputPaneReportedOpen && !_inputPaneCheckPending && SheetViewport is not null)
+        {
+            // Android can publish the final insets before starting the keyboard animation.
+            // Let the native decorator handle that animation whenever it is delivered.
+            _inputPaneCheckPending = true;
+            Dispatcher.UIThread.Post(RecoverMissingPaneClose, DispatcherPriority.Loaded);
+        }
+    }
+
+    private InputPaneAwareDecorator? SheetViewport =>
+        Drawer.BottomSheetDrawer?.GetVisualParent() is InputPaneAwareDecorator
+        {
+            Behavior: InputPaneAwareBehavior.Resize
+        } viewport
+            ? viewport
+            : null;
+
+    private void RecoverMissingPaneClose()
+    {
+        _inputPaneCheckPending = false;
+        if (!_inputPaneReportedOpen ||
+            _backHost?.InputPane is not { State: InputPaneState.Closed, OccludedRect.Height: 0 })
+        {
+            return;
+        }
+
+        _inputPaneReportedOpen = false;
+        if (SheetViewport is { } decorator)
+        {
+            // The native target can already be nonzero before the first frame updates Padding.
+            decorator.Behavior = InputPaneAwareBehavior.None;
+            decorator.Behavior = InputPaneAwareBehavior.Resize;
+        }
+    }
 
     private void UpdateSafeArea() =>
         SetAndRaise(SafeAreaPaddingProperty, ref _safeAreaPadding,

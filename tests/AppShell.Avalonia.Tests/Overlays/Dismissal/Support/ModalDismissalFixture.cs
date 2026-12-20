@@ -19,7 +19,7 @@ using global::AppShell.Avalonia.Overlays.Results;
 
 internal sealed class ModalDismissalFixture : IAsyncDisposable
 {
-    public AppShellSession Session { get; } = new();
+    public AppShellSession Session { get; }
     public AppShell Shell { get; } = new();
     public AppShellOverlayHost Host { get; } = new();
     public Window Window { get; } = new() { Width = 760, Height = 520 };
@@ -28,8 +28,9 @@ internal sealed class ModalDismissalFixture : IAsyncDisposable
     public OverlayContext<int, string>? Context { get; private set; }
     public bool Allow { get; set; }
 
-    public ModalDismissalFixture()
+    public ModalDismissalFixture(AppShellSession? session = null)
     {
+        Session = session ?? new AppShellSession();
         Shell.Session = Session;
         Shell.Items.Add(new ShellSection { Content = new ContentPage() });
         Host.Session = Session;

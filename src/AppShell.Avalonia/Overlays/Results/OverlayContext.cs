@@ -59,7 +59,38 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
             ? services.TrySetDetentAsync(owner, index, cancellationToken)
             : Task.FromResult(false);
 
-    /// <summary>Use this window's presentation rule for the parent and child. Defaults to a dialog hiding its parent.</summary>
+    /// <summary>Open a child form without registering its view or using a service provider.</summary>
+    public Task<OverlayResult<TChildResult>> ShowChildAsync<TChildInput, TChildResult>(
+        TChildInput input, Func<OverlayContext<TChildInput, TChildResult>, object> contentFactory,
+        CancellationToken cancellationToken = default) =>
+        ShowChildAsync(input, contentFactory, DefaultPresentation, ParentModalVisibility.Hide, cancellationToken);
+
+    private ModalPresentation DefaultPresentation =>
+        Volatile.Read(ref _modalOwner)?.Modal.Services?.DefaultPresentation ?? ModalPresentation.Dialog;
+
+    /// <summary>Present an unregistered child and restore its parent after dismissal.</summary>
+    public Task<OverlayResult<TChildResult>> ShowChildAsync<TChildInput, TChildResult>(
+        TChildInput input, Func<OverlayContext<TChildInput, TChildResult>, object> contentFactory,
+        ModalPresentation presentation, CancellationToken cancellationToken = default) =>
+        ShowChildAsync(input, contentFactory, presentation, ParentModalVisibility.Hide, cancellationToken);
+
+    /// <summary>Keeping the parent visible requires two fixed dialogs and a parent presenter in the host.</summary>
+    public Task<OverlayResult<TChildResult>> ShowChildAsync<TChildInput, TChildResult>(
+        TChildInput input, Func<OverlayContext<TChildInput, TChildResult>, object> contentFactory,
+        ModalPresentation presentation, ParentModalVisibility parentVisibility,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contentFactory);
+        ValidateChild(presentation, parentVisibility);
+
+        return Volatile.Read(ref _modalOwner) is { Modal.Services: { } services } owner
+            ? ModalRequest.ShowAsync(services, input, contentFactory, presentation, cancellationToken,
+                new NestedModalRequest(owner, parentVisibility, presentation == ModalPresentation.Dialog))
+            : Task.FromResult<OverlayResult<TChildResult>>(
+                new OverlayResult<TChildResult>.Closed(OverlayDismissal.OwnerClosed));
+    }
+
+    /// <summary>Use this window's presentation rule for the parent and child. Falls back to the session policy and hides its parent.</summary>
     public Task<OverlayResult<TChildResult>> ShowChildAsync<TChildInput, TChildResult>(
         ShellOverlayTarget<TChildInput, TChildResult> target, TChildInput input,
         CancellationToken cancellationToken = default)
@@ -69,7 +100,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
         var rule = RegisteredViewType is { } parent
             ? owner?.Modal.Services?.Owner.WindowSession.Forms.Resolve(parent, target.ViewType)
             : null;
-        return ShowChildAsync(target, input, rule?.Presentation ?? ModalPresentation.Dialog,
+        return ShowChildAsync(target, input, rule?.Presentation ?? DefaultPresentation,
             rule?.Visibility ?? ParentModalVisibility.Hide, cancellationToken);
     }
 
@@ -81,16 +112,21 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(target);
-        ArgumentNullException.ThrowIfNull(presentation);
-        if (!Enum.IsDefined(parentVisibility))
-        {
-            throw new ArgumentOutOfRangeException(nameof(parentVisibility));
-        }
+        ValidateChild(presentation, parentVisibility);
 
         return Volatile.Read(ref _modalOwner) is { Modal.Services: { } services } owner
             ? services.ShowChildAsync(owner, target, input, presentation, parentVisibility, cancellationToken)
             : Task.FromResult<OverlayResult<TChildResult>>(
                 new OverlayResult<TChildResult>.Closed(OverlayDismissal.OwnerClosed));
+    }
+
+    private static void ValidateChild(ModalPresentation presentation, ParentModalVisibility parentVisibility)
+    {
+        ModalRequest.Validate(presentation);
+        if (!Enum.IsDefined(parentVisibility))
+        {
+            throw new ArgumentOutOfRangeException(nameof(parentVisibility));
+        }
     }
 
     internal void SetModalOwner(OverlayPresentation owner) => Volatile.Write(ref _modalOwner, owner);

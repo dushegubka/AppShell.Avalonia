@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
+             x:Class="AppShell.Avalonia.SampleApp.Views.Rename.NameSuggestionView"
+             x:DataType="rename:NameSuggestion">
+  <StackPanel MinWidth="200" Spacing="8">
+    <TextBlock Text="Suggested document name" />
+    <TextBlock Text="{Binding Suggestion}" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <WrapPanel Classes="actions">
+      <Button Content="Use suggestion" Classes="primary" Command="{Binding Accept}" />
+      <Button Content="Cancel" Command="{Binding Cancel}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

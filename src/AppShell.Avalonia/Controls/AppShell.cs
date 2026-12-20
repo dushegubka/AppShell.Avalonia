@@ -156,6 +156,36 @@ public sealed class AppShell : TabControl, INavigationMenu
     public static readonly AttachedProperty<bool> IsNavigationVisibleProperty =
         AvaloniaProperty.RegisterAttached<AppShell, Page, bool>("IsNavigationVisible", true);
 
+    /// <summary>Whether this page shows the shell header. Independent of the native page bar.</summary>
+    public static readonly AttachedProperty<bool> IsHeaderVisibleProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, Page, bool>("IsHeaderVisible", true);
+
+    public static bool GetIsHeaderVisible(Page page) => page.GetValue(IsHeaderVisibleProperty);
+
+    public static void SetIsHeaderVisible(Page page, bool value) => page.SetValue(IsHeaderVisibleProperty, value);
+
+    public static readonly DirectProperty<AppShell, bool> IsHeaderEffectivelyVisibleProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, bool>(nameof(IsHeaderEffectivelyVisible),
+            shell => shell.IsHeaderEffectivelyVisible, unsetValue: true);
+
+    /// <summary>Bind the header presenter in a custom template to this value.</summary>
+    public bool IsHeaderEffectivelyVisible => _isHeaderEffectivelyVisible;
+
+    /// <summary>Whether this page shows the shell footer. Independent of the native page bar.</summary>
+    public static readonly AttachedProperty<bool> IsFooterVisibleProperty =
+        AvaloniaProperty.RegisterAttached<AppShell, Page, bool>("IsFooterVisible", true);
+
+    public static bool GetIsFooterVisible(Page page) => page.GetValue(IsFooterVisibleProperty);
+
+    public static void SetIsFooterVisible(Page page, bool value) => page.SetValue(IsFooterVisibleProperty, value);
+
+    public static readonly DirectProperty<AppShell, bool> IsFooterEffectivelyVisibleProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, bool>(nameof(IsFooterEffectivelyVisible),
+            shell => shell.IsFooterEffectivelyVisible, unsetValue: true);
+
+    /// <summary>Bind the footer presenter in a custom template to this value.</summary>
+    public bool IsFooterEffectivelyVisible => _isFooterEffectivelyVisible;
+
     /// <summary>Opt in to lifecycle operations on this page or section through an explicit binding.</summary>
     public static readonly AttachedProperty<ShellLifecycle?> LifecycleProperty =
         AvaloniaProperty.RegisterAttached<AppShell, Page, ShellLifecycle?>("Lifecycle");
@@ -284,6 +314,8 @@ public sealed class AppShell : TabControl, INavigationMenu
     private ShellSection? _selectedSection;
     private Page? _visibilityPage;
     private bool _isNavigationEffectivelyVisible = true;
+    private bool _isHeaderEffectivelyVisible = true;
+    private bool _isFooterEffectivelyVisible = true;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
     internal NavigationContext? AttachedSession { get; private set; }
     private NavigationContext? _detachedSession;
@@ -838,7 +870,8 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     private void OnCurrentPageChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
     {
-        if (change.Property == IsNavigationVisibleProperty)
+        if (change.Property == IsNavigationVisibleProperty || change.Property == IsHeaderVisibleProperty ||
+            change.Property == IsFooterVisibleProperty)
         {
             UpdateNavigationVisibility();
         }
@@ -850,6 +883,10 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     private void UpdateNavigationVisibility()
     {
+        SetAndRaise(IsHeaderEffectivelyVisibleProperty, ref _isHeaderEffectivelyVisible,
+            _visibilityPage is null || GetIsHeaderVisible(_visibilityPage));
+        SetAndRaise(IsFooterEffectivelyVisibleProperty, ref _isFooterEffectivelyVisible,
+            _visibilityPage is null || GetIsFooterVisible(_visibilityPage));
         var visible = _visibilityPage is null || GetIsNavigationVisible(_visibilityPage);
         SetAndRaise(IsNavigationEffectivelyVisibleProperty, ref _isNavigationEffectivelyVisible, visible);
         if (!visible && ItemsPanelRoot is NavigationOverflowPanel overflow)

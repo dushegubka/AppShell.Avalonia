@@ -77,6 +77,9 @@ public sealed class NavigationLayout
     /// <summary>Space between adjacent items in the menu.</summary>
     public double? Spacing { get; init; }
 
+    /// <summary>Horizontal item distribution. Vertical menus keep their scrolling layout.</summary>
+    public NavigationDistribution Distribution { get; init; }
+
     /// <summary>Alignment within the space reserved for the menu.</summary>
     public HorizontalAlignment? HorizontalAlignment { get; init; }
 
