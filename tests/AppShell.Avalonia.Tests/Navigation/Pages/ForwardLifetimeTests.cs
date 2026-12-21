@@ -33,25 +33,76 @@ public sealed class ForwardLifetimeTests
         nav.CanGoForward.Should().BeTrue();
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Forward_ComposedValueKey_RemainsReusable(bool collect)
+    {
+        await VerifyForwardReuseAsync(() => PageOptions.ReuseExisting((7, 42)), collect);
+    }
+
     [AvaloniaFact]
-    public async Task Forward_KeyedPage_RemainsReusable()
+    public async Task Forward_IntegerKey_RemainsReusableAfterCollection()
+    {
+        await VerifyForwardReuseAsync(() => PageOptions.ReuseExisting(42), collect: true);
+    }
+
+    [AvaloniaFact]
+    public async Task Forward_GuidKey_RemainsReusableAfterCollection()
+    {
+        var key = Guid.NewGuid();
+        await VerifyForwardReuseAsync(() => PageOptions.ReuseExisting(key), collect: true);
+    }
+
+    [AvaloniaFact]
+    public async Task Forward_CustomValueKey_RemainsReusableAfterCollection()
+    {
+        await VerifyForwardReuseAsync(() => PageOptions.ReuseExisting(new DocumentKey(7, 42)), collect: true);
+    }
+
+    [Fact]
+    public void TypedAndBoxedKeys_AreEqualByValue()
+    {
+        var key = (7, 42);
+        var typed = PageOptions.ReuseExisting(key).Key;
+        var boxed = PageOptions.ReuseExisting((object)key).Key;
+
+        typed.Should().Be(boxed);
+        typed.GetHashCode().Should().Be(boxed.GetHashCode());
+    }
+
+    private static async Task VerifyForwardReuseAsync(Func<PageOptions> createOptions, bool collect)
     {
         // Arrange
         await using var f = new PageScopeNavigationFixture();
         f.Section.ForwardLimit = 3;
         var nav = f.Session.Navigation;
-        var options = PageOptions.ReuseExisting(10);
-        await nav.PushAsync(AppShellPages.RegionMessage, 10, options).WaitAsync(_timeout);
-        await nav.GoBackAsync().WaitAsync(_timeout);
-        await nav.GoForwardAsync().WaitAsync(_timeout);
+        await OpenAndPopAsync(f, createOptions).WaitAsync(_timeout);
+        if (collect)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+
+        (await nav.GoForwardAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
         var existing = f.Section.CurrentPage;
 
         // Act
-        await nav.PushAsync(AppShellPages.RegionMessage, 10, options).WaitAsync(_timeout);
+        await nav.PushAsync(AppShellPages.RegionMessage, 42, createOptions()).WaitAsync(_timeout);
 
         // Assert
-        f.Section.CurrentPage.Should().BeSameAs(existing);
         f.Section.StackDepth.Should().Be(2);
+        f.Section.CurrentPage.Should().BeSameAs(existing);
+    }
+
+    private static async Task OpenAndPopAsync(PageScopeNavigationFixture f, Func<PageOptions> createOptions)
+    {
+        var nav = f.Session.Navigation;
+        (await nav.PushAsync(AppShellPages.RegionMessage, 42, createOptions())).Should().Be(NavigationResult.Completed);
+        (await nav.GoBackAsync()).Should().Be(NavigationResult.Completed);
+        await f.Session.WhenPagesReleasedAsync();
+        f.Window.UpdateLayout();
     }
 
     [AvaloniaTheory]

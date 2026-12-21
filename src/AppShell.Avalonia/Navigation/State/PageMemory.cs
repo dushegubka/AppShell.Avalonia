@@ -29,12 +29,9 @@ internal sealed class PageMemory
 
         if (options is { Key: not null } or { ActivateRegion: false } or { Group: not null })
         {
-            var key = options.Key?.Value;
-            // Even boxed structs can wrap controls, e.g. a tuple containing a live page.
-            var weakKey = key is null or string or Guid or Enum or bool or char or byte or sbyte or short or ushort
-                or int or uint or long or ulong or float or double or decimal or DateTime or DateTimeOffset or TimeSpan
-                ? null
-                : new WeakReference<object>(key);
+            var weakKey = options.Key is { CanRetainForReplay: false, Value: { } key }
+                ? new WeakReference<object>(key)
+                : null;
             var next = new PageOptions
             {
                 Key = weakKey is null ? options.Key : null,
