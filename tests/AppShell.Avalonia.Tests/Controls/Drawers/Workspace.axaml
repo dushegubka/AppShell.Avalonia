@@ -2,6 +2,19 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Controls"
                     xmlns:sections="using:AppShell.Avalonia.Controls.Sections">
+  <DataTemplate x:Key="Sized">
+    <DrawerPage DrawerPlacement="Top" DrawerLength="140" IsOpen="True"
+                shell:Drawer.MaxWidth="500" shell:Drawer.HorizontalAlignment="Right">
+      <shell:Drawer.Layouts>
+        <shell:DrawerLayout MinWidth="720" MaxWidth="640" HorizontalAlignment="Center" IsResizable="True" />
+        <shell:DrawerLayout MinWidth="1000" Placement="Left" Length="180"
+                            MaxHeight="250" VerticalAlignment="Bottom" />
+      </shell:Drawer.Layouts>
+      <DrawerPage.Drawer>
+        <TextBox Text="draft" />
+      </DrawerPage.Drawer>
+    </DrawerPage>
+  </DataTemplate>
   <DataTemplate x:Key="Animated">
     <DrawerPage DrawerPlacement="Top" DrawerLength="100">
       <shell:Drawer.Transition>
