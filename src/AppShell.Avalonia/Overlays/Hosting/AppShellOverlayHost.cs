@@ -153,6 +153,9 @@ public sealed class AppShellOverlayHost : ContentControl
             AvaloniaProperty.RegisterDirect<AppShellOverlayHost, ReadOnlyObservableCollection<OverlayPresentation>>(
                 nameof(PositionedToasts), host => host.PositionedToasts);
 
+    public static readonly StyledProperty<bool> PauseToastsOnHoverProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, bool>(nameof(PauseToastsOnHover));
+
     public static readonly AttachedProperty<ToastSwipeDirection> ToastSwipeDirectionProperty =
         AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, ToastSwipeDirection>(
             nameof(ToastSwipeDirection));
@@ -381,6 +384,17 @@ public sealed class AppShellOverlayHost : ContentControl
 
     public ReadOnlyObservableCollection<OverlayPresentation> PositionedToasts => Stack.PositionedToasts;
 
+    /// <summary>Pause a timed toast during pointer hover. Defaults to false.</summary>
+    /// <remarks>Only the hovered toast pauses. Leaving it or disabling the option resumes the remaining
+    /// visible time. A duration supplied by UpdateAsync replaces that time even during a pause.
+    /// Queued and non-expiring toasts are unaffected. For custom host templates, use ItemsControl
+    /// with Toasts, CornerToasts or PositionedToasts and the standard ContentPresenter containers.</remarks>
+    public bool PauseToastsOnHover
+    {
+        get => GetValue(PauseToastsOnHoverProperty);
+        set => SetValue(PauseToastsOnHoverProperty, value);
+    }
+
     public ToastSwipeDirection ToastSwipeDirection
     {
         get => GetValue(ToastSwipeDirectionProperty);
@@ -467,6 +481,11 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         Drawer.DisconnectDrawer();
         base.OnApplyTemplate(e);
+        if (PauseToastsOnHover)
+        {
+            ToastHover.Update(this);
+        }
+
         var parentPresenter = e.NameScope.Find<ContentPresenter>(ParentDialogPresenterPart);
         HasParentDialogPresenter = parentPresenter is not null;
         if (parentPresenter is not null)
@@ -555,6 +574,10 @@ public sealed class AppShellOverlayHost : ContentControl
         else if (change.Property == BottomSheetSizingProperty || change.Property == MaxBottomSheetHeightProperty)
         {
             Drawer.RefreshSheetMeasure();
+        }
+        else if (change.Property == PauseToastsOnHoverProperty)
+        {
+            ToastHover.Update(this);
         }
         else if (change.Property == ToastStackPolicyProperty)
         {

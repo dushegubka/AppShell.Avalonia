@@ -134,7 +134,7 @@ internal sealed class ToastStack
 
         if (duration is { } remaining)
         {
-            presentation.Toast.Lifetime?.Reset(remaining, _toasts.Contains(presentation));
+            presentation.Toast.Lifetime?.Reset(remaining);
         }
 
         presentation.UpdateToastContent(message, progress);
@@ -284,7 +284,7 @@ internal sealed class ToastStack
 
     private void ToastBecameVisible(OverlayPresentation presentation, TimeSpan? policyDefaultDuration = null)
     {
-        presentation.Toast.Lifetime?.Resume(policyDefaultDuration);
+        presentation.Toast.Lifetime?.Show(policyDefaultDuration);
         if (presentation.Toast.IsInteractive)
         {
             _host.Services?.NotifyChanged();
@@ -295,7 +295,7 @@ internal sealed class ToastStack
 
     internal void HideVisibleToast(OverlayPresentation presentation)
     {
-        presentation.Toast.Lifetime?.Pause();
+        presentation.Toast.Lifetime?.Hide();
         ChangeToasts(() =>
         {
             _toasts.Remove(presentation);

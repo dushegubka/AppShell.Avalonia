@@ -12,6 +12,8 @@ internal sealed class ToastLifetime : IDisposable
     private long _shownAt;
     private ITimer? _timer;
     private object? _timerRun;
+    private bool _visible;
+    private bool _hovered;
     private bool _disposed;
     private int _revision;
 
@@ -26,17 +28,48 @@ internal sealed class ToastLifetime : IDisposable
     public static bool IsValidDuration(TimeSpan duration) =>
         duration > TimeSpan.Zero && duration.TotalMilliseconds <= int.MaxValue;
 
-    public void Resume(TimeSpan? policyDefaultDuration)
+    public void Show(TimeSpan? policyDefaultDuration)
     {
-        if (_disposed || _timer is not null || _remaining == TimeSpan.Zero)
-        {
-            return;
-        }
-
         if (_usePolicyDefault)
         {
             _remaining = policyDefaultDuration ?? _remaining;
             _usePolicyDefault = false;
+        }
+
+        _visible = true;
+        StartTimer();
+    }
+
+    public void Hide()
+    {
+        _visible = false;
+        _hovered = false;
+        Pause();
+    }
+
+    public void SetHovered(bool hovered)
+    {
+        if (_hovered == hovered)
+        {
+            return;
+        }
+
+        _hovered = hovered;
+        if (hovered)
+        {
+            Pause();
+        }
+        else
+        {
+            StartTimer();
+        }
+    }
+
+    private void StartTimer()
+    {
+        if (!_visible || _hovered || _disposed || _timer is not null || _remaining == TimeSpan.Zero)
+        {
+            return;
         }
 
         _shownAt = _clock.GetTimestamp();
@@ -44,7 +77,7 @@ internal sealed class ToastLifetime : IDisposable
         _timer = _clock.CreateTimer(OnElapsed, _timerRun, _remaining, Timeout.InfiniteTimeSpan);
     }
 
-    public void Pause()
+    private void Pause()
     {
         if (_timer is null)
         {
@@ -69,7 +102,7 @@ internal sealed class ToastLifetime : IDisposable
         }
     }
 
-    public void Reset(TimeSpan duration, bool isVisible)
+    public void Reset(TimeSpan duration)
     {
         if (_disposed)
         {
@@ -80,10 +113,7 @@ internal sealed class ToastLifetime : IDisposable
         StopTimer();
         _remaining = duration;
         _usePolicyDefault = false;
-        if (isVisible)
-        {
-            Resume(policyDefaultDuration: null);
-        }
+        StartTimer();
     }
 
     public void Dispose()
