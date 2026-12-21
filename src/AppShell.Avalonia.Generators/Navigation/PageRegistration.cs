@@ -57,6 +57,12 @@ internal static class PageRegistration
         var name = GeneratedSource.TargetName(page, compilation, PageAttribute, "Page");
         var entry = new ViewRegistration(viewType, modelType, name, location);
 
+        if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteInHierarchy(page) ??
+                                     GeneratorSymbols.FindObsoleteInHierarchy(model)))
+        {
+            return entry;
+        }
+
         if (!GeneratorSymbols.IsValidView(page, model, compilation, PageType))
         {
             return entry.Fail(_invalidPage, viewType);
@@ -70,6 +76,11 @@ internal static class PageRegistration
         if (!ViewModelDataContract.TryGet(model, compilation, InputContextType, ResultContextType, out var contract))
         {
             return entry.Fail(_invalidDataContract, modelType);
+        }
+
+        if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteType(contract)))
+        {
+            return entry;
         }
 
         if (name is null)
@@ -86,6 +97,7 @@ internal static class PageRegistration
         entry.Target = $"internal static {targetType} {name} {{ get; }} = {initializer};";
         entry.Mapping = $"pages.{MapMethodName}<{modelType}, {viewType}{data}>({TargetsTypeName}.{name}, " +
                         $"static (services, model) => {factory});";
+        TargetExports.Read(entry, attribute, contract, targetType);
         LinkRegistration.Read(entry, page, contract, false, token);
         return entry;
     }

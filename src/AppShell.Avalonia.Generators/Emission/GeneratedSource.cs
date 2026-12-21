@@ -96,9 +96,7 @@ internal static class GeneratedSource
             {
                 if (pair.Key == "Name")
                 {
-                    return pair.Value.Value is string alias && SyntaxFacts.IsValidIdentifier(alias) &&
-                           SyntaxFacts.GetKeywordKind(alias) == SyntaxKind.None &&
-                           SyntaxFactory.ParseToken(alias).ValueText == alias
+                    return pair.Value.Value is string alias && IsPlainIdentifier(alias)
                         ? alias
                         : null;
                 }
@@ -113,4 +111,8 @@ internal static class GeneratedSource
 
         return SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
     }
+
+    internal static bool IsPlainIdentifier(string value) =>
+        SyntaxFacts.IsValidIdentifier(value) && SyntaxFacts.GetKeywordKind(value) == SyntaxKind.None &&
+        SyntaxFactory.ParseToken(value).ValueText == value;
 }

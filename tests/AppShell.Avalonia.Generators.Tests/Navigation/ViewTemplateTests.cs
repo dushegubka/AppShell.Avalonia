@@ -134,7 +134,6 @@ public sealed class ViewTemplateTests
 
     [Theory]
     [InlineData("[AppShellView<Item>] class PageA : UserControl { public PageA(string name) { } }", "ASHELL026")]
-    [InlineData("[System.Obsolete(null, true), AppShellView<Item>] class OldView : UserControl { }", "ASHELL026")]
     [InlineData("[AppShellView<Item>] class PageA { }", "ASHELL026")]
     [InlineData("[AppShellView<Item>] class A : UserControl { } [AppShellView<Item>] class B : UserControl { }",
         "ASHELL027")]

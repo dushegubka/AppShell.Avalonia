@@ -30,3 +30,9 @@ ASHELL026 | AppShell | Error | Invalid AppShell view template
 ASHELL027 | AppShell | Error | Ambiguous AppShell view template
 ASHELL028 | AppShell | Error | Invalid page restoration
 ASHELL029 | AppShell | Error | Duplicate restore key
+ASHELL040 | AppShell | Warning | An async void handler cannot be managed by a synchronous navigation subscription
+ASHELL041 | AppShell | Warning | The page model does not implement the requested restoration state contract
+ASHELL042 | AppShell | Warning | A toast policy must implement exactly one of the two supported contracts
+ASHELL043 | AppShell | Warning | A later DI registration replaces the AppShell session registration
+ASHELL030 | AppShell | Error | Type marked obsolete with error in an AppShell declaration
+ASHELL031 | AppShell | Error | Invalid public navigation target export

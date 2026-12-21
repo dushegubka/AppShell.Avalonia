@@ -6,6 +6,15 @@ using Microsoft.CodeAnalysis;
 /// <summary>Analysis result for a single declaration. Symbols and Compilation never enter the aggregate.</summary>
 internal sealed class ViewRegistration
 {
+    private const string ObsoleteTypeTitle = "Obsolete AppShell registration type";
+
+    private const string ObsoleteTypeMessage =
+        "Cannot register '{0}' because it uses type '{1}', which is marked obsolete with error";
+
+    private static readonly DiagnosticDescriptor _obsoleteType = new(
+        "ASHELL030", ObsoleteTypeTitle, ObsoleteTypeMessage, "AppShell", DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     internal ViewRegistration(string view, string model, string? name, Location location)
     {
         View = view;
@@ -21,6 +30,7 @@ internal sealed class ViewRegistration
     internal string? RestoreKey { get; set; }
     internal string? Mapping { get; set; }
     internal string? Target { get; set; }
+    internal (string Catalog, string Type)? Export { get; set; }
     internal List<Diagnostic> Errors { get; } = [];
     internal List<(LinkPattern Pattern, Location? Location, string Call)> Links { get; } = [];
 
@@ -28,5 +38,16 @@ internal sealed class ViewRegistration
     {
         Errors.Add(Diagnostic.Create(descriptor, Location, args));
         return this;
+    }
+
+    internal bool RejectObsoleteType(INamedTypeSymbol? obsolete)
+    {
+        if (obsolete is null)
+        {
+            return false;
+        }
+
+        Fail(_obsoleteType, View, GeneratorSymbols.TypeName(obsolete));
+        return true;
     }
 }
