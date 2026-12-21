@@ -5,16 +5,37 @@ using Microsoft.CodeAnalysis.CSharp;
 
 internal static class ApplicationRegistration
 {
+    private const string DefaultNamespace = "AppShellGenerated";
+
     internal static IncrementalValueProvider<string> Namespace(IncrementalGeneratorInitializationContext context) =>
         context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
         {
-            if (options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var name) &&
-                !string.IsNullOrWhiteSpace(name) && name.Split('.').All(SyntaxFacts.IsValidIdentifier))
+            if (!options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var name) ||
+                string.IsNullOrWhiteSpace(name))
             {
-                return name;
+                return DefaultNamespace;
             }
 
-            return "AppShellGenerated";
+            var parts = name.Split('.');
+            var changed = false;
+            for (var index = 0; index < parts.Length; index++)
+            {
+                var part = parts[index];
+                var identifier = part.StartsWith("@", StringComparison.Ordinal) ? part.Substring(1) : part;
+                if (!SyntaxFacts.IsValidIdentifier(identifier))
+                {
+                    return DefaultNamespace;
+                }
+
+                // Match Roslyn's metadata name, including ignored Unicode formatting characters.
+                identifier = SyntaxFactory.ParseToken(identifier).ValueText;
+                parts[index] = SyntaxFacts.GetKeywordKind(identifier) == SyntaxKind.None
+                    ? identifier
+                    : "@" + identifier;
+                changed |= parts[index] != part;
+            }
+
+            return changed ? string.Join(".", parts) : name;
         });
 
     internal static void Register(IncrementalGeneratorInitializationContext context)
