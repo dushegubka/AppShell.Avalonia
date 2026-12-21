@@ -76,6 +76,15 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     }
 
     internal bool IsClosed => _completion is null;
+    internal Action? OnPresented { private get; set; }
+
+    internal void NotifyPresented()
+    {
+        var callback = OnPresented;
+        OnPresented = null;
+        callback?.Invoke();
+    }
+
     public bool HasToastPosition => _toast?.Position is not null;
     public Point ToastPosition => _toast?.Position ?? default;
 
@@ -189,5 +198,9 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
     internal void Fail(Exception exception) => _completion?.Fail(exception);
 
-    internal void Detach() => _completion = null;
+    internal void Detach()
+    {
+        _completion = null;
+        OnPresented = null;
+    }
 }

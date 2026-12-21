@@ -22,7 +22,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     private readonly OverlayServices? _session;
     private readonly CancellationToken _pageLifetime;
     internal static readonly TimeSpan DefaultDuration = TimeSpan.FromSeconds(4);
-    private TimeSpan _defaultToastDuration = DefaultDuration;
+    private TimeSpan? _defaultToastDuration;
     private AppShellOverlayHost? _host;
     private bool _closed;
     private readonly object _registeredGate = new();
@@ -54,7 +54,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
 
     internal AppShellOverlayHost? Host => _host;
     internal CancellationToken PageLifetime => _pageLifetime;
-    internal TimeProvider Clock => _timeProvider;
+    internal TimeProvider Clock => _owner.WindowSession.Overlays._timeProvider;
 
     internal OverlayServices ForPage(CancellationToken pageLifetime) => new(this, pageLifetime);
 
@@ -64,7 +64,8 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
 
     public TimeSpan DefaultToastDuration
     {
-        get => _session?._defaultToastDuration ?? _defaultToastDuration;
+        get => _session?.DefaultToastDuration ?? _defaultToastDuration ??
+            _owner.WindowSession.Overlays._defaultToastDuration ?? DefaultDuration;
         set
         {
             if (!ToastLifetime.IsValidDuration(value))
@@ -151,23 +152,38 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         return result is OverlayResult<bool>.Completed { Value: true };
     }
 
-    async Task<OverlayDismissal> IToastService.ShowAsync(
-        string message, TimeSpan? duration, CancellationToken cancellationToken)
+    Task<OverlayDismissal> IToastService.ShowTextAsync(string message, ToastKey? key, Point? position,
+        TimeSpan? duration, CancellationToken cancellationToken)
     {
+        if (position is { } point)
+        {
+            ValidateToastKey(key);
+            ValidateToastPosition(point);
+        }
+
+        return ShowTextToastAsync(message, key, position, duration, cancellationToken);
+    }
+
+    private async Task<OverlayDismissal> ShowTextToastAsync(string message, ToastKey? key, Point? position,
+        TimeSpan? duration, CancellationToken cancellationToken)
+    {
+        if (position is null)
+        {
+            ValidateToastKey(key);
+        }
+
         var result = await OverlayOperation.ShowAsync<string, bool>(this, message, static context => context.Input,
-            static (host, presentation) => host.Stack.ShowToast(presentation), duration,
+            GetToastPresenter(key, position, isInteractive: false), duration,
             cancellationToken, OverlayKind.TextToast).ConfigureAwait(false);
         return ((OverlayResult<bool>.Closed)result).Reason;
     }
 
-    async Task<OverlayDismissal> IToastService.ShowAsync(
-        ToastKey key, string message, TimeSpan? duration, CancellationToken cancellationToken)
+    private static void ValidateToastKey(ToastKey? key)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
-        var result = await OverlayOperation.ShowAsync<string, bool>(this, message, static context => context.Input,
-            (host, presentation) => host.Stack.ShowToast(presentation, key), duration,
-            cancellationToken, OverlayKind.TextToast).ConfigureAwait(false);
-        return ((OverlayResult<bool>.Closed)result).Reason;
+        if (key is { } toastKey)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(toastKey.Value, nameof(key));
+        }
     }
 
     async Task<bool> IToastService.UpdateAsync(ToastKey key, string message, TimeSpan? duration, double? progress,
@@ -234,55 +250,47 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
                                                     host.Resize.SetBottomSheetDetent(index), DispatcherPriority.Normal,
             token);
 
-    Task<OverlayResult<TResult>> IToastService.ShowAsync<TInput, TResult>(TInput input,
-        Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration,
-        CancellationToken cancellationToken) =>
-        OverlayOperation.ShowAsync(this, input, contentFactory,
-            static (host, presentation) => host.Stack.ShowToast(presentation, isInteractive: true),
-            duration, cancellationToken, OverlayKind.InteractiveToast);
-
-    Task<OverlayDismissal> IToastService.ShowAtAsync(Point position, string message, TimeSpan? duration,
-        CancellationToken cancellationToken) => ShowTextAtAsync(message, position, null, duration, cancellationToken);
-
-    Task<OverlayDismissal> IToastService.ShowAtAsync(Point position, ToastKey key, string message, TimeSpan? duration,
+    Task<OverlayResult<TResult>> IToastService.ShowContentAsync<TInput, TResult>(TInput input,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, Point? position, TimeSpan? duration,
         CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(key.Value, nameof(key));
-        return ShowTextAtAsync(message, position, key, duration, cancellationToken);
+        if (position is { } point)
+        {
+            ValidateToastPosition(point);
+        }
+
+        return OverlayOperation.ShowAsync(this, input, contentFactory,
+            GetToastPresenter(null, position, isInteractive: true), duration, cancellationToken,
+            OverlayKind.InteractiveToast);
     }
 
-    Task<OverlayResult<TResult>> IToastService.ShowAtAsync<TInput, TResult>(Point position, TInput input,
-        Func<OverlayContext<TInput, TResult>, object> contentFactory, TimeSpan? duration,
-        CancellationToken cancellationToken)
+    private static Action<AppShellOverlayHost, OverlayPresentation> GetToastPresenter(ToastKey? key, Point? position,
+        bool isInteractive)
     {
-        ValidateToastPosition(position);
-        return OverlayOperation.ShowAsync(this, input, contentFactory, (host, presentation) =>
+        if (key is null && position is null)
+        {
+            return isInteractive
+                ? static (host, presentation) => host.Stack.ShowToast(presentation, isInteractive: true)
+                : static (host, presentation) => host.Stack.ShowToast(presentation);
+        }
+
+        return CreatePositionedOrKeyedToastPresenter(key, position, isInteractive);
+    }
+
+    private static Action<AppShellOverlayHost, OverlayPresentation> CreatePositionedOrKeyedToastPresenter(
+        ToastKey? key, Point? position, bool isInteractive) =>
+        (host, presentation) =>
         {
             presentation.Toast.Position = position;
-            host.Stack.ShowToast(presentation, isInteractive: true);
-        }, duration, cancellationToken, OverlayKind.InteractiveToast);
-    }
-
-    private async Task<OverlayDismissal> ShowTextAtAsync(string message, Point position, ToastKey? key,
-        TimeSpan? duration, CancellationToken cancellationToken)
-    {
-        ValidateToastPosition(position);
-        var result = await OverlayOperation.ShowAsync<string, bool>(this, message, static context => context.Input,
-            (host, presentation) =>
+            if (key is { } toastKey)
             {
-                presentation.Toast.Position = position;
-                if (key is { } toastKey)
-                {
-                    host.Stack.ShowToast(presentation, toastKey);
-                }
-                else
-                {
-                    host.Stack.ShowToast(presentation);
-                }
-            }, duration, cancellationToken, OverlayKind.TextToast).ConfigureAwait(false);
-
-        return ((OverlayResult<bool>.Closed)result).Reason;
-    }
+                host.Stack.ShowToast(presentation, toastKey);
+            }
+            else
+            {
+                host.Stack.ShowToast(presentation, isInteractive);
+            }
+        };
 
     private static void ValidateToastPosition(Point position)
     {
@@ -293,10 +301,13 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     }
 
     Task<OverlayResult<TResult>> IPopupService.ShowAsync<TInput, TResult>(PopupAnchorId anchor, TInput input,
-        Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken) =>
-        OverlayOperation.ShowAsync(this, input, contentFactory,
+        Func<OverlayContext<TInput, TResult>, object> contentFactory, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(anchor.Value, nameof(anchor));
+        return OverlayOperation.ShowAsync(this, input, contentFactory,
             (host, presentation) => host.Popups.ShowPopup(anchor, presentation),
             null, cancellationToken, OverlayKind.Popup);
+    }
 
     internal Task WhenRegisteredOverlaysReleasedAsync()
     {
@@ -347,20 +358,18 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
             : ((IBottomSheetService)this).ShowAsync(input, factory, detents, cancellationToken));
 
     Task<OverlayResult<TResult>> IPopupService.ShowAsync<TInput, TResult>(PopupAnchorId anchor,
-        ShellOverlayTarget<TInput, TResult> target, TInput input, CancellationToken cancellationToken) =>
-        RegisteredOverlay.ShowAsync(this, target,
+        ShellOverlayTarget<TInput, TResult> target, TInput input, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(anchor.Value, nameof(anchor));
+        return RegisteredOverlay.ShowAsync(this, target,
             factory => ((IPopupService)this).ShowAsync(anchor, input, factory, cancellationToken));
+    }
 
-    Task<OverlayResult<TResult>> IToastService.ShowAsync<TInput, TResult>(ShellOverlayTarget<TInput, TResult> target,
-        TInput input, TimeSpan? duration, CancellationToken cancellationToken) =>
-        RegisteredOverlay.ShowAsync(this, target,
-            factory => ((IToastService)this).ShowAsync(input, factory, duration, cancellationToken));
-
-    Task<OverlayResult<TResult>> IToastService.ShowAtAsync<TInput, TResult>(Point position,
-        ShellOverlayTarget<TInput, TResult> target, TInput input, TimeSpan? duration,
+    Task<OverlayResult<TResult>> IToastService.ShowRegisteredAsync<TInput, TResult>(
+        ShellOverlayTarget<TInput, TResult> target, TInput input, Point? position, TimeSpan? duration,
         CancellationToken cancellationToken) =>
-        RegisteredOverlay.ShowAsync(this, target, factory => ((IToastService)this).ShowAtAsync(position, input,
-            factory, duration, cancellationToken));
+        RegisteredOverlay.ShowAsync(this, target,
+            factory => ((IToastService)this).ShowContentAsync(input, factory, position, duration, cancellationToken));
 
     internal Task<OverlayResult<TResult>> ShowChildAsync<TInput, TResult>(
         OverlayPresentation owner, ShellOverlayTarget<TInput, TResult> target, TInput input,

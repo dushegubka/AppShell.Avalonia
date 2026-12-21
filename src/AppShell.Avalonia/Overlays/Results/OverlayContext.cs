@@ -24,6 +24,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
 
     public TInput Input { get; }
     internal Type? RegisteredViewType { get; set; }
+    internal Action? OnPresented { private get; set; }
 
     /// <summary>Available when creating a dialog, popup or sheet. Toasts do not support guarded dismissal.</summary>
     public IDismissalGuard? Dismissal => _canGuardDismissal && _completion is not null ? this : null;
@@ -129,12 +130,18 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
         }
     }
 
-    internal void SetModalOwner(OverlayPresentation owner) => Volatile.Write(ref _modalOwner, owner);
+    internal void SetModalOwner(OverlayPresentation owner)
+    {
+        owner.OnPresented = OnPresented;
+        OnPresented = null;
+        Volatile.Write(ref _modalOwner, owner);
+    }
 
     internal void Detach()
     {
         Volatile.Write(ref _modalOwner, null);
         Volatile.Write(ref _completion, null);
+        OnPresented = null;
         _guard = null;
     }
 

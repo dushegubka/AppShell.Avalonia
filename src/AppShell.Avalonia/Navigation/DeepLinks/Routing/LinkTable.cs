@@ -9,11 +9,28 @@ internal sealed class LinkTable
     private const string NoWriter = "No matching reversible deep link is registered for this target.";
     private const string Shadowed = "The generated URI resolves to a different route.";
     private const string InvalidOptions = "Invalid deep link limits or duplicate policy.";
-    private readonly object _gate = new();
+    private readonly Lock _gate;
     private readonly Dictionary<Uri, LinkRoute> _simple = [];
     private volatile LinkRoute[] _routes = [];
     private static readonly DeepLinkOptions _defaults = new();
     private volatile DeepLinkOptions _options = _defaults;
+
+    internal LinkTable(Lock gate)
+    {
+        _gate = gate;
+    }
+
+    internal bool IsClosed { get; private set; }
+
+    internal void Close()
+    {
+        lock (_gate)
+        {
+            IsClosed = true;
+            _routes = [];
+            _simple.Clear();
+        }
+    }
 
     internal DeepLinkOptions Options
     {
@@ -28,6 +45,7 @@ internal sealed class LinkTable
 
             lock (_gate)
             {
+                ObjectDisposedException.ThrowIf(IsClosed, typeof(ShellDeepLinks));
                 if (value.IgnoreCase != _options.IgnoreCase ||
                     value.IgnoreTrailingSlash != _options.IgnoreTrailingSlash)
                 {
@@ -50,13 +68,14 @@ internal sealed class LinkTable
     {
         lock (_gate)
         {
+            ObjectDisposedException.ThrowIf(IsClosed, typeof(ShellDeepLinks));
             var routes = _routes;
             var options = _options;
             try
             {
                 register();
             }
-            catch
+            catch when (!IsClosed)
             {
                 _routes = routes;
                 _options = options;
@@ -78,6 +97,7 @@ internal sealed class LinkTable
     {
         lock (_gate)
         {
+            ObjectDisposedException.ThrowIf(IsClosed, typeof(ShellDeepLinks));
             Validate(route, _routes, Options);
             if (route.Prefix is { } prefix && !_simple.TryAdd(prefix, route))
             {

@@ -11,6 +11,7 @@ using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Logging;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::Avalonia.Threading;
@@ -33,7 +34,14 @@ using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 [TemplatePart(ParentDialogPresenterPart, typeof(ContentPresenter), IsRequired = false)]
 public sealed class AppShellOverlayHost : ContentControl
 {
+    private const string OwnerConflict =
+        "AppShellOverlayHost has both Session and Region. Region takes precedence. Set only one of these properties.";
+
+    /// <summary>The optional DrawerPage that presents bottom sheets.</summary>
+    /// <remarks>Place it directly inside an InputPaneAwareDecorator with Behavior set to Resize
+    /// to resize the bottom sheet viewport for the on-screen keyboard.</remarks>
     public const string BottomSheetDrawerPart = "PART_BottomSheetDrawer";
+
     public const string ParentDialogPresenterPart = "PART_ParentDialogPresenter";
 
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
@@ -108,7 +116,9 @@ public sealed class AppShellOverlayHost : ContentControl
 
     /// <summary>Identifies the control for a popup. Accepts a literal, a static PopupAnchorId or a binding.</summary>
     public static readonly AttachedProperty<PopupAnchorId?> PopupAnchorProperty =
-        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, PopupAnchorId?>("PopupAnchor");
+        AvaloniaProperty.RegisterAttached<AppShellOverlayHost, Control, PopupAnchorId?>("PopupAnchor",
+            validate: IsValidPopupAnchor,
+            coerce: static (_, id) => IsValidPopupAnchor(id) ? id : null);
 
     public static readonly DirectProperty<AppShellOverlayHost, OverlayPresentation?> DialogProperty =
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(nameof(Dialog), host => host.Dialog);
@@ -170,6 +180,8 @@ public sealed class AppShellOverlayHost : ContentControl
     private IInsetsManager? _insets;
     private bool _inputPaneReportedOpen;
     private bool _inputPaneCheckPending;
+    private bool _ownerConflictCheckPending;
+    private bool _ownerConflictReported;
     private Thickness _safeAreaPadding;
     private ITransform? _toastStackTransform;
     private OverlayPresentation? _parentDialog;
@@ -214,12 +226,17 @@ public sealed class AppShellOverlayHost : ContentControl
         AddHandler(TappedEvent, Input.OnModalTapped, RoutingStrategies.Bubble);
     }
 
+    /// <summary>Session that owns window-level overlays. Assign the same explicit session to the shell
+    /// to share navigation and overlays.</summary>
+    /// <remarks>Set either <see cref="Session"/> or <see cref="Region"/>. When both values persist after
+    /// bindings update, the host uses <see cref="Region"/> and emits an Avalonia warning.</remarks>
     public AppShellSession? Session
     {
         get => GetValue(SessionProperty);
         set => SetValue(SessionProperty, value);
     }
 
+    /// <summary>Region that owns local overlays. Use this in a region-level overlay host.</summary>
     public NavigationRegion? Region
     {
         get => GetValue(RegionProperty);
@@ -262,27 +279,37 @@ public sealed class AppShellOverlayHost : ContentControl
         set => SetValue(MaxPendingModalsProperty, value);
     }
 
-    /// <summary>New arrivals beyond the limit finish with QueueFull. Existing requests keep their place.</summary>
+    /// <summary>Maximum waiting toasts, including requests waiting for a custom plan. Defaults to 64.
+    /// New requests that exceed the capacity finish with <see cref="OverlayDismissal.QueueFull"/>.
+    /// Existing requests retain their places.</summary>
+    /// <remarks>Set <see cref="MaxVisibleToasts"/> and <see cref="MaxVisibleInteractiveToasts"/>
+    /// to bound the number of toasts displayed at the same time.</remarks>
     public int MaxPendingToasts
     {
         get => GetValue(MaxPendingToastsProperty);
         set => SetValue(MaxPendingToastsProperty, value);
     }
 
-    /// <summary>Limits visible toasts across the entire host. Null allows all toasts to be visible.</summary>
+    /// <summary>Maximum visible toasts across the host, including positioned and interactive toasts.
+    /// The default value of null removes this limit. Zero prevents any toast from becoming visible.</summary>
     public int? MaxVisibleToasts
     {
         get => GetValue(MaxVisibleToastsProperty);
         set => SetValue(MaxVisibleToastsProperty, value);
     }
 
-    /// <summary>Limits interactive toasts within the total visible limit. Null applies only the total limit.</summary>
+    /// <summary>Maximum visible interactive toasts within <see cref="MaxVisibleToasts"/>.
+    /// The default value of null applies only the overall limit. Zero prevents interactive toasts from becoming visible.</summary>
     public int? MaxVisibleInteractiveToasts
     {
         get => GetValue(MaxVisibleInteractiveToastsProperty);
         set => SetValue(MaxVisibleInteractiveToastsProperty, value);
     }
 
+    /// <summary>Chooses the order or display plan for toasts. Defaults to
+    /// <see cref="ToastStackPolicies.InteractiveFirst"/>.</summary>
+    /// <remarks>Use <see cref="ToastStackPolicies.OrderBy"/> to reorder every supplied toast.
+    /// Use <see cref="ToastStackPolicies.Custom"/> to select, defer or dismiss toasts, including background decisions.</remarks>
     public IToastStackPolicy ToastStackPolicy
     {
         get => GetValue(ToastStackPolicyProperty);
@@ -406,6 +433,9 @@ public sealed class AppShellOverlayHost : ContentControl
 
     public static void SetPopupAnchor(Control control, PopupAnchorId? id) => control.SetValue(PopupAnchorProperty, id);
 
+    private static bool IsValidPopupAnchor(PopupAnchorId? id) =>
+        id is not { } anchor || !string.IsNullOrWhiteSpace(anchor.Value);
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         Drawer.DisconnectDrawer();
@@ -435,6 +465,7 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         base.OnAttachedToVisualTree(e);
         Connect(Owner?.Overlays);
+        QueueOwnerConflictCheck();
         _backHost = TopLevel.GetTopLevel(this);
         if (_backHost is { } topLevel)
         {
@@ -477,6 +508,7 @@ public sealed class AppShellOverlayHost : ContentControl
         }
 
         Connect(null);
+        _ownerConflictReported = false;
         Drawer.ClearDrawerContent();
         base.OnDetachedFromVisualTree(e);
     }
@@ -487,6 +519,7 @@ public sealed class AppShellOverlayHost : ContentControl
         if ((change.Property == SessionProperty || change.Property == RegionProperty) && this.IsAttachedToVisualTree())
         {
             Connect(Owner?.Overlays);
+            QueueOwnerConflictCheck();
         }
         else if (change.Property == ApplySafeAreaPaddingProperty)
         {
@@ -577,6 +610,35 @@ public sealed class AppShellOverlayHost : ContentControl
             ApplySafeAreaPadding ? _insets?.SafeAreaPadding ?? default : default);
 
     internal bool TryDismissTop() => Input.TryDismissTop();
+
+    private bool HasOwnerConflict => Session is not null && Region is not null;
+
+    private void QueueOwnerConflictCheck()
+    {
+        if (_ownerConflictCheckPending || HasOwnerConflict == _ownerConflictReported)
+        {
+            return;
+        }
+
+        _ownerConflictCheckPending = true;
+        Dispatcher.UIThread.Post(CheckOwnerConflict, DispatcherPriority.Background);
+    }
+
+    private void CheckOwnerConflict()
+    {
+        _ownerConflictCheckPending = false;
+        if (!this.IsAttachedToVisualTree())
+        {
+            return;
+        }
+
+        var hadConflict = _ownerConflictReported;
+        _ownerConflictReported = HasOwnerConflict;
+        if (_ownerConflictReported && !hadConflict)
+        {
+            Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(this, OwnerConflict);
+        }
+    }
 
     private void Connect(OverlayServices? services)
     {

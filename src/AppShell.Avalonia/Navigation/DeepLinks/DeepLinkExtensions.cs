@@ -8,6 +8,7 @@ public static class DeepLinkExtensions
 {
     extension(INavigator navigation)
     {
+        /// <summary>Opens a link and waits for the page to open or the form to close.</summary>
         public Task<NavigationResult> OpenAsync(Uri link, CancellationToken cancellationToken = default) =>
             navigation.Links.OpenAsync(link, cancellationToken);
     }

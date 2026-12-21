@@ -21,15 +21,18 @@ public sealed class ShellDeepLinks
     private const string MissingSession = "Provide the window session to open forms.";
     private readonly INavigator? _navigation;
     private readonly NavigationContext? _session;
-    private readonly LinkTable _table = new();
+    private readonly Lock _gate = new();
+    private readonly LinkTable _table;
+    private volatile Func<DeepLinkMatch, CancellationToken, ValueTask<DeepLinkDecision>>? _intercept;
     private Dictionary<object, ModalPresentation> _presentations = new();
     private Dictionary<object, PopupAnchorId> _anchors = new();
 
     public ShellDeepLinks()
     {
+        _table = new LinkTable(_gate);
     }
 
-    public ShellDeepLinks(INavigator navigation)
+    public ShellDeepLinks(INavigator navigation) : this()
     {
         _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
         _session = (navigation as NavigationRegion)?.Session;
@@ -51,19 +54,33 @@ public sealed class ShellDeepLinks
     // The router may already have local routes when the region acquires its window.
     internal void ExtendBeforeAttachment(NavigationContext owner)
     {
-        var intercept = Intercept;
-        var presentations = new Dictionary<object, ModalPresentation>(_presentations);
-        var anchors = new Dictionary<object, PopupAnchorId>(_anchors);
-        try
+        lock (_gate)
         {
-            _table.RegisterBatch(() => AppShellServiceCollectionExtensions.ConfigureLinks(owner, this));
+            var intercept = _intercept;
+            var presentations = new Dictionary<object, ModalPresentation>(_presentations);
+            var anchors = new Dictionary<object, PopupAnchorId>(_anchors);
+            try
+            {
+                _table.RegisterBatch(() => AppShellServiceCollectionExtensions.ConfigureLinks(owner, this));
+            }
+            catch when (!_table.IsClosed)
+            {
+                _intercept = intercept;
+                _presentations = presentations;
+                _anchors = anchors;
+                throw;
+            }
         }
-        catch
+    }
+
+    internal void Close()
+    {
+        lock (_gate)
         {
-            Intercept = intercept;
-            _presentations = presentations;
-            _anchors = anchors;
-            throw;
+            _table.Close();
+            _intercept = null;
+            _presentations.Clear();
+            _anchors.Clear();
         }
     }
 
@@ -83,7 +100,18 @@ public sealed class ShellDeepLinks
         set => _table.Options = value;
     }
 
-    public Func<DeepLinkMatch, CancellationToken, ValueTask<DeepLinkDecision>>? Intercept { get; set; }
+    public Func<DeepLinkMatch, CancellationToken, ValueTask<DeepLinkDecision>>? Intercept
+    {
+        get => _intercept;
+        set
+        {
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_table.IsClosed, this);
+                _intercept = value;
+            }
+        }
+    }
 
     public ShellDeepLinks MapPage<TInput>(string pattern, ShellPageTarget<TInput> target, PageOptions? options = null)
         where TInput : IParsable<TInput>
@@ -181,31 +209,57 @@ public sealed class ShellDeepLinks
     public Uri CreateUri<T, TResult>(ShellOverlayTarget<T, TResult> target, T input, string? name = null) =>
         _table.Create(target, input, name);
 
+    /// <summary>Overrides the window's default presentation for links to this form.</summary>
     public ShellDeepLinks Present<T, TResult>(ShellOverlayTarget<T, TResult> target, ModalPresentation presentation)
     {
         ArgumentNullException.ThrowIfNull(presentation);
-        _anchors.Remove(target);
-        _presentations[target] = presentation;
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_table.IsClosed, this);
+            _anchors.Remove(target);
+            _presentations[target] = presentation;
+        }
+
         return this;
     }
 
+    /// <summary>Opens links to this form at the given anchor. The anchor must be available when opening.</summary>
     public ShellDeepLinks Present<T, TResult>(ShellOverlayTarget<T, TResult> target, PopupAnchorId anchor)
     {
-        _presentations.Remove(target);
-        _anchors[target] = anchor;
+        ArgumentException.ThrowIfNullOrWhiteSpace(anchor.Value, nameof(anchor));
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_table.IsClosed, this);
+            _presentations.Remove(target);
+            _anchors[target] = anchor;
+        }
+
         return this;
     }
 
-    internal Task<DeepLinkResult<TResult>> ShowAsync<T, TResult>(ShellOverlayTarget<T, TResult> target,
+    internal async Task<DeepLinkResult<TResult>> ShowAsync<T, TResult>(ShellOverlayTarget<T, TResult> target,
         T input, CancellationToken token)
     {
         var session = _session ?? throw new InvalidOperationException(MissingSession);
-        return LinkDispatch.Form(_anchors.TryGetValue(target, out var anchor)
-            ? session.Popups.ShowAsync(anchor, target, input, token)
-            : session.Modals.ShowAsync(target, input,
-                _presentations.GetValueOrDefault(target, ModalPresentation.Dialog), token));
+        PopupAnchorId anchor;
+        bool hasAnchor;
+        ModalPresentation? presentation;
+        lock (_gate)
+        {
+            hasAnchor = _anchors.TryGetValue(target, out anchor);
+            presentation = _presentations.GetValueOrDefault(target);
+        }
+
+        presentation ??= session.Modals.DefaultPresentation;
+        var presented = false;
+        var result = await RegisteredOverlay.ShowAsync(session.Overlays, target, factory => hasAnchor
+                ? session.Popups.ShowAsync(anchor, input, factory, token)
+                : session.Modals.ShowAsync(input, factory, presentation, token), () => presented = true)
+            .ConfigureAwait(false);
+        return LinkDispatch.Form(result, presented, token);
     }
 
+    /// <summary>Opens a page or form from a link. Waits for the page to open or the form to close.</summary>
     public Task<NavigationResult> OpenAsync(Uri link, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(link);
@@ -233,6 +287,7 @@ public sealed class ShellDeepLinks
     private async Task<NavigationResult> OpenRouteAsync(Uri link, CancellationToken token) =>
         (await OpenDetailedAsync(link, token).ConfigureAwait(false)).Navigation;
 
+    /// <summary>Opens a link and reports the opening outcome. For forms, waits until the form closes.</summary>
     public async Task<DeepLinkResult> OpenDetailedAsync(Uri link, CancellationToken cancellationToken = default)
     {
         var (status, route, match) = await PrepareAsync(link, cancellationToken);
@@ -244,6 +299,9 @@ public sealed class ShellDeepLinks
         return LinkDispatch.From(await route.Open(match!, cancellationToken).ConfigureAwait(false));
     }
 
+    /// <summary>Opens a link and waits for the page or form to return its result.</summary>
+    /// <remarks>Cancellation before presenting a form cancels the task. After presentation, the form result
+    /// reports its dismissal reason and the opening remains successful.</remarks>
     public async Task<DeepLinkResult<TResult>> OpenForResultAsync<TResult>(Uri link,
         CancellationToken cancellationToken = default)
     {

@@ -19,23 +19,32 @@ internal static class LinkDispatch
     {
         var result = await pending.ConfigureAwait(false);
         var navigation = result is ShellPageResult<T>.NotOpened rejected ? rejected.Reason : NavigationResult.Completed;
-        return new DeepLinkResult<T>(From(navigation), Page: result);
+        return DeepLinkResult<T>.FromPage(From(navigation), result);
     }
 
-    internal static async Task<DeepLinkResult<T>> Form<T>(Task<OverlayResult<T>> pending)
+    internal static DeepLinkResult<T> Form<T>(OverlayResult<T> result, bool presented, CancellationToken token)
     {
-        var result = await pending.ConfigureAwait(false);
+        if (presented)
+        {
+            return DeepLinkResult<T>.FromForm(From(NavigationResult.Completed), result);
+        }
+
+        if (result is OverlayResult<T>.Closed { Reason: OverlayDismissal.Cancelled })
+        {
+            token.ThrowIfCancellationRequested();
+        }
+
         var navigation = result switch
         {
-            OverlayResult<T>.Closed { Reason: OverlayDismissal.HostClosed or OverlayDismissal.AnchorUnavailable }
-                => NavigationResult.HostUnavailable,
             OverlayResult<T>.Closed
                 {
-                    Reason: OverlayDismissal.UnsupportedPresentation or OverlayDismissal.OwnerInactive
+                    Reason: OverlayDismissal.HostClosed or OverlayDismissal.OwnerClosed
+                    or OverlayDismissal.AnchorUnavailable
                 }
-                => NavigationResult.Rejected,
-            _ => NavigationResult.Completed
+                => NavigationResult.HostUnavailable,
+            OverlayResult<T>.Closed { Reason: OverlayDismissal.QueueFull } => NavigationResult.QueueFull,
+            _ => NavigationResult.Rejected
         };
-        return new DeepLinkResult<T>(From(navigation), Form: result);
+        return DeepLinkResult<T>.FromForm(From(navigation), result);
     }
 }
