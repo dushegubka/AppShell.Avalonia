@@ -16,6 +16,47 @@ using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
 public sealed class GeneratedDeepLinkTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReverseLink_NullThatCannotRoundTrip_RejectsBeforeBuildingUri(bool listElement)
+    {
+        // Arrange
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
+        await using var window = new ShellWindow(provider);
+        var links = window.Navigation.Links;
+        var valid = new OrderLink(Guid.NewGuid(), Tag: ["item", ""]);
+        var invalid = listElement ? valid with { Tag = ["item", null] } : valid with { View = null };
+
+        // Act
+        Action create = () => links.CreateUri(AppShellPages.OrderLink, invalid, "relative");
+
+        // Assert
+        create.Should().Throw<ArgumentException>();
+        var uri = links.CreateUri(AppShellPages.OrderLink, valid, "relative");
+        links.TryResolve(uri, out var match).Should().BeTrue();
+        match!.Input.Should().BeEquivalentTo(valid);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("")]
+    [InlineData("details")]
+    public async Task ReverseLink_CustomConverterPreservesNullElementsAndExplicitView(string view)
+    {
+        // Arrange
+        await using var provider = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
+        await using var window = new ShellWindow(provider);
+        var links = window.Navigation.Links;
+        var input = new OrderLink(Guid.NewGuid(), View: view, Labels: ["label", null, ""]);
+
+        // Act
+        var uri = links.CreateUri(AppShellPages.OrderLink, input, "relative");
+
+        // Assert
+        links.TryResolve(uri, out var match).Should().BeTrue();
+        match!.Input.Should().BeEquivalentTo(input, options => options.WithStrictOrdering());
+    }
+
     [AvaloniaFact]
     public async Task ParameterlessTarget_UsesSectionHistoryAndItsPageLifetime()
     {
