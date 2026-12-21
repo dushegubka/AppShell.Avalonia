@@ -26,7 +26,11 @@ internal static class ObserverDelivery
             return;
         }
 
-        var args = new PropertyChangedEventArgs(propertyName);
+        Notify(listeners, sender, new PropertyChangedEventArgs(propertyName));
+    }
+
+    internal static void Notify(PropertyChangedEventHandler? listeners, object sender, PropertyChangedEventArgs args)
+    {
         foreach (var listener in Delegate.EnumerateInvocationList(listeners))
         {
             try

@@ -44,11 +44,15 @@ public static class ToastStackPolicies
             throw new ArgumentOutOfRangeException(nameof(execution));
         }
 
-        if (defaultDuration is { } duration && !ToastLifetime.IsValidDuration(duration))
-        {
-            throw new ArgumentOutOfRangeException(nameof(defaultDuration));
-        }
-
+        ValidateDuration(defaultDuration, nameof(defaultDuration));
         return new ToastStackPlanPolicy(decide, appliesTo, execution, selectData, defaultDuration);
+    }
+
+    internal static void ValidateDuration(TimeSpan? value, string parameter)
+    {
+        if (value is { } duration && !ToastLifetime.IsValidDuration(duration))
+        {
+            throw new ArgumentOutOfRangeException(parameter);
+        }
     }
 }

@@ -17,25 +17,22 @@ internal sealed class ToastPlanScheduler
     internal const string PolicyFailure = "Toast policy failed: {Error}";
 
     private readonly Dictionary<ToastId, OverlayPresentation> _entries = [];
-    private readonly Func<OverlayPresentation, bool> _isVisible;
-    private readonly Func<IToastPlanPolicy, bool> _isActivePolicy;
-    private readonly Action<IReadOnlyList<OverlayPresentation>, OverlayDismissal> _apply;
+    private readonly AppShellOverlayHost _host;
+    private readonly List<OverlayPresentation> _arrivals = [];
+    private Dictionary<ToastId, (OverlayPresentation Original, bool Planned)>? _replacements;
     private List<OverlayPresentation> _approved = [];
     private long _revision;
     private long _startedRevision;
     private bool _evaluating;
     private BackgroundToastDecision? _background;
 
-    public ToastPlanScheduler(Func<OverlayPresentation, bool> isVisible,
-        Func<IToastPlanPolicy, bool> isActivePolicy,
-        Action<IReadOnlyList<OverlayPresentation>, OverlayDismissal> apply)
+    internal ToastPlanScheduler(AppShellOverlayHost host)
     {
-        _isVisible = isVisible;
-        _isActivePolicy = isActivePolicy;
-        _apply = apply;
+        _host = host;
     }
 
     public IToastPlanPolicy? Policy { get; private set; }
+    internal TimeSpan? DefaultDuration { get; private set; }
 
     public IReadOnlyList<OverlayPresentation> Approved => _approved;
 
@@ -73,6 +70,50 @@ internal sealed class ToastPlanScheduler
         Invalidate();
     }
 
+    internal void Submit(OverlayPresentation toast, OverlayPresentation? previous = null)
+    {
+        OverlayPresentation? superseded = null;
+        if (previous is not null)
+        {
+            if (_arrivals.Contains(previous))
+            {
+                // Supersede an undecided request immediately but keep its committed predecessor.
+                superseded = previous;
+                _arrivals.Remove(previous);
+                _entries.Remove(GetId(previous));
+            }
+            else
+            {
+                var wasPlanned = Remove(previous);
+                (_replacements ??= []).Add(GetId(toast), (previous, wasPlanned));
+            }
+        }
+
+        _arrivals.Add(toast);
+        Add(toast);
+        superseded?.Dismiss(OverlayDismissal.Replaced);
+        Schedule();
+    }
+
+    internal bool IsReplacing(OverlayPresentation toast) =>
+        _replacements?.TryGetValue(GetId(toast), out var item) == true && ReferenceEquals(item.Original, toast);
+
+    private void AcceptArrivals(OverlayDismissal reason = OverlayDismissal.Replaced)
+    {
+        _arrivals.Clear();
+        if (_replacements is not { Count: > 0 } replaced)
+        {
+            return;
+        }
+
+        // Detach before notifying. A removal handler may submit another replacement.
+        _replacements = null;
+        foreach (var item in replaced.Values)
+        {
+            item.Original.Dismiss(reason);
+        }
+    }
+
     public bool Remove(OverlayPresentation toast)
     {
         if (!Contains(toast))
@@ -81,21 +122,34 @@ internal sealed class ToastPlanScheduler
         }
 
         _entries.Remove(GetId(toast));
+        _arrivals.Remove(toast);
+        if (_replacements?.Remove(GetId(toast), out var item) == true && !item.Original.IsClosed)
+        {
+            _host.Stack.RestoreKey(toast, item.Original);
+            if (item.Planned)
+            {
+                _entries.Add(GetId(item.Original), item.Original);
+            }
+        }
+
         _approved.Remove(toast);
         Invalidate();
         return true;
     }
 
-    public OverlayPresentation[] Reset(IToastPlanPolicy? policy)
+    public OverlayPresentation[] Reset(IToastPlanPolicy? policy, TimeSpan? defaultDuration,
+        OverlayDismissal reason = OverlayDismissal.Replaced)
     {
         var previous = _entries.Values.ToArray();
         _entries.Clear();
         _approved.Clear();
         HasPlan = false;
         Policy = policy;
+        DefaultDuration = defaultDuration;
         _background?.Detach();
         Invalidate();
         _background = null;
+        AcceptArrivals(reason);
         return previous;
     }
 
@@ -108,7 +162,7 @@ internal sealed class ToastPlanScheduler
     public void Schedule()
     {
         if (_evaluating || _background is not null || _startedRevision == _revision ||
-            Policy is not { } policy || !_isActivePolicy(policy) || _entries.Count == 0)
+            Policy is not { } policy || !ReferenceEquals(policy, _host.ToastStackPolicy) || _entries.Count == 0)
         {
             return;
         }
@@ -178,7 +232,7 @@ internal sealed class ToastPlanScheduler
             }
 
             items[index] = new ToastStackCandidate(GetId(toast), item.ArrivalOrder, item.Key,
-                item.IsInteractive, _isVisible(toast), item.Position, data);
+                item.IsInteractive, _host.Stack.Toasts.Contains(toast), item.Position, data);
         }
 
         Array.Sort(items, static (left, right) => left.ArrivalOrder.CompareTo(right.ArrivalOrder));
@@ -202,7 +256,7 @@ internal sealed class ToastPlanScheduler
         foreach (var item in snapshot.Items)
         {
             var toast = _entries[item.Id];
-            if (toast.IsClosed || item.IsVisible != _isVisible(toast))
+            if (toast.IsClosed || item.IsVisible != _host.Stack.Toasts.Contains(toast))
             {
                 Invalidate();
                 return;
@@ -237,6 +291,21 @@ internal sealed class ToastPlanScheduler
             return;
         }
 
+        if (_arrivals.Count > 0 && !_host.Plans.FitsQueue(this, approved, dismissed.Count))
+        {
+            // Retry without the newest uncommitted request. Never hide a survivor on a rejected plan.
+            var arrival = _arrivals[^1];
+            Remove(arrival);
+            arrival.Dismiss(OverlayDismissal.QueueFull);
+            return;
+        }
+
+        AcceptArrivals();
+        if (!IsCurrent(revision))
+        {
+            return;
+        }
+
         _approved = approved;
         HasPlan = true;
         foreach (var toast in dismissed)
@@ -244,7 +313,7 @@ internal sealed class ToastPlanScheduler
             _entries.Remove(GetId(toast));
         }
 
-        _apply(dismissed, OverlayDismissal.DismissedByPolicy);
+        _host.Plans.ApplyToastPlan(dismissed, OverlayDismissal.DismissedByPolicy);
     }
 
     private bool TryResolve(IReadOnlyList<ToastId>? ids, HashSet<ToastId> used, out List<OverlayPresentation> toasts)
@@ -270,7 +339,7 @@ internal sealed class ToastPlanScheduler
     }
 
     private bool IsCurrent(long revision) =>
-        revision == _revision && Policy is { } policy && _isActivePolicy(policy);
+        revision == _revision && Policy is { } policy && ReferenceEquals(policy, _host.ToastStackPolicy);
 
     private void Reject(Exception error, long revision)
     {
@@ -284,6 +353,7 @@ internal sealed class ToastPlanScheduler
         _entries.Clear();
         _approved.Clear();
         HasPlan = false;
-        _apply(dismissed, OverlayDismissal.PolicyFailed);
+        AcceptArrivals();
+        _host.Plans.ApplyToastPlan(dismissed, OverlayDismissal.PolicyFailed);
     }
 }
