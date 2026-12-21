@@ -17,6 +17,10 @@
              xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
              x:Class="AppShell.Avalonia.SampleApp.Views.MainView">
   <UserControl.Styles>
+    <Style Selector="hosting|AppShellOverlayHost#Layers /template/ DrawerPage#PART_BottomSheetDrawer">
+      <Setter Property="shell:Drawer.MaxWidth" Value="640" />
+      <Setter Property="shell:Drawer.HorizontalAlignment" Value="Center" />
+    </Style>
     <Style Selector="shell|AppShell.alternate">
       <Setter Property="Theme" Value="{DynamicResource AlternateShellTheme}" />
     </Style>
@@ -67,7 +71,8 @@
         <Setter Property="IsVisible" Value="False" />
       </Style>
     </ContainerQuery>
-    <Style Selector="DrawerPage#SearchDrawer[DrawerLayoutBehavior=Overlay]">
+    <Style Selector="DrawerPage#SearchDrawer[DrawerLayoutBehavior=Overlay],
+                     DrawerPage#NotesDrawer[DrawerLayoutBehavior=Overlay]">
       <Setter Property="DrawerBehavior" Value="Flyout" />
       <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
       <Setter Property="BackdropBrush" Value="{DynamicResource AppShell.Overlay.ScrimBrush}" />
@@ -79,6 +84,14 @@
     <Style Selector="DrawerPage.compact Border#SearchBox">
       <Setter Property="Margin" Value="8,1" />
       <Setter Property="Padding" Value="12,2" />
+    </Style>
+    <Style Selector="DockPanel#NotesBar">
+      <Setter Property="DockPanel.Dock" Value="Top" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="DrawerPage.compact DockPanel#NotesBar">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Margin" Value="8,0,0,0" />
     </Style>
     <Style Selector="DrawerPage.compact TextBlock#NotesTitle">
       <Setter Property="IsVisible" Value="False" />
@@ -445,16 +458,19 @@
           </DrawerPage.Drawer>
         </DrawerPage>
         <DrawerPage x:Name="NotesDrawer" DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay"
-                    x:DataType="views:MainView"
+                    shell:Drawer.BackdropScope="Shell" x:DataType="views:MainView"
                     IsOpen="{Binding #NotesToggle.IsChecked, Mode=TwoWay}">
           <shell:Drawer.Layouts>
-            <shell:DrawerLayout MinWidth="720" LayoutBehavior="Split" MaxWidth="640"
-                                HorizontalAlignment="Center" IsFloating="True" />
+            <shell:DrawerLayout MinWidth="720" MaxWidth="640" HorizontalAlignment="Center" IsFloating="True" />
           </shell:Drawer.Layouts>
           <DrawerPage.Drawer>
             <DockPanel Margin="16,8">
-              <TextBlock x:Name="NotesTitle" DockPanel.Dock="Top" Text="Quick notes" Margin="0,2,0,8"
-                         FontSize="16" FontWeight="SemiBold" />
+              <DockPanel x:Name="NotesBar">
+                <CheckBox x:Name="PushNotesContent" DockPanel.Dock="Right" Content="Push content"
+                          IsCheckedChanged="UpdateDrawerLayout" />
+                <TextBlock x:Name="NotesTitle" Text="Quick notes" VerticalAlignment="Center"
+                           FontSize="16" FontWeight="SemiBold" />
+              </DockPanel>
               <TextBox AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Write a note"
                        AutomationProperties.Name="Quick notes" />
             </DockPanel>

@@ -112,14 +112,16 @@ public sealed partial class MainView : UserControl
         SearchDrawer.Classes.Set("compact", compact);
         NotesDrawer.Classes.Set("compact", compact);
         SearchDrawer.DrawerLength = compact ? 84 : 124;
-        NotesDrawer.DrawerLength = compact ? 56 : 148;
+        NotesDrawer.DrawerLength = compact ? 84 : 148;
 
-        var push = PushSearchContent.IsChecked == true;
-        SearchDrawer.DrawerLayoutBehavior = push ? DrawerLayoutBehavior.Split : DrawerLayoutBehavior.Overlay;
+        var pushSearch = PushSearchContent.IsChecked == true;
+        var pushNotes = PushNotesContent.IsChecked == true;
+        SearchDrawer.DrawerLayoutBehavior = pushSearch ? DrawerLayoutBehavior.Split : DrawerLayoutBehavior.Overlay;
+        NotesDrawer.DrawerLayoutBehavior = pushNotes ? DrawerLayoutBehavior.Split : DrawerLayoutBehavior.Overlay;
 
         var notesOpen = NotesToggle.IsChecked == true;
-        var top = push && SearchToggle.IsChecked == true ? SearchDrawer.DrawerLength : 0;
-        var bottom = notesOpen ? NotesDrawer.DrawerLength : 0;
+        var top = pushSearch && SearchToggle.IsChecked == true ? SearchDrawer.DrawerLength : 0;
+        var bottom = pushNotes && notesOpen ? NotesDrawer.DrawerLength : 0;
         var insets = new Thickness(0, top, 0, bottom);
         ShortcutsDrawer.Margin = insets;
 

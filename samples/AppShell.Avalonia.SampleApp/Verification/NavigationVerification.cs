@@ -220,6 +220,8 @@ internal static class NavigationVerification
     private const string ScannerLinkError = "The scanner link did not open.";
     private const string ScannerReturnError = "The scanner did not return its linked result.";
     private const string DeliveryLinkError = "The delivery link did not attach its address form.";
+    private const string SheetWidthError = "The delivery sheet must be centered and limited to 640 DIP.";
+
     private const string DeliveryCloseError = "The delivery form did not detach after cancellation.";
 
     private static void VerifyWindowEvents(MainWindow first, MainWindow second)
@@ -339,6 +341,9 @@ internal static class NavigationVerification
             .Single(panel => panel.Name == "PART_PaneRoot" && panel.TemplatedParent is SplitView);
         pane.Transitions = null;
         window.UpdateLayout();
+        var hostWidth = window.OverlayHost.Bounds.Width;
+        SampleVerification.Require(Math.Abs(pane.Bounds.Width - Math.Min(hostWidth, 640)) < 1 &&
+                                   Math.Abs(pane.Bounds.Center.X - hostWidth / 2) < 1, SheetWidthError);
         ((DeliveryAddressForm)delivery.DataContext!).Cancel();
         SampleVerification.WaitUntil(() =>
         {
