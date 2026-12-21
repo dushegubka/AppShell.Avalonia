@@ -8,6 +8,7 @@ using global::Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Overlays.Hosting;
 using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Navigation.Registration;
 
 internal static class RegisteredOverlay
 {
@@ -39,12 +40,12 @@ internal static class RegisteredOverlay
         {
             return await show(context =>
             {
-                var factory = services.Owner.WindowSession.PageScopeFactory ??
+                var factory = services.Owner.WindowSession.Configuration.PageScopeFactory ??
                               throw new InvalidOperationException(MissingOverlayScope);
                 var created = factory.CreateAsyncScope();
                 scope = created;
                 var provider = created.ServiceProvider;
-                var data = provider.GetRequiredService<OverlayScopeContext>();
+                var data = provider.GetRequiredService<NavigationScopeContext>();
                 data.Owner = services.Owner;
                 data.Data = context;
                 context.RegisteredViewType = target.ViewType;

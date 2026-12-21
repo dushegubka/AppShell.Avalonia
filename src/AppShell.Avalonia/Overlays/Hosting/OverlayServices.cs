@@ -47,7 +47,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     internal NavigationContext Owner => _owner;
     IDialogService IOverlayServices.Dialogs => this;
     IModalService IOverlayServices.Modals => this;
-    public ModalPresentation DefaultPresentation => _owner.WindowSession.DefaultModalPresentation;
+    public ModalPresentation DefaultPresentation => _owner.WindowSession.Configuration.DefaultModalPresentation;
     IBottomSheetService IOverlayServices.BottomSheets => this;
     IPopupService IOverlayServices.Popups => this;
     IToastService IOverlayServices.Toasts => this;

@@ -67,7 +67,7 @@ public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
     private void RegisterRestorable(IReplayTarget target, Func<object?, ShellPageKey>? keySelector = null)
     {
         ObjectDisposedException.ThrowIf(_released, this);
-        Context.RegisterRestorable(target, keySelector);
+        Context.Configuration.RegisterRestorable(target, keySelector);
     }
 
     /// <summary>Capture idle sections and named regions. Existing roots are anchors.
@@ -110,7 +110,7 @@ public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
                 using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(context.AttachmentToken,
                     context.WindowToken, cancellationToken);
                 var token = lifetime.Token;
-                var targets = context.Restoration.Resolve(context);
+                var targets = context.Configuration.Restoration.Resolve(context);
                 var image = await Task.Run(() => StateConversion.Decode(state.Sections, targets, codec, token, outcome),
                     token);
                 token.ThrowIfCancellationRequested();
@@ -140,7 +140,7 @@ public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
     public IModalService Modals => Context.Overlays;
 
     /// <summary>Default presentations for nested forms in this window and its regions.</summary>
-    public FormPresentations Forms => Context.Forms;
+    public FormPresentations Forms => Context.Configuration.Forms;
 
     public IBottomSheetService BottomSheets => Context.Overlays;
     public IPopupService Popups => Context.Overlays;
@@ -158,28 +158,28 @@ public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
     /// per-pair presentation rules take precedence. Dialogs and BottomSheets stay fixed.</summary>
     public ModalPresentation DefaultModalPresentation
     {
-        get => Context.WindowSession.DefaultModalPresentation;
-        init => Context.DefaultModalPresentation = value;
+        get => Context.WindowSession.Configuration.DefaultModalPresentation;
+        init => Context.Configuration.DefaultModalPresentation = value;
     }
 
     public TimeSpan DefaultToastDuration
     {
-        get => Context.DefaultToastDuration;
-        init => Context.DefaultToastDuration = value;
+        get => Context.Overlays.DefaultToastDuration;
+        init => Context.Overlays.DefaultToastDuration = value;
     }
 
     /// <summary>Borrowed services for unscoped pages. Closing the session drops the reference without disposing the provider.</summary>
     public IServiceProvider? PageServices
     {
-        get => Context.PageServices;
-        init => Context.PageServices = value;
+        get => Context.Configuration.PageServices;
+        init => Context.Configuration.PageServices = value;
     }
 
     /// <summary>Borrowed factory for page scopes. The session releases the scopes it creates and clears this reference on close.</summary>
     public IServiceScopeFactory? PageScopeFactory
     {
-        get => Context.PageScopeFactory;
-        init => Context.PageScopeFactory = value;
+        get => Context.Configuration.PageScopeFactory;
+        init => Context.Configuration.PageScopeFactory = value;
     }
 
     public event EventHandler<Exception>? PageCleanupFailed

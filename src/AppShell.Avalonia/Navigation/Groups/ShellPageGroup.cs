@@ -83,14 +83,14 @@ public sealed class ShellPageGroup
     internal T Resolve<T>() where T : class
     {
         if (_owner is null || !_owner.TryGetTarget(out var owner) ||
-            owner.WindowSession.PageScopeFactory is not { } factory)
+            owner.WindowSession.Configuration.PageScopeFactory is not { } factory)
         {
             throw new InvalidOperationException(MissingFactory);
         }
 
         _scope ??= factory.CreateAsyncScope();
         var services = _scope.Value.ServiceProvider;
-        if (services.GetService<AppShellPageNavigationContext>() is { } context)
+        if (services.GetService<NavigationScopeContext>() is { } context)
         {
             context.Owner = owner;
         }

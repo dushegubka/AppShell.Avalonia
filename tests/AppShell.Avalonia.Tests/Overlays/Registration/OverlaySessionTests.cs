@@ -14,6 +14,45 @@ using Microsoft.Extensions.DependencyInjection;
 public sealed class OverlaySessionTests
 {
     [AvaloniaFact]
+    public async Task OverlayRegisteredBeforeShell_SimultaneousWindows_ResolveTheirOwnNavigatorAndInput()
+    {
+        // Arrange
+        var timeout = TimeSpan.FromSeconds(5);
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var opened = new Dictionary<int, (INavigator Navigator, OverlayContext<int, bool> Context)>();
+        await using var services = new ServiceCollection()
+            .AddAppShellOverlay<object, Border, int, bool>((provider, _) =>
+            {
+                var context = provider.GetRequiredService<OverlayContext<int, bool>>();
+                opened.Add(context.Input, (provider.GetRequiredService<INavigator>(), context));
+                if (opened.Count == 2)
+                {
+                    ready.TrySetResult();
+                }
+
+                return new Border();
+            })
+            .AddAppShell().BuildServiceProvider(validateScopes: true);
+        await using var first = new GeneratedOverlayFixture(services, withNavigation: true);
+        await using var second = new GeneratedOverlayFixture(services, withNavigation: true);
+        var target = new ShellOverlayTarget<int, bool>(typeof(Border));
+
+        // Act
+        var left = first.Session.Dialogs.ShowAsync(target, 1);
+        var right = second.Session.Dialogs.ShowAsync(target, 2);
+        await ready.Task.WaitAsync(timeout);
+
+        // Assert
+        opened[1].Navigator.Should().BeSameAs(first.Session.Navigation);
+        opened[2].Navigator.Should().BeSameAs(second.Session.Navigation);
+        opened[2].Context.Complete(false);
+        await right.WaitAsync(timeout);
+        left.IsCompleted.Should().BeFalse();
+        opened[1].Context.Complete(true);
+        await left.WaitAsync(timeout);
+    }
+
+    [AvaloniaFact]
     public async Task DialogScope_UsesWindowSessionUntilClosedWithoutOwningIt()
     {
         // Arrange

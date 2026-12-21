@@ -17,6 +17,39 @@ using Microsoft.Extensions.DependencyInjection;
 public sealed class RegistrationRetentionTests
 {
     [AvaloniaFact]
+    public async Task Links_FailedConfiguration_RetriesWithoutPublishingPartialRoutes()
+    {
+        // Arrange
+        var calls = 0;
+        ShellDeepLinks? failed = null;
+        await using var container = new ServiceCollection().AddAppShell(options => options.AddLinks(links =>
+        {
+            if (++calls == 1)
+            {
+                failed = links;
+                links.MapRoute("/incomplete", static (_, _) => Task.FromResult(NavigationResult.Completed));
+                throw new FormatException();
+            }
+
+            links.MapRoute("/ready", static (_, _) => Task.FromResult(NavigationResult.Completed));
+        })).BuildServiceProvider(validateScopes: true);
+        await using var scope = container.CreateAsyncScope();
+        var session = scope.ServiceProvider.GetRequiredService<AppShellSession>();
+
+        // Act
+        Action first = () => _ = session.Navigation.Links;
+        first.Should().Throw<FormatException>();
+        var router = session.Navigation.Links;
+
+        // Assert
+        router.Should().NotBeSameAs(failed);
+        router.Matches(new Uri("/incomplete", UriKind.Relative)).Should().BeFalse();
+        router.Matches(new Uri("/ready", UriKind.Relative)).Should().BeTrue();
+        session.Navigation.Links.Should().BeSameAs(router);
+        calls.Should().Be(2);
+    }
+
+    [AvaloniaFact]
     public async Task Dispose_RetainedSessionAndLinks_ReleaseRegisteredCallbacks()
     {
         var session = new AppShellSession();

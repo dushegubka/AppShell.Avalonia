@@ -250,11 +250,11 @@ public sealed class ShellDeepLinks
             presentation = _presentations.GetValueOrDefault(target);
         }
 
-        presentation ??= session.Modals.DefaultPresentation;
+        presentation ??= session.Overlays.DefaultPresentation;
         var presented = false;
         var result = await RegisteredOverlay.ShowAsync(session.Overlays, target, factory => hasAnchor
-                ? session.Popups.ShowAsync(anchor, input, factory, token)
-                : session.Modals.ShowAsync(input, factory, presentation, token), () => presented = true)
+                ? session.Navigation.Popups.ShowAsync(anchor, input, factory, token)
+                : session.Navigation.Modals.ShowAsync(input, factory, presentation, token), () => presented = true)
             .ConfigureAwait(false);
         return LinkDispatch.Form(result, presented, token);
     }

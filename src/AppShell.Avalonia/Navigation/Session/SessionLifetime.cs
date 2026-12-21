@@ -136,10 +136,6 @@ internal sealed class SessionLifetime : IAsyncDisposable
         {
             _owner.Navigator.ClearSubscribers();
 
-            // The application owns the providers. Drop the references without disposing them.
-            _owner.RegistrationServices = null;
-            _owner.PageServices = null;
-            _owner.PageScopeFactory = null;
             _owner.ClearRegistrations();
 
             try

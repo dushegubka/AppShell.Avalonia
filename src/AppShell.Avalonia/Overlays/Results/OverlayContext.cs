@@ -99,7 +99,7 @@ public sealed class OverlayContext<TInput, TResult> : IDismissalGuard, IBottomSh
         ArgumentNullException.ThrowIfNull(target);
         var owner = Volatile.Read(ref _modalOwner);
         var rule = RegisteredViewType is { } parent
-            ? owner?.Modal.Services?.Owner.WindowSession.Forms.Resolve(parent, target.ViewType)
+            ? owner?.Modal.Services?.Owner.WindowSession.Configuration.Forms.Resolve(parent, target.ViewType)
             : null;
         return ShowChildAsync(target, input, rule?.Presentation ?? DefaultPresentation,
             rule?.Visibility ?? ParentModalVisibility.Hide, cancellationToken);
