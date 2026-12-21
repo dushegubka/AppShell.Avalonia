@@ -236,7 +236,7 @@
     </DataTemplate>
   </UserControl.DataTemplates>
   <hosting:AppShellOverlayHost x:Name="Layers" Container.Name="Workspace" Container.Sizing="WidthAndHeight"
-                               ShowBottomSheetHandle="True" ToastSwipeDirection="Auto"
+                               ShowBottomSheetHandle="True" ToastSwipeDirection="Auto" PauseToastsOnHover="True"
                                BottomSheetSizing="Content" MaxBottomSheetHeight="480"
                                MaxBottomSheetWidth="640" BottomSheetHorizontalAlignment="Center"
                                BottomSheetScrollMode="ExpandFirst">
