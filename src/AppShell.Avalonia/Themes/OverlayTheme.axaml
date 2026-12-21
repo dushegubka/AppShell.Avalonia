@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls"
                     xmlns:themes="using:AppShell.Avalonia.Themes"
                     xmlns:converters="using:Avalonia.Data.Converters"
                     xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
@@ -197,6 +198,8 @@
                         Background="Transparent" DrawerBackground="Transparent"
                         BackdropBrush="{DynamicResource AppShell.Overlay.ScrimBrush}"
                         IsVisible="False" IsHitTestVisible="False"
+                        shell:Drawer.MaxWidth="{TemplateBinding MaxBottomSheetWidth}"
+                        shell:Drawer.HorizontalAlignment="{TemplateBinding BottomSheetHorizontalAlignment}"
                         DrawerTemplate="{TemplateBinding BottomSheetTemplate}">
               <DrawerPage.DrawerLength>
                 <MultiBinding Converter="{StaticResource BottomSheetLengthConverter}">

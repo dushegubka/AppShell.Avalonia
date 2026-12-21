@@ -17,10 +17,6 @@
              xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
              x:Class="AppShell.Avalonia.SampleApp.Views.MainView">
   <UserControl.Styles>
-    <Style Selector="hosting|AppShellOverlayHost#Layers /template/ DrawerPage#PART_BottomSheetDrawer">
-      <Setter Property="shell:Drawer.MaxWidth" Value="640" />
-      <Setter Property="shell:Drawer.HorizontalAlignment" Value="Center" />
-    </Style>
     <Style Selector="shell|AppShell.alternate">
       <Setter Property="Theme" Value="{DynamicResource AlternateShellTheme}" />
     </Style>
@@ -242,6 +238,7 @@
   <hosting:AppShellOverlayHost x:Name="Layers" Container.Name="Workspace" Container.Sizing="WidthAndHeight"
                                ShowBottomSheetHandle="True" ToastSwipeDirection="Auto"
                                BottomSheetSizing="Content" MaxBottomSheetHeight="480"
+                               MaxBottomSheetWidth="640" BottomSheetHorizontalAlignment="Center"
                                BottomSheetScrollMode="ExpandFirst">
     <shell:AppShell x:Name="Shell" SelectedIndex="0" SizeChanged="UpdateRailOptions" x:DataType="views:MainView"
                     Classes.alternate="{Binding #AlternateLayout.IsChecked}">
