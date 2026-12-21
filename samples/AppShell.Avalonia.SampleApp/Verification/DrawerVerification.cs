@@ -19,6 +19,11 @@ internal static class DrawerVerification
     private const string Overlap =
         "Only the notes drawer may reserve space along the sides while search overlays the page.";
 
+    private const string Draft = "Unsent note";
+    private const string NotesOverlayError = "Overlay notes must shade the shell without moving the page or sides.";
+    private const string NotesSplitError = "Push content must reserve the height of notes and remove the scrim.";
+    private const string NotesDraftError = "The open note must survive layout changes.";
+
     private const string NotesSizeError =
         "Expected centered bottom notes of width {0} in a {1} DIP host, found {2}.";
 
@@ -48,6 +53,10 @@ internal static class DrawerVerification
                 if (edge == DrawerPlacement.Top)
                 {
                     SearchDrawerVerification.Open(window, toggle, drawer);
+                }
+                else if (edge == DrawerPlacement.Bottom)
+                {
+                    OpenNotes(window, toggle, drawer);
                 }
                 else
                 {
@@ -90,6 +99,13 @@ internal static class DrawerVerification
 
             while (active.TryPop(out var entry))
             {
+                if (entry.Panel == notes)
+                {
+                    ToggleNotesMode(window, notes);
+                    SampleVerification.Require(notes.DisplayMode == SplitViewDisplayMode.Overlay &&
+                                               notes.BackdropBrush is not null, NotesOverlayError);
+                }
+
                 var result = SampleVerification.Complete(window.Session.Navigation.GoBackAsync());
                 Dispatcher.UIThread.RunJobs();
                 SampleVerification.Require(result == NavigationResult.Completed && !entry.Panel.IsOpen &&
@@ -102,6 +118,47 @@ internal static class DrawerVerification
         window.Width = originalSize.Width;
         window.Height = originalSize.Height;
         window.UpdateLayout();
+    }
+
+    private static void OpenNotes(MainWindow window, ToggleButton toggle, DrawerPage notes)
+    {
+        var shell = window.ShellControl;
+        var section = shell.SelectedSection!;
+        var left = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Left);
+        var right = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Right);
+        var content = section.Bounds;
+        var shortcuts = left.Bounds;
+        var inspector = right.Bounds;
+
+        OverlaysVerification.Activate(toggle);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        SampleVerification.Require(notes.IsOpen && notes.DisplayMode == SplitViewDisplayMode.Overlay &&
+                                   notes.BackdropBrush is not null && section.Bounds == content &&
+                                   left.Bounds == shortcuts && right.Bounds == inspector, NotesOverlayError);
+
+        var field = notes.GetVisualDescendants().OfType<TextBox>().Single();
+        field.Text = Draft;
+        ToggleNotesMode(window, notes);
+        SampleVerification.Require(notes.IsOpen && notes.DisplayMode == SplitViewDisplayMode.Inline &&
+                                   notes.BackdropBrush is null &&
+                                   Math.Abs(section.Bounds.Height + notes.DrawerLength - content.Height) < 1 &&
+                                   Math.Abs(left.Bounds.Height + notes.DrawerLength - shortcuts.Height) < 1 &&
+                                   Math.Abs(right.Bounds.Height + notes.DrawerLength - inspector.Height) < 1,
+            NotesSplitError);
+    }
+
+    private static void ToggleNotesMode(MainWindow window, DrawerPage notes)
+    {
+        var push = notes.GetVisualDescendants().OfType<CheckBox>().Single();
+        SampleVerification.Require(push.IsEffectivelyVisible && push.Bounds.Width > 0 && push.Bounds.Height > 0,
+            NotesSplitError);
+        OverlaysVerification.Activate(push);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        SampleVerification.Require(
+            notes.IsOpen && notes.GetVisualDescendants().OfType<TextBox>().Single().Text == Draft,
+            NotesDraftError);
     }
 
     internal static ToggleButton FindToggle(MainWindow window, DrawerPlacement edge)
