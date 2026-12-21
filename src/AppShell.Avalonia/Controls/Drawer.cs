@@ -4,11 +4,62 @@ using global::Avalonia;
 using global::Avalonia.Animation;
 using global::Avalonia.Collections;
 using global::Avalonia.Controls;
+using global::Avalonia.Layout;
 using Drawers;
 
 /// <summary>Presentation and adaptive layout options for a native DrawerPage.</summary>
 public static class Drawer
 {
+    /// <summary>Maximum width of the moving top or bottom pane in DIP. Positive infinity removes the limit.</summary>
+    public static readonly AttachedProperty<double> MaxWidthProperty =
+        AvaloniaProperty.RegisterAttached<DrawerPage, double>("MaxWidth", typeof(Drawer),
+            defaultValue: double.PositiveInfinity, validate: static value => value >= 0);
+
+    /// <inheritdoc cref="MaxWidthProperty"/>
+    public static double GetMaxWidth(DrawerPage drawer) => drawer.GetValue(MaxWidthProperty);
+
+    /// <inheritdoc cref="MaxWidthProperty"/>
+    public static void SetMaxWidth(DrawerPage drawer, double value) =>
+        drawer.SetValue(MaxWidthProperty, value);
+
+    /// <summary>Positions the top or bottom pane within the drawer host.</summary>
+    public static readonly AttachedProperty<HorizontalAlignment> HorizontalAlignmentProperty =
+        AvaloniaProperty.RegisterAttached<DrawerPage, HorizontalAlignment>("HorizontalAlignment", typeof(Drawer),
+            defaultValue: HorizontalAlignment.Stretch);
+
+    /// <inheritdoc cref="HorizontalAlignmentProperty"/>
+    public static HorizontalAlignment GetHorizontalAlignment(DrawerPage drawer) =>
+        drawer.GetValue(HorizontalAlignmentProperty);
+
+    /// <inheritdoc cref="HorizontalAlignmentProperty"/>
+    public static void SetHorizontalAlignment(DrawerPage drawer, HorizontalAlignment value) =>
+        drawer.SetValue(HorizontalAlignmentProperty, value);
+
+    /// <summary>Maximum height of the moving left or right pane in DIP. Positive infinity removes the limit.</summary>
+    public static readonly AttachedProperty<double> MaxHeightProperty =
+        AvaloniaProperty.RegisterAttached<DrawerPage, double>("MaxHeight", typeof(Drawer),
+            defaultValue: double.PositiveInfinity, validate: static value => value >= 0);
+
+    /// <inheritdoc cref="MaxHeightProperty"/>
+    public static double GetMaxHeight(DrawerPage drawer) => drawer.GetValue(MaxHeightProperty);
+
+    /// <inheritdoc cref="MaxHeightProperty"/>
+    public static void SetMaxHeight(DrawerPage drawer, double value) =>
+        drawer.SetValue(MaxHeightProperty, value);
+
+    /// <summary>Positions the left or right pane within the drawer host.</summary>
+    public static readonly AttachedProperty<VerticalAlignment> VerticalAlignmentProperty =
+        AvaloniaProperty.RegisterAttached<DrawerPage, VerticalAlignment>("VerticalAlignment", typeof(Drawer),
+            defaultValue: VerticalAlignment.Stretch);
+
+    /// <inheritdoc cref="VerticalAlignmentProperty"/>
+    public static VerticalAlignment GetVerticalAlignment(DrawerPage drawer) =>
+        drawer.GetValue(VerticalAlignmentProperty);
+
+    /// <inheritdoc cref="VerticalAlignmentProperty"/>
+    public static void SetVerticalAlignment(DrawerPage drawer, VerticalAlignment value) =>
+        drawer.SetValue(VerticalAlignmentProperty, value);
+
     /// <summary>Overrides the drawer theme's entrance and exit on the moving surface.</summary>
     public static readonly AttachedProperty<IPageTransition?> TransitionProperty =
         AvaloniaProperty.RegisterAttached<DrawerPage, IPageTransition?>("Transition", typeof(Drawer));

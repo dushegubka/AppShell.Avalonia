@@ -1,4 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:shell="using:AppShell.Avalonia.Controls"
                     xmlns:themes="using:AppShell.Avalonia.Themes"
                     xmlns:sys="using:System"
                     xmlns:sheets="using:AppShell.Avalonia.Overlays.BottomSheets">
@@ -16,8 +17,30 @@
                    CompactPaneLength="{TemplateBinding CompactDrawerLength}"
                    IsPaneOpen="{TemplateBinding IsOpen, Mode=TwoWay}">
           <SplitView.Styles>
-            <Style Selector="DrawerPage.resizable-drawer /template/ SplitView /template/ Panel#PART_PaneRoot">
+            <!-- Size the pane during measure. Reading its host's Bounds here would collapse auto-sized hosts.
+                 The backdrop continues to occupy the whole drawer host. -->
+            <Style Selector="SplitView.drawer-page[PanePlacement=Top] /template/ Panel#PART_PaneRoot,
+                             SplitView.drawer-page[PanePlacement=Bottom] /template/ Panel#PART_PaneRoot">
+              <Setter Property="MaxWidth" Value="{Binding $parent[DrawerPage].(shell:Drawer.MaxWidth)}" />
+              <Setter Property="HorizontalAlignment" Value="{Binding $parent[DrawerPage].(shell:Drawer.HorizontalAlignment)}" />
+              <Style Selector="^:not(Panel[HorizontalAlignment=Stretch])">
+                <Setter Property="Container.Sizing" Value="Width" />
+              </Style>
+            </Style>
+            <Style Selector="SplitView.drawer-page[PanePlacement=Left] /template/ Panel#PART_PaneRoot,
+                             SplitView.drawer-page[PanePlacement=Right] /template/ Panel#PART_PaneRoot">
+              <Setter Property="MaxHeight" Value="{Binding $parent[DrawerPage].(shell:Drawer.MaxHeight)}" />
+              <Setter Property="VerticalAlignment" Value="{Binding $parent[DrawerPage].(shell:Drawer.VerticalAlignment)}" />
+              <Style Selector="^:not(Panel[VerticalAlignment=Stretch])">
+                <Setter Property="Container.Sizing" Value="Height" />
+              </Style>
+            </Style>
+            <Style Selector="DrawerPage.resizable-drawer /template/ SplitView.drawer-page[PanePlacement=Left] /template/ Panel#PART_PaneRoot,
+                             DrawerPage.resizable-drawer /template/ SplitView.drawer-page[PanePlacement=Right] /template/ Panel#PART_PaneRoot">
               <Setter Property="MaxWidth" Value="{Binding $parent[SplitView].Bounds.Width}" />
+            </Style>
+            <Style Selector="DrawerPage.resizable-drawer /template/ SplitView.drawer-page[PanePlacement=Top] /template/ Panel#PART_PaneRoot,
+                             DrawerPage.resizable-drawer /template/ SplitView.drawer-page[PanePlacement=Bottom] /template/ Panel#PART_PaneRoot">
               <Setter Property="MaxHeight" Value="{Binding $parent[SplitView].Bounds.Height}" />
             </Style>
           </SplitView.Styles>

@@ -17,6 +17,10 @@ internal sealed class DrawerLayoutController
     private IDisposable? _behavior;
     private IDisposable? _backdropScope;
     private IDisposable? _transition;
+    private IDisposable? _maxWidth;
+    private IDisposable? _horizontalAlignment;
+    private IDisposable? _maxHeight;
+    private IDisposable? _verticalAlignment;
     private IDisposable? _length;
     private DrawerResize? _resize;
     private Dictionary<DrawerLayout, double>? _sizes;
@@ -125,6 +129,10 @@ internal sealed class DrawerLayoutController
         Override(ref _edge, DrawerPage.DrawerPlacementProperty, rule?.Placement);
         Override(ref _behavior, DrawerPage.DrawerLayoutBehaviorProperty, rule?.LayoutBehavior);
         Override(ref _backdropScope, Drawer.BackdropScopeProperty, rule?.BackdropScope);
+        Override(ref _maxWidth, Drawer.MaxWidthProperty, rule?.MaxWidth);
+        Override(ref _horizontalAlignment, Drawer.HorizontalAlignmentProperty, rule?.HorizontalAlignment);
+        Override(ref _maxHeight, Drawer.MaxHeightProperty, rule?.MaxHeight);
+        Override(ref _verticalAlignment, Drawer.VerticalAlignmentProperty, rule?.VerticalAlignment);
         var previous = _transition;
         _transition = rule?.Transition is { } transition
             ? _drawer.SetValue(Drawer.TransitionProperty, transition, BindingPriority.Animation)

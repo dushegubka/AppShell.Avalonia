@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Controls;
 
 using global::Avalonia.Animation;
 using global::Avalonia.Controls;
+using global::Avalonia.Layout;
 
 /// <summary>Overrides native drawer settings for a range of available widths, in DIP.
 /// Omitted settings fall back to the drawer itself, independently of other rules.</summary>
@@ -32,6 +33,26 @@ public sealed class DrawerLayout
         get;
         init => field = value is { } length ? Validate(length, nameof(Length)) : null;
     }
+
+    /// <summary>Maximum width of the moving top or bottom pane in DIP. Positive infinity removes the limit.</summary>
+    public double? MaxWidth
+    {
+        get;
+        init => field = value is null or double.PositiveInfinity ? value : Validate(value.Value, nameof(MaxWidth));
+    }
+
+    /// <summary>Positions the top or bottom pane within the drawer host.</summary>
+    public HorizontalAlignment? HorizontalAlignment { get; init; }
+
+    /// <summary>Maximum height of the moving left or right pane in DIP. Positive infinity removes the limit.</summary>
+    public double? MaxHeight
+    {
+        get;
+        init => field = value is null or double.PositiveInfinity ? value : Validate(value.Value, nameof(MaxHeight));
+    }
+
+    /// <summary>Positions the left or right pane within the drawer host.</summary>
+    public VerticalAlignment? VerticalAlignment { get; init; }
 
     /// <summary>Use a detached surface with rounded corners in the built-in theme.</summary>
     public bool IsFloating { get; init; }
