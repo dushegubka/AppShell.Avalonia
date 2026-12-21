@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.SampleApp.Verification;
 
+using System.Globalization;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
@@ -17,6 +18,9 @@ internal static class DrawerVerification
 
     private const string Overlap =
         "Only the notes drawer may reserve space along the sides while search overlays the page.";
+
+    private const string NotesSizeError =
+        "Expected centered bottom notes of width {0} in a {1} DIP host, found {2}.";
 
     private const string DismissFailure = "Back must dismiss the last opened drawer and keep the open document.";
 
@@ -59,6 +63,13 @@ internal static class DrawerVerification
 
             var search = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Top);
             var notes = shell.Drawers.Single(d => d.DrawerPlacement == DrawerPlacement.Bottom);
+            var pane = notes.GetVisualDescendants().OfType<Panel>().Single(panel => panel.Name == "PART_PaneRoot");
+            var expectedWidth = shell.Bounds.Width >= 720 ? 640 : shell.Bounds.Width;
+            SampleVerification.Require(Math.Abs(pane.Bounds.Width - expectedWidth) < 1 &&
+                                       Math.Abs(pane.Bounds.Center.X - notes.Bounds.Width / 2) < 1,
+                string.Format(CultureInfo.InvariantCulture, NotesSizeError, expectedWidth, notes.Bounds.Width,
+                    pane.Bounds));
+
             foreach (var side in shell.Drawers.Where(d =>
                          d.DrawerPlacement is DrawerPlacement.Left or DrawerPlacement.Right))
             {

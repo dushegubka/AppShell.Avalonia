@@ -448,7 +448,8 @@
                     x:DataType="views:MainView"
                     IsOpen="{Binding #NotesToggle.IsChecked, Mode=TwoWay}">
           <shell:Drawer.Layouts>
-            <shell:DrawerLayout MinWidth="720" LayoutBehavior="Split" />
+            <shell:DrawerLayout MinWidth="720" LayoutBehavior="Split" MaxWidth="640"
+                                HorizontalAlignment="Center" IsFloating="True" />
           </shell:Drawer.Layouts>
           <DrawerPage.Drawer>
             <DockPanel Margin="16,8">
