@@ -11,6 +11,7 @@ using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Layout;
 using global::Avalonia.Logging;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
@@ -158,6 +159,14 @@ public sealed class AppShellOverlayHost : ContentControl
 
     public static readonly StyledProperty<BottomSheetSizing> BottomSheetSizingProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, BottomSheetSizing>(nameof(BottomSheetSizing));
+
+    public static readonly StyledProperty<double> MaxBottomSheetWidthProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, double>(nameof(MaxBottomSheetWidth), double.PositiveInfinity,
+            validate: static width => width > 0);
+
+    public static readonly StyledProperty<HorizontalAlignment> BottomSheetHorizontalAlignmentProperty =
+        AvaloniaProperty.Register<AppShellOverlayHost, HorizontalAlignment>(nameof(BottomSheetHorizontalAlignment),
+            validate: static alignment => Enum.IsDefined(alignment));
 
     public static readonly StyledProperty<double> MaxBottomSheetHeightProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, double>(nameof(MaxBottomSheetHeight), double.PositiveInfinity,
@@ -395,6 +404,24 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         get => GetValue(BottomSheetSizingProperty);
         set => SetValue(BottomSheetSizingProperty, value);
+    }
+
+    /// <summary>Maximum width of the bottom sheet in DIP. Must be positive.
+    /// The default, positive infinity, lets the sheet fill the available width.</summary>
+    /// <remarks>The limit applies to the panel, including its handle, and leaves the backdrop full size.
+    /// A custom host template can bind this to Drawer.MaxWidth on the bottom drawer.</remarks>
+    public double MaxBottomSheetWidth
+    {
+        get => GetValue(MaxBottomSheetWidthProperty);
+        set => SetValue(MaxBottomSheetWidthProperty, value);
+    }
+
+    /// <summary>Positions the bottom sheet within the available width. The default is Stretch,
+    /// which centers the panel when its maximum width is smaller than the host.</summary>
+    public HorizontalAlignment BottomSheetHorizontalAlignment
+    {
+        get => GetValue(BottomSheetHorizontalAlignmentProperty);
+        set => SetValue(BottomSheetHorizontalAlignmentProperty, value);
     }
 
     public double MaxBottomSheetHeight
