@@ -28,3 +28,5 @@ ASHELL024 | AppShell | Warning | Repeated While replaces the preceding lifecycle
 ASHELL025 | AppShell | Error | Invalid generated target name
 ASHELL026 | AppShell | Error | Invalid AppShell view template
 ASHELL027 | AppShell | Error | Ambiguous AppShell view template
+ASHELL028 | AppShell | Error | Invalid page restoration
+ASHELL029 | AppShell | Error | Duplicate restore key

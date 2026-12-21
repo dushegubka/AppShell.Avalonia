@@ -7,7 +7,7 @@ using global::AppShell.Avalonia.Navigation.Registration;
 
 [DeepLink("store://flight/{number:int}", Section = "main", Reuse = ShellPageReuse.ReuseCurrent,
     DuplicatePolicy = ShellPageDuplicatePolicy.Join)]
-[AppShellPage<FlightStatusViewModel>]
+[AppShellPage<FlightStatusViewModel>(RestoreKey = "flight")]
 internal sealed class FlightStatusPage : ContentPage
 {
     public FlightStatusPage(FlightStatusViewModel model)

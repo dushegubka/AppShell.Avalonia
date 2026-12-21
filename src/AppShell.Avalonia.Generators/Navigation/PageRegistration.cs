@@ -81,6 +81,7 @@ internal static class PageRegistration
         var targetType = dataTypes is null ? TargetType : TargetType + "<" + dataTypes + ">";
         var initializer =
             RegionFactory.Target(model, compilation, contract, targetType, needsServices ? null : factory);
+        initializer += PageRestoration.Configure(entry, attribute, model, contract, compilation);
         var data = dataTypes is null ? string.Empty : ", " + dataTypes;
         entry.Target = $"internal static {targetType} {name} {{ get; }} = {initializer};";
         entry.Mapping = $"pages.{MapMethodName}<{modelType}, {viewType}{data}>({TargetsTypeName}.{name}, " +
@@ -90,8 +91,17 @@ internal static class PageRegistration
     }
 
     internal static void Emit(SourceProductionContext output, string rootNamespace,
-        (string Mappings, string Targets, string Links) registrations)
+        (string Mappings, string Targets, string Links) registrations, string restoration)
     {
+        var registerRestoration = restoration.Length == 0
+            ? string.Empty
+            : $$"""
+                internal static void RegisterRestorablePages(
+                    this global::AppShell.Avalonia.Navigation.Session.AppShellSession session)
+                {
+                    {{restoration}}
+                }
+                """;
         var registerLinks = registrations.Links.Length > 0
             ? "global::AppShell.Avalonia.Navigation.DeepLinks.DeepLinkExtensions.AddAppShellLinks(services, AppShellGeneratedLinks.Pages);"
             : string.Empty;
@@ -105,6 +115,7 @@ internal static class PageRegistration
                        using global::Microsoft.Extensions.DependencyInjection;
                        internal static class AppShellGeneratedServiceCollectionExtensions
                        {
+                           {{registerRestoration}}
                            internal static IServiceCollection RegisterPages(IServiceCollection services)
                            {
                                {{registerLinks}}
