@@ -15,6 +15,13 @@ public sealed class ShellPageGroup
     private int _pages;
     private int _reservations;
     private bool _closed;
+    internal bool IsClosed => _closed;
+
+    internal ReplayGroup Replay
+    {
+        get => field ??= new ReplayGroup(this);
+        init;
+    }
 
     internal GroupReservation Reserve(NavigationContext session)
     {

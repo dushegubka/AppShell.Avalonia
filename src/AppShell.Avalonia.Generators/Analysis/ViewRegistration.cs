@@ -18,6 +18,7 @@ internal sealed class ViewRegistration
     internal string Model { get; }
     internal string? Name { get; }
     internal Location Location { get; }
+    internal string? RestoreKey { get; set; }
     internal string? Mapping { get; set; }
     internal string? Target { get; set; }
     internal List<Diagnostic> Errors { get; } = [];

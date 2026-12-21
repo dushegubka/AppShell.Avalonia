@@ -19,6 +19,7 @@ internal sealed class RegistrationCatalog
 
     internal (string Mappings, string Targets, string Links) Pages { get; }
     internal (string Mappings, string Targets, string Links) Forms { get; }
+    internal string Restoration { get; private set; } = string.Empty;
     internal List<Diagnostic> Errors { get; } = [];
 
     private (string, string, string) Build(ImmutableArray<ViewRegistration> registrations, bool forms,
@@ -26,6 +27,8 @@ internal sealed class RegistrationCatalog
     {
         var mappings = new StringBuilder();
         var targets = new StringBuilder();
+        var restoreKeys = new HashSet<string>(StringComparer.Ordinal);
+        var restore = new StringBuilder();
         var links = new StringBuilder();
         var entries = registrations.GroupBy(item => item.View, StringComparer.Ordinal)
             .Select(group => group.First()).OrderBy(item => item.View, StringComparer.Ordinal).ToArray();
@@ -59,6 +62,16 @@ internal sealed class RegistrationCatalog
                 continue;
             }
 
+            if (item.RestoreKey is { } key)
+            {
+                if (!restoreKeys.Add(key))
+                {
+                    Errors.Add(Diagnostic.Create(PageRestoration.Duplicate, item.Location, key));
+                }
+
+                restore.AppendLine($"session.RegisterForRestore(AppShellPages.{item.Name});");
+            }
+
             mappings.AppendLine(item.Mapping);
             targets.AppendLine(item.Target);
             foreach (var link in item.Links)
@@ -73,6 +86,11 @@ internal sealed class RegistrationCatalog
                 routes.Add(link.Pattern);
                 links.AppendLine(link.Call);
             }
+        }
+
+        if (restore.Length > 0)
+        {
+            Restoration = restore.ToString();
         }
 
         return (mappings.ToString(), targets.ToString(), links.ToString());

@@ -1,6 +1,8 @@
 namespace AppShell.Avalonia.Navigation.Pages;
 
 using global::Avalonia.Controls;
+using Regions;
+using State;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -15,6 +17,7 @@ internal sealed class PageOpening
         "Reuse is only supported when pushing a page. Remove Reuse from replacement options.";
 
     private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
+    private static readonly ShellPageTransitions _silent = new(null, null);
     private static readonly Task<NavigationResult> _ignored = Task.FromResult(NavigationResult.Ignored);
     private readonly NavigationContext _session;
     private readonly ShellPageRequest _page;
@@ -71,11 +74,36 @@ internal sealed class PageOpening
         return opening.DispatchAsync();
     }
 
+    // The caller already owns this stack's navigation gate.
+    internal static Task<NavigationResult> ReplayAsync(NavigationContext session, AppShell host,
+        PageReplay replay, PageOperation operation, PageOptions? options, Action<Page>? restore,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (replay.Group is { } group)
+        {
+            options = options is null
+                ? new PageOptions { Group = group.Resolve() }
+                : options with { Group = group.Resolve() };
+        }
+
+        var request = replay.Target.Prepare(session.Navigation, replay.Context, options);
+        if (request is null)
+        {
+            return Task.FromResult(NavigationResult.UnknownPage);
+        }
+
+        var opening = new PageOpening(session, request, token, null, operation, RegionPages.Source(request));
+        return opening.OpenOnUiThreadAsync(host, restore);
+    }
+
     private Task<NavigationResult> DispatchAsync() =>
         _session.Navigator.DispatchAsync(OpenOnUiThreadAsync, _cancellationToken,
             changesSection: Options?.Section is not null);
 
-    private async Task<NavigationResult> OpenOnUiThreadAsync(AppShell host)
+    private Task<NavigationResult> OpenOnUiThreadAsync(AppShell host) => OpenOnUiThreadAsync(host, null);
+
+    private async Task<NavigationResult> OpenOnUiThreadAsync(AppShell host, Action<Page>? restore)
     {
         // Resolving an application mapping can race a region moving to a different window.
         if (_session.Region is { } local && _page.Destination is Registration.AppShellPageMapping mapping &&
@@ -153,7 +181,7 @@ internal sealed class PageOpening
 
                 if (Options.Reuse != ShellPageReuse.PopToExisting)
                 {
-                    return await CreateAndNavigateAsync(host, section, currentAttachment.Token);
+                    return await CreateAndNavigateAsync(host, section, currentAttachment.Token, restore);
                 }
 
                 var result = await _session.Navigator.PopToPageAsync(host, section, existing, _cancellationToken);
@@ -161,7 +189,7 @@ internal sealed class PageOpening
             }
         }
 
-        return await CreateAndNavigateAsync(host, section, currentAttachment.Token);
+        return await CreateAndNavigateAsync(host, section, currentAttachment.Token, restore);
     }
 
     private bool ResultNeedsRoot(NavigationPage section) =>
@@ -188,7 +216,7 @@ internal sealed class PageOpening
     }
 
     private async Task<NavigationResult> CreateAndNavigateAsync(AppShell host, NavigationPage section,
-        CancellationToken attachment)
+        CancellationToken attachment, Action<Page>? restore)
     {
         var group = Options?.Group;
         if (group is not null && !group.TryJoin(_session))
@@ -281,6 +309,11 @@ internal sealed class PageOpening
                     return NavigationResult.Rejected;
                 }
 
+                _session.RememberPage(target, content, Options, section.StackDepth == 0 ||
+                                                                _operation == PageOperation.ReplaceStack ||
+                                                                _operation == PageOperation.Replace &&
+                                                                section.StackDepth == 1);
+                restore?.Invoke(target);
                 var onRemoved = _bindPage?.Invoke(section, target);
                 tracked = _session.Pages.Track(section, target, content, windowLifetime, onRemoved,
                     removeOnSectionRemoval: group is not null ||
@@ -306,7 +339,7 @@ internal sealed class PageOpening
                 origin.Navigating += CancelIfDetached;
             }
 
-            var navigation = NavigateAsync(section, target, lifetime, attachment);
+            var navigation = NavigateAsync(section, target, lifetime, attachment, restore is not null);
             var result = replacement is null ? await navigation : await replacement.FinishAsync(navigation, target);
             return FinishOpening(host, section, result);
         }
@@ -349,7 +382,7 @@ internal sealed class PageOpening
     }
 
     private async Task<NavigationResult> NavigateAsync(NavigationPage section, Page target,
-        CancellationToken lifetime, CancellationToken attachment)
+        CancellationToken lifetime, CancellationToken attachment, bool restoring)
     {
         using var guardCancellation = PageLeaveGuard.ObserveCancellation(_session.Pages, section.CurrentPage, lifetime);
         _session.EventTracker?.Target(section, target);
@@ -358,7 +391,7 @@ internal sealed class PageOpening
             return NavigationResult.Rejected;
         }
 
-        await PageStack.ApplyAsync(section, target, _operation, Options?.Transitions);
+        await PageStack.ApplyAsync(section, target, _operation, restoring ? _silent : Options?.Transitions);
 
         // The native stack is updated before its transition finishes. Keep an already-open result page on reattach.
         if (attachment.IsCancellationRequested && (_bindPage is null || !section.HasStackPage(target)))

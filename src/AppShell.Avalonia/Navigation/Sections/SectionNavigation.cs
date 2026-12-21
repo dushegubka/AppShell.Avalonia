@@ -218,6 +218,7 @@ internal sealed class SectionNavigation
 
         if (target.ModalStack.Count == 0 && target.NavigationStack.Count <= 1)
         {
+            _session.ClearForward(target);
             if (modalOnly)
             {
                 _session.EventTracker?.Reset(target);

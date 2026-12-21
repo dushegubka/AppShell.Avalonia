@@ -47,6 +47,11 @@ internal sealed class ShellNavigation
 
     public bool CanGoBack => Current.CanGoBack;
 
+    internal Task<NavigationResult> GoForwardAsync(CancellationToken token) =>
+        DispatchAsync(host => _session.History is { } history
+            ? history.OpenAsync(_session, host, token)
+            : Task.FromResult(NavigationResult.NoHistory), token);
+
     public event EventHandler<NavigationSnapshot>? Changed;
 
     public Task<NavigationResult> SelectSectionAsync(ShellSectionId section,
@@ -260,10 +265,11 @@ internal sealed class ShellNavigation
     internal Exception? Publish(ShellSectionId? section, object? content, bool canGoBack)
     {
         Exception? firstFailure = null;
-        if (_current.Section != section || _current.CanGoBack != canGoBack ||
+        var forward = _session.History?.CanGoForward == true && _session.CurrentStack?.ModalStack.Count == 0;
+        if (_current.Section != section || _current.CanGoBack != canGoBack || _current.CanGoForward != forward ||
             !ReferenceEquals(_current.CurrentContent, content))
         {
-            var snapshot = new NavigationSnapshot(section, content, canGoBack);
+            var snapshot = new NavigationSnapshot(section, content, canGoBack) { CanGoForward = forward };
             Volatile.Write(ref _current, snapshot);
             // The navigation is committed. A failed observer must not turn it into a failed request.
             foreach (var handler in Delegate.EnumerateInvocationList(Changed))

@@ -24,8 +24,9 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             static (output, diagnostic) => output.ReportDiagnostic(diagnostic));
 
         // Compare value projections before formatting. An edit unrelated to registration leaves emitters cached.
-        context.RegisterSourceOutput(catalog.Select(static (value, _) => value.Pages).Combine(root),
-            static (output, pair) => PageRegistration.Emit(output, pair.Right, pair.Left));
+        context.RegisterSourceOutput(
+            catalog.Select(static (value, _) => (value.Pages, value.Restoration)).Combine(root),
+            static (output, pair) => PageRegistration.Emit(output, pair.Right, pair.Left.Pages, pair.Left.Restoration));
         context.RegisterSourceOutput(catalog.Select(static (value, _) => value.Forms).Combine(root),
             static (output, pair) => OverlayRegistration.Emit(output, pair.Right, pair.Left));
         context.RegisterSourceOutput(

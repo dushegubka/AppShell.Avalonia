@@ -160,6 +160,7 @@ internal static class NavigationVerification
         var composition = new SampleComposition();
         try
         {
+            RestorationVerification.Run(composition);
             var first = composition.CreateWindow();
             var second = composition.CreateWindow();
             try

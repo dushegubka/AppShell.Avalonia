@@ -4,6 +4,7 @@ using global::Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Session;
+using State;
 
 internal static class PageRequestFactory
 {
@@ -50,7 +51,8 @@ internal static class PageRequestFactory
                 var services = scope is { } pageScope
                     ? pageScope.ServiceProvider
                     : session.WindowSession.PageServices ?? throw new InvalidOperationException(MissingPageServices);
-                if (scope is not null && services.GetService<AppShellPageNavigationContext>() is { } context)
+                var context = scope is null ? null : services.GetService<AppShellPageNavigationContext>();
+                if (context is not null)
                 {
                     context.Owner = session;
                     context.Data = data;
@@ -62,12 +64,18 @@ internal static class PageRequestFactory
                 }
 
                 var page = createPage(services, state);
+
                 if (title is not null)
                 {
                     page.Header = title;
                 }
 
-                return ValueTask.FromResult(new ShellPageContent(page, title, scope, canLeave));
+                return ValueTask.FromResult(new ShellPageContent(page, title, scope, canLeave)
+                {
+                    Registration = state is AppShellPageMapping { Target: IReplayTarget target }
+                        ? session.DescribePage(target, data, context?.RestorableModel)
+                        : null
+                });
             }
             catch
             {

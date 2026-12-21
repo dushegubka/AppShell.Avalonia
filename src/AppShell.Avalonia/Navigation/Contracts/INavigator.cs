@@ -23,6 +23,17 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
     INavigator? Root { get; }
 
     NavigationSnapshot Current { get; }
+
+    /// <summary>Whether Forward is available in this stack. Independent of other regions.</summary>
+    bool CanGoForward => Current.CanGoForward;
+
+    /// <summary>Reopen the nearest typed page removed by Back with a fresh lifetime.
+    /// Returns NoHistory if disabled or empty. A rejected or cancelled opening does not consume history.</summary>
+    Task<NavigationResult> GoForwardAsync(CancellationToken cancellationToken = default) =>
+        cancellationToken.IsCancellationRequested
+            ? Task.FromCanceled<NavigationResult>(cancellationToken)
+            : Task.FromResult(NavigationResult.NoHistory);
+
     bool IBackNavigator.CanGoBack => Current.CanGoBack;
 
     /// <summary>Reports a committed snapshot on the UI thread. Observer failures are isolated

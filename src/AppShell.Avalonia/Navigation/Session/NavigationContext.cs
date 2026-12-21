@@ -32,6 +32,27 @@ internal sealed class NavigationContext : IAsyncDisposable
     private bool _linksConfigured;
     private NavigationEventSource? _events;
     private FormPresentations? _forms;
+    internal ForwardHistory? History => _stacks?.History;
+    internal State.PageMemory? Memory { get; private set; }
+
+    internal State.RememberedPage? DescribePage(State.IReplayTarget target, object? input, object? model) =>
+        target.Persistence is not null || History is not null
+            ? new State.RememberedPage(new State.PageReplay(target, input),
+                target.Persistence?.Model is null ? null : model)
+            : null;
+
+    internal void RememberPage(Page page, ShellPageContent content, PageOptions? options, bool root)
+    {
+        if (content.Registration is not null || root || Memory is not null)
+        {
+            (Memory ??= new State.PageMemory()).Remember(page, content.Registration, options, root);
+        }
+    }
+
+    internal void ClearForward(NavigationPage section) => _stacks?.ClearForward(section);
+
+    private State.RestorationCatalog? _restoration;
+    internal State.RestorationCatalog Restoration => LazyInitializer.EnsureInitialized(ref _restoration);
 
     internal ModalPresentation DefaultModalPresentation
     {
@@ -265,6 +286,8 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal void TransferTo(NavigationContext replacement)
     {
+        _stacks?.ClearHistories();
+        Memory = null;
         _roots?.ReconcileLoadedRoots(null);
         Pages.RemoveSessionPages();
         _regions?.TransferTo(replacement);
@@ -286,6 +309,9 @@ internal sealed class NavigationContext : IAsyncDisposable
             _lifetime.CancelAndDispose(old.Source);
         }
 
+        _stacks?.ClearHistories();
+        Memory = null;
+        _stacks?.UpdateHistory();
         _lifecycle?.ChangeWindow(WindowSession.WindowToken);
         Pages.RemoveSessionPages();
         Navigation.ResetMappings();
@@ -301,6 +327,10 @@ internal sealed class NavigationContext : IAsyncDisposable
         }
 
         _regions?.ChangeWindow(previous);
+        if (Navigator.Current.CanGoForward)
+        {
+            Publish();
+        }
     }
 
     internal void Detach(AppShell host)
@@ -336,6 +366,8 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal void CloseHost()
     {
+        _stacks?.ClearHistories();
+        Memory = null;
         _events?.Close();
         _lifecycle?.Dispose();
         _lifecycle = null;
@@ -381,6 +413,7 @@ internal sealed class NavigationContext : IAsyncDisposable
                 _roots?.ReconcileLoadedRoots(currentHost);
                 Navigator.Sections.ReconcilePreviousSections(currentHost.NavigationItems);
                 _lifecycle?.ReconcileSections(currentHost.NavigationItems);
+                _stacks?.ForgetInactive(items);
                 Pages.Reconcile(currentHost.NavigationItems);
 
                 // A release callback can reinsert a section before its page options have been saved.
@@ -411,7 +444,7 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal void TransferRegionStack(NavigationPage previous, NavigationPage next)
     {
-        RegionStackTransfer.Move(Pages, previous, next);
+        RegionStackTransfer.Move(Pages, previous, next, _stacks);
         _lifecycle?.TransferStack(previous, next);
     }
 
