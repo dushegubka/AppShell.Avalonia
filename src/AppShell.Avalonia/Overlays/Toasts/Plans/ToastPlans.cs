@@ -88,9 +88,9 @@ internal sealed class ToastPlans
         return false;
     }
 
-    internal void SubmitPlan(ToastPlanScheduler plan, OverlayPresentation toast, OverlayPresentation? previous = null)
+    internal void SubmitPlan(ToastPlanScheduler plan, OverlayPresentation toast, OverlayPresentation? superseded = null)
     {
-        plan.Submit(toast, previous);
+        plan.Submit(toast, superseded);
         // A policy can change during Decide and move the request to another queue.
         if (_host.MaxPendingToasts == 0 && !toast.IsClosed && !_host.Stack.Toasts.Contains(toast))
         {
@@ -171,47 +171,8 @@ internal sealed class ToastPlans
             matchingPlan = plan;
         }
 
-        return CanAdmitToast(presentation, services);
+        return presentation.CanMount(_host, services);
     }
-
-    internal void Reclassify(OverlayPresentation toast, bool matches)
-    {
-        if (Scheduler is not { Policy: not null } plan)
-        {
-            return;
-        }
-
-        if (toast.IsClosed || !ReferenceEquals(plan.Policy, _host.ToastStackPolicy))
-        {
-            return;
-        }
-
-        if (matches)
-        {
-            if (plan.Contains(toast))
-            {
-                plan.Refresh();
-                return;
-            }
-
-            _host.Stack.RemovePending(toast);
-            plan.Add(toast);
-        }
-        else if (plan.Remove(toast))
-        {
-            if (!_host.Stack.Toasts.Contains(toast))
-            {
-                _host.Stack.Enqueue(toast);
-            }
-
-            _host.Ordering.UpdateVisibleToasts();
-        }
-
-        plan.Schedule();
-    }
-
-    internal bool CanAdmitToast(OverlayPresentation presentation, OverlayServices? services) =>
-        presentation.CanMount(_host, services);
 
     private void ConfigureToastPlan(IToastPlanPolicy? policy)
     {
@@ -256,132 +217,5 @@ internal sealed class ToastPlans
         }
 
         _host.Ordering.UpdateVisibleToasts();
-    }
-
-    internal bool FitsQueue(ToastPlanScheduler plan, List<OverlayPresentation> approved, int dismissed)
-    {
-        var excess = plan.Count - dismissed - (_host.MaxPendingToasts - _host.Stack.Pending.Count);
-        if (excess <= 0)
-        {
-            return true;
-        }
-
-        var (visible, slots, interactiveSlots) = SelectVisible(plan, approved, null);
-        excess -= visible;
-        if (excess > 0)
-        {
-            // A regular toast can fill a slot freed by this plan, subject to the same input quota.
-            foreach (var toast in _host.Stack.Pending)
-            {
-                if (!plan.IsReplacing(toast))
-                {
-                    if (slots <= 0 || toast.Toast.IsInteractive && interactiveSlots <= 0)
-                    {
-                        continue;
-                    }
-
-                    slots--;
-                    if (toast.Toast.IsInteractive)
-                    {
-                        interactiveSlots--;
-                    }
-                }
-
-                if (--excess == 0)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return excess <= 0;
-    }
-
-    private (int Visible, int Slots, int InteractiveSlots) SelectVisible(ToastPlanScheduler plan,
-        IReadOnlyList<OverlayPresentation> approved, List<OverlayPresentation>? target)
-    {
-        var slots = _host.Stack.VisibleToastLimit;
-        var interactiveSlots = _host.MaxVisibleInteractiveToasts ?? int.MaxValue;
-        foreach (var toast in _host.Stack.Toasts)
-        {
-            if (!plan.Contains(toast) && (target is not null || !plan.IsReplacing(toast)))
-            {
-                slots--;
-                if (toast.Toast.IsInteractive)
-                {
-                    interactiveSlots--;
-                }
-            }
-        }
-
-        var count = 0;
-        for (var index = 0; index < approved.Count && count < slots; index++)
-        {
-            var toast = approved[index];
-            if (toast.IsClosed || (toast.Toast.IsInteractive && interactiveSlots <= 0))
-            {
-                continue;
-            }
-
-            target?.Add(toast);
-            count++;
-            if (toast.Toast.IsInteractive)
-            {
-                interactiveSlots--;
-            }
-        }
-
-        return (count, slots - count, interactiveSlots);
-    }
-
-    internal void ReconcilePlannedToasts()
-    {
-        if (Scheduler is not { HasPlan: true, Policy: { } policy } plan ||
-            !ReferenceEquals(policy, _host.ToastStackPolicy))
-        {
-            return;
-        }
-
-        var target = new List<OverlayPresentation>(Math.Min(plan.Approved.Count, _host.Stack.VisibleToastLimit));
-        SelectVisible(plan, plan.Approved, target);
-        var hidden = false;
-        for (var index = _host.Stack.Toasts.Count - 1; index >= 0 && !_host.Ordering.IsInvalidated; index--)
-        {
-            var toast = _host.Stack.Toasts[index];
-            if (plan.Contains(toast) && !target.Contains(toast))
-            {
-                _host.Stack.HideVisibleToast(toast);
-                hidden = true;
-            }
-        }
-
-        foreach (var toast in target)
-        {
-            if (_host.Ordering.IsInvalidated)
-            {
-                return;
-            }
-
-            if (!_host.Stack.Toasts.Contains(toast))
-            {
-                _host.Stack.AddVisibleToast(toast, plan.DefaultDuration);
-            }
-        }
-
-        var next = 0;
-        for (var index = 0;
-             index < _host.Stack.Toasts.Count && next < target.Count && !_host.Ordering.IsInvalidated;
-             index++)
-        {
-            if (plan.Contains(_host.Stack.Toasts[index]))
-            {
-                _host.Stack.MovePlannedToast(target[next++], index);
-            }
-        }
-
-        if (hidden && !_host.Ordering.IsInvalidated && _host.Stack.Pending.Count > 0)
-        {
-            _host.Ordering.ReconcileVisibleToasts();
-        }
     }
 }

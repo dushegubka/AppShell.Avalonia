@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Sections;
 
+using System.Diagnostics.CodeAnalysis;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -21,7 +22,7 @@ internal sealed class SectionNavigation
 
     internal async Task<NavigationResult> SelectItemAsync(AppShell host, object item,
         CancellationToken cancellationToken,
-        bool reselect = false)
+        bool reselect = false, bool isBack = false)
     {
         if (host.IndexOfSectionItem(item) < 0 || host.ResolveSection(item) is not { } target)
         {
@@ -97,6 +98,11 @@ internal sealed class SectionNavigation
             }
         }
 
+        if (!isBack && _session.Pages.IsReleaseQueueFull && target.NeedsRoot)
+        {
+            return NavigationResult.QueueFull;
+        }
+
         IsCommittingSelection = true;
         try
         {
@@ -108,7 +114,7 @@ internal sealed class SectionNavigation
         }
 
         return ReferenceEquals(host.SelectedSection, target)
-            ? await WaitForSelectedRootAsync(host, target, attachment, cancellationToken)
+            ? await WaitForSelectedRootAsync(host, target, attachment, cancellationToken, isBack)
             : NavigationResult.Rejected;
 
         NavigationResult CheckSelection()
@@ -128,11 +134,11 @@ internal sealed class SectionNavigation
     }
 
     internal async Task<NavigationResult> WaitForSelectedRootAsync(AppShell host, ShellSection section,
-        NavigationAttachment attachment, CancellationToken cancellationToken)
+        NavigationAttachment attachment, CancellationToken cancellationToken, bool isBack = false)
     {
         var result = section.RootPageRequest is null
             ? NavigationResult.Completed
-            : await _session.Roots.EnsureSectionRootAsync(section).WaitAsync(cancellationToken);
+            : await _session.Roots.EnsureSectionRootAsync(section, isBack).WaitAsync(cancellationToken);
         if (!ReferenceEquals(_session.AttachedShell, host) || !ReferenceEquals(_session.Attachment, attachment))
         {
             return NavigationResult.HostUnavailable;
@@ -239,7 +245,8 @@ internal sealed class SectionNavigation
         return NavigationResult.Rejected;
     }
 
-    internal static bool TryFindSection(AppShell host, ShellSectionId id, out int index, out ShellSection? section)
+    internal static bool TryFindSection(AppShell host, ShellSectionId id, out int index,
+        [NotNullWhen(true)] out ShellSection? section)
     {
         index = -1;
         section = null;
@@ -320,7 +327,7 @@ internal sealed class SectionNavigation
             return NavigationResult.NoHistory;
         }
 
-        var result = await SelectItemAsync(host, item.Item, cancellationToken);
+        var result = await SelectItemAsync(host, item.Item, cancellationToken, isBack: true);
         if (result == NavigationResult.Completed)
         {
             _previousSections?.Remove(section);

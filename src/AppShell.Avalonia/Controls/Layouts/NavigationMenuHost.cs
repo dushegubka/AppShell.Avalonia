@@ -244,6 +244,8 @@ internal sealed class NavigationMenuHost : IDisposable
         }
     }
 
+    internal void UpdateRailBackHandling() => _rail?.UpdateBackHandling();
+
     internal bool UsesGroups => _groups is not null;
     internal bool GroupOpen => _groups?.IsOpen == true;
     internal bool BackInGroup() => _groups?.Back() == true;
@@ -509,14 +511,14 @@ internal sealed class NavigationMenuHost : IDisposable
         {
             _owner = _shell.Control as AppShell ?? _shell.Control.FindAncestorOfType<AppShell>();
             _shell.Control.LayoutUpdated += OnLayoutUpdated;
-            _owner?.MenuOpened(this);
+            _owner?.Menu.MenuOpened(this);
         }
         else
         {
             _shell.Control.LayoutUpdated -= OnLayoutUpdated;
             var owner = _owner;
             _owner = null;
-            owner?.MenuClosed(this);
+            owner?.Menu.MenuClosed(this);
         }
     }
 

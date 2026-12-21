@@ -64,8 +64,8 @@ public sealed class NavigationRegion : INavigator
     /// When omitted, uses the current window's default duration.</summary>
     public TimeSpan DefaultToastDuration
     {
-        get => Session.DefaultToastDuration;
-        init => Session.DefaultToastDuration = value;
+        get => Session.Overlays.DefaultToastDuration;
+        init => Session.Overlays.DefaultToastDuration = value;
     }
 
     /// <summary>Stable key unique among regions of one owner page. Unnamed regions are not persisted.</summary>
@@ -133,7 +133,7 @@ public sealed class NavigationRegion : INavigator
         Session.Navigator.GoForwardAsync(cancellationToken);
 
     public INavigationEvents NavigationEvents => Session.NavigationEvents;
-    public ShellDeepLinks Links => Session.GetLinks();
+    public ShellDeepLinks Links => Session.Configuration.GetLinks();
     IOverlayServices INavigator.Overlays => Session.Overlays;
     public IDialogService Dialogs => Session.Overlays;
     public IModalService Modals => Session.Overlays;

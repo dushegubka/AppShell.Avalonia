@@ -15,7 +15,6 @@ using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Toasts;
 using global::AppShell.Avalonia.Overlays.Popups;
-using global::AppShell.Avalonia.Overlays.Registration;
 
 /// <summary>Registers shell sessions with DI-managed page scopes.</summary>
 public static class AppShellServiceCollectionExtensions
@@ -31,18 +30,18 @@ public static class AppShellServiceCollectionExtensions
         services.TryAddSingleton(provider => new PageTypeMappings(services,
             provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>().Values));
         services.TryAddSingleton(new WindowRegistrations(services));
-        services.TryAddScoped(static _ => new AppShellPageNavigationContext());
+        services.TryAddScoped(static _ => new NavigationScopeContext());
         services.TryAddScoped<INavigator>(static provider => Owner(provider).Navigation);
         services.TryAddScoped<IBackNavigator>(static provider => provider.GetRequiredService<INavigator>());
         services.TryAddScoped<IPageNavigator>(static provider => provider.GetRequiredService<INavigator>());
         services.TryAddScoped<IPageResultNavigator>(static provider => provider.GetRequiredService<INavigator>());
         services.TryAddScoped<IOverlayServices>(static provider => provider.GetRequiredService<INavigator>().Overlays);
         services.TryAddScoped<INavigationEvents>(static provider => Owner(provider).NavigationEvents);
-        services.TryAddScoped<IDialogService>(static provider => Owner(provider).Dialogs);
-        services.TryAddScoped<IModalService>(static provider => Owner(provider).Modals);
-        services.TryAddScoped<IPopupService>(static provider => Owner(provider).Popups);
-        services.TryAddScoped<IBottomSheetService>(static provider => Owner(provider).BottomSheets);
-        services.TryAddScoped<IToastService>(static provider => Owner(provider).Toasts);
+        services.TryAddScoped<IDialogService>(static provider => Owner(provider).Overlays);
+        services.TryAddScoped<IModalService>(static provider => Owner(provider).Overlays);
+        services.TryAddScoped<IPopupService>(static provider => Owner(provider).Overlays);
+        services.TryAddScoped<IBottomSheetService>(static provider => Owner(provider).Overlays);
+        services.TryAddScoped<IToastService>(static provider => Owner(provider).Overlays);
         services.TryAddScoped(static provider => provider.GetRequiredService<INavigator>().Links);
         return services;
     }
@@ -82,8 +81,7 @@ public static class AppShellServiceCollectionExtensions
 
     private static AppShellSession ResolveSession(IServiceProvider provider, Func<IServiceProvider, object>? factory)
     {
-        var owner = provider.GetRequiredService<AppShellPageNavigationContext>().Window ??
-                    provider.GetService<OverlayScopeContext>()?.Window;
+        var owner = provider.GetRequiredService<NavigationScopeContext>().Window;
         if (owner is not null)
         {
             return new AppShellSession(owner);
@@ -94,13 +92,12 @@ public static class AppShellServiceCollectionExtensions
             ? new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() }
             : (AppShellSession)factory(provider);
         provider.GetService<WindowSessionOptions>()?.Apply(window);
-        window.Context.RegistrationServices = provider;
+        window.Context.Configuration.RegistrationServices = provider;
         return window;
     }
 
     private static NavigationContext Owner(IServiceProvider provider) =>
-        provider.GetRequiredService<AppShellPageNavigationContext>().Owner ??
-        provider.GetService<OverlayScopeContext>()?.Owner ??
+        provider.GetRequiredService<NavigationScopeContext>().Owner ??
         ResolveRegisteredSession(provider).Context;
 
     internal static AppShellSession ResolveRegisteredSession(IServiceProvider provider)
@@ -111,7 +108,7 @@ public static class AppShellServiceCollectionExtensions
 
     internal static IReadOnlyDictionary<Type, AppShellPageMapping>? GetMappings(NavigationContext context)
     {
-        var root = context.WindowSession;
+        var root = context.WindowSession.Configuration;
         if (GetPageRegistrationProvider(root) is { } pageProvider)
         {
             return pageProvider.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>();
@@ -125,9 +122,9 @@ public static class AppShellServiceCollectionExtensions
     }
 
     internal static PageTypeMappings? GetPageTypeMappings(NavigationContext context) =>
-        GetPageRegistrationProvider(context.WindowSession)?.GetService<PageTypeMappings>();
+        GetPageRegistrationProvider(context.WindowSession.Configuration)?.GetService<PageTypeMappings>();
 
-    private static IServiceProvider? GetPageRegistrationProvider(NavigationContext root)
+    private static IServiceProvider? GetPageRegistrationProvider(SessionConfiguration root)
     {
         if (root.PageScopeFactory is not { } scopeFactory)
         {
@@ -162,7 +159,7 @@ public static class AppShellServiceCollectionExtensions
 
     internal static void ConfigureLinks(NavigationContext context, ShellDeepLinks links)
     {
-        var root = context.WindowSession;
+        var root = context.WindowSession.Configuration;
         using var lookup = root.RegistrationServices is null && root.PageServices is null
             ? root.PageScopeFactory?.CreateScope()
             : null;
@@ -201,7 +198,7 @@ public static class AppShellServiceCollectionExtensions
         services.AddAppShellSession();
         services.TryAddScoped(static provider =>
         {
-            var context = provider.GetRequiredService<AppShellPageNavigationContext>();
+            var context = provider.GetRequiredService<NavigationScopeContext>();
             var group = context.Group ?? throw new InvalidOperationException(ShellPageGroup.MissingGroup);
             return new ShellGroupState<T>(group, group.Resolve<T>());
         });

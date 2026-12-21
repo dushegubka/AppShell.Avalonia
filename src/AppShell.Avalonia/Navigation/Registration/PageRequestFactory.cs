@@ -53,7 +53,7 @@ internal static class PageRequestFactory
         new(token =>
         {
             token.ThrowIfCancellationRequested();
-            var scope = session.WindowSession.PageScopeFactory?.CreateAsyncScope();
+            var scope = session.WindowSession.Configuration.PageScopeFactory?.CreateAsyncScope();
             try
             {
                 if (data is not null && scope is null)
@@ -63,8 +63,9 @@ internal static class PageRequestFactory
 
                 var services = scope is { } pageScope
                     ? pageScope.ServiceProvider
-                    : session.WindowSession.PageServices ?? throw new InvalidOperationException(MissingPageServices);
-                var context = scope is null ? null : services.GetService<AppShellPageNavigationContext>();
+                    : session.WindowSession.Configuration.PageServices ??
+                      throw new InvalidOperationException(MissingPageServices);
+                var context = scope is null ? null : services.GetService<NavigationScopeContext>();
                 if (context is not null)
                 {
                     context.Owner = session;
@@ -107,7 +108,7 @@ internal static class PageRequestFactory
                 {
                     if (context is null && target.Persistence?.Model is not null)
                     {
-                        context = services.GetService<AppShellPageNavigationContext>();
+                        context = services.GetService<NavigationScopeContext>();
                     }
 
                     registration = session.DescribePage(target, data, context?.GetRestorableModel(mapping));

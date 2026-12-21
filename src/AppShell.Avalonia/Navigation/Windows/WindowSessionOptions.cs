@@ -59,7 +59,7 @@ public sealed class WindowSessionOptions
     {
         if (_presentation is { } presentation)
         {
-            session.Context.DefaultModalPresentation = presentation;
+            session.Context.Configuration.DefaultModalPresentation = presentation;
         }
 
         if (_limit is { } limit)
@@ -69,7 +69,7 @@ public sealed class WindowSessionOptions
 
         if (_duration is { } duration)
         {
-            session.Context.DefaultToastDuration = duration;
+            session.Context.Overlays.DefaultToastDuration = duration;
         }
     }
 }

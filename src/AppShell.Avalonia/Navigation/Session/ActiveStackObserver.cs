@@ -100,9 +100,9 @@ internal sealed class ActiveStackObserver
 
         _session.Back.ObserveBackHandler(previous, page);
         _session.Regions?.Observe(page);
-        if (_session.Region is null)
+        if (_session.Region is null && !ReferenceEquals(previous, page))
         {
-            _session.AttachedShell?.ObserveNavigationVisibility(page);
+            _session.AttachedShell?.UpdateNavigationVisibility(page);
         }
 
         var content = page is ContentPage contentPage ? contentPage.Content : page;
@@ -269,6 +269,12 @@ internal sealed class ActiveStackObserver
             else if (args.Property == AppShell.LifecycleProperty)
             {
                 _session.RefreshLifecycle();
+            }
+            else if (_session.Region is null && (args.Property == AppShell.IsNavigationVisibleProperty ||
+                                                 args.Property == AppShell.IsHeaderVisibleProperty ||
+                                                 args.Property == AppShell.IsFooterVisibleProperty))
+            {
+                _session.AttachedShell?.UpdateNavigationVisibility(_observedPage);
             }
 
             return;

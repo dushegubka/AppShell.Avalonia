@@ -87,6 +87,9 @@ public sealed class ShellSection : NavigationPage
         set => SetValue(BadgeProperty, value);
     }
 
+    internal bool HasRoot => Content is not null || NavigationStack.Count > 0;
+    internal bool NeedsRoot => RootPageRequest is not null && !HasRoot;
+
     /// <summary>Creates the root of an empty section on its first selection.</summary>
     public ShellPageRequest? RootPageRequest
     {

@@ -109,7 +109,7 @@ public sealed class AppShellPageRegistration
 
     private void RegisterPageContext<TContext>() where TContext : class =>
         _services.TryAddScoped(static services =>
-            services.GetRequiredService<AppShellPageNavigationContext>().GetData<TContext>());
+            services.GetRequiredService<NavigationScopeContext>().GetData<TContext>());
 
     private void RegisterScopedPage<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
@@ -137,7 +137,7 @@ public sealed class AppShellPageRegistration
             var page = createPage(services, model);
             if (target is IReplayTarget { Persistence.Model: not null })
             {
-                services.GetRequiredService<AppShellPageNavigationContext>().RememberRestorableModel(mapping, model);
+                services.GetRequiredService<NavigationScopeContext>().RememberRestorableModel(mapping, model);
             }
 
             return page;

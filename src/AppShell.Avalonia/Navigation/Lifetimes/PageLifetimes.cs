@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Lifetimes;
 
 using global::AppShell.Avalonia.Notifications;
+using global::AppShell.Avalonia.Navigation.Session;
 using System.Runtime.CompilerServices;
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -17,8 +18,14 @@ internal sealed class PageLifetimes
     private readonly HashSet<Page> _pendingStackRemovals = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Page> _removingStackPages = new(ReferenceEqualityComparer.Instance);
     private HashSet<Page>? _stackPages;
+    private readonly NavigationContext _session;
     private PageReleaseQueue? _releases;
     private ConditionalWeakTable<NavigationPage, DetachedPageOptions>? _detachedOptions;
+
+    internal PageLifetimes(NavigationContext session)
+    {
+        _session = session;
+    }
 
     public event EventHandler<Exception>? CleanupFailed;
 
@@ -37,6 +44,8 @@ internal sealed class PageLifetimes
     internal void ClearSubscribers() => CleanupFailed = null;
 
     internal void ReportFailure(Exception exception) => ObserverDelivery.Notify(CleanupFailed, this, exception);
+
+    internal bool IsReleaseQueueFull => _releases?.IsFull == true;
 
     public Task WhenReleasedAsync() => Volatile.Read(ref _releases)?.WhenReleasedAsync() ?? Task.CompletedTask;
 
@@ -272,7 +281,7 @@ internal sealed class PageLifetimes
     {
         if (lifetime is not null)
         {
-            (_releases ??= new PageReleaseQueue(this)).Enqueue(order ?? this, lifetime);
+            (_releases ??= new PageReleaseQueue(_session)).Enqueue(order ?? this, lifetime);
         }
     }
 

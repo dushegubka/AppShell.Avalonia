@@ -13,7 +13,8 @@ public enum NavigationResult
     UnknownPage = 5,
     InputRequired = 6,
 
-    /// <summary>The stack has reached its limit of waiting requests. The new request was not started.</summary>
+    /// <summary>The stack reached its waiting limit or has at least 64 unfinished cleanup operations.
+    /// No new page was created. Back and shutdown remain available during cleanup.</summary>
     QueueFull = 7,
 
     /// <summary>A pending request matched the key and the caller chose Ignore. No new transition ran.</summary>

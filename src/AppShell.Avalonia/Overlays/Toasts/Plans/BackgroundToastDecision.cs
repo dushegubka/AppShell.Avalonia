@@ -20,6 +20,8 @@ internal sealed class BackgroundToastDecision
 
     internal async Task EvaluateAsync(IToastPlanPolicy policy, ToastStackSnapshot snapshot, long revision)
     {
+        // A late worker must not initialize a new application's dispatcher after the host closes.
+        var dispatcher = Dispatcher.UIThread;
         ToastStackPlan? plan = null;
         Exception? error = null;
         try
@@ -32,7 +34,7 @@ internal sealed class BackgroundToastDecision
             error = exception;
         }
 
-        Dispatcher.UIThread.Post(() =>
+        dispatcher.Post(() =>
         {
             var owner = _owner;
             _owner = null;

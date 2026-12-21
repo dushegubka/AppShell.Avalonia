@@ -15,6 +15,64 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 public sealed class NavigationVisibilityTests
 {
+    [AvaloniaFact]
+    public async Task VisibilityCallback_ChangesSection_KeepsLatestPageSettings()
+    {
+        // Arrange
+        await using var f = new NavigationVisibilityFixture();
+        var shell = f.Shell;
+        var root = f.Section.CurrentPage!;
+        const int Next = 1;
+        AppShell.SetIsNavigationVisible(root, false);
+        AppShell.SetIsFooterVisible(root, false);
+        shell.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == AppShell.IsHeaderEffectivelyVisibleProperty && !shell.IsHeaderEffectivelyVisible)
+            {
+                shell.SelectedIndex = Next;
+            }
+        };
+
+        // Act
+        AppShell.SetIsHeaderVisible(root, false);
+
+        // Assert
+        shell.SelectedIndex.Should().Be(Next);
+        shell.IsHeaderEffectivelyVisible.Should().BeTrue();
+        shell.IsFooterEffectivelyVisible.Should().BeTrue();
+        shell.IsNavigationEffectivelyVisible.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task ChangingInactivePageVisibility_AffectsOnlyItsOwnVisit()
+    {
+        // Arrange
+        await using var f = new NavigationVisibilityFixture();
+        var timeout = TimeSpan.FromSeconds(5);
+        var root = f.Section.CurrentPage!;
+        var detail = new ContentPage();
+        var nav = f.Session.Navigation;
+        await nav.PushAsync(new ShellPageRequest(detail)).WaitAsync(timeout);
+
+        // Act
+        AppShell.SetIsNavigationVisible(root, false);
+        AppShell.SetIsHeaderVisible(root, false);
+        AppShell.SetIsFooterVisible(root, false);
+
+        // Assert
+        f.Shell.IsNavigationEffectivelyVisible.Should().BeTrue();
+        f.Shell.IsHeaderEffectivelyVisible.Should().BeTrue();
+        f.Shell.IsFooterEffectivelyVisible.Should().BeTrue();
+        (await nav.GoBackAsync().WaitAsync(timeout)).Should().Be(NavigationResult.Completed);
+        AppShell.SetIsNavigationVisible(detail, false);
+        AppShell.SetIsNavigationVisible(detail, true);
+        f.Shell.IsNavigationEffectivelyVisible.Should().BeFalse();
+        f.Shell.IsHeaderEffectivelyVisible.Should().BeFalse();
+        f.Shell.IsFooterEffectivelyVisible.Should().BeFalse();
+        AppShell.SetIsNavigationVisible(root, true);
+        f.Shell.IsNavigationEffectivelyVisible.Should().BeTrue();
+    }
+
     [AvaloniaTheory]
     [InlineData(Dock.Top)]
     [InlineData(Dock.Bottom)]

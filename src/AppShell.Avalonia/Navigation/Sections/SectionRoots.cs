@@ -33,7 +33,7 @@ internal sealed class SectionRoots
 
     internal Task[] PendingCreations() => _rootCreations.Select(root => root.Finished.Task).ToArray();
 
-    internal Task<NavigationResult> EnsureSectionRootAsync(ShellSection section)
+    internal Task<NavigationResult> EnsureSectionRootAsync(ShellSection section, bool isBack = false)
     {
         if (section.RootPageRequest is not { } request)
         {
@@ -52,10 +52,10 @@ internal sealed class SectionRoots
 
         if (_rootResets.TryGetValue(section, out var reset))
         {
-            return WaitForSectionResetAsync(section, reset.Task);
+            return WaitForSectionResetAsync(section, reset.Task, isBack);
         }
 
-        if (HasRoot(section))
+        if (section.HasRoot)
         {
             return Task.FromResult(NavigationResult.Completed);
         }
@@ -67,6 +67,11 @@ internal sealed class SectionRoots
             return ReferenceEquals(_creating.Value, previous)
                 ? Task.FromResult(NavigationResult.Rejected)
                 : previous.Completion.Task;
+        }
+
+        if (!isBack && _session.Pages.IsReleaseQueueFull)
+        {
+            return Task.FromResult(NavigationResult.QueueFull);
         }
 
         var opening = new RootCreation(request, attachment, _session.WindowToken);
@@ -83,10 +88,11 @@ internal sealed class SectionRoots
         return opening.Completion.Task;
     }
 
-    private async Task<NavigationResult> WaitForSectionResetAsync(ShellSection section, Task<NavigationResult> reset)
+    private async Task<NavigationResult> WaitForSectionResetAsync(ShellSection section, Task<NavigationResult> reset,
+        bool isBack)
     {
         var result = await reset;
-        return result == NavigationResult.Completed ? await EnsureSectionRootAsync(section) : result;
+        return result == NavigationResult.Completed ? await EnsureSectionRootAsync(section, isBack) : result;
     }
 
     private async Task CreateRootAsync(AppShell host, ShellSection section, RootCreation opening)
@@ -98,7 +104,7 @@ internal sealed class SectionRoots
         try
         {
             result = CheckRootAvailability(host, section, opening);
-            if (result != NavigationResult.Completed || HasRoot(section))
+            if (result != NavigationResult.Completed || section.HasRoot)
             {
                 return;
             }
@@ -131,7 +137,7 @@ internal sealed class SectionRoots
             }
 
             result = CheckRootAvailability(host, section, opening);
-            if (result != NavigationResult.Completed || HasRoot(section))
+            if (result != NavigationResult.Completed || section.HasRoot)
             {
                 return;
             }
@@ -371,7 +377,4 @@ internal sealed class SectionRoots
             _session.Pages.ReportFailure(exception);
         }
     }
-
-    private static bool HasRoot(ShellSection section) =>
-        section.Content is not null || section.NavigationStack.Count > 0;
 }

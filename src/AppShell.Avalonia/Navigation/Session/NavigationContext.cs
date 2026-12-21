@@ -1,10 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
-using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Regions;
-using global::Avalonia.Threading;
-using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Lifecycle.Execution;
@@ -15,25 +12,16 @@ using global::AppShell.Avalonia.Navigation.Events;
 using global::AppShell.Avalonia.Navigation.Events.Delivery;
 using global::AppShell.Avalonia.Navigation.Lifetimes;
 using global::AppShell.Avalonia.Navigation.Pages;
-using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Sections;
-using global::AppShell.Avalonia.Overlays.BottomSheets;
-using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Hosting;
-using global::AppShell.Avalonia.Overlays.Modals;
-using global::AppShell.Avalonia.Overlays.Popups;
-using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Owns a single stack and its resources. Only the window context handles section changes.</summary>
 internal sealed class NavigationContext : IAsyncDisposable
 {
     private const string AlreadyHosted = "This NavigationContext is already attached to another shell.";
     private readonly Lock _configurationLock = new();
-    private ShellDeepLinks? _links;
-    private bool _linksConfigured;
     private NavigationEventSource? _events;
     private DestinationCatalog? _destinations;
-    private FormPresentations? _forms;
     internal ForwardHistory? History => _stacks?.History;
     internal State.PageMemory? Memory { get; private set; }
 
@@ -53,90 +41,17 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal void ClearForward(NavigationPage section) => _stacks?.ClearForward(section);
 
-    private State.RestorationCatalog? _restoration;
-    internal State.RestorationCatalog Restoration => LazyInitializer.EnsureInitialized(ref _restoration);
+    private SessionConfiguration? _configuration;
 
-    internal void RegisterRestorable(State.IReplayTarget target, Func<object?, ShellPageKey>? keySelector)
-    {
-        lock (_configurationLock)
-        {
-            ObjectDisposedException.ThrowIf(IsDisposed, typeof(AppShellSession));
-            Restoration.Register(target, keySelector);
-        }
-    }
+    internal SessionConfiguration Configuration => Volatile.Read(ref _configuration) ??
+                                                   LazyInitializer.EnsureInitialized(ref _configuration,
+                                                       () => new SessionConfiguration(this, _configurationLock));
 
-    internal ModalPresentation DefaultModalPresentation
-    {
-        get;
-        set
-        {
-            ModalRequest.Validate(value);
-            field = value;
-        }
-    } = ModalPresentation.Dialog;
-
-    internal FormPresentations Forms => LazyInitializer.EnsureInitialized(ref _forms);
-
-    internal ShellDeepLinks GetLinks()
-    {
-        lock (_configurationLock)
-        {
-            var existing = _links;
-            var links = _links ??= new ShellDeepLinks(Navigation);
-            if (IsDisposed)
-            {
-                links.Close();
-                return links;
-            }
-
-            if (_linksConfigured || (!Navigation.IsWindow && Region is null))
-            {
-                return links;
-            }
-
-            // A configuration callback can close the session before the router is returned.
-            _linksConfigured = true;
-            try
-            {
-                if (existing is null)
-                {
-                    AppShellServiceCollectionExtensions.ConfigureLinks(this, links);
-                }
-                else
-                {
-                    links.ExtendBeforeAttachment(this);
-                }
-            }
-            catch
-            {
-                _linksConfigured = false;
-                if (existing is null)
-                {
-                    links.Close();
-                    _links = null;
-                }
-
-                throw;
-            }
-
-            return links;
-        }
-    }
-
-    internal void OnRegionAttached()
-    {
-        lock (_configurationLock)
-        {
-            if (_links is not null && !_linksConfigured)
-            {
-                GetLinks();
-            }
-        }
-    }
+    internal void OnRegionAttached() => Volatile.Read(ref _configuration)?.OnRegionAttached();
 
     internal NavigationQueue Queue { get; } = new();
     internal ShellNavigation Navigator { get; }
-    internal PageLifetimes Pages { get; } = new();
+    internal PageLifetimes Pages { get; }
     private readonly SessionLifetime _lifetime;
     internal CancellationToken WindowToken => _lifetime.Token;
     internal AppShell? AttachedShell { get; private set; }
@@ -150,7 +65,6 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal NavigationPage? CurrentStack => Region is null ? AttachedShell?.SelectedSection : Region.Host;
     internal RegionNode? Region { get; set; }
     internal NavigationContext WindowSession => Region is { } node ? node.Parent.Session.WindowSession : this;
-    internal IServiceProvider? RegistrationServices { get; set; }
     private volatile RegionCollection? _regions;
     internal RegionCollection? Regions => _regions;
 
@@ -210,6 +124,7 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal NavigationContext(TimeProvider timeProvider, NavigationRegion? owner = null)
     {
         _lifetime = new SessionLifetime(this);
+        Pages = new PageLifetimes(this);
         Navigation = owner ?? new NavigationRegion(this);
         Navigator = new ShellNavigation(this);
         Back = new PageBackHandler(this);
@@ -244,27 +159,9 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal NavigationResult Reject(NavigationResult result)
     {
-        if (EventTracker is { ObservesRejections: true } tracker)
-        {
-            if (Dispatcher.UIThread.CheckAccess())
-            {
-                tracker.Reject(ObservedSection, result);
-            }
-            else if (result == NavigationResult.QueueFull)
-            {
-                tracker.PostOverflow();
-            }
-            else
-            {
-                PostRejection(tracker, result);
-            }
-        }
-
+        EventTracker?.ReportRejection(result);
         return result;
     }
-
-    private void PostRejection(NavigationTracker tracker, NavigationResult result) =>
-        Dispatcher.UIThread.Post(() => tracker.Reject(ObservedSection, result));
 
     internal OverlayServices Overlays { get; }
 
@@ -279,29 +176,6 @@ internal sealed class NavigationContext : IAsyncDisposable
         }
 
         return Region is null ? AttachedShell?.DismissTopDrawer() : null;
-    }
-
-    public IDialogService Dialogs => Overlays;
-
-    public IModalService Modals => Overlays;
-
-    public IBottomSheetService BottomSheets => Overlays;
-
-    public IToastService Toasts => Overlays;
-
-    public IPopupService Popups => Overlays;
-
-    /// <summary>Provides registered pages when <see cref="PageScopeFactory"/> is absent.</summary>
-    internal IServiceProvider? PageServices { get; set; }
-
-    /// <summary>Creates a DI scope owned by each registered page opened through this session.</summary>
-    internal IServiceScopeFactory? PageScopeFactory { get; set; }
-
-    /// <summary>Sets the time on screen for text toasts in this session without an explicit duration.</summary>
-    public TimeSpan DefaultToastDuration
-    {
-        get => Overlays.DefaultToastDuration;
-        set => Overlays.DefaultToastDuration = value;
     }
 
     internal bool HasSectionGuard(NavigationPage? section) =>
@@ -324,7 +198,8 @@ internal sealed class NavigationContext : IAsyncDisposable
     public Task WhenPagesReleasedAsync()
     {
         var pending = Pages.WhenReleasedAsync();
-        if (!pending.IsCompleted && (LifecycleExecution.IsDrainingIn(WindowToken) ||
+        if (!pending.IsCompleted && (PageRelease.WaitsFor(WindowToken, releasingOnly: true) ||
+                                     LifecycleExecution.IsDrainingIn(WindowToken) ||
                                      EventRun.IsDrainingIn(WindowToken) ||
                                      NavigationCallback.IsCreatingFor(WindowToken, releasingOnly: true)))
         {
@@ -389,17 +264,7 @@ internal sealed class NavigationContext : IAsyncDisposable
         _lifecycle?.ChangeWindow(WindowSession.WindowToken);
         Pages.RemoveSessionPages();
         Navigation.ResetMappings();
-        if (previous.RegistrationServices != WindowSession.RegistrationServices ||
-            previous.PageScopeFactory != WindowSession.PageScopeFactory ||
-            previous.PageServices != WindowSession.PageServices)
-        {
-            lock (_configurationLock)
-            {
-                _links = null;
-                _linksConfigured = false;
-            }
-        }
-
+        Volatile.Read(ref _configuration)?.ChangeWindow(previous.Configuration, WindowSession.Configuration);
         _regions?.ChangeWindow(previous);
         if (Navigator.Current.CanGoForward)
         {
@@ -424,7 +289,7 @@ internal sealed class NavigationContext : IAsyncDisposable
             if (Region is null && AttachedShell is null &&
                 (host.AttachedSession is null || ReferenceEquals(host.AttachedSession, this)))
             {
-                host.ObserveNavigationVisibility(null);
+                host.UpdateNavigationVisibility(null);
             }
         }
     }
@@ -436,18 +301,13 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal ValueTask DisposeFromOwnerAsync() => _lifetime.DisposeFromOwnerAsync();
 
     private const string RecursivePageRelease =
-        "Page cleanup waits for this callback. Wait for page release outside the removed owner's operation or subscription.";
+        "This callback is part of the pending page cleanup and cannot wait for its own completion.";
 
     internal Task[] PendingRootCreations() => _roots?.PendingCreations() ?? [];
 
     internal void ClearRegistrations()
     {
-        lock (_configurationLock)
-        {
-            _restoration = null;
-            _links?.Close();
-        }
-
+        Volatile.Read(ref _configuration)?.Close();
         Navigation.ResetMappings();
     }
 

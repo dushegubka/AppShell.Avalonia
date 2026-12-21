@@ -14,6 +14,43 @@ using global::AppShell.Avalonia.Controls.Sections;
 public sealed class RailLayoutTests
 {
     [AvaloniaTheory]
+    [InlineData(SplitViewDisplayMode.Inline)]
+    [InlineData(SplitViewDisplayMode.Overlay)]
+    public async Task SystemBack_ChangedOnGroupedRail_PreservesButtonsAndUpdatesSplitView(SplitViewDisplayMode mode)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Main.Group = new SectionGroup { Header = "Work" };
+        f.Shell.HandleSystemBack = true;
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            Placement = Dock.Left, Menu = NavigationMenu.Rail, ShowExpandButton = true, ExpansionMode = mode
+        });
+        f.Resize(980);
+        var split = f.RailToggle.GetVisualAncestors().OfType<SplitView>().First();
+        var rows = split.GetVisualDescendants().OfType<Button>().Where(button => button.DataContext is NavigationNode)
+            .ToArray();
+        rows.Should().NotBeEmpty();
+        var page = f.Main.CurrentPage;
+
+        // Act
+        f.Shell.HandleSystemBack = false;
+        f.Resize(980);
+
+        // Assert
+        split.DisplayMode.Should().Be(SplitViewDisplayMode.CompactInline);
+        split.Classes.Contains("local-overlay").Should().Be(mode == SplitViewDisplayMode.Overlay);
+        split.GetVisualDescendants().OfType<Button>().Where(button => button.DataContext is NavigationNode)
+            .Should().Equal(rows);
+        f.Shell.HandleSystemBack = true;
+        split.DisplayMode.Should().Be(mode == SplitViewDisplayMode.Overlay
+            ? SplitViewDisplayMode.CompactOverlay
+            : SplitViewDisplayMode.CompactInline);
+        split.Classes.Should().NotContain("local-overlay");
+        f.Main.CurrentPage.Should().BeSameAs(page);
+    }
+
+    [AvaloniaTheory]
     [InlineData(true, 12)]
     [InlineData(false, 0)]
     public async Task Surface_WidthAndMarginsApplyToBothStatesWithoutClipping(bool floating, int inset)

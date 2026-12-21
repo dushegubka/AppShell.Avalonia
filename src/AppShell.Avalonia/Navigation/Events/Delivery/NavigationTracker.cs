@@ -25,7 +25,7 @@ internal sealed class NavigationTracker : IDisposable
     }
 
     internal bool ObservesReselection => _events.Wants<SectionReselected>();
-    internal bool ObservesRejections => _events.Wants<NavigationRejected>();
+    private bool ObservesRejections => _events.Wants<NavigationRejected>();
 
     internal void UpdateSubscriptions()
     {
@@ -143,8 +143,32 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
+    internal void ReportRejection(NavigationResult result)
+    {
+        if (!ObservesRejections)
+        {
+            return;
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            Reject(_events.Owner.ObservedSection, result);
+        }
+        else if (result == NavigationResult.QueueFull)
+        {
+            PostOverflow();
+        }
+        else
+        {
+            PostRejection(result);
+        }
+    }
+
+    private void PostRejection(NavigationResult result) =>
+        Dispatcher.UIThread.Post(() => Reject(_events.Owner.ObservedSection, result));
+
     // A burst of rejected background requests must not turn into an unbounded dispatcher queue.
-    internal void PostOverflow()
+    private void PostOverflow()
     {
         if (Interlocked.Increment(ref _pendingOverflows) == 1)
         {
@@ -173,7 +197,7 @@ internal sealed class NavigationTracker : IDisposable
         }
     }
 
-    internal void Reject(NavigationPage? section, NavigationResult result)
+    private void Reject(NavigationPage? section, NavigationResult result)
     {
         if (_events.Wants<NavigationRejected>())
         {

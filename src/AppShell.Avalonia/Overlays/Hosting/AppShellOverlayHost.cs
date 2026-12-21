@@ -12,7 +12,6 @@ using global::Avalonia.Controls.Templates;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Layout;
-using global::Avalonia.Logging;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::Avalonia.Threading;
@@ -35,9 +34,6 @@ using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 [TemplatePart(ParentDialogPresenterPart, typeof(ContentPresenter), IsRequired = false)]
 public sealed class AppShellOverlayHost : ContentControl
 {
-    private const string OwnerConflict =
-        "AppShellOverlayHost has both Session and Region. Region takes precedence. Set only one of these properties.";
-
     /// <summary>The optional DrawerPage that presents bottom sheets.</summary>
     /// <remarks>Place it directly inside an InputPaneAwareDecorator with Behavior set to Resize
     /// to resize the bottom sheet viewport for the on-screen keyboard.</remarks>
@@ -188,17 +184,12 @@ public sealed class AppShellOverlayHost : ContentControl
         AvaloniaProperty.RegisterDirect<AppShellOverlayHost, OverlayPresentation?>(
             nameof(ParentDialog), host => host.ParentDialog);
 
-    private TopLevel? _backHost;
-    private IInsetsManager? _insets;
-    private bool _inputPaneReportedOpen;
-    private bool _inputPaneCheckPending;
-    private bool _ownerConflictCheckPending;
-    private bool _ownerConflictReported;
+    private readonly OverlayAttachment _attachment;
     private Thickness _safeAreaPadding;
     private ITransform? _toastStackTransform;
     private OverlayPresentation? _parentDialog;
 
-    internal OverlayServices? Services { get; private set; }
+    internal OverlayServices? Services => _attachment.Services;
     internal bool HasParentDialogPresenter { get; private set; }
     internal ModalStack Modals { get; }
     internal PopupController Popups { get; }
@@ -219,6 +210,7 @@ public sealed class AppShellOverlayHost : ContentControl
 
     public AppShellOverlayHost()
     {
+        _attachment = new OverlayAttachment(this);
         Modals = new ModalStack(this);
         Popups = new PopupController(this);
         Drawer = new SheetDrawer(this);
@@ -510,51 +502,12 @@ public sealed class AppShellOverlayHost : ContentControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        Connect(Owner?.Overlays);
-        QueueOwnerConflictCheck();
-        _backHost = TopLevel.GetTopLevel(this);
-        if (_backHost is { } topLevel)
-        {
-            topLevel.BackRequested += Input.OnBackRequested;
-        }
-
-        _insets = _backHost?.InsetsManager;
-        if (_insets is { } insets)
-        {
-            insets.SafeAreaChanged += OnSafeAreaChanged;
-            if (_backHost?.InputPane is { } pane)
-            {
-                _inputPaneReportedOpen = pane.State == InputPaneState.Open;
-                pane.StateChanged += OnInputPaneChanged;
-            }
-        }
-
-        UpdateSafeArea();
+        _attachment.Attach();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_insets is { } insets)
-        {
-            insets.SafeAreaChanged -= OnSafeAreaChanged;
-            if (_backHost?.InputPane is { } pane)
-            {
-                pane.StateChanged -= OnInputPaneChanged;
-            }
-
-            _inputPaneReportedOpen = false;
-            _insets = null;
-        }
-
-        UpdateSafeArea();
-        if (_backHost is { } topLevel)
-        {
-            topLevel.BackRequested -= Input.OnBackRequested;
-            _backHost = null;
-        }
-
-        Connect(null);
-        _ownerConflictReported = false;
+        _attachment.Detach();
         Drawer.ClearDrawerContent();
         base.OnDetachedFromVisualTree(e);
     }
@@ -564,8 +517,7 @@ public sealed class AppShellOverlayHost : ContentControl
         base.OnPropertyChanged(change);
         if ((change.Property == SessionProperty || change.Property == RegionProperty) && this.IsAttachedToVisualTree())
         {
-            Connect(Owner?.Overlays);
-            QueueOwnerConflictCheck();
+            _attachment.UpdateOwner();
         }
         else if (change.Property == ApplySafeAreaPaddingProperty)
         {
@@ -615,94 +567,17 @@ public sealed class AppShellOverlayHost : ContentControl
         base.OnKeyDown(e);
     }
 
-    private void OnInputPaneChanged(object? sender, InputPaneStateEventArgs e) =>
-        _inputPaneReportedOpen = e.NewState == InputPaneState.Open;
-
-    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e)
+    internal void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e)
     {
         UpdateSafeArea();
-        if (_inputPaneReportedOpen && !_inputPaneCheckPending && SheetViewport is not null)
-        {
-            // Android can publish the final insets before starting the keyboard animation.
-            // Let the native decorator handle that animation whenever it is delivered.
-            _inputPaneCheckPending = true;
-            Dispatcher.UIThread.Post(RecoverMissingPaneClose, DispatcherPriority.Loaded);
-        }
+        _attachment.CheckInputPane();
     }
 
-    private InputPaneAwareDecorator? SheetViewport =>
-        Drawer.BottomSheetDrawer?.GetVisualParent() is InputPaneAwareDecorator
-        {
-            Behavior: InputPaneAwareBehavior.Resize
-        } viewport
-            ? viewport
-            : null;
-
-    private void RecoverMissingPaneClose()
-    {
-        _inputPaneCheckPending = false;
-        if (!_inputPaneReportedOpen ||
-            _backHost?.InputPane is not { State: InputPaneState.Closed, OccludedRect.Height: 0 })
-        {
-            return;
-        }
-
-        _inputPaneReportedOpen = false;
-        if (SheetViewport is { } decorator)
-        {
-            // The native target can already be nonzero before the first frame updates Padding.
-            decorator.Behavior = InputPaneAwareBehavior.None;
-            decorator.Behavior = InputPaneAwareBehavior.Resize;
-        }
-    }
-
-    private void UpdateSafeArea() =>
+    internal void UpdateSafeArea() =>
         SetAndRaise(SafeAreaPaddingProperty, ref _safeAreaPadding,
-            ApplySafeAreaPadding ? _insets?.SafeAreaPadding ?? default : default);
+            ApplySafeAreaPadding ? _attachment.SafeAreaPadding : default);
 
     internal bool TryDismissTop() => Input.TryDismissTop();
-
-    private bool HasOwnerConflict => Session is not null && Region is not null;
-
-    private void QueueOwnerConflictCheck()
-    {
-        if (_ownerConflictCheckPending || HasOwnerConflict == _ownerConflictReported)
-        {
-            return;
-        }
-
-        _ownerConflictCheckPending = true;
-        Dispatcher.UIThread.Post(CheckOwnerConflict, DispatcherPriority.Background);
-    }
-
-    private void CheckOwnerConflict()
-    {
-        _ownerConflictCheckPending = false;
-        if (!this.IsAttachedToVisualTree())
-        {
-            return;
-        }
-
-        var hadConflict = _ownerConflictReported;
-        _ownerConflictReported = HasOwnerConflict;
-        if (_ownerConflictReported && !hadConflict)
-        {
-            Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(this, OwnerConflict);
-        }
-    }
-
-    private void Connect(OverlayServices? services)
-    {
-        var previous = Services;
-        if (ReferenceEquals(previous, services))
-        {
-            return;
-        }
-
-        services?.Attach(this);
-        Services = services;
-        previous?.Detach(this);
-    }
 
     internal void NotifyModalChanged(OverlayPresentation? previousDialog, OverlayPresentation? previousSheet,
         bool wasContentBlocked, bool hadModal)
