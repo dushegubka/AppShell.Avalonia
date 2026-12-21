@@ -375,7 +375,8 @@
           <shell:Drawer.Layouts>
             <shell:DrawerLayout LayoutBehavior="Overlay" Transition="{StaticResource DrawerSlide}" />
             <shell:DrawerLayout MinWidth="720" Placement="Right" Length="264" LayoutBehavior="Overlay"
-                                IsFloating="True" Transition="{StaticResource DrawerSlide}" />
+                                MaxHeight="400" VerticalAlignment="Center" IsFloating="True"
+                                Transition="{StaticResource DrawerSlide}" />
             <shell:DrawerLayout MinWidth="1100" Placement="Right" Length="264" LayoutBehavior="Split"
                                 IsResizable="True" />
           </shell:Drawer.Layouts>
@@ -412,6 +413,7 @@
           </DrawerPage.Drawer>
         </DrawerPage>
         <DrawerPage x:Name="SearchDrawer" DrawerPlacement="Top" DrawerBackground="{x:Null}"
+                    shell:Drawer.MaxWidth="544" shell:Drawer.HorizontalAlignment="Center"
                     SizeChanged="UpdateDrawerLayout" Opened="FocusSearch" DrawerBreakpointLength="0"
                     DrawerLayoutBehavior="Overlay" shell:Drawer.BackdropScope="Shell"
                     shell:Drawer.Transition="{Binding #SearchMotion.((ComboBoxItem)SelectedItem).Tag}"
@@ -419,7 +421,7 @@
           <DrawerPage.Drawer>
             <Border x:Name="SearchBox" Background="{DynamicResource Shell.Surface}"
                     BorderBrush="{DynamicResource Shell.Edge}"
-                    BorderThickness="1" CornerRadius="16" MaxWidth="520"
+                    BorderThickness="1" CornerRadius="16"
                     BoxShadow="0 3 12 0 #20000000" x:DataType="documents:DocumentSearchViewModel">
               <Border.DataContext>
                 <documents:DocumentSearchViewModel />
