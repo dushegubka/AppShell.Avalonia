@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Tests.Overlays.SafeArea;
 
+using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
@@ -13,6 +14,44 @@ using global::AppShell.Avalonia.Tests.Platform;
 
 public sealed class SafeAreaTests
 {
+    [AvaloniaFact]
+    public void Reattach_AfterWindowChange_UsesOnlyCurrentInsets()
+    {
+        // Arrange
+        var first = new TestInsets();
+        var second = new TestInsets();
+        first.Change(new Thickness(0, 20, 0, 3));
+        var padding = new Thickness(5, 6, 7, 8);
+        second.Change(padding);
+        var host = new AppShellOverlayHost { ApplySafeAreaPadding = true };
+        var original = new Window(PlatformFeatureProxy.CreateWindow(first.Feature)) { Content = host };
+        var next = new Window(PlatformFeatureProxy.CreateWindow(second.Feature));
+        try
+        {
+            original.Show();
+            host.SafeAreaPadding.Should().Be(new Thickness(0, 20, 0, 3));
+
+            // Act
+            original.Content = null;
+            next.Content = host;
+            next.Show();
+            first.Change(new Thickness(40));
+
+            // Assert
+            host.SafeAreaPadding.Should().Be(padding);
+            host.ApplySafeAreaPadding = false;
+            host.SafeAreaPadding.Should().Be(default(Thickness));
+            second.Change(new Thickness(15));
+            host.ApplySafeAreaPadding = true;
+            host.SafeAreaPadding.Should().Be(new Thickness(15));
+        }
+        finally
+        {
+            next.Close();
+            original.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void OverlayHost_TracksPlatformInsetsUntilDetached()
     {
