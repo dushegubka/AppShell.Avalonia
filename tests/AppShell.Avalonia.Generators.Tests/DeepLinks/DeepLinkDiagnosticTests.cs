@@ -17,6 +17,55 @@ public sealed class DeepLinkDiagnosticTests
     ];
 
     [Theory]
+    [InlineData("record Input(int Id) { public required string Label; }", false)]
+    [InlineData("record Parent { public required string Label { get; init; } } record Input(int Id) : Parent;", false)]
+    [InlineData(
+        "class Input { [System.Obsolete(\"old\", true)] public Input(int id) { Id = id; } public int Id { get; } }",
+        false)]
+    [InlineData(
+        "class Input { [System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public Input(int id) { Id = id; } public required int Id { get; init; } }",
+        true)]
+    public void InputConstructor_ValidatesRequiredMembersBeforeEmittingCode(string input, bool valid)
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var compilation = Navigation.NavigationApiTests.CompileSource($$"""
+                                                                        using AppShell.Avalonia.Navigation.DeepLinks;
+                                                                        using AppShell.Avalonia.Navigation.Registration;
+                                                                        using AppShell.Avalonia.Navigation.Pages;
+                                                                        {{input}}
+                                                                        internal sealed class Model
+                                                                        {
+                                                                            public Model(PageContext<Input> input) { }
+                                                                        }
+                                                                        [AppShellPage<Model>]
+                                                                        [DeepLink("/orders/{id:int}")]
+                                                                        internal sealed class OrderPage : Avalonia.Controls.ContentPage
+                                                                        {
+                                                                            public OrderPage(Model model) { }
+                                                                        }
+                                                                        """);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
+
+        // Act
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, token);
+
+        // Assert
+        if (valid)
+        {
+            diagnostics.Should().BeEmpty();
+            output.SyntaxTrees.Should().ContainSingle(tree =>
+                tree.FilePath.EndsWith("AppShellLinks.g.cs", StringComparison.Ordinal));
+        }
+        else
+        {
+            diagnostics.Should().ContainSingle(item => item.Id == "ASHELL014" && item.Location.IsInSource);
+        }
+
+        output.GetDiagnostics(token).Should().NotContain(item => item.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Theory]
     [InlineData(
         "[DeepLink(\"/orders\", DuplicatePolicy = (AppShell.Avalonia.Navigation.Pages.ShellPageDuplicatePolicy)999)]",
         "record Input(int Id);", "ASHELL017")]

@@ -62,9 +62,7 @@ internal static class ViewFactory
     {
         needsServices = false;
         factory = string.Empty;
-        if (selected is null || GeneratorSymbols.IsObsoleteError(selected) ||
-            GeneratorSymbols.HasRequiredMembers(view) &&
-            !GeneratorSymbols.HasAttribute(selected, "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute"))
+        if (selected is null || !GeneratorSymbols.CanInvokeConstructor(selected))
         {
             return false;
         }
