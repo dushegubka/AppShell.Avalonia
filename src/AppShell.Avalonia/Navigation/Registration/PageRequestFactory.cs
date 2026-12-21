@@ -1,9 +1,10 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
 using global::Avalonia.Controls;
+using Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using global::AppShell.Avalonia.Navigation.Pages;
-using global::AppShell.Avalonia.Navigation.Session;
+using Pages;
+using Session;
 using State;
 
 internal static class PageRequestFactory
@@ -15,27 +16,39 @@ internal static class PageRequestFactory
     private const string MissingDataScope = "Opening a generated page with input requires a page scope factory.";
 
     internal static ShellPageRequest Registered(NavigationContext session, AppShellPageMapping mapping,
-        PageOptions? options, object? data) =>
-        mapping.FromScopedInstance is not null
-            ? Mapped(session, mapping, static (provider, entry) =>
-                (Page)provider.GetRequiredKeyedService(entry.PageType, entry), options, data, mapping)
-            : Registered(session, mapping.PageType, options, data, mapping);
+        PageOptions? options, object? data)
+    {
+        if (mapping.Target is IReplayTarget target)
+        {
+            target.FreezePersistence();
+        }
+
+        return Mapped(session, mapping, ResolveMappedPage, options, data, mapping);
+    }
 
     internal static ShellPageRequest Registered(NavigationContext session, Type pageType,
-        PageOptions? options, object? data, AppShellPageMapping? mapping = null) =>
-        Mapped(session, pageType, static (services, type) =>
-        {
-            if (services.GetService(type) is not Page page || !type.IsInstanceOfType(page))
-            {
-                throw new InvalidOperationException(string.Format(UnregisteredPage, type));
-            }
+        PageOptions? options, bool lookupInScope) =>
+        Mapped(session, pageType, ResolvePage, options, destination: pageType, lookupInScope: lookupInScope);
 
-            return page;
-        }, options, data, mapping ?? (object)pageType);
+    private static Page ResolveMappedPage(IServiceProvider services, AppShellPageMapping mapping) =>
+        mapping.FromScopedInstance is not null
+            ? (Page)services.GetRequiredKeyedService(mapping.PageType, mapping)
+            : ResolvePage(services, mapping.PageType);
+
+    private static Page ResolvePage(IServiceProvider services, Type pageType)
+    {
+        if (services.GetService(pageType) is not Page page || !pageType.IsInstanceOfType(page))
+        {
+            throw new InvalidOperationException(string.Format(UnregisteredPage, pageType));
+        }
+
+        return page;
+    }
 
     internal static ShellPageRequest Mapped<T>(NavigationContext session, T state,
         Func<IServiceProvider, T, Page> createPage, PageOptions? options, object? data = null,
-        object? destination = null, string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null)
+        object? destination = null, string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null,
+        bool lookupInScope = false)
         where T : class =>
         new(token =>
         {
@@ -63,18 +76,51 @@ internal static class PageRequestFactory
                     throw new InvalidOperationException(MissingDataScope);
                 }
 
-                var page = createPage(services, state);
+                AppShellPageMapping? scopedMapping = null;
+                if (lookupInScope && context is not null && state is Type pageType &&
+                    services.GetService<PageTypeMappings>() is { } pageTypes)
+                {
+                    var selection = pageTypes.Select(pageType, session.Navigation, out scopedMapping);
+                    if (selection != NavigationResult.Completed)
+                    {
+                        return ValueTask.FromResult(
+                            new ShellPageContent(new PageAdmissionFailure(selection), Lifetime: scope));
+                    }
+
+                    if (scopedMapping?.Target is IReplayTarget scopedTarget)
+                    {
+                        scopedTarget.FreezePersistence();
+                    }
+                }
+
+                var page = scopedMapping is not null
+                    ? ResolveMappedPage(services, scopedMapping)
+                    : createPage(services, state);
 
                 if (title is not null)
                 {
                     page.Header = title;
                 }
 
+                RememberedPage? registration = null;
+                if ((scopedMapping ?? state as AppShellPageMapping) is { Target: IReplayTarget target } mapping)
+                {
+                    if (context is null && target.Persistence?.Model is not null)
+                    {
+                        context = services.GetService<AppShellPageNavigationContext>();
+                    }
+
+                    registration = session.DescribePage(target, data, context?.GetRestorableModel(mapping));
+                    if (scopedMapping is not null && registration is not null &&
+                        services.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>() is { } mappings)
+                    {
+                        session.Navigation.InitializePageMappings(mappings);
+                    }
+                }
+
                 return ValueTask.FromResult(new ShellPageContent(page, title, scope, canLeave)
                 {
-                    Registration = state is AppShellPageMapping { Target: IReplayTarget target }
-                        ? session.DescribePage(target, data, context?.RestorableModel)
-                        : null
+                    Registration = registration
                 });
             }
             catch

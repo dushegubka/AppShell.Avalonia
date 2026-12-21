@@ -1,17 +1,24 @@
 namespace AppShell.Avalonia.Navigation.Windows;
 
-using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Registration;
 using Session;
 
 public static class WindowServiceExtensions
 {
     internal const string ReusedWindow = "The window factory must return a new window.";
+    private const string UntrackedWindow = "The window was not opened by AppShell.";
 
-    private static readonly AttachedProperty<bool> _openedProperty =
-        AvaloniaProperty.RegisterAttached<Window, bool>("HasShellScope", typeof(WindowServiceExtensions));
+    /// <summary>Get the close task on the UI thread to await release of the session and any DI scope.
+    /// A cancelled close leaves the task pending. Cleanup failures fault the task.</summary>
+    /// <remarks>Await the task outside handlers owned by the session. Cleanup waits for those handlers.</remarks>
+    public static Task WhenShellWindowClosedAsync(this Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return WindowCloseCompletion.Get(window)?.Task ?? throw new InvalidOperationException(UntrackedWindow);
+    }
 
     extension(IServiceProvider services)
     {
@@ -28,19 +35,20 @@ public static class WindowServiceExtensions
             var scope = services.CreateAsyncScope();
             AppShellSession? session = null;
             TWindow? owned = null;
+            var completion = new WindowCloseCompletion();
             Task? release = null;
             try
             {
                 var provider = scope.ServiceProvider;
-                session = provider.GetRequiredService<AppShellSession>();
+                session = AppShellServiceCollectionExtensions.ResolveRegisteredSession(provider);
                 provider.GetKeyedService<WindowSessionOptions>(typeof(TWindow))?.Apply(session);
                 var window = provider.GetRequiredService<TWindow>();
-                if (window.PlatformImpl is null || window.IsVisible || window.GetValue(_openedProperty))
+                if (window.PlatformImpl is null || window.IsVisible || WindowCloseCompletion.Get(window) is not null)
                 {
                     throw new InvalidOperationException(ReusedWindow);
                 }
 
-                window.SetValue(_openedProperty, true);
+                completion.Attach(window);
                 owned = window;
                 owned.Closed += Closed;
                 window.Show();
@@ -78,7 +86,7 @@ public static class WindowServiceExtensions
                     owned.Closed -= Closed;
                 }
 
-                return release ??= ReleaseScopeAsync(session, scope);
+                return release ??= completion.ReleaseAsync(session, scope);
             }
         }
     }
@@ -92,28 +100,6 @@ public static class WindowServiceExtensions
         catch (Exception closeError)
         {
             System.Diagnostics.Trace.TraceError(closeError.ToString());
-        }
-    }
-
-    private static async Task ReleaseScopeAsync(AppShellSession? session, AsyncServiceScope scope)
-    {
-        try
-        {
-            try
-            {
-                if (session is not null)
-                {
-                    await session.DisposeAsync().ConfigureAwait(false);
-                }
-            }
-            finally
-            {
-                await scope.DisposeAsync().ConfigureAwait(false);
-            }
-        }
-        catch (Exception error)
-        {
-            System.Diagnostics.Trace.TraceError(error.ToString());
         }
     }
 }

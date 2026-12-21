@@ -7,18 +7,22 @@ using global::Avalonia.Interactivity;
 /// <summary>Connects a side rail to the template's native split pane. Its content stays attached.</summary>
 internal sealed class NavigationRail : IDisposable
 {
+    internal const string TogglePart = "PART_RailToggle";
+    internal const string BackdropPart = "PART_RailBackdrop";
     private readonly AppShell _shell;
     private readonly SplitView _split;
     private readonly Button? _toggle;
     private readonly Button? _backdrop;
+    private readonly bool _useWithoutExpansion;
     private bool _overlay;
 
-    internal NavigationRail(AppShell shell, SplitView split, INameScope scope)
+    internal NavigationRail(AppShell shell, SplitView split, INameScope scope, bool useWithoutExpansion)
     {
         _shell = shell;
         _split = split;
-        _toggle = scope.Find<Button>("PART_RailToggle");
-        _backdrop = scope.Find<Button>("PART_RailBackdrop");
+        _useWithoutExpansion = useWithoutExpansion;
+        _toggle = scope.Find(TogglePart) as Button;
+        _backdrop = scope.Find(BackdropPart) as Button;
         if (_toggle is not null)
         {
             _toggle.Click += Toggle;
@@ -33,7 +37,7 @@ internal sealed class NavigationRail : IDisposable
     }
 
     internal bool IsActive => _shell.IsSideRail && _shell.IsNavigationEffectivelyVisible &&
-                              (_shell.CurrentLayout?.ShowExpandButton == true ||
+                              (_useWithoutExpansion || _shell.CurrentLayout?.ShowExpandButton == true ||
                                _shell.IsSet(AppShell.IsRailExpandedProperty) ||
                                _shell.IsRailExpanded ||
                                !double.IsNaN(_shell.CurrentLayout?.ExpandedWidth ?? double.NaN));

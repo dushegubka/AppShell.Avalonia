@@ -53,6 +53,8 @@ public sealed class WindowSessionOptions
         }
     }
 
+    internal WindowSessionOptions Copy() => (WindowSessionOptions)MemberwiseClone();
+
     internal void Apply(AppShellSession session)
     {
         if (_presentation is { } presentation)

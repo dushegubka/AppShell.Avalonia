@@ -5,8 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 using global::Avalonia.Threading;
 using Contracts;
 using Registration;
+using Pages;
 using State;
 using Events;
+using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Modals;
@@ -16,11 +18,11 @@ using global::AppShell.Avalonia.Overlays.Toasts;
 /// <summary>Lifetime of one application window. Use INavigator for navigation in the current region.</summary>
 /// <remarks>The built-in DI registration lends the window context to page, group and overlay scopes.
 /// Disposing a borrowed session never closes the window. Only the owning window scope ends its lifetime.</remarks>
-public sealed class AppShellSession : IAsyncDisposable
+public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
 {
     // Only a child scope needs to detach its own listeners while the window stays alive.
     private readonly Lock? _childScopeLock;
-    private bool _released;
+    private volatile bool _released;
     private EventHandler<Exception>? _cleanupHandlers;
 
     internal NavigationContext Context { get; }
@@ -42,10 +44,31 @@ public sealed class AppShellSession : IAsyncDisposable
     }
 
     /// <summary>Register a stable target when using the generated RegisterRestorablePages without DI.</summary>
-    public void RegisterForRestore(ShellPageTarget target) => Context.Restoration.Register(target);
+    /// <exception cref="ObjectDisposedException">This session or its owning window has closed.</exception>
+    public void RegisterForRestore(ShellPageTarget target) => RegisterRestorable(target);
 
     /// <summary>Register an input target for restoration without a service provider.</summary>
-    public void RegisterForRestore<TInput>(ShellPageTarget<TInput> target) => Context.Restoration.Register(target);
+    /// <exception cref="ObjectDisposedException">This session or its owning window has closed.</exception>
+    public void RegisterForRestore<TInput>(ShellPageTarget<TInput> target) => RegisterRestorable(target);
+
+    /// <summary>Derive a restored page's reuse key from its decoded input in this window.</summary>
+    /// <remarks>The selector runs on a worker during decoding. Make it deterministic and thread-safe.
+    /// No arbitrary key objects, animations or duplicate policies are serialized. Restore always rebuilds
+    /// the saved stack. Later calls can reuse its entries with a matching key and page group.
+    /// The last explicit selector for the same target wins, including for DI and generated targets.</remarks>
+    /// <exception cref="ObjectDisposedException">This session or its owning window has closed.</exception>
+    public void RegisterForRestore<TInput, TKey>(ShellPageTarget<TInput> target, Func<TInput, TKey> keySelector)
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(keySelector);
+        RegisterRestorable(target, context => ShellPageKey.Create(keySelector(((PageContext<TInput>)context!).Input)));
+    }
+
+    private void RegisterRestorable(IReplayTarget target, Func<object?, ShellPageKey>? keySelector = null)
+    {
+        ObjectDisposedException.ThrowIf(_released, this);
+        Context.RegisterRestorable(target, keySelector);
+    }
 
     /// <summary>Capture idle sections and named regions. Existing roots are anchors.
     /// Above a root, the first unmarked page ends its branch. Overlays and pending results are excluded.</summary>
@@ -67,28 +90,48 @@ public sealed class AppShellSession : IAsyncDisposable
         return new NavigationState<TPayload>(active, sections);
     }
 
-    /// <summary>Recreate explicitly registered pages in an attached, fresh window.
-    /// An unknown key or version returns UnknownPage before any page is opened.</summary>
-    /// <remarks>Validate storage and permissions in the application before restoring. If a later
-    /// opening fails or is refused, already completed transitions remain committed.</remarks>
-    public async Task<NavigationResult> RestoreAsync<TPayload>(NavigationState<TPayload> state,
+    /// <summary>Recreate registered pages in an attached, fresh window. Decode and validate the snapshot
+    /// before opening pages. Inactive sections with only an empty root need not exist in the new window.</summary>
+    /// <remarks>Validate storage and permissions in the application first. Child hosts may be discovered only
+    /// after their parent opens. Completed changes remain committed on failure. Check <see cref="RestoreResult.IsPartial"/>
+    /// before retrying. Exceptions and cancellation propagate before the first change. After it, they are
+    /// reported as Rejected with the original exception in <see cref="RestoreResult.Error"/>.</remarks>
+    public async Task<RestoreResult> RestoreAsync<TPayload>(NavigationState<TPayload> state,
         IStateCodec<TPayload> codec, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(codec);
         var context = Context.WindowSession;
-        return await context.Navigator.DispatchAsync(async host =>
+        var outcome = new RestoreResult();
+        try
         {
-            using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(context.AttachmentToken,
-                context.WindowToken, cancellationToken);
-            var token = lifetime.Token;
-            var targets = context.Restoration.Resolve(context);
-            var image = await Task.Run(() => StateConversion.Decode(state.Sections, targets, codec, token), token);
-            token.ThrowIfCancellationRequested();
-            return image is null
-                ? NavigationResult.UnknownPage
-                : await StateRestoration.RestoreAsync(context, host, image, state.ActiveSection, token);
-        }, cancellationToken, changesSection: true).ConfigureAwait(false);
+            outcome.Status = await context.Navigator.DispatchAsync(async host =>
+            {
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(context.AttachmentToken,
+                    context.WindowToken, cancellationToken);
+                var token = lifetime.Token;
+                var targets = context.Restoration.Resolve(context);
+                var image = await Task.Run(() => StateConversion.Decode(state.Sections, targets, codec, token, outcome),
+                    token);
+                token.ThrowIfCancellationRequested();
+                return image is null
+                    ? NavigationResult.UnknownPage
+                    : await new StateRestoration(outcome).RestoreAsync(context, host, image, state.ActiveSection,
+                        token);
+            }, cancellationToken, changesSection: true).ConfigureAwait(false);
+        }
+        catch (Exception error) when (outcome.HasChanges)
+        {
+            outcome.Status = NavigationResult.Rejected;
+            outcome.Error = error;
+        }
+
+        if (outcome.Status == NavigationResult.Completed)
+        {
+            outcome.Locate(null);
+        }
+
+        return outcome;
     }
 
     public INavigator Navigation => Context.Navigation;
@@ -183,6 +226,9 @@ public sealed class AppShellSession : IAsyncDisposable
         ObserverDelivery.Notify(Volatile.Read(ref _cleanupHandlers), sender, error);
 
     public Task WhenPagesReleasedAsync() => Context.WhenPagesReleasedAsync();
+
+    internal ValueTask DisposeForWindowAsync() =>
+        _childScopeLock is null ? Context.DisposeForWindowAsync() : DisposeAsync();
 
     /// <summary>Ends pending navigation and waits for owned resources and event handlers to finish.
     /// A borrowed session releases only its own cleanup subscriptions.</summary>

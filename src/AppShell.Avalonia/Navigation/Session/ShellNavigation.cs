@@ -6,6 +6,7 @@ using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using Events;
 using global::AppShell.Avalonia.Navigation.Guards;
 using global::AppShell.Avalonia.Navigation.Lifetimes;
 using global::AppShell.Avalonia.Navigation.Pages;
@@ -22,6 +23,7 @@ internal sealed class ShellNavigation
     internal void ClearPreviousSections() => _sections?.ClearPreviousSections();
 
     internal bool IsBlockedByCallback => _gate.CurrentCount == 0 && NavigationCallback.IsActive;
+    internal bool IsBusy => _gate.CurrentCount == 0;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -262,14 +264,18 @@ internal sealed class ShellNavigation
             return await Sections.ResetSectionAsync(host, target, cancellationToken);
         }, cancellationToken);
 
-    internal Exception? Publish(ShellSectionId? section, object? content, bool canGoBack)
+    internal Exception? Publish(ShellSectionId? section, ShellPageInstanceId? pageId, object? content, bool canGoBack)
     {
         Exception? firstFailure = null;
         var forward = _session.History?.CanGoForward == true && _session.CurrentStack?.ModalStack.Count == 0;
         if (_current.Section != section || _current.CanGoBack != canGoBack || _current.CanGoForward != forward ||
-            !ReferenceEquals(_current.CurrentContent, content))
+            _current.CurrentPageId != pageId || !ReferenceEquals(_current.CurrentContent, content))
         {
-            var snapshot = new NavigationSnapshot(section, content, canGoBack) { CanGoForward = forward };
+            var snapshot = new NavigationSnapshot(section, content, canGoBack)
+            {
+                CurrentPageId = pageId,
+                CanGoForward = forward
+            };
             Volatile.Write(ref _current, snapshot);
             // The navigation is committed. A failed observer must not turn it into a failed request.
             foreach (var handler in Delegate.EnumerateInvocationList(Changed))
@@ -310,6 +316,10 @@ internal sealed class ShellNavigation
         finally
         {
             _gate.Release();
+            if (Current.CanGoForward && _session.Navigation.HasForwardCommand)
+            {
+                await Dispatcher.UIThread.InvokeAsync(_session.Navigation.RefreshForwardCommand);
+            }
         }
     }
 }

@@ -14,7 +14,7 @@ using global::AppShell.Avalonia.Overlays.Popups;
 using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Navigation and presentations for the owning window or the current nested stack.</summary>
-public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigator
+public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigator, IOverlayServices
 {
     /// <summary>The containing navigator, or null at the window root and before region attachment.</summary>
     INavigator? Parent { get; }
@@ -25,7 +25,7 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
     NavigationSnapshot Current { get; }
 
     /// <summary>Whether Forward is available in this stack. Independent of other regions.</summary>
-    bool CanGoForward => Current.CanGoForward;
+    bool CanGoForward => false;
 
     /// <summary>Reopen the nearest typed page removed by Back with a fresh lifetime.
     /// Returns NoHistory if disabled or empty. A rejected or cancelled opening does not consume history.</summary>
@@ -36,7 +36,8 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
 
     bool IBackNavigator.CanGoBack => Current.CanGoBack;
 
-    /// <summary>Reports a committed snapshot on the UI thread. Observer failures are isolated
+    /// <summary>Reports snapshot changes on the UI thread, including a change of the active page instance.
+    /// Use <see cref="NavigationEvents"/> to observe individual operations. Observer failures are isolated
     /// and do not change the result of a transition. During disposal or recovery from a failed stack
     /// replacement, the first failure is also reported through the existing cleanup path.</summary>
     event EventHandler<NavigationSnapshot>? Changed;
@@ -47,11 +48,17 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
     /// <summary>The overlay owner of this stack. The public service properties remain available to XAML.</summary>
     protected internal IOverlayServices Overlays { get; }
 
-    IDialogService Dialogs => Overlays.Dialogs;
-    IModalService Modals => Overlays.Modals;
-    IBottomSheetService BottomSheets => Overlays.BottomSheets;
-    IPopupService Popups => Overlays.Popups;
-    IToastService Toasts => Overlays.Toasts;
+    new IDialogService Dialogs => Overlays.Dialogs;
+    new IModalService Modals => Overlays.Modals;
+    new IBottomSheetService BottomSheets => Overlays.BottomSheets;
+    new IPopupService Popups => Overlays.Popups;
+    new IToastService Toasts => Overlays.Toasts;
+
+    IDialogService IOverlayServices.Dialogs => Dialogs;
+    IModalService IOverlayServices.Modals => Modals;
+    IBottomSheetService IOverlayServices.BottomSheets => BottomSheets;
+    IPopupService IOverlayServices.Popups => Popups;
+    IToastService IOverlayServices.Toasts => Toasts;
 
     /// <summary>Section operations always belong to the owning window, including its leave guards.</summary>
     Task<NavigationResult> SelectSectionAsync(ShellSectionId section, CancellationToken cancellationToken = default);
@@ -65,6 +72,11 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
     /// <summary>Return to a retained page in this stack. Stale or foreign scopes yield UnknownPage.</summary>
     Task<NavigationResult> PopToAsync(ShellPageScope target, CancellationToken cancellationToken = default);
 
+    /// <summary>Open a registered page by its view type.</summary>
+    /// <remarks>An explicit DI registration for the view takes precedence. When AppShell can read the page registry
+    /// directly from the session's page provider or scope factory, it uses the matching mapping if exactly one
+    /// accepts an opening without input.
+    /// Use a typed target for an input page and an explicit target or model type to disambiguate a shared view.</remarks>
     Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null, CancellationToken cancellationToken = default)
         where TPage : Page;
 

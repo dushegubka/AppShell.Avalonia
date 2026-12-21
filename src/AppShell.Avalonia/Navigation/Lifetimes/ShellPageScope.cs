@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Lifetimes;
 
+using global::AppShell.Avalonia.Overlays;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Dialogs;
@@ -9,7 +10,7 @@ using global::AppShell.Avalonia.Overlays.Popups;
 using global::AppShell.Avalonia.Overlays.Toasts;
 
 /// <summary>Identifies one page instance and provides overlays owned by that page.</summary>
-public sealed class ShellPageScope
+public sealed class ShellPageScope : IOverlayServices
 {
     private readonly CancellationTokenSource _lifetime = new();
     private readonly OverlayServices _overlays;

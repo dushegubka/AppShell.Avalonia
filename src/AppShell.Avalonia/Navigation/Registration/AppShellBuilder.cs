@@ -45,7 +45,8 @@ public sealed class AppShellBuilder
     }
 
     /// <summary>Register the window if necessary and override defaults for OpenShellWindowAsync&lt;TWindow&gt;.
-    /// Each call opens a separate scope. The window receives its session in its constructor.</summary>
+    /// Settings for the same window type are applied in registration order.
+    /// Each opened window receives its own scope and session.</summary>
     public AppShellBuilder ForWindow<
         [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
             System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]
@@ -54,10 +55,25 @@ public sealed class AppShellBuilder
         ArgumentNullException.ThrowIfNull(configure);
         WindowRegistrations.Validate<TWindow>(_services);
 
-        var options = new WindowSessionOptions(_defaults);
+        var key = typeof(TWindow);
+        var existing = _services.LastOrDefault(item =>
+            item.IsKeyedService && item.ServiceType == typeof(WindowSessionOptions) && Equals(item.ServiceKey, key));
+        var options = existing?.KeyedImplementationInstance is WindowSessionOptions previous
+            ? previous.Copy()
+            : new WindowSessionOptions(_defaults);
         configure(options);
         _services.TryAddScoped<TWindow>();
-        _services.AddKeyedSingleton<WindowSessionOptions>(typeof(TWindow), options);
+
+        var descriptor = ServiceDescriptor.KeyedSingleton(key, options);
+        if (existing is null)
+        {
+            _services.Add(descriptor);
+        }
+        else
+        {
+            _services[_services.IndexOf(existing)] = descriptor;
+        }
+
         return this;
     }
 

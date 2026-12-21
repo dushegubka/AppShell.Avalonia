@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Regions;
 using AwesomeAssertions;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
+using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
@@ -10,6 +11,8 @@ using global::AppShell.Avalonia.Navigation.Regions;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Overlays.Dialogs;
+using global::AppShell.Avalonia.Overlays.Hosting;
+using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Navigation.Results;
 using global::AppShell.Avalonia.Overlays.Toasts;
 using global::AppShell.Avalonia.Navigation.Session;
@@ -17,6 +20,68 @@ using Microsoft.Extensions.DependencyInjection;
 
 public sealed class NavigatorContractTests
 {
+    [AvaloniaFact]
+    public async Task OverlayOwners_ShareOneContractAndRetainSeparateLifetimes()
+    {
+        // Arrange
+        await using var fixture = new RegionFixture();
+        fixture.Layout.Children.Remove(fixture.Host);
+        var local = new AppShellOverlayHost
+        {
+            Region = fixture.Reader,
+            Content = fixture.Host,
+            Theme = fixture.Window.Host.Theme,
+            Height = 290
+        };
+        fixture.Layout.Children.Add(local);
+        await Dispatcher.UIThread.InvokeAsync(fixture.Window.Window.UpdateLayout, DispatcherPriority.Background);
+        await fixture.Reader.PushAsync(new ShellPageRequest("root")).WaitAsync(RegionFixture.Timeout);
+        await fixture.Reader.PushAsync(new ShellPageRequest("editor")).WaitAsync(RegionFixture.Timeout);
+        var page = (await fixture.Reader.GetCurrentPageScopeAsync().WaitAsync(RegionFixture.Timeout))!;
+        IOverlayServices[] owners = [fixture.Window.Session, fixture.Root, fixture.Reader, page];
+        using var lifetime = new CancellationTokenSource();
+
+        var duration = TimeSpan.FromMinutes(1);
+        // Act
+        var windowToast = owners[0].Toasts.ShowAsync("window", duration, lifetime.Token);
+        owners[1].Toasts.Should().BeSameAs(owners[0].Toasts);
+        var regionToast = owners[2].Toasts.ShowAsync("region", duration, lifetime.Token);
+        var pageToast = owners[3].Toasts.ShowAsync("page", duration, lifetime.Token);
+        Dispatcher.UIThread.RunJobs();
+        local.Toasts.Select(toast => toast.Content).Should().BeEquivalentTo(["region", "page"]);
+
+        (await fixture.Reader.GoBackAsync().WaitAsync(RegionFixture.Timeout)).Should().Be(NavigationResult.Completed);
+
+        // Assert
+        (await pageToast.WaitAsync(RegionFixture.Timeout)).Should().Be(OverlayDismissal.OwnerClosed);
+        windowToast.IsCompleted.Should().BeFalse();
+        regionToast.IsCompleted.Should().BeFalse();
+        local.Toasts.Should().ContainSingle().Which.Content.Should().Be("region");
+        await lifetime.CancelAsync();
+        (await Task.WhenAll(windowToast, regionToast).WaitAsync(RegionFixture.Timeout)).Should()
+            .OnlyContain(result => result == OverlayDismissal.Cancelled);
+    }
+
+    [AvaloniaFact]
+    public async Task TypedPagePush_PositionalCancellationStopsBothPageAndModelOpening()
+    {
+        // Arrange
+        await using var fixture = new RegionFixture();
+        using var source = new CancellationTokenSource();
+        await source.CancelAsync();
+        var initial = fixture.Host.CurrentPage;
+
+        // Act & Assert
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            fixture.Reader.PushAsync<ContentPage>(source.Token).WaitAsync(RegionFixture.Timeout));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            fixture.Reader.PushViewModelAsync<RegionMessageViewModel>(source.Token).WaitAsync(RegionFixture.Timeout));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            fixture.Reader.PushViewModelAsync(new object(), source.Token).WaitAsync(RegionFixture.Timeout));
+
+        fixture.Host.CurrentPage.Should().BeSameAs(initial);
+    }
+
     [AvaloniaFact]
     public async Task DeepLink_OverlappingOpens_ResolvesOneOwner()
     {

@@ -8,7 +8,6 @@ using Session;
 internal sealed class NavigationEventSource : INavigationEvents
 {
     private readonly NavigationContext _session;
-    private readonly DestinationCatalog _pages;
     private volatile EventSubscription[] _listeners = [];
     private volatile NavigationTracker? _tracker;
     private bool _closed;
@@ -63,7 +62,6 @@ internal sealed class NavigationEventSource : INavigationEvents
     internal NavigationEventSource(NavigationContext session)
     {
         _session = session;
-        _pages = new DestinationCatalog(session);
     }
 
     internal Regions.RegionNode? Region => _session.Region;
@@ -85,7 +83,7 @@ internal sealed class NavigationEventSource : INavigationEvents
         _listeners = [.. _listeners, subscription];
         if (_tracker is null)
         {
-            _tracker = new NavigationTracker(_pages, this);
+            _tracker = new NavigationTracker(_session.Destinations, this);
             _session.Pages.KeyReleased += OnKeyReleased;
             _tracker.UpdateSections(_session.AttachedShell);
         }
@@ -104,7 +102,7 @@ internal sealed class NavigationEventSource : INavigationEvents
                 ? Wants<PagePopped>() || Wants<PageReplaced>() || Wants<NavigationFailed>()
                 : Wants<PageRemoved>() || Wants<NavigationRejected>() || Wants<NavigationFailed>())
         {
-            _pages.RememberKey(page, key);
+            _session.Destinations.RememberKey(page, key);
         }
     }
 

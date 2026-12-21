@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
 using System.Runtime.CompilerServices;
+using Events;
 using Pages;
 using global::Avalonia;
 using Sections;
@@ -62,6 +63,11 @@ internal sealed class ActiveStackObserver
         {
             _ = _session.Roots.EnsureSectionRootAsync(selected);
         }
+
+        if (sectionChanged && (oldSection?.IsNavigating == true) != (Current?.IsNavigating == true))
+        {
+            _session.Regions?.RefreshForwardCommands();
+        }
     }
 
     internal void Publish(bool duringCleanup)
@@ -92,8 +98,10 @@ internal sealed class ActiveStackObserver
                         _session.Navigator.Sections.CanReturnToPreviousSection(host, selected) ||
                         _session.Back.CanHandle;
         var sectionId = (section as ShellSection)?.Id;
-        var failure = _session.Navigator.Publish(sectionId is null ? null : new ShellSectionId(sectionId), content,
-            canGoBack);
+        ShellPageInstanceId? pageId = page is null ? null : _session.Destinations.GetInstanceId(page);
+        var failure = _session.Navigator.Publish(sectionId is null ? null : new ShellSectionId(sectionId), pageId,
+            content, canGoBack);
+        _session.Navigation.RefreshForwardCommand();
         _session.RefreshLifecycle(page);
         _session.Region?.Region.RefreshHistory();
 
@@ -250,10 +258,22 @@ internal sealed class ActiveStackObserver
         {
             _session.RefreshLifecycle();
         }
-        else if (args.Property == NavigationPage.ContentProperty || args.Property == ShellSection.IdProperty ||
-                 args.Property == NavigationPage.IsNavigatingProperty && !section.IsNavigating)
+        else if (args.Property == NavigationPage.ContentProperty || args.Property == ShellSection.IdProperty)
         {
             _session.Publish();
+        }
+        else if (args.Property == NavigationPage.IsNavigatingProperty)
+        {
+            if (section.IsNavigating)
+            {
+                _session.Navigation.RefreshForwardCommand();
+            }
+            else
+            {
+                _session.Publish();
+            }
+
+            _session.Regions?.RefreshForwardCommands();
         }
         else if (args.Property == ShellSection.RootPageRequestProperty && section is ShellSection root &&
                  _session.AttachedShell is { } host)

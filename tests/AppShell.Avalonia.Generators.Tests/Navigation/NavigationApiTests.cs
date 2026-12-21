@@ -11,6 +11,30 @@ using Microsoft.CodeAnalysis.Operations;
 
 public sealed class NavigationApiTests
 {
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("namespace Example;", "")]
+    [InlineData("", "namespace Example;")]
+    public void ShellAlias_ResolvesBeforeAndAfterFileScopedNamespace(string before, string after)
+    {
+        // Arrange
+        var source = $$"""
+                       {{before}}
+                       using Shell = global::AppShell.Avalonia.Controls.AppShell;
+                       {{after}}
+                       public class Main
+                       {
+                           public Shell Root { get; } = new Shell();
+                       }
+                       """;
+
+        // Act
+        var diagnostics = CompileSource(source).GetDiagnostics(TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.Should().NotContain(item => item.Severity == DiagnosticSeverity.Error);
+    }
+
     private static readonly MetadataReference[] _references =
     [
         MetadataReference.CreateFromFile(typeof(object).Assembly.Location),

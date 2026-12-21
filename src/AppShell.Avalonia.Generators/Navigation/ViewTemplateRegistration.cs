@@ -20,9 +20,6 @@ internal static class ViewTemplateRegistration
     private const string DuplicateViewMessage =
         "Both '{1}' and '{2}' map to '{0}'. Keep AppShellView on one view per model in this assembly.";
 
-    private const string ObsoleteViewMessage =
-        "The view is marked obsolete with error. Remove AppShellView or use a supported view";
-
     private static readonly DiagnosticDescriptor _invalid = new(
         "ASHELL026", "Invalid AppShell view template", InvalidViewMessage, "AppShell",
         DiagnosticSeverity.Error, isEnabledByDefault: true);
@@ -59,9 +56,10 @@ internal static class ViewTemplateRegistration
                        target.TargetNode.GetLocation();
         var entry = new ViewRegistration(GeneratorSymbols.TypeName(view), GeneratorSymbols.TypeName(model), null,
             location);
-        if (GeneratorSymbols.IsObsoleteError(view))
+        if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteInHierarchy(view) ??
+                                     GeneratorSymbols.FindObsoleteInHierarchy(model)))
         {
-            return entry.Fail(_invalid, entry.Model, entry.View, ObsoleteViewMessage);
+            return entry;
         }
 
         if (model.TypeKind != TypeKind.Class || model.IsAbstract ||

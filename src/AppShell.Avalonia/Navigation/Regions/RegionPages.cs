@@ -1,26 +1,44 @@
 namespace AppShell.Avalonia.Navigation.Regions;
 
 using Contracts;
+using global::Avalonia.Logging;
 using Pages;
 using Registration;
 using Results;
 using Session;
+using State;
 
 /// <summary>Resolves the target at opening time, once the owning window is known.</summary>
 internal sealed class RegionPages
 {
+    private const string ExternalModelCannotReplay =
+        "AppShell cannot save or reopen a page opened with an existing '{ModelType}' instance. Open it through its page target or ViewModel type.";
+
     private readonly NavigationRegion _region;
-    private readonly Lazy<IReadOnlyDictionary<Type, AppShellPageMapping>?> _registrations;
+    private Lazy<IReadOnlyDictionary<Type, AppShellPageMapping>?> _registrations;
+    private readonly Lazy<PageTypeMappings?> _pageTypeMappings;
     private NavigationContext Context => _region.Session;
 
     internal RegionPages(NavigationRegion region)
     {
         _region = region;
         _registrations = new(() => AppShellServiceCollectionExtensions.GetMappings(region.Session));
+        _pageTypeMappings = new(() => AppShellServiceCollectionExtensions.GetPageTypeMappings(region.Session));
     }
 
     private AppShellPageMapping? Find(Type type) =>
-        _registrations.Value?.GetValueOrDefault(type);
+        Volatile.Read(ref _registrations).Value?.GetValueOrDefault(type);
+
+    internal void InitializeMappings(IReadOnlyDictionary<Type, AppShellPageMapping> mappings)
+    {
+        var current = Volatile.Read(ref _registrations);
+        if (!current.IsValueCreated)
+        {
+            // Reuse metadata from the actual page scope when its factory could not provide it up front.
+            Interlocked.CompareExchange(ref _registrations, new Lazy<IReadOnlyDictionary<Type, AppShellPageMapping>?>(
+                mappings), current);
+        }
+    }
 
     internal bool Owns(AppShellPageMapping mapping) =>
         ReferenceEquals(Find(mapping.ViewModelType), mapping);
@@ -56,6 +74,7 @@ internal sealed class RegionPages
             return null;
         }
 
+        ((IReplayTarget)target).FreezePersistence();
         return new ShellPageRequest(_ => ValueTask.FromResult(factory(target, _region)))
         {
             Options = options,
@@ -65,6 +84,28 @@ internal sealed class RegionPages
 
     internal static PageSource Source(ShellPageRequest request) =>
         request.Destination is AppShellPageMapping ? PageSource.Di : PageSource.Request;
+
+    internal async Task<NavigationResult> OpenPageAsync(Type pageType, PageOptions? options, CancellationToken token)
+    {
+        var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
+        if (admission != NavigationResult.Completed)
+        {
+            return admission;
+        }
+
+        AppShellPageMapping? mapping = null;
+        var pageTypeMappings = Context.AttachedShell is not null ? _pageTypeMappings.Value : null;
+        var selection = pageTypeMappings?.Select(pageType, _region, out mapping) ?? NavigationResult.Completed;
+        if (selection != NavigationResult.Completed)
+        {
+            return Context.Reject(selection);
+        }
+
+        var request = mapping is null
+            ? PageRequestFactory.Registered(Context, pageType, options, lookupInScope: pageTypeMappings is null)
+            : PageRequestFactory.Registered(Context, mapping, options, null);
+        return await PageOpening.OpenAsync(Context, request, token, source: PageSource.Di).ConfigureAwait(false);
+    }
 
     internal async Task<NavigationResult> OpenModelAsync(Type model, PageOptions? options, CancellationToken token)
     {
@@ -98,10 +139,16 @@ internal sealed class RegionPages
             return admission;
         }
 
-        var mapping = Find(viewModel.GetType());
+        var modelType = viewModel.GetType();
+        var mapping = Find(modelType);
         if (mapping?.RequiresResultContext == true)
         {
             return Context.Reject(NavigationResult.InputRequired);
+        }
+
+        if (mapping?.Target is IReplayTarget { Persistence: not null })
+        {
+            Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(_region, ExternalModelCannotReplay, modelType);
         }
 
         ShellPageRequest request;
@@ -128,7 +175,7 @@ internal sealed class RegionPages
         {
             source = PageSource.Request;
             request = new ShellPageRequest(new ShellPageContent(viewModel, title, CanLeaveAsync: canLeave))
-                { Options = options, Destination = viewModel.GetType() };
+                { Options = options, Destination = modelType };
         }
 
         return await PageOpening.OpenAsync(Context, request, token, source: source).ConfigureAwait(false);
@@ -165,6 +212,7 @@ internal sealed class RegionPages
             return null;
         }
 
+        ((IReplayTarget)target).FreezePersistence();
         return new ShellPageRequest(_ => ValueTask.FromResult(factory(target, _region, data)))
         {
             Options = options,

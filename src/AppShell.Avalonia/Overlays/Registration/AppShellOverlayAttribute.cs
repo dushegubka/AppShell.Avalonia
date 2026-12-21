@@ -7,4 +7,7 @@ public sealed class AppShellOverlayAttribute<TViewModel> : Attribute
 {
     /// <summary>Optional C# member name in AppShellOverlays. URI names are configured separately.</summary>
     public string? Name { get; set; }
+
+    /// <summary>Optional name of a public target catalog in the project's root namespace.</summary>
+    public string? ExportTo { get; set; }
 }

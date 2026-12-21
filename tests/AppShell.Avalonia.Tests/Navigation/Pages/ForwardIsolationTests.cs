@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Pages;
 using AwesomeAssertions;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
+using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Regions;
@@ -15,6 +16,112 @@ using global::AppShell.Avalonia.Tests.Navigation.Regions;
 public sealed class ForwardIsolationTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(6);
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ForwardCommand_TracksParentBusyStateUntilRejectedBackCompletes(bool clearRoot)
+    {
+        await using var f = new RegionFixture();
+        if (clearRoot)
+        {
+            AppShell.SetClearRootOnBack(f.Host, true);
+        }
+        else
+        {
+            await f.Reader.PushAsync(new ShellPageRequest("parent root")).WaitAsync(_timeout);
+        }
+
+        var child = new NavigationRegion { ForwardLimit = 1 };
+        var host = new NavigationPage { Content = new ContentPage(), PageTransition = null };
+        AppShell.SetRegion(host, child);
+        var owner = new ContentPage { Content = new Grid { Children = { host } } };
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var permission = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await f.Reader.PushAsync(new ShellPageContent(owner, CanLeaveAsync: token =>
+        {
+            entered.TrySetResult();
+            return new ValueTask<bool>(permission.Task.WaitAsync(token));
+        })).WaitAsync(_timeout);
+        await child.PushAsync(AppShellPages.RegionMessage, 7).WaitAsync(_timeout);
+        await child.GoBackAsync().WaitAsync(_timeout);
+
+        var command = child.ForwardCommand;
+        var availability = new List<bool>();
+        command.CanExecuteChanged += (_, _) => availability.Add(command.CanExecute(null));
+        command.CanExecute(null).Should().BeTrue();
+
+        var closing = f.Reader.GoBackAsync();
+        int notificationsBeforeDecision;
+        try
+        {
+            await entered.Task.WaitAsync(_timeout);
+            command.CanExecute(null).Should().BeFalse();
+            availability.Should().NotBeEmpty();
+            availability[^1].Should().BeFalse();
+            (await child.GoForwardAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Rejected);
+            notificationsBeforeDecision = availability.Count;
+        }
+        finally
+        {
+            permission.TrySetResult(false);
+            (await closing.WaitAsync(_timeout)).Should().Be(NavigationResult.Rejected);
+        }
+
+        command.CanExecute(null).Should().BeTrue();
+        availability.Skip(notificationsBeforeDecision).Should().Equal(true);
+        child.CanGoForward.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task ForwardCommand_TracksOnlyTheOwningStackAndWindow()
+    {
+        await using var f = new RegionFixture();
+        var reader = new NavigationRegion { ForwardLimit = 2 };
+        var host = new NavigationPage { Content = new ContentPage(), PageTransition = null };
+        f.Mount(reader, host);
+        var shell = f.Window.Shell;
+        var windowCommand = shell.ForwardCommand;
+        var command = reader.ForwardCommand;
+        var availability = new List<bool>();
+        command.CanExecuteChanged += (_, _) => availability.Add(command.CanExecute(null));
+
+        command.CanExecute(null).Should().BeFalse();
+        await reader.PushAsync(AppShellPages.RegionMessage, 99).WaitAsync(_timeout);
+        await reader.GoBackAsync().WaitAsync(_timeout);
+        command.CanExecute(null).Should().BeTrue();
+        windowCommand.CanExecute(null).Should().BeFalse();
+
+        await host.PushModalAsync(new ContentPage(), null).WaitAsync(_timeout);
+        command.CanExecute(null).Should().BeFalse();
+        (await reader.GoForwardAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Rejected);
+        await host.PopModalAsync(null).WaitAsync(_timeout);
+        command.CanExecute(null).Should().BeTrue();
+
+        var replayed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        reader.Changed += (_, snapshot) =>
+        {
+            if (!snapshot.CanGoForward && host.StackDepth == 2)
+            {
+                replayed.TrySetResult();
+            }
+        };
+        command.Execute(null);
+        await replayed.Task.WaitAsync(_timeout);
+        command.CanExecute(null).Should().BeFalse();
+        host.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which.Number.Should().Be(99);
+
+        await reader.GoBackAsync().WaitAsync(_timeout);
+        await reader.PushAsync(AppShellPages.RegionMessage, 100).WaitAsync(_timeout);
+        command.CanExecute(null).Should().BeFalse();
+        await reader.GoBackAsync().WaitAsync(_timeout);
+        await using var next = new AppShellSession();
+        shell.Session = next;
+
+        command.CanExecute(null).Should().BeFalse();
+        shell.ForwardCommand.Should().BeSameAs(windowCommand);
+        availability.Should().Contain(true).And.Contain(false);
+    }
 
     [AvaloniaFact]
     public async Task RejectedTransferDuringForward_DoesNotReplayCommittedStepTwice()
@@ -37,7 +144,8 @@ public sealed class ForwardIsolationTests
 
             // Act
             f.Layout.Children.Remove(original);
-            Action move = () => f.Mount(reader, next);
+            var owner = f;
+            Action move = () => owner.Mount(reader, next);
             move.Should().Throw<InvalidOperationException>();
         }
         finally
@@ -130,9 +238,28 @@ public sealed class ForwardIsolationTests
     }
 
     [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Back_WhenPageUsedAsKey_DoesNotKeepItAlive(bool composite)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Back_WhenPageOrModelUsedAsKey_DoesNotKeepItAlive(bool composite, bool useModel)
+    {
+        await VerifyKeyDoesNotRetainReferencesAsync(
+            key => composite ? PageOptions.ReuseExisting((key, 1)) : PageOptions.ReuseExisting(key), useModel);
+    }
+
+    [AvaloniaFact]
+    public async Task Back_WhenValueKeyReplacedWithPage_DoesNotKeepItAlive()
+    {
+        await VerifyKeyDoesNotRetainReferencesAsync(static page =>
+        {
+            var options = PageOptions.ReuseExisting((7, 42));
+            var key = options.Key!.Value;
+            return options with { Key = key with { Value = page } };
+        }, useModel: false);
+    }
+
+    private static async Task VerifyKeyDoesNotRetainReferencesAsync(Func<object, PageOptions> createOptions,
+        bool useModel)
     {
         // Arrange
         await using var f = new PageScopeNavigationFixture();
@@ -140,24 +267,26 @@ public sealed class ForwardIsolationTests
         var probe = new CollectionProbe();
 
         // Act
-        await PopWithKeyAsync(f, probe, composite).WaitAsync(_timeout);
+        await PopWithKeyAsync(f, probe, createOptions, useModel).WaitAsync(_timeout);
 
         // Assert
         await probe.VerifyReleasedAsync();
         f.Session.Navigation.CanGoForward.Should().BeTrue();
     }
 
-    private static async Task PopWithKeyAsync(PageScopeNavigationFixture f, CollectionProbe probe, bool composite)
+    private static async Task PopWithKeyAsync(PageScopeNavigationFixture f, CollectionProbe probe,
+        Func<object, PageOptions> createOptions, bool useModel)
     {
         var nav = f.Session.Navigation;
         await nav.PushAsync(AppShellPages.RegionMessage, 1);
         var page = f.Section.CurrentPage!;
         probe.Watch(page);
-        probe.Watch(page.DataContext!);
-        await nav.PushAsync(AppShellPages.RegionMessage, 2, PageOptions.ReuseExisting(composite ? (page, 1) : page));
-        await nav.GoBackAsync();
-        await nav.GoBackAsync();
-        await f.Session.WhenPagesReleasedAsync();
+        var model = page.DataContext!;
+        probe.Watch(model);
+        await nav.PushAsync(AppShellPages.RegionMessage, 2, createOptions(useModel ? model : page)).WaitAsync(_timeout);
+        await nav.GoBackAsync().WaitAsync(_timeout);
+        await nav.GoBackAsync().WaitAsync(_timeout);
+        await f.Session.WhenPagesReleasedAsync().WaitAsync(_timeout);
         f.Window.UpdateLayout();
     }
 }

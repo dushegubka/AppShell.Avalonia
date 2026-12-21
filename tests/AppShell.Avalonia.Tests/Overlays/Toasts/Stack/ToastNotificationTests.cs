@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Overlays.Toasts.Stack;
 using AwesomeAssertions;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Overlays.Toasts;
 using Support;
 
 public sealed class ToastNotificationTests
@@ -16,7 +17,7 @@ public sealed class ToastNotificationTests
         using var stop = new CancellationTokenSource();
 
         // Act
-        f.Session.Toasts.Notify("saved", cancellationToken: stop.Token);
+        f.Session.Toasts.Notify("saved", stop.Token);
         Dispatcher.UIThread.RunJobs();
 
         // Assert

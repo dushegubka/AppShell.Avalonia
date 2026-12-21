@@ -32,7 +32,12 @@ public sealed class ShellWindows<TRequest>
     /// invalidate an existing enumeration. A session in the snapshot may subsequently close.</summary>
     public IReadOnlyCollection<AppShellSession> Sessions => _snapshot;
 
-    public AppShellSession Open(TRequest request)
+    public AppShellSession Open(TRequest request) => Open(request, out _);
+
+    /// <summary>Open a window and return a task that completes after its session is released.
+    /// A cancelled close leaves the task pending. Cleanup failures fault the task.</summary>
+    /// <remarks>Await the task outside handlers owned by the session. Cleanup waits for those handlers.</remarks>
+    public AppShellSession Open(TRequest request, out Task whenClosed)
     {
         Dispatcher.UIThread.VerifyAccess();
         var session = _createSession();
@@ -41,17 +46,21 @@ public sealed class ShellWindows<TRequest>
             throw new InvalidOperationException(WindowServiceExtensions.ReusedWindow);
         }
 
+        var completion = new WindowCloseCompletion();
+        whenClosed = completion.Task;
         Window? window = null;
         try
         {
             var created = _createWindow(request, session);
-            if (created.PlatformImpl is null || created.IsVisible || !_sessions.TryAdd(created, session))
+            if (created.PlatformImpl is null || created.IsVisible || WindowCloseCompletion.Get(created) is not null ||
+                !_sessions.TryAdd(created, session))
             {
                 throw new InvalidOperationException(WindowServiceExtensions.ReusedWindow);
             }
 
             PublishSessions();
             window = created;
+            completion.Attach(window);
             window.Closed += Closed;
             window.Show();
             return session;
@@ -60,7 +69,7 @@ public sealed class ShellWindows<TRequest>
         {
             if (window is null)
             {
-                _ = ReleaseAsync(session);
+                _ = completion.ReleaseAsync(session);
             }
             else if (_sessions.ContainsKey(window))
             {
@@ -89,19 +98,7 @@ public sealed class ShellWindows<TRequest>
     {
         if (sender is Window window && Remove(window, out var session))
         {
-            _ = ReleaseAsync(session!);
-        }
-    }
-
-    private static async Task ReleaseAsync(AppShellSession session)
-    {
-        try
-        {
-            await session.DisposeAsync();
-        }
-        catch (Exception exception)
-        {
-            System.Diagnostics.Trace.TraceError(exception.ToString());
+            _ = WindowCloseCompletion.Get(window)!.ReleaseAsync(session);
         }
     }
 }

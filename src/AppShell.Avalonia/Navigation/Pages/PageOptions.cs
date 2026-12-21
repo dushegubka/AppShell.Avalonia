@@ -6,9 +6,17 @@ using global::AppShell.Avalonia.Navigation.Sections;
 public sealed record PageOptions
 {
     /// <summary>Reuse the matching page, returning to it if it is further down the stack.</summary>
-    public static PageOptions ReuseExisting(object key) => new()
+    /// <remarks>Forward retains strings and common scalar values. For a composite value key,
+    /// call the typed overload before boxing the key. Other keys are held weakly by Forward.</remarks>
+    public static PageOptions ReuseExisting(object key) => ReuseExisting<object>(key);
+
+    /// <summary>Reuse the matching page, returning to it if it is further down the stack.</summary>
+    /// <remarks>Forward retains value keys that have no managed references, including numeric
+    /// tuples and structs with only value data. Strings and common scalar values are also
+    /// retained. Other keys are held weakly and may be collected before Forward.</remarks>
+    public static PageOptions ReuseExisting<TKey>(TKey key) => new()
     {
-        Key = new ShellPageKey(key ?? throw new ArgumentNullException(nameof(key))),
+        Key = ShellPageKey.Create(key),
         Reuse = ShellPageReuse.PopToExisting
     };
 

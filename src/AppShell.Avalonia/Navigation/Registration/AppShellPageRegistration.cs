@@ -37,9 +37,10 @@ public sealed class AppShellPageRegistration
         where TPage : Page
     {
         Func<object, Page>? factory = fromInstance is null ? null : model => fromInstance((TViewModel)model);
-        AddMapping(new AppShellPageMapping(typeof(TViewModel), typeof(TPage), factory));
+        var pageService = ServiceDescriptor.Scoped<TPage, TPage>();
+        AddMapping(new AppShellPageMapping(typeof(TViewModel), pageService, factory));
         _services.TryAddScoped<TViewModel>();
-        _services.TryAddScoped<TPage>();
+        _services.TryAdd(pageService);
     }
 
     /// <summary>Maps a page factory that receives its ViewModel and the page's service provider.</summary>
@@ -118,7 +119,10 @@ public sealed class AppShellPageRegistration
         where TPage : Page
     {
         ArgumentNullException.ThrowIfNull(createPage);
-        var mapping = new AppShellPageMapping(typeof(TViewModel), typeof(TPage), fromInstance: null)
+        var pageService =
+            ServiceDescriptor.Scoped<TPage>(services =>
+                createPage(services, services.GetRequiredService<TViewModel>()));
+        var mapping = new AppShellPageMapping(typeof(TViewModel), pageService, fromInstance: null)
         {
             FromScopedInstance = (services, model) => createPage(services, (TViewModel)model),
             Target = target,
@@ -130,14 +134,15 @@ public sealed class AppShellPageRegistration
         _services.AddKeyedScoped<TPage>(mapping, (services, _) =>
         {
             var model = services.GetRequiredService<TViewModel>();
+            var page = createPage(services, model);
             if (target is IReplayTarget { Persistence.Model: not null })
             {
-                services.GetRequiredService<AppShellPageNavigationContext>().RestorableModel = model;
+                services.GetRequiredService<AppShellPageNavigationContext>().RememberRestorableModel(mapping, model);
             }
 
-            return createPage(services, model);
+            return page;
         });
-        _services.TryAddScoped<TPage>(services => createPage(services, services.GetRequiredService<TViewModel>()));
+        _services.TryAdd(pageService);
     }
 
     private void AddMapping(AppShellPageMapping newMapping)

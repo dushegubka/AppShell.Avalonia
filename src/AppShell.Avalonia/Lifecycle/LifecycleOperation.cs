@@ -151,7 +151,7 @@ public sealed class LifecycleOperation : INotifyPropertyChanged
         await _callback(token);
     }
 
-    /// <summary>Pause automatic launches until an explicit restart.</summary>
+    /// <summary>Cancel the current attempt and pause automatic starts, including reactivation, until RestartAsync or RestartCommand. To cancel only a wait, pass a token to WaitAsync instead.</summary>
     public void Cancel() => Runner.Pause();
 
     /// <summary>Wait for the latest requested run. A closed policy defers the run until it opens.</summary>

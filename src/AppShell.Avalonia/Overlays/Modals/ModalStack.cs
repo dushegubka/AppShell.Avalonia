@@ -150,6 +150,11 @@ internal sealed class ModalStack
 
         Current = modal;
         Surface = surface;
+        if (surface is ModalSurface.Dialog or ModalSurface.BottomSheet)
+        {
+            modal?.NotifyPresented();
+        }
+
         _host.Input.ObserveDismissal(modal, surface);
 
         _host.UpdateParentDialog(modal);

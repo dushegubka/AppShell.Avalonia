@@ -20,6 +20,7 @@ public sealed class AppShellPageGenerator : IIncrementalGenerator
             .Select(static (pair, _) => new RegistrationCatalog(pair.Left, pair.Right));
         var root = ApplicationRegistration.Namespace(context);
         ViewTemplateRegistration.Register(context, root);
+        TargetExports.Register(context, catalog, root);
         context.RegisterSourceOutput(catalog.SelectMany(static (value, _) => value.Errors),
             static (output, diagnostic) => output.ReportDiagnostic(diagnostic));
 

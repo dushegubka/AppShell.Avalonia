@@ -91,6 +91,7 @@ internal sealed class PopupController
                 return false;
             }
 
+            presentation.NotifyPresented();
             _host.Services?.NotifyChanged();
             return true;
         }

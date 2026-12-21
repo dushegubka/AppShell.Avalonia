@@ -8,6 +8,7 @@ using global::Avalonia.VisualTree;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Tests.Overlays.Nesting.Support;
@@ -15,6 +16,26 @@ using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
 public sealed class NestedModalTests
 {
+    [AvaloniaFact]
+    public async Task RegisteredChildAndSheet_PositionalCancellationDoesNotPresentViews()
+    {
+        await using var fixture = new NestedModalFixture();
+        var parent = await fixture.OpenParentAsync(ModalPresentation.Dialog);
+        using var source = new CancellationTokenSource();
+        await source.CancelAsync();
+
+        var child = await parent.Context.ShowChildAsync(AppShellOverlays.NumberPicker, 42,
+            ModalPresentation.Dialog, source.Token).WaitAsync(NestedModalFixture.Timeout);
+        var sheet = await fixture.Session.BottomSheets.ShowAsync(AppShellOverlays.NumberPicker, 42, source.Token)
+            .WaitAsync(NestedModalFixture.Timeout);
+
+        child.Should().Be(new OverlayResult<string>.Closed(OverlayDismissal.Cancelled));
+        sheet.Should().Be(new OverlayResult<string>.Closed(OverlayDismissal.Cancelled));
+        fixture.Probe.Opened.Reader.TryRead(out _).Should().BeFalse();
+        fixture.Host.Dialog!.Content.Should().BeSameAs(parent.Editor);
+        fixture.Host.BottomSheet.Should().BeNull();
+    }
+
     [AvaloniaTheory]
     [InlineData(ParentModalVisibility.Hide)]
     [InlineData(ParentModalVisibility.KeepVisible)]

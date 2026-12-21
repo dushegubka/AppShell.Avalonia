@@ -1,14 +1,16 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
-using global::AppShell.Avalonia.Navigation.Contracts;
+using Contracts;
 using global::Avalonia.Controls;
+using Pages;
+using Regions;
 using State;
-using global::AppShell.Avalonia.Navigation.Regions;
-using global::AppShell.Avalonia.Navigation.Pages;
 
 /// <summary>A registered page that accepts an input value.</summary>
 public sealed class ShellPageTarget<TInput> : IPageTarget, IReplayTarget
 {
+    private PagePersistence? _persistence;
+
     private ShellPageTarget(Type viewModelType)
     {
         ViewModelType = viewModelType;
@@ -17,23 +19,25 @@ public sealed class ShellPageTarget<TInput> : IPageTarget, IReplayTarget
     /// <summary>Create one address for manual registration. Use the same instance for all navigation calls.</summary>
     public static ShellPageTarget<TInput> ForRegistration<TModel>() where TModel : class => new(typeof(TModel));
 
-    private PagePersistence? Persistence { get; init; }
-    PagePersistence? IReplayTarget.Persistence => Persistence;
+    PagePersistence? IReplayTarget.Persistence => PagePersistence.Read(ref _persistence);
+    void IReplayTarget.FreezePersistence() => PagePersistence.Freeze(ref _persistence);
 
-    /// <summary>Returns a copy with a stable key. Use the returned target for both registration and navigation.</summary>
+    /// <summary>Configures a stable key and returns this target. Configure restoration before using the target.</summary>
+    /// <exception cref="InvalidOperationException">The target was used without restoration or has different settings.</exception>
     public ShellPageTarget<TInput> WithRestoration(string key, int version = 1) =>
-        Copy(new PagePersistence(key, version));
+        ConfigureRestoration(new PagePersistence(key, version));
 
-    /// <summary>Also save the model's IRestorable state using its declared type.</summary>
+    /// <summary>Configures restoration of the model's <see cref="IRestorable{TState}"/> state and returns this target.</summary>
+    /// <exception cref="ArgumentException">The declared model type does not implement <see cref="IRestorable{TState}"/>.</exception>
+    /// <exception cref="InvalidOperationException">The target was used without restoration or has different settings.</exception>
     public ShellPageTarget<TInput> WithRestoration<TState>(string key, int version = 1) =>
-        Copy(new PagePersistence(key, version, new ModelState<TState>()));
+        ConfigureRestoration(PagePersistence.ForModel<TState>(ViewModelType, key, version));
 
-    private ShellPageTarget<TInput> Copy(PagePersistence persistence) => new(ViewModelType)
+    private ShellPageTarget<TInput> ConfigureRestoration(PagePersistence persistence)
     {
-        Identity = Identity is null ? null : new object(),
-        Factory = Factory,
-        Persistence = persistence
-    };
+        PagePersistence.Configure(ref _persistence, persistence);
+        return this;
+    }
 
     ShellPageRequest? IReplayTarget.Prepare(NavigationRegion navigation, object? context, PageOptions? options) =>
         navigation.Pages.CreateRequest(this, new PageContext<TInput>(((PageContext<TInput>)context!).Input), options);

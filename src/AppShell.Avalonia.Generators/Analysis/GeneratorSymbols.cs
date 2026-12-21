@@ -29,6 +29,50 @@ internal static class GeneratorSymbols
             attribute.AttributeClass?.ToDisplayString() == "System.ObsoleteAttribute" &&
             attribute.ConstructorArguments.Length == 2 && attribute.ConstructorArguments[1].Value is true);
 
+    internal static INamedTypeSymbol? FindObsoleteType(ITypeSymbol? type)
+    {
+        if (type is IArrayTypeSymbol array)
+        {
+            return FindObsoleteType(array.ElementType);
+        }
+
+        if (type is not INamedTypeSymbol named)
+        {
+            return null;
+        }
+
+        if (IsObsoleteError(named))
+        {
+            return named;
+        }
+
+        return FindObsoleteType(named.ContainingType) ??
+               named.TypeArguments.Select(FindObsoleteType).FirstOrDefault(argument => argument is not null);
+    }
+
+    internal static INamedTypeSymbol? FindObsoleteInHierarchy(ITypeSymbol type)
+    {
+        for (ITypeSymbol? current = type; current is not null; current = current.BaseType)
+        {
+            if (FindObsoleteType(current) is { } obsolete)
+            {
+                return obsolete;
+            }
+        }
+
+        return null;
+    }
+
+    internal static bool IsPublicType(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => IsPublicType(array.ElementType),
+        INamedTypeSymbol named => named.DeclaredAccessibility == Accessibility.Public && !named.IsFileLocal &&
+                                  (named.ContainingType is null || IsPublicType(named.ContainingType)) &&
+                                  named.TypeArguments.All(IsPublicType),
+        IDynamicTypeSymbol => true,
+        _ => false
+    };
+
     internal static bool IsValidView(INamedTypeSymbol view, ITypeSymbol model, Compilation compilation,
         string baseTypeName)
     {

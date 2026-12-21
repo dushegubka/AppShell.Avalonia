@@ -22,7 +22,8 @@ internal static class RegisteredOverlay
 
     internal static async Task<OverlayResult<TResult>> ShowAsync<TInput, TResult>(OverlayServices services,
         ShellOverlayTarget<TInput, TResult> target,
-        Func<Func<OverlayContext<TInput, TResult>, object>, Task<OverlayResult<TResult>>> show)
+        Func<Func<OverlayContext<TInput, TResult>, object>, Task<OverlayResult<TResult>>> show,
+        Action? onPresented = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         var root = services.Session;
@@ -47,6 +48,7 @@ internal static class RegisteredOverlay
                 data.Owner = services.Owner;
                 data.Data = context;
                 context.RegisteredViewType = target.ViewType;
+                context.OnPresented = onPresented;
 
                 if (provider.GetRequiredService(target.ViewType) is not Control view ||
                     !target.ViewType.IsInstanceOfType(view))

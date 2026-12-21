@@ -2,17 +2,20 @@ namespace AppShell.Avalonia.Navigation.Contracts;
 
 public enum NavigationResult
 {
-    Completed,
-    Rejected,
-    NoHistory,
-    UnknownSection,
-    HostUnavailable,
-    UnknownPage,
-    InputRequired,
+    /// <summary>No outcome has been assigned. A default value is never a successful opening.</summary>
+    Unspecified = 0,
+
+    Completed = 9,
+    Rejected = 1,
+    NoHistory = 2,
+    UnknownSection = 3,
+    HostUnavailable = 4,
+    UnknownPage = 5,
+    InputRequired = 6,
 
     /// <summary>The stack has reached its limit of waiting requests. The new request was not started.</summary>
-    QueueFull,
+    QueueFull = 7,
 
     /// <summary>A pending request matched the key and the caller chose Ignore. No new transition ran.</summary>
-    Ignored
+    Ignored = 8
 }

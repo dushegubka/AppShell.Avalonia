@@ -21,6 +21,7 @@ internal sealed class RegistrationCatalog
     internal (string Mappings, string Targets, string Links) Forms { get; }
     internal string Restoration { get; private set; } = string.Empty;
     internal List<Diagnostic> Errors { get; } = [];
+    internal List<(ViewRegistration Entry, string TargetsType)> Exports { get; } = [];
 
     private (string, string, string) Build(ImmutableArray<ViewRegistration> registrations, bool forms,
         List<LinkPattern> routes)
@@ -37,10 +38,8 @@ internal sealed class RegistrationCatalog
             : new HashSet<string>(entries.Where(item => item.Mapping is not null)
                 .GroupBy(item => item.Model, StringComparer.Ordinal).Where(group => group.Count() > 1)
                 .Select(group => group.Key), StringComparer.Ordinal);
-        var names = new HashSet<string>(StringComparer.Ordinal)
-        {
-            forms ? OverlayRegistration.OverlayTargetsType : PageRegistration.TargetsTypeName
-        };
+        var targetsType = forms ? OverlayRegistration.OverlayTargetsType : PageRegistration.TargetsTypeName;
+        var names = new HashSet<string>(StringComparer.Ordinal) { targetsType };
         foreach (var item in entries)
         {
             Errors.AddRange(item.Errors);
@@ -74,6 +73,11 @@ internal sealed class RegistrationCatalog
 
             mappings.AppendLine(item.Mapping);
             targets.AppendLine(item.Target);
+            if (item.Export is not null)
+            {
+                Exports.Add((item, targetsType));
+            }
+
             foreach (var link in item.Links)
             {
                 if (routes.FirstOrDefault(other => link.Pattern.Conflicts(other, false)) is { } conflict)

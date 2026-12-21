@@ -2,6 +2,8 @@ namespace AppShell.Avalonia.Navigation.Regions;
 
 using Contracts;
 using Session;
+using System.Windows.Input;
+using Controls.Commands;
 using global::Avalonia.Controls;
 using DeepLinks;
 using Events;
@@ -27,6 +29,7 @@ public sealed class NavigationRegion : INavigator
     private volatile TaskCompletionSource<bool>? _attached;
     private volatile bool _stopping;
     private RegionPages? _pages;
+    private NavigationForwardCommand? _forwardCommand;
 
     public NavigationRegion()
     {
@@ -41,6 +44,9 @@ public sealed class NavigationRegion : INavigator
 
     internal NavigationContext Session { get; }
     internal void ResetMappings() => Volatile.Write(ref _pages, null);
+    internal void InitializePageMappings(IReadOnlyDictionary<Type, AppShellPageMapping> mappings) =>
+        Volatile.Read(ref _pages)?.InitializeMappings(mappings);
+
     internal bool Owns(AppShellPageMapping mapping) => Volatile.Read(ref _pages)?.Owns(mapping) == true;
     internal bool IsWindow => _attached is null;
     internal RegionPages Pages => _pages ?? LazyInitializer.EnsureInitialized(ref _pages, () => new RegionPages(this));
@@ -51,6 +57,14 @@ public sealed class NavigationRegion : INavigator
     {
         get => Session.Queue.Limit;
         init => Session.Queue.Limit = value;
+    }
+
+    /// <summary>Visible time for text toasts without a duration from the call or the matching policy.
+    /// When omitted, uses the current window's default duration.</summary>
+    public TimeSpan DefaultToastDuration
+    {
+        get => Session.DefaultToastDuration;
+        init => Session.DefaultToastDuration = value;
     }
 
     /// <summary>Stable key unique among regions of one owner page. Unnamed regions are not persisted.</summary>
@@ -91,6 +105,27 @@ public sealed class NavigationRegion : INavigator
 
     /// <summary>Whether this region has a Forward entry. Observe Changed for updates.</summary>
     public bool CanGoForward => Current.CanGoForward;
+
+    /// <summary>Reopens the next page in this region's own history.</summary>
+    public ICommand ForwardCommand => _forwardCommand ??= new NavigationForwardCommand(() => this);
+
+    internal bool CanExecuteForward => !_stopping && !Session.IsDisposed && Session.AttachedShell is not null &&
+                                       CanGoForward && !Session.Navigator.IsBusy &&
+                                       Session.Region?.ParentNavigating != true &&
+                                       Session.CurrentStack is { IsNavigating: false, ModalStack.Count: 0 };
+
+    internal bool HasForwardCommand => Session.AttachedShell is { } host &&
+                                       (Volatile.Read(ref _forwardCommand) is not null ||
+                                        IsWindow && host.HasForwardCommand);
+
+    internal void RefreshForwardCommand()
+    {
+        _forwardCommand?.Invalidate();
+        if (IsWindow)
+        {
+            Session.AttachedShell?.RefreshForwardCommand();
+        }
+    }
 
     /// <inheritdoc />
     public Task<NavigationResult> GoForwardAsync(CancellationToken cancellationToken = default) =>
@@ -157,8 +192,7 @@ public sealed class NavigationRegion : INavigator
 
     public Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null,
         CancellationToken cancellationToken = default)
-        where TPage : Page => Open(PageRequestFactory.Registered(Session, typeof(TPage), options, null),
-        PageOperation.Push, cancellationToken, PageSource.Di);
+        where TPage : Page => Pages.OpenPageAsync(typeof(TPage), options, cancellationToken);
 
     public Task<NavigationResult> PushViewModelAsync<TModel>(PageOptions? options = null,
         CancellationToken cancellationToken = default) where TModel : class =>

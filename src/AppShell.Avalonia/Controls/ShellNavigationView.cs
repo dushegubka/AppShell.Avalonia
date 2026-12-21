@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Controls;
 using global::Avalonia;
 using global::Avalonia.Collections;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Data;
 using System.Windows.Input;
@@ -11,6 +12,11 @@ using Layouts;
 
 /// <summary>A stand-alone section selector with no page stack or session.
 /// Use ItemsSource, SelectedItem and ItemTemplate independently of the surrounding shell.</summary>
+[TemplatePart(NavigationMenuHost.DockPart, typeof(Decorator), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.SurfacePart, typeof(Border), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.ScrollPart, typeof(ScrollViewer), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.DrawerPart, typeof(DrawerPage), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.TogglePart, typeof(Button), IsRequired = false)]
 public sealed class ShellNavigationView : TabControl, INavigationMenu
 {
     public static readonly StyledProperty<NavigationMenu> MenuProperty =

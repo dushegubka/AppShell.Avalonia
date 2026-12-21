@@ -54,9 +54,18 @@ internal sealed class SessionLifetime : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync() => DisposeAsync(checkForSelfWait: true);
+
+    // Closed starts cleanup synchronously and returns without waiting for the current handler.
+    internal ValueTask DisposeForWindowAsync() => DisposeAsync(checkForSelfWait: false);
+
+    private async ValueTask DisposeAsync(bool checkForSelfWait)
     {
-        VerifyCanDispose();
+        if (checkForSelfWait)
+        {
+            VerifyCanDispose();
+        }
+
         if (_shutdown is { } pending)
         {
             await pending.Task.Unwrap().ConfigureAwait(false);
@@ -118,6 +127,7 @@ internal sealed class SessionLifetime : IAsyncDisposable
             _owner.RegistrationServices = null;
             _owner.PageServices = null;
             _owner.PageScopeFactory = null;
+            _owner.ClearRegistrations();
 
             try
             {

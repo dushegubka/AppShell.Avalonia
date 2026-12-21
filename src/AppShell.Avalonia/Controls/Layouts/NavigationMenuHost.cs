@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Controls.Layouts;
 
 using global::Avalonia;
+using System.Diagnostics;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Interactivity;
@@ -14,64 +15,109 @@ using Sections;
 /// <summary>Moves only the existing section menu between a dock and a native drawer.</summary>
 internal sealed class NavigationMenuHost : IDisposable
 {
+    internal const string DockPart = "PART_NavigationDock";
+    internal const string SurfacePart = "PART_NavigationSurface";
+    internal const string ScrollPart = "PART_NavigationScroll";
+    internal const string DrawerPart = "PART_NavigationDrawer";
+    internal const string TogglePart = "PART_NavigationToggle";
+    internal const string RailPart = "PART_NavigationRail";
+
+    private const string MissingSurface =
+        "Built-in navigation menu requires a Border named PART_NavigationSurface and a ScrollViewer named PART_NavigationScroll.";
+
+    private const string MissingDock = "Docked navigation menu requires a Decorator named PART_NavigationDock.";
+
+    private const string MissingDrawer =
+        "Drawer navigation requires a DrawerPage named PART_NavigationDrawer and a Button named PART_NavigationToggle.";
+
+    private const string MissingRail = "Expandable navigation rail requires a SplitView named PART_NavigationRail.";
     private const double DefaultDrawerLength = 320;
     private readonly INavigationMenu _shell;
     private AppShell? _owner;
     private bool _tracking;
-    private readonly TransitioningContentControl? _content;
-    private readonly Decorator _dock;
+    private readonly Decorator? _dock;
     private readonly Border _surface;
     private readonly ScrollViewer _scroll;
-    private readonly DrawerPage _drawer;
-    private readonly Button _toggle;
+    private readonly DrawerPage? _drawer;
+    private readonly Button? _toggle;
     private readonly object? _flatMenu;
     private SectionMenu? _groups;
-    private NavigationRail? _rail;
+    private readonly NavigationRail? _rail;
 
-    private NavigationMenuHost(INavigationMenu shell, Decorator dock, Border surface, ScrollViewer scroll,
-        DrawerPage drawer, Button toggle, TransitioningContentControl? content)
+    private NavigationMenuHost(INavigationMenu shell, Decorator? dock, Border surface, ScrollViewer scroll,
+        DrawerPage? drawer, Button? toggle, NavigationRail? rail)
     {
         _shell = shell;
-        _content = content;
         _dock = dock;
         _surface = surface;
         _scroll = scroll;
         _flatMenu = scroll.Content;
         _drawer = drawer;
         _toggle = toggle;
-        _toggle.Click += Toggle;
-        _drawer.PropertyChanged += OnDrawerChanged;
+        _rail = rail;
+        if (toggle is not null && drawer is not null)
+        {
+            toggle.Click += Toggle;
+            drawer.PropertyChanged += OnDrawerChanged;
+        }
+
         _shell.Control.KeyDown += OnKeyDown;
     }
 
     internal static NavigationMenuHost? Connect(INavigationMenu shell, INameScope scope)
     {
-        if (scope.Find<Decorator>("PART_NavigationDock") is not { } dock ||
-            scope.Find<Border>("PART_NavigationSurface") is not { } surface ||
-            scope.Find<ScrollViewer>("PART_NavigationScroll") is not { } scroll ||
-            scope.Find<DrawerPage>("PART_NavigationDrawer") is not { } drawer ||
-            scope.Find<Button>("PART_NavigationToggle") is not { } toggle)
+        var dockPart = scope.Find(DockPart);
+        var surfacePart = scope.Find(SurfacePart);
+        var scrollPart = scope.Find(ScrollPart);
+        var drawerPart = scope.Find(DrawerPart);
+        var togglePart = scope.Find(TogglePart);
+        var railPart = scope.Find(RailPart);
+        if (surfacePart is not Border surface || scrollPart is not ScrollViewer scroll)
+        {
+            if (dockPart is not null || surfacePart is not null || scrollPart is not null || drawerPart is not null ||
+                togglePart is not null || railPart is not null)
+            {
+                Debug.WriteLine(MissingSurface);
+            }
+
+            return null;
+        }
+
+        var dock = dockPart as Decorator;
+        var drawer = drawerPart as DrawerPage;
+        var toggle = togglePart as Button;
+        var rail = shell.Control is AppShell owner && railPart is SplitView split
+            ? new NavigationRail(owner, split, scope, dock is null)
+            : null;
+        if (dock is null)
+        {
+            Debug.WriteLine(MissingDock);
+        }
+
+        if (drawer is null || toggle is null)
+        {
+            Debug.WriteLine(MissingDrawer);
+            drawer = null;
+            if (toggle is not null)
+            {
+                toggle.IsVisible = false;
+                toggle = null;
+            }
+        }
+
+        if (shell.Control is AppShell && rail is null)
+        {
+            Debug.WriteLine(MissingRail);
+        }
+
+        if (dock is null && drawer is null && rail is null)
         {
             return null;
         }
 
-        var host = new NavigationMenuHost(shell, dock, surface, scroll, drawer, toggle,
-            scope.Find<TransitioningContentControl>("PART_SectionContent"));
-        if (shell.Control is AppShell owner && scope.Find<SplitView>("PART_NavigationRail") is { } split)
-        {
-            host._rail = new NavigationRail(owner, split, scope);
-        }
-
+        var host = new NavigationMenuHost(shell, dock, surface, scroll, drawer, toggle, rail);
         host.Apply();
         return host;
-    }
-
-    internal void SetDirection(int from, int to)
-    {
-        if (_content is not null)
-        {
-            _content.IsTransitionReversed = to < from;
-        }
     }
 
     internal void Apply()
@@ -80,32 +126,50 @@ internal sealed class NavigationMenuHost : IDisposable
         var layout = _shell.CurrentLayout;
         var edge = _shell.Control.TabStripPlacement;
         var vertical = edge is Dock.Left or Dock.Right;
-        var drawer = _shell.NavigationMenu == NavigationMenu.Drawer;
+        var drawer = _shell.NavigationMenu == NavigationMenu.Drawer ? _drawer : null;
         var floating = _shell.IsNavigationFloating;
 
-        var rail = _rail?.IsActive == true;
-        if (drawer != ReferenceEquals(_drawer.Drawer, _surface) || rail != (_rail?.HasPane == true))
+        var rail = drawer is null && _rail?.IsActive == true;
+        var dock = drawer is null && !rail ? _dock : null;
+        if ((drawer is not null) != ReferenceEquals(_drawer?.Drawer, _surface) ||
+            rail != (_rail?.HasPane == true) || (dock is not null) != ReferenceEquals(_dock?.Child, _surface))
         {
-            if (_drawer.IsOpen)
+            if (_drawer?.IsOpen == true)
             {
                 Dismiss();
             }
 
-            _dock.Child = null;
-            _drawer.Drawer = null;
-            _rail?.SetPane(rail ? _surface : null);
-            if (drawer)
+            if (_dock is not null)
             {
-                _drawer.Drawer = _surface;
+                _dock.Child = null;
             }
-            else if (!rail)
+
+            if (_drawer is not null)
             {
-                _dock.Child = _surface;
+                _drawer.Drawer = null;
+            }
+
+            _rail?.SetPane(rail ? _surface : null);
+            if (drawer is not null)
+            {
+                drawer.Drawer = _surface;
+            }
+            else if (dock is not null)
+            {
+                dock.Child = _surface;
             }
         }
 
-        _toggle.IsVisible = drawer && _shell.IsNavigationEffectivelyVisible;
-        _dock.IsVisible = !drawer && !rail && _shell.IsNavigationEffectivelyVisible;
+        if (_toggle is not null)
+        {
+            _toggle.IsVisible = drawer is not null && _shell.IsNavigationEffectivelyVisible;
+        }
+
+        if (_dock is not null)
+        {
+            _dock.IsVisible = dock is not null && _shell.IsNavigationEffectivelyVisible;
+        }
+
         if (!_shell.IsNavigationEffectivelyVisible)
         {
             Dismiss();
@@ -117,21 +181,21 @@ internal sealed class NavigationMenuHost : IDisposable
         _surface.Classes.Set("sidebar", _shell.NavigationMenu == NavigationMenu.Sidebar && vertical && !rail);
         _surface.Classes.Set("rail", _shell.NavigationMenu == NavigationMenu.Rail && vertical && !rail);
         _scroll.VerticalScrollBarVisibility =
-            vertical || drawer ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            vertical || drawer is not null ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
         if (_shell.Control.ItemsPanelRoot is NavigationOverflowPanel panel)
         {
             panel.ApplyLayout(_shell);
         }
 
         RefreshGroups(focused);
-        ApplyGeometry(layout, vertical, drawer, floating);
+        ApplyGeometry(layout, vertical, drawer is not null, floating);
         _rail?.Apply();
         Track(IsOpen);
-        if (drawer)
+        if (drawer is not null && _toggle is not null)
         {
             _toggle.HorizontalAlignment = edge == Dock.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             DockPanel.SetDock(_toggle, edge == Dock.Bottom ? Dock.Bottom : Dock.Top);
-            _drawer.DrawerPlacement = edge switch
+            drawer.DrawerPlacement = edge switch
             {
                 Dock.Top => DrawerPlacement.Top,
                 Dock.Bottom => DrawerPlacement.Bottom,
@@ -224,7 +288,7 @@ internal sealed class NavigationMenuHost : IDisposable
                 return;
             }
 
-            if (_toggle.IsVisible && !_drawer.IsOpen)
+            if (_toggle is { IsVisible: true } && _drawer is { IsOpen: false })
             {
                 _toggle.Focus(NavigationMethod.Tab);
                 return;
@@ -275,6 +339,11 @@ internal sealed class NavigationMenuHost : IDisposable
 
     internal void UpdateDrawerLength()
     {
+        if (_drawer is null)
+        {
+            return;
+        }
+
         var vertical = _shell.Control.TabStripPlacement is Dock.Left or Dock.Right;
         var limit = vertical ? _shell.Control.Bounds.Width : _shell.Control.Bounds.Height;
         // In an auto-sized header the closed control is only as tall as its toggle.
@@ -295,7 +364,7 @@ internal sealed class NavigationMenuHost : IDisposable
         }
     }
 
-    internal bool IsOpen => _drawer.IsOpen || _rail?.IsOverlayOpen == true;
+    internal bool IsOpen => _drawer?.IsOpen == true || _rail?.IsOverlayOpen == true;
 
     internal bool Dismiss()
     {
@@ -305,7 +374,7 @@ internal sealed class NavigationMenuHost : IDisposable
             return true;
         }
 
-        if (!_drawer.IsOpen)
+        if (_drawer is not { IsOpen: true })
         {
             return false;
         }
@@ -316,15 +385,20 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private void Toggle(object? sender, RoutedEventArgs args)
     {
-        _drawer.IsVisible = true;
-        _drawer.IsOpen = true;
-        Track(_drawer.IsOpen);
+        if (_drawer is not { } drawer || !ReferenceEquals(drawer.Drawer, _surface))
+        {
+            return;
+        }
+
+        drawer.IsVisible = true;
+        drawer.IsOpen = true;
+        Track(drawer.IsOpen);
         Dispatcher.UIThread.Post(FocusSelection, DispatcherPriority.Loaded);
     }
 
     private void FocusSelection()
     {
-        if (_drawer.IsOpen && _drawer.IsAttachedToVisualTree())
+        if (_drawer is { IsOpen: true } && _drawer.IsAttachedToVisualTree())
         {
             if (_groups is null)
             {
@@ -338,17 +412,17 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private void OnDrawerChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (args.Property != DrawerPage.IsOpenProperty)
+        if (args.Property != DrawerPage.IsOpenProperty || sender is not DrawerPage drawer)
         {
             return;
         }
 
-        Track(_drawer.IsOpen);
-        if (!_drawer.IsOpen)
+        Track(drawer.IsOpen);
+        if (!drawer.IsOpen)
         {
             _groups?.Close();
-            _drawer.IsVisible = false;
-            if (_toggle.IsEffectivelyVisible)
+            drawer.IsVisible = false;
+            if (_toggle is { IsEffectivelyVisible: true })
             {
                 _toggle.Focus();
             }
@@ -389,7 +463,10 @@ internal sealed class NavigationMenuHost : IDisposable
         finally
         {
             Track(false);
-            _drawer.IsVisible = false;
+            if (_drawer is not null)
+            {
+                _drawer.IsVisible = false;
+            }
         }
     }
 
@@ -411,17 +488,14 @@ internal sealed class NavigationMenuHost : IDisposable
 
     public void Dispose()
     {
-        // The next control template can attach this same section immediately.
-        if (_content is not null)
-        {
-            _content.PageTransition = null;
-            _content.Content = null;
-        }
-
         Deactivate();
         _rail?.Dispose();
-        _toggle.Click -= Toggle;
-        _drawer.PropertyChanged -= OnDrawerChanged;
+        if (_toggle is not null && _drawer is not null)
+        {
+            _toggle.Click -= Toggle;
+            _drawer.PropertyChanged -= OnDrawerChanged;
+        }
+
         _shell.Control.KeyDown -= OnKeyDown;
     }
 }

@@ -6,7 +6,7 @@ using Modals;
 using Popups;
 using Toasts;
 
-/// <summary>Services belonging to a single window or region.</summary>
+/// <summary>Services belonging to a single window, region or page scope.</summary>
 public interface IOverlayServices
 {
     IDialogService Dialogs { get; }

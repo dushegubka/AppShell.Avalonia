@@ -31,9 +31,7 @@ internal static class OverlayOperation
         }
 
         var canGuardDismissal = kind is OverlayKind.Modal or OverlayKind.Popup;
-        var useDefaultToastDuration = kind == OverlayKind.TextToast;
-        var usePolicyDefault = useDefaultToastDuration && duration is null;
-        var toastDuration = usePolicyDefault ? services.DefaultToastDuration : duration;
+        var usePolicyDefault = kind == OverlayKind.TextToast && duration is null;
         var session = services.Session;
         return Dispatcher.UIThread.InvokeAsync(async () =>
         {
@@ -122,7 +120,7 @@ internal static class OverlayOperation
                         current.Modal.Guard = new ModalDismissalGuard(current, guard);
                     }
 
-                    if (toastDuration is { } visibleFor)
+                    if ((usePolicyDefault ? services.DefaultToastDuration : duration) is { } visibleFor)
                     {
                         current.Toast.Lifetime = new ToastLifetime(services.Clock, visibleFor, usePolicyDefault,
                             () => completion.Close(OverlayDismissal.TimedOut));
