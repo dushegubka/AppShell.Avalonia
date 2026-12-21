@@ -1,6 +1,9 @@
 namespace AppShell.Avalonia.Tests.Navigation.Session;
 
 using AwesomeAssertions;
+using global::Avalonia.Controls;
+using global::Avalonia.Threading;
+using global::AppShell.Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Events;
@@ -15,6 +18,106 @@ using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 public sealed class NavigationQueueTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
+
+    [AvaloniaFact]
+    public async Task BackgroundBack_WhileUiIsBusy_YieldsBetweenBatchesOfRejections()
+    {
+        // Arrange
+        const int Count = 128;
+        await using var f = new PageScopeNavigationFixture(maxPending: 0);
+        var nav = f.Session.Navigation;
+        var rejected = new List<NavigationResult>();
+        var marker = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var listener = nav.NavigationEvents.Subscribe<NavigationRejected>(item =>
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            rejected.Add(item.Result);
+            if (rejected.Count == Count)
+            {
+                delivered.TrySetResult();
+            }
+        });
+
+        // Act
+        var calls = new Task<NavigationResult>[Count];
+        var worker = new Thread(() =>
+        {
+            for (var index = 0; index < Count; index++)
+            {
+                calls[index] = nav.GoBackAsync();
+            }
+
+            Dispatcher.UIThread.Post(() => marker.SetResult(rejected.Count));
+        });
+
+        // Hold the dispatcher only until the producer has submitted the synchronous burst.
+        worker.Start();
+        worker.Join(_timeout).Should().BeTrue();
+        calls.Should().OnlyContain(call => call.IsCompletedSuccessfully);
+
+        // Assert
+        (await marker.Task.WaitAsync(_timeout)).Should().BeLessThan(Count);
+        await delivered.Task.WaitAsync(_timeout);
+        rejected.Should().Equal(Enumerable.Repeat(NavigationResult.QueueFull, Count));
+        (await Task.WhenAll(calls)).Should().Equal(rejected);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BackgroundBack_NoWaitingSlots_RejectsBeforeUiDispatch(bool withRegion)
+    {
+        // Arrange
+        await using var f = new PageScopeNavigationFixture(maxPending: 0);
+        var nav = f.Session.Navigation;
+        await nav.PushAsync(new ShellPageRequest("detail")).WaitAsync(_timeout);
+        if (withRegion)
+        {
+            var host = new NavigationPage();
+            AppShell.SetRegion(host, new NavigationRegion());
+            ((ContentPage)f.Section.CurrentPage!).Content = new Grid { Children = { host } };
+            f.Window.UpdateLayout();
+        }
+
+        // Act
+        var result = await Task.Run(() => nav.GoBackAsync(), TestContext.Current.CancellationToken).WaitAsync(_timeout);
+
+        // Assert
+        result.Should().Be(NavigationResult.QueueFull);
+        f.Section.StackDepth.Should().Be(2);
+        (await nav.GoBackAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
+        f.Section.StackDepth.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task BackgroundBack_OneSlot_ReleasesReservationBeforeTransition()
+    {
+        // Arrange
+        await using var f = new PageScopeNavigationFixture(maxPending: 1);
+        var nav = f.Session.Navigation;
+        var active = new TaskCompletionSource<ShellPageContent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var opened = nav.PushAsync(new ShellPageRequest(token =>
+            new ValueTask<ShellPageContent>(active.Task.WaitAsync(token))));
+        using var cancel = new CancellationTokenSource();
+
+        // Act
+        var pending = nav.PushAsync(new ShellPageRequest("pending"), cancel.Token);
+        var refused = await Task.Run(() => nav.GoBackAsync(), TestContext.Current.CancellationToken)
+            .WaitAsync(_timeout);
+        await cancel.CancelAsync();
+        Func<Task> wait = () => pending.WaitAsync(_timeout);
+        await wait.Should().ThrowAsync<OperationCanceledException>();
+        active.SetResult(new ShellPageContent("ready"));
+        await opened.WaitAsync(_timeout);
+
+        // Assert
+        refused.Should().Be(NavigationResult.QueueFull);
+        (await Task.Run(() => nav.GoBackAsync(), TestContext.Current.CancellationToken).WaitAsync(_timeout)).Should()
+            .Be(NavigationResult.Completed);
+        (await Task.Run(() => nav.GoBackAsync(), TestContext.Current.CancellationToken).WaitAsync(_timeout)).Should()
+            .Be(NavigationResult.NoHistory);
+    }
 
     [AvaloniaTheory]
     [InlineData(0)]

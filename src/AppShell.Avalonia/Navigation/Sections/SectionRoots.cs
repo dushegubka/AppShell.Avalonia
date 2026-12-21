@@ -28,6 +28,9 @@ internal sealed class SectionRoots
         _session = session;
     }
 
+    internal static bool IsCreatingFor(CancellationToken owner) =>
+        _creating.Value is { } current && current.Owner == owner && !current.Finished.Task.IsCompleted;
+
     internal Task[] PendingCreations() => _rootCreations.Select(root => root.Finished.Task).ToArray();
 
     internal Task<NavigationResult> EnsureSectionRootAsync(ShellSection section)
@@ -66,7 +69,7 @@ internal sealed class SectionRoots
                 : previous.Completion.Task;
         }
 
-        var opening = new RootCreation(request, attachment);
+        var opening = new RootCreation(request, attachment, _session.WindowToken);
         _openingRoots[section] = opening;
         _rootCreations.Add(opening);
         if (previous is not null)

@@ -4,7 +4,6 @@ using Contracts;
 using Events.Delivery;
 using Session;
 using global::Avalonia.Controls;
-using global::Avalonia.Threading;
 
 /// <summary>Allocated on first use. A page, rather than a view attachment, owns its child regions.</summary>
 internal sealed class RegionCollection
@@ -209,7 +208,7 @@ internal sealed class RegionCollection
 
     internal async Task<NavigationResult> GoBackAsync(CancellationToken token)
     {
-        var result = await TryGoBackAsync(token).ConfigureAwait(false);
+        var result = await TryGoBackAsync(token);
         return result == NavigationResult.NoHistory
             ? await _session.Navigator.GoBackInStackAsync(token).ConfigureAwait(false)
             : result;
@@ -217,11 +216,6 @@ internal sealed class RegionCollection
 
     private async Task<NavigationResult> TryGoBackAsync(CancellationToken token)
     {
-        if (!Dispatcher.UIThread.CheckAccess())
-        {
-            return await Dispatcher.UIThread.InvokeAsync(() => TryGoBackAsync(token));
-        }
-
         token.ThrowIfCancellationRequested();
         if (_session.TryDismissTop() is { } dismissal)
         {
@@ -240,6 +234,7 @@ internal sealed class RegionCollection
             var node = _children[index];
             if (node.Owner == page)
             {
+                node.Region.Session.ReleasingParent = _session;
                 node.Remove();
                 _session.Pages.Discard(node, order);
             }

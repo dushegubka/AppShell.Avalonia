@@ -1,7 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Back;
 
 using System.Windows.Input;
-using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
@@ -11,36 +10,30 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageBackHandler
 {
-    private Page? _backPage;
     private ICommand? _backHandler;
 
     internal bool CanHandle => _backHandler?.CanExecute(null) == true;
 
     private readonly NavigationContext _session;
-    private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _pageChanged;
     private readonly Func<NavigatingFromEventArgs, Task> _nativeBack;
 
     internal PageBackHandler(NavigationContext session)
     {
         _session = session;
-        _pageChanged = OnBackPageChanged;
         _nativeBack = OnNativeBackAsync;
     }
 
-    internal void ObserveBackHandler(Page? page)
+    internal void ObserveBackHandler(Page? previous, Page? page)
     {
-        if (!ReferenceEquals(_backPage, page))
+        if (!ReferenceEquals(previous, page))
         {
-            if (_backPage is not null)
+            if (previous is not null)
             {
-                _backPage.PropertyChanged -= _pageChanged;
-                _backPage.Navigating -= _nativeBack;
+                previous.Navigating -= _nativeBack;
             }
 
-            _backPage = page;
             if (page is not null)
             {
-                page.PropertyChanged += _pageChanged;
                 page.Navigating += _nativeBack;
                 // The native toolbar, Alt+Left and the edge gesture all call NavigationPage.PopAsync.
                 // Keep the contextual action ahead of both kinds of leave guard.
@@ -69,14 +62,6 @@ internal sealed class PageBackHandler
         if (command is not null)
         {
             command.CanExecuteChanged += OnBackAvailabilityChanged;
-        }
-    }
-
-    private void OnBackPageChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
-    {
-        if (args.Property == AppShell.BackHandlerProperty)
-        {
-            _session.Publish();
         }
     }
 

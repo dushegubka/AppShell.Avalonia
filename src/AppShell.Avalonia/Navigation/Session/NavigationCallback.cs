@@ -25,6 +25,22 @@ internal sealed class NavigationCallback
 
     internal CancellationToken Lifetime => _lifetime;
 
+    // The existing dispatch context flows through async factories. Checking the pending
+    // creation on disposal keeps eager opens and native leave guards out of this check.
+    internal static bool IsCreatingFor(CancellationToken owner, bool releasingOnly = false)
+    {
+        for (var item = _current.Value; item is not null; item = item._parent)
+        {
+            if (item._active && item._session is { HasPendingCreation: true } session &&
+                session.IsWithin(owner, releasingOnly))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     internal static bool IsActive
     {
         get

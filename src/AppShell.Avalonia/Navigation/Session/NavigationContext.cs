@@ -7,6 +7,7 @@ using global::Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Lifecycle.Execution;
 using global::AppShell.Avalonia.Lifecycle.Hosting;
 using global::AppShell.Avalonia.Navigation.Back;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -172,6 +173,38 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal SectionRoots Roots => _roots ??= new SectionRoots(this);
     internal PageBackHandler Back { get; }
 
+    internal bool HasPendingCreation => _lifetime.HasPendingCreation;
+
+    // The parent release queue still waits for a removed region after its visual link is gone.
+    internal NavigationContext? ReleasingParent { get; set; }
+
+    internal bool IsWithin(CancellationToken owner, bool releasingOnly = false)
+    {
+        if (!releasingOnly && WindowToken == owner)
+        {
+            return true;
+        }
+
+        var stack = this;
+        while (true)
+        {
+            var releasing = stack.ReleasingParent;
+            var parent = releasing ?? stack.Region?.Parent.Session;
+            if (parent is null)
+            {
+                return false;
+            }
+
+            // An attached child can still belong to an ancestor queued for release.
+            if (parent.WindowToken == owner)
+            {
+                return !releasingOnly || releasing is not null;
+            }
+
+            stack = parent;
+        }
+    }
+
     internal void TrackPendingCreation(Task task) => _lifetime.TrackCreation(task);
 
     internal NavigationContext(TimeProvider timeProvider, NavigationRegion? owner = null)
@@ -216,6 +249,10 @@ internal sealed class NavigationContext : IAsyncDisposable
             if (Dispatcher.UIThread.CheckAccess())
             {
                 tracker.Reject(ObservedSection, result);
+            }
+            else if (result == NavigationResult.QueueFull)
+            {
+                tracker.PostOverflow();
             }
             else
             {
@@ -287,7 +324,9 @@ internal sealed class NavigationContext : IAsyncDisposable
     public Task WhenPagesReleasedAsync()
     {
         var pending = Pages.WhenReleasedAsync();
-        if (!pending.IsCompleted && EventRun.IsRemovingOwner && _events?.IsExecutingHandler() == true)
+        if (!pending.IsCompleted && (LifecycleExecution.IsDrainingIn(WindowToken) ||
+                                     EventRun.IsDrainingIn(WindowToken) ||
+                                     NavigationCallback.IsCreatingFor(WindowToken, releasingOnly: true)))
         {
             throw new InvalidOperationException(RecursivePageRelease);
         }
@@ -394,10 +433,10 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     public ValueTask DisposeAsync() => _lifetime.DisposeAsync();
 
-    internal ValueTask DisposeForWindowAsync() => _lifetime.DisposeForWindowAsync();
+    internal ValueTask DisposeFromOwnerAsync() => _lifetime.DisposeFromOwnerAsync();
 
     private const string RecursivePageRelease =
-        "Page cleanup waits for this handler. Wait for page release outside the removed owner's subscription.";
+        "Page cleanup waits for this callback. Wait for page release outside the removed owner's operation or subscription.";
 
     internal Task[] PendingRootCreations() => _roots?.PendingCreations() ?? [];
 

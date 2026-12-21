@@ -33,18 +33,7 @@ internal sealed class NavigationEventSource : INavigationEvents
         }
     }
 
-    internal bool IsExecutingHandler()
-    {
-        if (EventRun.CurrentSubscription is not { } current || _pending is not { } pending)
-        {
-            return false;
-        }
-
-        lock (pending)
-        {
-            return pending.Contains(current);
-        }
-    }
+    internal NavigationContext Owner => _session;
 
     internal Task WhenDrainedAsync()
     {

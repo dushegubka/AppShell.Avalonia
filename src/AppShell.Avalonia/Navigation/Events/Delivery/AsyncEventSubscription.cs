@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Navigation.Events.Delivery;
 
 using System.Diagnostics;
 using Lifecycle;
+using Session;
 using global::Avalonia.Threading;
 
 /// <summary>One bounded mailbox per subscriber. No user handler runs under the lock or in OnNext.</summary>
@@ -13,6 +14,7 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
     private readonly EventConcurrency _mode;
     private readonly EventExecution _execution;
     private ShellLifecycle? _lifecycle;
+    private NavigationContext? _owner;
     private readonly int _limit;
     private readonly int _capacity;
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -56,6 +58,7 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
 
     internal void Connect(INavigationEvents events)
     {
+        _owner = (events as NavigationEventSource)?.Owner;
         var subscription = events.Observe<TEvent>().Subscribe(this);
         lock (_gate)
         {
@@ -149,7 +152,7 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
 
             value = _queue.Dequeue();
             handler = _handler!;
-            run = new EventRun(Completion, _lifecycle);
+            run = new EventRun(Completion, _lifecycle, _owner);
             _active.Add(run);
         }
 
@@ -232,6 +235,7 @@ internal sealed class AsyncEventSubscription<TEvent> : IAsyncEventSubscription, 
     {
         _onError = null;
         _lifecycle = null;
+        _owner = null;
         _completion.TrySetResult();
     }
 

@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Events.Delivery;
 
 using global::Avalonia.Controls;
+using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using Contracts;
@@ -15,6 +16,7 @@ internal sealed class NavigationTracker : IDisposable
     private (NavigationPage Section, Page Page, bool Modal)? _from;
     private (NavigationPage Section, Page Page, bool Modal)? _target;
     private bool _dispatching;
+    private long _pendingOverflows;
 
     internal NavigationTracker(DestinationCatalog pages, NavigationEventSource events)
     {
@@ -138,6 +140,36 @@ internal sealed class NavigationTracker : IDisposable
         if (_dispatching)
         {
             _target = (section, page, false);
+        }
+    }
+
+    // A burst of rejected background requests must not turn into an unbounded dispatcher queue.
+    internal void PostOverflow()
+    {
+        if (Interlocked.Increment(ref _pendingOverflows) == 1)
+        {
+            Dispatcher.UIThread.Post(DeliverOverflows);
+        }
+    }
+
+    private void DeliverOverflows()
+    {
+        const int BatchSize = 32;
+        var count = Math.Min(Volatile.Read(ref _pendingOverflows), BatchSize);
+        for (var index = 0; index < count; index++)
+        {
+            if (_events.Tracker != this || !ObservesRejections)
+            {
+                Interlocked.Exchange(ref _pendingOverflows, 0);
+                return;
+            }
+
+            Reject(_events.Owner.ObservedSection, NavigationResult.QueueFull);
+        }
+
+        if (Interlocked.Add(ref _pendingOverflows, -count) > 0)
+        {
+            Dispatcher.UIThread.Post(DeliverOverflows, DispatcherPriority.Background);
         }
     }
 

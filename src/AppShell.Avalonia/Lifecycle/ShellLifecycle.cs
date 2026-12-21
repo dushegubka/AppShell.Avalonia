@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Lifecycle;
 
 using global::AppShell.Avalonia.Notifications;
+using global::AppShell.Avalonia.Navigation.Session;
 using System.ComponentModel;
 using global::Avalonia.Threading;
 
@@ -17,6 +18,8 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
     private const string AlreadyBound = "A ShellLifecycle can only be bound to one owner.";
     private readonly List<LifecycleOperation> _operations = [];
     private bool _bound;
+    internal NavigationContext? RegionContext { get; set; }
+    internal bool IsDraining { get; set; }
     internal CancellationToken WindowLifetime { get; set; }
     internal CancellationToken StackLifetime { get; set; }
     private TimeProvider _clock = TimeProvider.System;
