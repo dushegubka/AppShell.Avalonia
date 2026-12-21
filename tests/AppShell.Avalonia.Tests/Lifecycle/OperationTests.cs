@@ -13,6 +13,36 @@ public sealed class OperationTests
     private static readonly TimeSpan _limit = TimeSpan.FromSeconds(4);
 
     [AvaloniaFact]
+    public async Task Add_ActiveOwner_SeesAssignedHandleAndCanCancelOnlyTheWait()
+    {
+        // Arrange
+        await using var fixture = new PageScopeNavigationFixture();
+        var life = new ShellLifecycle();
+        AppShell.SetLifecycle(fixture.Section, life);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handles = new List<LifecycleOperation>(1);
+        LifecycleOperation? observed = null;
+        var handle = LifecycleOperation.WhileActive(token =>
+        {
+            observed = handles.Single();
+            return release.Task.WaitAsync(token);
+        });
+        handles.Add(handle);
+
+        // Act
+        life.Add(handle);
+        Func<Task> wait = () => handle.WaitAsync(new CancellationToken(true)).WaitAsync(_limit);
+
+        // Assert
+        observed.Should().BeSameAs(handle);
+        await wait.Should().ThrowAsync<OperationCanceledException>();
+        handle.IsRunning.Should().BeTrue();
+        release.SetResult();
+        await handle.WaitAsync().WaitAsync(_limit);
+        handle.IsCompleted.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
     public async Task Restart_CoalescesChangesUntilCancelledHandlerFinishes()
     {
         // Arrange

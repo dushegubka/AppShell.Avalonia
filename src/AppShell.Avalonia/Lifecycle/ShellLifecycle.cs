@@ -5,6 +5,13 @@ using System.ComponentModel;
 using global::Avalonia.Threading;
 
 /// <summary>Owns independent operations for one page or section. Register on the UI thread.</summary>
+/// <remarks>Once, WhileActive, WhileCurrent and Run register operations without returning a handle.
+/// For progress, retry or cancellation, assign the handle before Add. An active owner may start it immediately.</remarks>
+/// <example><code>
+/// Load = LifecycleOperation.WhileActive(LoadAsync);
+/// lifecycle.Add(Load);
+/// await Load.WaitAsync(cancellationToken);
+/// </code></example>
 public sealed class ShellLifecycle : INotifyPropertyChanged
 {
     private const string AlreadyBound = "A ShellLifecycle can only be bound to one owner.";
@@ -46,13 +53,17 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
     public bool IsCurrent => State.IsCurrent;
     public bool IsRemoved => State.IsRemoved;
 
+    /// <summary>Register one run without a handle. Use <see cref="Add"/> to retain control.</summary>
     public void Once(Func<CancellationToken, Task> operation) => Add(LifecycleOperation.Once(operation));
 
+    /// <summary>Register an operation for each active interval without a handle. Use <see cref="Add"/> to retain control.</summary>
     public void WhileActive(Func<CancellationToken, Task> operation) => Add(LifecycleOperation.WhileActive(operation));
 
+    /// <summary>Register an operation for each current interval without a handle. Use <see cref="Add"/> to retain control.</summary>
     public void WhileCurrent(Func<CancellationToken, Task> operation) =>
         Add(LifecycleOperation.WhileCurrent(operation));
 
+    /// <summary>Register a policy-controlled operation without a handle. Use <see cref="Add"/> to retain control.</summary>
     public void Run(Func<CancellationToken, Task> operation, LifecyclePolicy policy) =>
         Add(LifecycleOperation.Create(operation).While(policy));
 
