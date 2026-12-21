@@ -32,6 +32,8 @@
   </ContentPage.DataTemplates>
   <Grid RowDefinitions="Auto,*" Margin="16,8,16,16" RowSpacing="12">
     <DockPanel>
+      <Button DockPanel.Dock="Right" x:Name="ForwardMessage" Content="Forward" Margin="8,0,0,0"
+              Command="{Binding GoForward}" IsEnabled="{Binding CanGoForward}" />
       <Button DockPanel.Dock="Right" Content="Back" Command="{Binding $parent[shell:AppShell].BackCommand}" />
       <TextBlock Text="Inbox" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
     </DockPanel>

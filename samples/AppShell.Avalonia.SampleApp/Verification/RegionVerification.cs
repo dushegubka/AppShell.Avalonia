@@ -13,6 +13,7 @@ using global::AppShell.Avalonia.SampleApp.Views;
 internal static class RegionVerification
 {
     private const string EmptyStateError = "The empty reader hint must be visible only with no open message.";
+    private const string ForwardError = "Forward must reopen the last message exactly once.";
     private const string MissingInbox = "Missing the inbox region sample.";
 
     private const string UnexpectedStack =
@@ -59,6 +60,14 @@ internal static class RegionVerification
                                    NavigationResult.Completed && host.StackDepth == 0 && section.StackDepth == 1 &&
                                    hint.IsVisible && !host.IsVisible && first.IsEffectivelyVisible,
             UnexpectedStack);
+        var forward = controls.OfType<Button>().SingleOrDefault(item => item.Name == "ForwardMessage");
+        SampleVerification.Require(forward?.IsEffectivelyEnabled == true, ForwardError);
+        OverlaysVerification.Activate(forward!);
+        SampleVerification.WaitUntil(() => host.StackDepth == 1 && !forward!.IsEffectivelyEnabled, ForwardError);
+        var inbox = (InboxViewModel)host.DataContext!;
+        SampleVerification.Require(host.CurrentPage?.DataContext is MessageViewModel model &&
+                                   model.Message == inbox.Second, ForwardError);
+        SampleVerification.Complete(window.Session.Navigation.GoBackAsync());
         VerifyPendingSelection(host);
     }
 

@@ -1,8 +1,9 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Mail;
 
+using System.ComponentModel;
 using global::AppShell.Avalonia.Navigation.Regions;
 
-public sealed class InboxViewModel
+public sealed class InboxViewModel : INotifyPropertyChanged
 {
     private static readonly MailMessage _itinerary = new("Ava", "Weekend trip",
         "I booked the morning train. The return ticket is in the itinerary.",
@@ -14,7 +15,15 @@ public sealed class InboxViewModel
 
     private CancellationTokenSource? _pendingOpen;
 
-    public NavigationRegion Reader { get; } = new();
+    public InboxViewModel()
+    {
+        Reader.Changed += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanGoForward)));
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public NavigationRegion Reader { get; } = new() { ForwardLimit = 8, RestorationKey = "reader" };
+    public bool CanGoForward => Reader.CanGoForward;
+    public Task GoForward() => Reader.GoForwardAsync();
 
     public MailMessage First => _itinerary;
     public MailMessage Second => _meeting;
