@@ -9,10 +9,16 @@ using Microsoft.CodeAnalysis.CSharp;
 internal sealed class LinkField
 {
     private const string Links = "AppShell.Avalonia.Navigation.DeepLinks.";
+
+    private static readonly SymbolDisplayFormat _nullableFormat = SymbolDisplayFormat.FullyQualifiedFormat
+        .WithMiscellaneousOptions(SymbolDisplayFormat.FullyQualifiedFormat.MiscellaneousOptions |
+                                  SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
     private readonly ITypeSymbol _type;
     private readonly ITypeSymbol _element;
     private readonly ITypeSymbol? _converter;
     private readonly string? _defaultValue;
+    private readonly bool _rejectNull;
     private readonly string? _property;
 
     internal LinkField(ITypeSymbol type, string key, IParameterSymbol? parameter = null,
@@ -52,6 +58,9 @@ internal sealed class LinkField
         if (parameter?.HasExplicitDefaultValue == true)
         {
             _defaultValue = ConstantExpression.Format(type, parameter.ExplicitDefaultValue);
+            // Omitting a null would silently turn it into the constructor's non-null default.
+            _rejectNull = parameter.ExplicitDefaultValue is not null &&
+                          (type.IsReferenceType || !SymbolEqualityComparer.Default.Equals(type, Unwrap(type)));
         }
         else if (type.NullableAnnotation == NullableAnnotation.Annotated ||
                  !SymbolEqualityComparer.Default.Equals(type, Unwrap(type)))
@@ -106,8 +115,9 @@ internal sealed class LinkField
 
     private string Literal => SymbolDisplay.FormatLiteral(Key, true);
 
-    private string TypeArguments => GeneratorSymbols.TypeName(_element) +
-                                    (_converter is null ? "" : ", " + GeneratorSymbols.TypeName(_converter));
+    private string TypeArguments => _converter is null
+        ? GeneratorSymbols.TypeName(_element)
+        : _element.ToDisplayString(_nullableFormat) + ", " + GeneratorSymbols.TypeName(_converter);
 
     internal string Read(int index)
     {
@@ -129,20 +139,28 @@ internal sealed class LinkField
             expression = $"values.Has({Literal}) ? {expression} : {_defaultValue}";
         }
 
-        var type = _type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat
-            .WithMiscellaneousOptions(SymbolDisplayFormat.FullyQualifiedFormat.MiscellaneousOptions |
-                                      SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
+        var type = _type.ToDisplayString(_nullableFormat);
         return $"{type} p{index} = {expression};";
     }
 
     internal string Write(int index, bool requiredPath, string? next)
     {
         var member = _property is null ? "input" : "input.@" + _property;
+        if (_rejectNull)
+        {
+            member = $"({member} ?? throw new global::System.ArgumentNullException({Literal}))";
+        }
+
         var variable = "v" + index;
         var value = IsList ? "item" : variable;
         var statement = $"values.Set<{TypeArguments}>({Literal}, {value});";
         if (IsList)
         {
+            if (_converter is null && _element.IsReferenceType)
+            {
+                statement = $"global::System.ArgumentNullException.ThrowIfNull(item, {Literal}); {statement}";
+            }
+
             statement = $"bool any = false; foreach (var item in {variable}) {{ any = true; {statement} }}" +
                         $"if (!any) {{ values.SetEmptyList({Literal}); }}";
         }
@@ -150,7 +168,7 @@ internal sealed class LinkField
         var keep = next is null ? string.Empty : $"values.Has({SymbolDisplay.FormatLiteral(next, true)}) || ";
         var condition = requiredPath || _defaultValue is null || IsList
             ? ""
-            : $" && ({keep}!global::System.Collections.Generic.EqualityComparer<{GeneratorSymbols.TypeName(_type)}>.Default.Equals({member}, {_defaultValue}))";
+            : $" && ({keep}!global::System.Collections.Generic.EqualityComparer<{GeneratorSymbols.TypeName(_type)}>.Default.Equals({variable}, {_defaultValue}))";
         return $"if ({member} is {{ }} {variable}{condition}) {{ {statement} }}";
     }
 }

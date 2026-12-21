@@ -25,9 +25,9 @@ internal sealed class ToastStack
     internal ToastStack(AppShellOverlayHost host)
     {
         _host = host;
-        Toasts = new ReadOnlyObservableCollection<OverlayPresentation>(_toasts);
-        CornerToasts = new ReadOnlyObservableCollection<OverlayPresentation>(_cornerToasts);
-        PositionedToasts = new ReadOnlyObservableCollection<OverlayPresentation>(_positionedToasts);
+        Toasts = new ToastCollectionView(_toasts);
+        CornerToasts = new ToastCollectionView(_cornerToasts);
+        PositionedToasts = new ToastCollectionView(_positionedToasts);
     }
 
     internal ReadOnlyObservableCollection<OverlayPresentation> Toasts { get; }
@@ -171,9 +171,15 @@ internal sealed class ToastStack
             return;
         }
 
-        var plan = _host.Plans.Scheduler;
         _keyedToasts[key] = presentation;
-        if (plan is not null && (matchingPlan is not null || plan.Contains(previous)))
+        if (matchingPlan is not null)
+        {
+            _host.Plans.SubmitPlan(matchingPlan, presentation, previous);
+            return;
+        }
+
+        var plan = _host.Plans.Scheduler;
+        if (plan is not null && plan.Contains(previous))
         {
             var services = _host.Services;
             var policy = plan.Policy;
@@ -198,13 +204,11 @@ internal sealed class ToastStack
 
             if (matchingPlan is not null)
             {
-                plan.Add(presentation);
-            }
-            else
-            {
-                QueueOrShowToast(presentation);
+                plan.Submit(presentation);
+                return;
             }
 
+            QueueOrShowToast(presentation);
             plan.Schedule();
             return;
         }
@@ -269,6 +273,15 @@ internal sealed class ToastStack
         {
             plan.Add(previous);
             plan.Schedule();
+        }
+    }
+
+    internal void RestoreKey(OverlayPresentation rejected, OverlayPresentation original)
+    {
+        if (rejected.Toast.Key is { } key && _keyedToasts.TryGetValue(key, out var current) &&
+            ReferenceEquals(current, rejected))
+        {
+            _keyedToasts[key] = original;
         }
     }
 
@@ -353,14 +366,14 @@ internal sealed class ToastStack
             return;
         }
 
+        var plan = _host.Plans.Scheduler;
+        var removedFromPlan = plan?.Remove(presentation) == true;
         if (presentation.Toast.Key is { } key &&
             _keyedToasts.TryGetValue(key, out var current) && ReferenceEquals(current, presentation))
         {
             _keyedToasts.Remove(key);
         }
 
-        var plan = _host.Plans.Scheduler;
-        var removedFromPlan = plan?.Remove(presentation) == true;
         _pending.Remove(presentation);
         if (_toasts.Contains(presentation))
         {
@@ -418,7 +431,7 @@ internal sealed class ToastStack
         _pending.Clear();
         if (_host.Plans.Scheduler is { } plan)
         {
-            foreach (var toast in plan.Reset(plan.Policy))
+            foreach (var toast in plan.Reset(plan.Policy, plan.DefaultDuration, OverlayDismissal.HostClosed))
             {
                 if (!_toasts.Contains(toast))
                 {

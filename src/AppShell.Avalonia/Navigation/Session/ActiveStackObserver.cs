@@ -13,6 +13,7 @@ using global::AppShell.Avalonia.Controls.Sections;
 internal sealed class ActiveStackObserver
 {
     private readonly NavigationContext _session;
+    private Page? _observedPage;
     private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _propertyChanged;
     private readonly EventHandler<NavigationEventArgs> _stackChanged;
     private readonly EventHandler<PageInsertedEventArgs> _inserted;
@@ -23,7 +24,7 @@ internal sealed class ActiveStackObserver
     internal ActiveStackObserver(NavigationContext session)
     {
         _session = session;
-        _propertyChanged = OnSectionPropertyChanged;
+        _propertyChanged = OnPropertyChanged;
         _stackChanged = OnStackChanged;
         _inserted = OnStackChanged;
         _removed = OnStackChanged;
@@ -82,7 +83,22 @@ internal sealed class ActiveStackObserver
         }
 
         var page = NavigationContext.ActivePageOf(section);
-        _session.Back.ObserveBackHandler(page);
+        var previous = _observedPage;
+        if (!ReferenceEquals(previous, page))
+        {
+            if (previous is not null)
+            {
+                previous.PropertyChanged -= _propertyChanged;
+            }
+
+            _observedPage = page;
+            if (page is not null)
+            {
+                page.PropertyChanged += _propertyChanged;
+            }
+        }
+
+        _session.Back.ObserveBackHandler(previous, page);
         _session.Regions?.Observe(page);
         if (_session.Region is null)
         {
@@ -242,8 +258,22 @@ internal sealed class ActiveStackObserver
 
     private void OnStackChanged(object? sender, EventArgs args) => _session.Publish();
 
-    private void OnSectionPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
+        if (ReferenceEquals(sender, _observedPage))
+        {
+            if (args.Property == AppShell.BackHandlerProperty)
+            {
+                _session.Publish();
+            }
+            else if (args.Property == AppShell.LifecycleProperty)
+            {
+                _session.RefreshLifecycle();
+            }
+
+            return;
+        }
+
         if (sender is not NavigationPage section || !ReferenceEquals(section, Current))
         {
             return;

@@ -6,6 +6,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Layout;
+using global::Avalonia.Data;
 using global::Avalonia.Threading;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
@@ -43,6 +44,10 @@ internal sealed class NavigationMenuHost : IDisposable
     private readonly object? _flatMenu;
     private SectionMenu? _groups;
     private readonly NavigationRail? _rail;
+    private List<IDisposable>? _overrides;
+    private bool _applying;
+    private bool _applyAgain;
+    private (NavigationLayout? Layout, bool Vertical, bool Drawer, bool Floating, bool Rail) _applied;
 
     private NavigationMenuHost(INavigationMenu shell, Decorator? dock, Border surface, ScrollViewer scroll,
         DrawerPage? drawer, Button? toggle, NavigationRail? rail)
@@ -62,6 +67,7 @@ internal sealed class NavigationMenuHost : IDisposable
         }
 
         _shell.Control.KeyDown += OnKeyDown;
+        _surface.PropertyChanged += OnSurfaceChanged;
     }
 
     internal static NavigationMenuHost? Connect(INavigationMenu shell, INameScope scope)
@@ -120,7 +126,40 @@ internal sealed class NavigationMenuHost : IDisposable
         return host;
     }
 
+    private void OnSurfaceChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == StyledElement.ThemeProperty && _shell.CurrentLayout?.Theme is null)
+        {
+            _applied = default;
+            Apply();
+        }
+    }
+
     internal void Apply()
+    {
+        // Restoring template values can synchronously trigger another layout through a binding.
+        if (_applying)
+        {
+            _applyAgain = true;
+            return;
+        }
+
+        _applying = true;
+        try
+        {
+            do
+            {
+                _applyAgain = false;
+                ApplyCore();
+            } while (_applyAgain);
+        }
+        finally
+        {
+            _applying = false;
+        }
+    }
+
+    private void ApplyCore()
     {
         var focused = FocusedNode();
         var layout = _shell.CurrentLayout;
@@ -175,8 +214,8 @@ internal sealed class NavigationMenuHost : IDisposable
             Dismiss();
         }
 
-        _surface.Theme = layout?.Theme;
-        _surface.Classes.Set("default-surface", layout?.Theme is null);
+        ApplyGeometry(layout, vertical, drawer is not null, floating);
+        _surface.Classes.Set("default-surface", _surface.Theme is null);
         _surface.Classes.Set("floating", floating);
         _surface.Classes.Set("sidebar", _shell.NavigationMenu == NavigationMenu.Sidebar && vertical && !rail);
         _surface.Classes.Set("rail", _shell.NavigationMenu == NavigationMenu.Rail && vertical && !rail);
@@ -188,7 +227,6 @@ internal sealed class NavigationMenuHost : IDisposable
         }
 
         RefreshGroups(focused);
-        ApplyGeometry(layout, vertical, drawer is not null, floating);
         _rail?.Apply();
         Track(IsOpen);
         if (drawer is not null && _toggle is not null)
@@ -308,6 +346,19 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         // The animated SplitView slot owns the rail width, including with a fixed-width surface theme.
         var rail = _rail?.HasPane == true;
+        var next = (layout, vertical, drawer, floating, rail);
+        if (_applied == next)
+        {
+            return;
+        }
+
+        _applied = next;
+        ClearOverrides();
+        if (layout?.Theme is { } theme)
+        {
+            Override(StyledElement.ThemeProperty, theme);
+        }
+
         var width = drawer && vertical || double.IsNaN(layout?.Width ?? double.NaN) ? null : layout?.Width;
         SetOptional(Layoutable.WidthProperty, rail ? double.NaN : width);
         SetOptional(Layoutable.HeightProperty, drawer && !vertical || double.IsNaN(layout?.Height ?? double.NaN)
@@ -316,7 +367,7 @@ internal sealed class NavigationMenuHost : IDisposable
         SetOptional(Layoutable.MarginProperty, layout?.Margin);
         SetOptional(Decorator.PaddingProperty, layout?.Padding);
         SetOptional(Border.CornerRadiusProperty, layout?.CornerRadius);
-        var center = floating && !drawer && layout?.Theme is null;
+        var center = floating && !drawer && _surface.Theme is null;
         SetOptional(Layoutable.HorizontalAlignmentProperty,
             rail
                 ? HorizontalAlignment.Stretch
@@ -329,12 +380,29 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         if (value is { } assigned)
         {
-            _surface.SetValue(property, assigned);
+            Override(property, assigned);
         }
-        else
+    }
+
+    private void Override<T>(StyledProperty<T> property, T value)
+    {
+        // Preserve the template's bindings and expose their latest values when the rule ends.
+        (_overrides ??= []).Add(_surface.SetValue(property, value, BindingPriority.Animation)!);
+    }
+
+    private void ClearOverrides()
+    {
+        if (_overrides is null)
         {
-            _surface.ClearValue(property);
+            return;
         }
+
+        foreach (var item in _overrides)
+        {
+            item.Dispose();
+        }
+
+        _overrides.Clear();
     }
 
     internal void UpdateDrawerLength()
@@ -488,7 +556,9 @@ internal sealed class NavigationMenuHost : IDisposable
 
     public void Dispose()
     {
+        _surface.PropertyChanged -= OnSurfaceChanged;
         Deactivate();
+        ClearOverrides();
         _rail?.Dispose();
         if (_toggle is not null && _drawer is not null)
         {

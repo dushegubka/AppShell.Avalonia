@@ -293,7 +293,7 @@ public sealed class AppShellOverlayHost : ContentControl
 
     /// <summary>Maximum waiting toasts, including requests waiting for a custom plan. Defaults to 64.
     /// New requests that exceed the capacity finish with <see cref="OverlayDismissal.QueueFull"/>.
-    /// Existing requests retain their places.</summary>
+    /// If limits shrink, the newest excess waiting requests complete with QueueFull.</summary>
     /// <remarks>Set <see cref="MaxVisibleToasts"/> and <see cref="MaxVisibleInteractiveToasts"/>
     /// to bound the number of toasts displayed at the same time.</remarks>
     public int MaxPendingToasts
@@ -581,9 +581,10 @@ public sealed class AppShellOverlayHost : ContentControl
         }
         else if (change.Property == ToastStackPolicyProperty)
         {
-            Plans.ChangeToastPolicy();
+            Plans.ChangeToastPolicy(previous: change.OldValue as IToastStackPolicy);
         }
-        else if (change.Property == MaxVisibleToastsProperty || change.Property == MaxVisibleInteractiveToastsProperty)
+        else if (change.Property == MaxPendingToastsProperty || change.Property == MaxVisibleToastsProperty ||
+                 change.Property == MaxVisibleInteractiveToastsProperty)
         {
             Ordering.UpdateVisibleToasts();
         }

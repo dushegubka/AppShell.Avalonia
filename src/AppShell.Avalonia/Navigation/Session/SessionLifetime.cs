@@ -1,12 +1,17 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
 using global::Avalonia.Controls;
+using Events.Delivery;
+using Sections;
 using global::AppShell.Avalonia.Lifecycle.Execution;
 using global::Avalonia.Threading;
 
 /// <summary>Closes one navigation context exactly once. Window close and explicit disposal share the same drain.</summary>
 internal sealed class SessionLifetime : IAsyncDisposable
 {
+    private const string RecursiveFactoryDisposal =
+        "A page factory cannot dispose a navigation owner that is waiting for it.";
+
     private const string RecursiveEventDisposal =
         "Dispose the session outside its own event handler or lifecycle operation. Shutdown waits for both.";
 
@@ -24,6 +29,8 @@ internal sealed class SessionLifetime : IAsyncDisposable
 
     internal CancellationToken Token { get; }
     internal bool IsClosed => _shutdown is not null;
+
+    internal bool HasPendingCreation => !Volatile.Read(ref _pendingCreation).IsCompleted;
 
     internal void TrackCreation(Task task) => _pendingCreation = task;
 
@@ -48,7 +55,12 @@ internal sealed class SessionLifetime : IAsyncDisposable
 
     internal void VerifyCanDispose()
     {
-        if (_owner.EventSource?.IsExecutingHandler() == true || LifecycleExecution.OwnedBy(Token))
+        if (NavigationCallback.IsCreatingFor(Token) || SectionRoots.IsCreatingFor(Token))
+        {
+            throw new InvalidOperationException(RecursiveFactoryDisposal);
+        }
+
+        if (EventRun.OwnedBy(Token) || LifecycleExecution.OwnedBy(Token))
         {
             throw new InvalidOperationException(RecursiveEventDisposal);
         }
@@ -56,8 +68,8 @@ internal sealed class SessionLifetime : IAsyncDisposable
 
     public ValueTask DisposeAsync() => DisposeAsync(checkForSelfWait: true);
 
-    // Closed starts cleanup synchronously and returns without waiting for the current handler.
-    internal ValueTask DisposeForWindowAsync() => DisposeAsync(checkForSelfWait: false);
+    // Window.Closed and the parent's release queue do not wait inside the initiating callback.
+    internal ValueTask DisposeFromOwnerAsync() => DisposeAsync(checkForSelfWait: false);
 
     private async ValueTask DisposeAsync(bool checkForSelfWait)
     {

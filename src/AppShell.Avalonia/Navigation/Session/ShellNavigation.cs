@@ -180,27 +180,60 @@ internal sealed class ShellNavigation
     }
 
     public Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default) =>
+        Dispatcher.UIThread.CheckAccess()
+            ? GoBackOnUiThreadAsync(cancellationToken)
+            : DispatchBackAsync(cancellationToken);
+
+    private async Task<NavigationResult> DispatchBackAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (_session.IsDisposed)
+        {
+            return _session.Reject(NavigationResult.HostUnavailable);
+        }
+
+        if (!_session.Queue.TryReserve())
+        {
+            return _session.Reject(NavigationResult.QueueFull);
+        }
+
+        // Reserve only until the UI can route Back. A stack transition then uses the normal gate.
+        var waiting = true;
+        try
+        {
+            var operation = await Dispatcher.UIThread.InvokeAsync<Task<NavigationResult>>(() =>
+            {
+                _session.Queue.Release();
+                waiting = false;
+                return GoBackOnUiThreadAsync(token);
+            }, DispatcherPriority.Normal, token).GetTask().ConfigureAwait(false);
+            return await operation.ConfigureAwait(false);
+        }
+        finally
+        {
+            if (waiting)
+            {
+                _session.Queue.Release();
+            }
+        }
+    }
+
+    private Task<NavigationResult> GoBackOnUiThreadAsync(CancellationToken cancellationToken) =>
         _session.Regions is { } regions
             ? regions.GoBackAsync(cancellationToken)
             : GoBackInStackAsync(cancellationToken);
 
     internal async Task<NavigationResult> GoBackInStackAsync(CancellationToken cancellationToken)
     {
-        NavigationResult? HandleCurrent()
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_session.TryDismissTop() is { } handled)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            return _session.TryDismissTop() ??
-                   (_session.CurrentStack is { } current && _session.Back.TryHandlePageBack(current)
-                       ? NavigationResult.Completed
-                       : null);
+            return handled;
         }
 
-        var handled = Dispatcher.UIThread.CheckAccess()
-            ? HandleCurrent()
-            : await Dispatcher.UIThread.InvokeAsync(HandleCurrent);
-        if (handled is { } result)
+        if (_session.CurrentStack is { } current && _session.Back.TryHandlePageBack(current))
         {
-            return result;
+            return NavigationResult.Completed;
         }
 
         return await DispatchAsync(async host =>

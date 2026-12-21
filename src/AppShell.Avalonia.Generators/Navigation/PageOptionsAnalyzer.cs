@@ -171,7 +171,13 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
                         duplicates ??= enabled;
                         break;
                     case "Section":
-                        section ??= constant is not { HasValue: true, Value: null };
+                        // A nullable source may be empty at runtime, even when it overrides a known section.
+                        section ??= assignment.Value is IConversionOperation
+                        {
+                            Conversion.IsNullable: true,
+                            Operand.Type:
+                            { IsValueType: true, OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T }
+                        } or IObjectCreationOperation { Arguments.Length: 1 };
                         break;
                 }
             }

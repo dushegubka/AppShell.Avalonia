@@ -24,6 +24,11 @@ internal static class GeneratorSymbols
         return false;
     }
 
+    internal static bool CanInvokeConstructor(IMethodSymbol constructor) =>
+        !IsObsoleteError(constructor) &&
+        (HasAttribute(constructor, "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute") ||
+         !HasRequiredMembers(constructor.ContainingType));
+
     internal static bool IsObsoleteError(ISymbol symbol) =>
         symbol.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == "System.ObsoleteAttribute" &&

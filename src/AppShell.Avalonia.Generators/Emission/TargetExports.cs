@@ -129,7 +129,8 @@ internal static class TargetExports
         INamespaceSymbol? owner = compilation.Assembly.GlobalNamespace;
         foreach (var part in root.Split('.'))
         {
-            owner = owner.GetMembers(part).OfType<INamespaceSymbol>().FirstOrDefault();
+            owner = owner.GetMembers(part.StartsWith("@", StringComparison.Ordinal) ? part.Substring(1) : part)
+                .OfType<INamespaceSymbol>().FirstOrDefault();
             if (owner is null)
             {
                 return false;

@@ -40,6 +40,11 @@ internal sealed class ToastOrdering
             {
                 _host.Plans.ReconcilePlannedToasts();
             }
+
+            if (!IsInvalidated)
+            {
+                _host.Plans.TrimWaiting();
+            }
         }
         catch (InvalidToastOrderException) when (!throwOnInvalidOrder)
         {

@@ -149,6 +149,15 @@ public sealed class NavigationApiTests
     [InlineData(
         "n.PushAsync(target, 1, new PageOptions { Section = new AppShell.Avalonia.Navigation.Sections.ShellSectionId(\"main\") })",
         "ASHELL020")]
+    [InlineData("n.PushAsync(target, 1, new PageOptions { Section = null })", null)]
+    [InlineData("n.PushAsync(target, 1, new PageOptions { Section = default })", null)]
+    [InlineData("ShellSectionId? optional = null; n.PushAsync(target, 1, new PageOptions { Section = optional })",
+        null)]
+    [InlineData("ShellSectionId id = new(\"main\"); n.PushAsync(target, 1, new PageOptions { Section = id })",
+        "ASHELL020")]
+    [InlineData(
+        "n.PushAsync(target, 1, new PageOptions { Section = new ShellSectionId(\"main\") } with { Section = options.Section })",
+        null)]
     [InlineData("n.PushAsync(target, 1, PageOptions.JoinDuplicates(1))", null)]
     [InlineData(
         "n.PushAsync(target, 1, new PageOptions { Key = new ShellPageKey(1), DuplicatePolicy = ShellPageDuplicatePolicy.Join })",
@@ -297,6 +306,7 @@ public sealed class NavigationApiTests
                        using AppShell.Avalonia.Navigation.Contracts;
                        using AppShell.Avalonia.Navigation.Pages;
                        using AppShell.Avalonia.Navigation.Regions;
+                       using AppShell.Avalonia.Navigation.Sections;
                        using System.Threading;
                        class Caller
                        {

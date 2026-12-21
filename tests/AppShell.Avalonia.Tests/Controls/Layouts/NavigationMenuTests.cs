@@ -20,6 +20,141 @@ using global::Avalonia.Styling;
 
 public sealed class NavigationMenuTests
 {
+    [AvaloniaFact]
+    public async Task CustomTemplate_LayoutOverridesPreserveThemeAndLiveBindings()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var original = new ControlTheme(typeof(Border));
+        var wide = new ControlTheme(typeof(Border));
+        var source = new Border { Width = 250, Padding = new Thickness(6) };
+        var surface = InstallSurface(f.Shell);
+        surface.Theme = original;
+        surface.CornerRadius = new CornerRadius(8);
+        using var width = surface.Bind(Layoutable.WidthProperty, source.GetObservable(Layoutable.WidthProperty));
+        using var padding = surface.Bind(Decorator.PaddingProperty, source.GetObservable(Decorator.PaddingProperty));
+        f.Resize(520);
+        var initialWidth = surface.Width;
+        var initialTheme = surface.Theme;
+
+        // Act
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            MinWidth = 720, Menu = NavigationMenu.Bar, Width = 360, Padding = new Thickness(12), Theme = wide
+        });
+        f.Resize(800);
+        source.Width = 275;
+        source.Padding = new Thickness(9);
+        var overriddenWidth = surface.Width;
+        var overriddenTheme = surface.Theme;
+        var overriddenPadding = surface.Padding;
+        f.Resize(520);
+
+        // Assert
+        initialWidth.Should().Be(250);
+        initialTheme.Should().BeSameAs(original);
+        overriddenWidth.Should().Be(360);
+        overriddenTheme.Should().BeSameAs(wide);
+        overriddenPadding.Should().Be(new Thickness(12));
+        surface.Width.Should().Be(275);
+        surface.Padding.Should().Be(new Thickness(9));
+        surface.CornerRadius.Should().Be(new CornerRadius(8));
+        surface.Theme.Should().BeSameAs(original);
+        source.Width = 285;
+        surface.Width.Should().Be(285);
+    }
+
+    [AvaloniaFact]
+    public async Task FloatingMenu_ThemeChangesAtRuntime_YieldsDefaultAlignmentToTheme()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var surface = InstallSurface(f.Shell);
+        f.Shell.IsNavigationFloating = true;
+        f.Resize(520);
+        surface.HorizontalAlignment.Should().Be(HorizontalAlignment.Center);
+        var theme = new ControlTheme(typeof(Border));
+
+        // Act
+        surface.Theme = theme;
+
+        // Assert
+        surface.HorizontalAlignment.Should().Be(HorizontalAlignment.Stretch);
+        surface.Classes.Should().NotContain("default-surface");
+        surface.Theme = null;
+        surface.HorizontalAlignment.Should().Be(HorizontalAlignment.Center);
+        surface.Classes.Should().Contain("default-surface");
+    }
+
+    [AvaloniaFact]
+    public async Task FloatingMenu_ThemeChangedByAlignmentCallback_AppliesThemeAlignment()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var surface = InstallSurface(f.Shell);
+        f.Resize(520);
+        var theme = new ControlTheme(typeof(Border));
+        surface.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == Layoutable.HorizontalAlignmentProperty &&
+                surface.HorizontalAlignment == HorizontalAlignment.Center)
+            {
+                surface.Theme = theme;
+            }
+        };
+
+        // Act
+        f.Shell.IsNavigationFloating = true;
+
+        // Assert
+        surface.Theme.Should().BeSameAs(theme);
+        surface.HorizontalAlignment.Should().Be(HorizontalAlignment.Stretch);
+    }
+
+    [AvaloniaFact]
+    public async Task ReentrantLayoutChange_WhenWidthIsRestored_AppliesLatestSettings()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var surface = InstallSurface(f.Shell);
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            MinWidth = 720, Menu = NavigationMenu.Bar, Width = 360, Padding = new Thickness(12)
+        });
+        f.Resize(800);
+        surface.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == Layoutable.WidthProperty && double.IsNaN(surface.Width))
+            {
+                f.Shell.IsNavigationFloating = true;
+            }
+        };
+
+        // Act
+        f.Resize(520);
+
+        // Assert
+        f.Shell.IsNavigationFloating.Should().BeTrue();
+        surface.Width.Should().Be(double.NaN);
+        surface.HorizontalAlignment.Should().Be(HorizontalAlignment.Center);
+        surface.Padding.Should().NotBe(new Thickness(12));
+    }
+
+    private static Border InstallSurface(AppShell shell)
+    {
+        var scroll = new ScrollViewer();
+        var surface = new Border { Child = scroll };
+        shell.Template = new FuncControlTemplate<AppShell>((_, scope) =>
+        {
+            var dock = new Decorator { Child = surface };
+            scope.Register("PART_NavigationDock", dock);
+            scope.Register("PART_NavigationSurface", surface);
+            scope.Register("PART_NavigationScroll", scroll);
+            return dock;
+        });
+        return surface;
+    }
+
     [AvaloniaTheory]
     [InlineData(true, false)]
     [InlineData(false, false)]

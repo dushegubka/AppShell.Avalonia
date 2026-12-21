@@ -159,6 +159,7 @@ internal sealed class LifecycleHost : IDisposable
 
         next.WindowLifetime = _session.WindowSession.WindowToken;
         next.StackLifetime = _session.WindowToken;
+        next.RegionContext = _session.Region is null ? null : _session;
         next.Bind(_session.WindowSession.Overlays.Clock);
         _owners.Add(owner, (section, next));
         owner.PropertyChanged += OnBindingChanged;
@@ -197,8 +198,10 @@ internal sealed class LifecycleHost : IDisposable
         {
             owner.PropertyChanged -= OnBindingChanged;
             var drain = lifecycle.Life.Remove();
+            lifecycle.Life.RegionContext = null;
             if (!drain.IsCompletedSuccessfully)
             {
+                lifecycle.Life.IsDraining = true;
                 _session.Pages.Discard(new LifecycleDrain(drain), order ?? _session.Pages.ReleaseOrder(owner));
             }
         }

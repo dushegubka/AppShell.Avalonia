@@ -932,10 +932,6 @@ public sealed class AppShell : TabControl, INavigationMenu
         {
             UpdateNavigationVisibility();
         }
-        else if (change.Property == LifecycleProperty)
-        {
-            AttachedSession?.RefreshLifecycle();
-        }
     }
 
     private void UpdateNavigationVisibility()

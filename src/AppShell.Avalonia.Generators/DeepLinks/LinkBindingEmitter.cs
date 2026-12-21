@@ -41,7 +41,7 @@ internal sealed class LinkBindingEmitter
             var constructors = model.InstanceConstructors.Where(static c =>
                 c.DeclaredAccessibility == Accessibility.Public && !c.IsImplicitlyDeclared).ToArray();
             if (constructors.Length != 1 || constructors[0].Parameters.Length == 0 ||
-                model.GetMembers().OfType<IPropertySymbol>().Any(static p => p.IsRequired))
+                !GeneratorSymbols.CanInvokeConstructor(constructors[0]))
             {
                 return Error(LinkDiagnostics.Constructor, typeName);
             }

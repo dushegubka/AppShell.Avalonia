@@ -44,6 +44,7 @@ public sealed class NavigationRegion : INavigator
 
     internal NavigationContext Session { get; }
     internal void ResetMappings() => Volatile.Write(ref _pages, null);
+
     internal void InitializePageMappings(IReadOnlyDictionary<Type, AppShellPageMapping> mappings) =>
         Volatile.Read(ref _pages)?.InitializeMappings(mappings);
 
@@ -152,6 +153,9 @@ public sealed class NavigationRegion : INavigator
         remove => Session.PageCleanupFailed -= value;
     }
 
+    /// <summary>Wait for page resources already queued for release in this stack.</summary>
+    /// <exception cref="InvalidOperationException">The release queue is waiting for the calling operation
+    /// or subscription to finish.</exception>
     public Task WhenPagesReleasedAsync() => Session.WhenPagesReleasedAsync();
 
     /// <summary>Give this visible region priority for Back without opening a page.</summary>
@@ -309,14 +313,24 @@ public sealed class NavigationRegion : INavigator
     }
 
     /// <summary>Ends pending requests and releases this region's pages. The window root belongs to its session.</summary>
-    public async ValueTask DisposeAsync()
+    /// <exception cref="InvalidOperationException">A running operation would have to wait for itself
+    /// in this region or one of its descendants.</exception>
+    public ValueTask DisposeAsync() => CloseAsync(fromOwner: false);
+
+    internal ValueTask DisposeFromOwnerAsync() => CloseAsync(fromOwner: true);
+
+    private async ValueTask CloseAsync(bool fromOwner)
     {
         if (IsWindow)
         {
             return;
         }
 
-        Session.VerifyCanDispose();
+        if (!fromOwner)
+        {
+            Session.VerifyCanDispose();
+        }
+
         _stopping = true;
         _attached!.TrySetResult(false);
         if (Session.Region is { } node)
@@ -324,6 +338,6 @@ public sealed class NavigationRegion : INavigator
             await Dispatcher.UIThread.InvokeAsync(node.Remove);
         }
 
-        await Session.DisposeAsync().ConfigureAwait(false);
+        await Session.DisposeFromOwnerAsync().ConfigureAwait(false);
     }
 }

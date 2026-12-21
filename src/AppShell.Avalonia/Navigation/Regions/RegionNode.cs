@@ -237,7 +237,17 @@ internal sealed class RegionNode : IAsyncDisposable
         return NavigationResult.Completed;
     }
 
-    public ValueTask DisposeAsync() => Region.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Region.DisposeFromOwnerAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            Region.Session.ReleasingParent = null;
+        }
+    }
 
     internal void Remove()
     {
