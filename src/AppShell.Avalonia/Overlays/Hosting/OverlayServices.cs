@@ -202,7 +202,8 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         }
 
         return await Dispatcher.UIThread.InvokeAsync(() => !_pageLifetime.IsCancellationRequested &&
-                                                           (_session ?? this)._host?.Stack.UpdateToast(key, message,
+                                                           (_session ?? this)._host?.Stack.Keyed?.UpdateToast(key,
+                                                               message,
                                                                duration, progress) == true,
             DispatcherPriority.Normal, cancellationToken);
     }

@@ -19,7 +19,6 @@ internal sealed class ToastPlanScheduler
     private readonly Dictionary<ToastId, OverlayPresentation> _entries = [];
     private readonly AppShellOverlayHost _host;
     private readonly List<OverlayPresentation> _arrivals = [];
-    private Dictionary<ToastId, (OverlayPresentation Original, bool Planned)>? _replacements;
     private List<OverlayPresentation> _approved = [];
     private long _revision;
     private long _startedRevision;
@@ -70,48 +69,20 @@ internal sealed class ToastPlanScheduler
         Invalidate();
     }
 
-    internal void Submit(OverlayPresentation toast, OverlayPresentation? previous = null)
-    {
-        OverlayPresentation? superseded = null;
-        if (previous is not null)
-        {
-            if (_arrivals.Contains(previous))
-            {
-                // Supersede an undecided request immediately but keep its committed predecessor.
-                superseded = previous;
-                _arrivals.Remove(previous);
-                _entries.Remove(GetId(previous));
-            }
-            else
-            {
-                var wasPlanned = Remove(previous);
-                (_replacements ??= []).Add(GetId(toast), (previous, wasPlanned));
-            }
-        }
+    internal bool IsAwaiting(OverlayPresentation toast) => _arrivals.Contains(toast);
 
+    internal void Submit(OverlayPresentation toast, OverlayPresentation? superseded = null)
+    {
         _arrivals.Add(toast);
         Add(toast);
         superseded?.Dismiss(OverlayDismissal.Replaced);
         Schedule();
     }
 
-    internal bool IsReplacing(OverlayPresentation toast) =>
-        _replacements?.TryGetValue(GetId(toast), out var item) == true && ReferenceEquals(item.Original, toast);
-
     private void AcceptArrivals(OverlayDismissal reason = OverlayDismissal.Replaced)
     {
         _arrivals.Clear();
-        if (_replacements is not { Count: > 0 } replaced)
-        {
-            return;
-        }
-
-        // Detach before notifying. A removal handler may submit another replacement.
-        _replacements = null;
-        foreach (var item in replaced.Values)
-        {
-            item.Original.Dismiss(reason);
-        }
+        _host.Stack.Keyed?.Commit(reason);
     }
 
     public bool Remove(OverlayPresentation toast)
@@ -123,15 +94,6 @@ internal sealed class ToastPlanScheduler
 
         _entries.Remove(GetId(toast));
         _arrivals.Remove(toast);
-        if (_replacements?.Remove(GetId(toast), out var item) == true && !item.Original.IsClosed)
-        {
-            _host.Stack.RestoreKey(toast, item.Original);
-            if (item.Planned)
-            {
-                _entries.Add(GetId(item.Original), item.Original);
-            }
-        }
-
         _approved.Remove(toast);
         Invalidate();
         return true;
@@ -291,7 +253,7 @@ internal sealed class ToastPlanScheduler
             return;
         }
 
-        if (_arrivals.Count > 0 && !_host.Plans.FitsQueue(this, approved, dismissed.Count))
+        if (_arrivals.Count > 0 && !_host.Ordering.FitsQueue(this, approved, dismissed.Count))
         {
             // Retry without the newest uncommitted request. Never hide a survivor on a rejected plan.
             var arrival = _arrivals[^1];

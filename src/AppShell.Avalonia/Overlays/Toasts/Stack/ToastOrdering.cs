@@ -38,7 +38,7 @@ internal sealed class ToastOrdering
             ReconcileVisibleToasts();
             if (!IsInvalidated)
             {
-                _host.Plans.ReconcilePlannedToasts();
+                ReconcilePlannedToasts();
             }
 
             if (!IsInvalidated)
@@ -56,7 +56,7 @@ internal sealed class ToastOrdering
         }
     }
 
-    internal void ReconcileVisibleToasts()
+    private void ReconcileVisibleToasts()
     {
         var excessInteractive = _host.MaxVisibleInteractiveToasts is { } limit
             ? _host.Stack.Toasts.Count(static toast => toast.Toast.IsInteractive) - limit
@@ -247,5 +247,132 @@ internal sealed class ToastOrdering
         }
 
         return -1;
+    }
+
+    internal bool FitsQueue(ToastPlanScheduler plan, List<OverlayPresentation> approved, int dismissed)
+    {
+        var excess = plan.Count - dismissed - (_host.MaxPendingToasts - _host.Stack.Pending.Count);
+        if (excess <= 0)
+        {
+            return true;
+        }
+
+        var (visible, slots, interactiveSlots) = SelectVisible(plan, approved, null);
+        excess -= visible;
+        if (excess > 0)
+        {
+            // A regular toast can fill a slot freed by this plan, subject to the same input quota.
+            foreach (var toast in _host.Stack.Pending)
+            {
+                if (_host.Stack.Keyed?.IsReplacing(toast) != true)
+                {
+                    if (slots <= 0 || toast.Toast.IsInteractive && interactiveSlots <= 0)
+                    {
+                        continue;
+                    }
+
+                    slots--;
+                    if (toast.Toast.IsInteractive)
+                    {
+                        interactiveSlots--;
+                    }
+                }
+
+                if (--excess == 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return excess <= 0;
+    }
+
+    private (int Visible, int Slots, int InteractiveSlots) SelectVisible(ToastPlanScheduler plan,
+        IReadOnlyList<OverlayPresentation> approved, List<OverlayPresentation>? target)
+    {
+        var slots = _host.Stack.VisibleToastLimit;
+        var interactiveSlots = _host.MaxVisibleInteractiveToasts ?? int.MaxValue;
+        foreach (var toast in _host.Stack.Toasts)
+        {
+            if (!plan.Contains(toast) && (target is not null || _host.Stack.Keyed?.IsReplacing(toast) != true))
+            {
+                slots--;
+                if (toast.Toast.IsInteractive)
+                {
+                    interactiveSlots--;
+                }
+            }
+        }
+
+        var count = 0;
+        for (var index = 0; index < approved.Count && count < slots; index++)
+        {
+            var toast = approved[index];
+            if (toast.IsClosed || (toast.Toast.IsInteractive && interactiveSlots <= 0))
+            {
+                continue;
+            }
+
+            target?.Add(toast);
+            count++;
+            if (toast.Toast.IsInteractive)
+            {
+                interactiveSlots--;
+            }
+        }
+
+        return (count, slots - count, interactiveSlots);
+    }
+
+    private void ReconcilePlannedToasts()
+    {
+        if (_host.Plans.Scheduler is not { HasPlan: true, Policy: { } policy } plan ||
+            !ReferenceEquals(policy, _host.ToastStackPolicy))
+        {
+            return;
+        }
+
+        var target = new List<OverlayPresentation>(Math.Min(plan.Approved.Count, _host.Stack.VisibleToastLimit));
+        SelectVisible(plan, plan.Approved, target);
+        var hidden = false;
+        for (var index = _host.Stack.Toasts.Count - 1; index >= 0 && !IsInvalidated; index--)
+        {
+            var toast = _host.Stack.Toasts[index];
+            if (plan.Contains(toast) && !target.Contains(toast))
+            {
+                _host.Stack.HideVisibleToast(toast);
+                hidden = true;
+            }
+        }
+
+        foreach (var toast in target)
+        {
+            if (IsInvalidated)
+            {
+                return;
+            }
+
+            if (!_host.Stack.Toasts.Contains(toast))
+            {
+                _host.Stack.AddVisibleToast(toast, plan.DefaultDuration);
+            }
+        }
+
+        var next = 0;
+        for (var index = 0;
+             index < _host.Stack.Toasts.Count && next < target.Count && !IsInvalidated;
+             index++)
+        {
+            if (plan.Contains(_host.Stack.Toasts[index]))
+            {
+                _host.Stack.MovePlannedToast(target[next++], index);
+            }
+        }
+
+        if (hidden && !IsInvalidated && _host.Stack.Pending.Count > 0)
+        {
+            ReconcileVisibleToasts();
+        }
     }
 }

@@ -1,6 +1,8 @@
 namespace AppShell.Avalonia.Tests.Overlays.Toasts.Plans;
 
+using System.Collections.Specialized;
 using AwesomeAssertions;
+using global::AppShell.Avalonia.Overlays.Results;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Overlays.Toasts;
@@ -11,6 +13,157 @@ using global::AppShell.Avalonia.Tests.Overlays.Toasts.Stack.Support;
 public sealed class ToastUpdatePlanTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
+
+    [AvaloniaFact]
+    public async Task BackgroundDecision_ClosesBeforeWorkerReturns_CannotChangeNextWindow()
+    {
+        // Arrange
+        await using var old = new ToastTimingFixture(1);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var returned = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEvent(false);
+        old.Host.ToastStackPolicy = ToastStackPolicies.Custom((snapshot, _) =>
+        {
+            started.TrySetResult();
+            release.WaitOne(_timeout);
+            returned.TrySetResult();
+            return new([], [snapshot.Items.Single().Id]);
+        }, execution: ToastStackExecution.Background);
+        var key = new ToastKey("job");
+        var first = old.Session.Toasts.ShowAsync(key, "old");
+        await started.Task.WaitAsync(_timeout);
+        old.Window.Close();
+
+        // Act
+        await using var next = new ToastTimingFixture(1);
+        var current = next.Session.Toasts.ShowAsync(key, "new");
+        release.Set();
+        await returned.Task.WaitAsync(_timeout);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        (await first.WaitAsync(_timeout)).Should().Be(OverlayDismissal.HostClosed);
+        old.Host.Toasts.Should().BeEmpty();
+        next.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("new");
+        current.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task KeyedReplacement_RemovalClosesWindowWhileUpdating_CompletesBothRequests()
+    {
+        // Arrange
+        await using var f = new ToastTimingFixture(1);
+        var window = f.Window;
+        var key = new ToastKey("job");
+        var toasts = f.Session.Toasts;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Host.ToastStackPolicy = ToastStackPolicies.Custom((snapshot, token) =>
+        {
+            started.TrySetResult();
+            token.WaitHandle.WaitOne(_timeout);
+            return new([], [snapshot.Items.Single().Id]);
+        }, appliesTo: static toast => Equals(toast.Content, "held"), execution: ToastStackExecution.Background);
+        var original = toasts.ShowAsync(key, "old");
+        Dispatcher.UIThread.RunJobs();
+        var replacement = toasts.ShowAsync(key, "held");
+        await started.Task.WaitAsync(_timeout);
+        ((INotifyCollectionChanged)f.Host.Toasts).CollectionChanged += (_, change) =>
+        {
+            if (change.Action == NotifyCollectionChangedAction.Remove)
+            {
+                window.Close();
+            }
+        };
+
+        // Act
+        await toasts.UpdateAsync(key, "ready").WaitAsync(_timeout);
+
+        // Assert
+        f.Host.Toasts.Should().BeEmpty();
+        (await original.WaitAsync(_timeout)).Should().Be(OverlayDismissal.Replaced);
+        (await replacement.WaitAsync(_timeout)).Should().Be(OverlayDismissal.HostClosed);
+    }
+
+    [AvaloniaFact]
+    public async Task KeyedReplacement_CancelLatestUndecidedRequest_RetainsCommittedMessage()
+    {
+        // Arrange
+        await using var f = new ToastTimingFixture(1);
+        var key = new ToastKey("job");
+        var toasts = f.Session.Toasts;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Host.ToastStackPolicy = ToastStackPolicies.Custom((snapshot, token) =>
+        {
+            started.TrySetResult();
+            token.WaitHandle.WaitOne(_timeout);
+            return new([], [snapshot.Items.Single().Id]);
+        }, appliesTo: static toast => toast.Content is "first" or "second", execution: ToastStackExecution.Background);
+        var original = toasts.ShowAsync(key, "old");
+        Dispatcher.UIThread.RunJobs();
+        var first = toasts.ShowAsync(key, "first");
+        await started.Task.WaitAsync(_timeout);
+        using var cancel = new CancellationTokenSource();
+
+        // Act
+        var second = toasts.ShowAsync(key, "second", cancellationToken: cancel.Token);
+        (await first.WaitAsync(_timeout)).Should().Be(OverlayDismissal.Replaced);
+        await cancel.CancelAsync();
+
+        // Assert
+        (await second.WaitAsync(_timeout)).Should().Be(OverlayDismissal.Cancelled);
+        original.IsCompleted.Should().BeFalse();
+        f.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("old");
+        (await toasts.UpdateAsync(key, "ready").WaitAsync(_timeout)).Should().BeTrue();
+        f.Host.Toasts.Single().Content.Should().Be("ready");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task KeyedReplacement_LeavesBackgroundPolicy_KeepsOnlyLatestToast(bool update)
+    {
+        // Arrange
+        await using var f = new ToastTimingFixture(2);
+        var key = new ToastKey("job");
+        var toasts = f.Session.Toasts;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Host.ToastStackPolicy = ToastStackPolicies.Custom((snapshot, token) =>
+        {
+            started.TrySetResult();
+            token.WaitHandle.WaitOne(_timeout);
+            return new([], [snapshot.Items.Single().Id]);
+        }, appliesTo: static toast => Equals(toast.Content, "held"), execution: ToastStackExecution.Background);
+        var original = toasts.ShowAsync(key, "old");
+        Dispatcher.UIThread.RunJobs();
+        var replacement = toasts.ShowAsync(key, "held");
+        await started.Task.WaitAsync(_timeout);
+
+        // Act
+        Task<OverlayDismissal> current;
+        if (update)
+        {
+            (await toasts.UpdateAsync(key, "ready").WaitAsync(_timeout)).Should().BeTrue();
+            current = replacement;
+        }
+        else
+        {
+            current = toasts.ShowAsync(key, "ready");
+        }
+
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        f.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("ready");
+        (await original.WaitAsync(_timeout)).Should().Be(OverlayDismissal.Replaced);
+        if (!update)
+        {
+            (await replacement.WaitAsync(_timeout)).Should().Be(OverlayDismissal.Replaced);
+        }
+
+        (await toasts.UpdateAsync(key, "latest").WaitAsync(_timeout)).Should().BeTrue();
+        f.Host.Toasts.Single().Content.Should().Be("latest");
+        current.IsCompleted.Should().BeFalse();
+    }
 
     [AvaloniaFact]
     public async Task ClassificationFailure_PreservesTheVisibleEntryAndDuration()
