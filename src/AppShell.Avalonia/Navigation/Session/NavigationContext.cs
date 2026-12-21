@@ -426,7 +426,7 @@ internal sealed class NavigationContext : IAsyncDisposable
             if (Region is null && AttachedShell is null &&
                 (host.AttachedSession is null || ReferenceEquals(host.AttachedSession, this)))
             {
-                host.ObserveNavigationVisibility(null);
+                host.UpdateNavigationVisibility(null);
             }
         }
     }

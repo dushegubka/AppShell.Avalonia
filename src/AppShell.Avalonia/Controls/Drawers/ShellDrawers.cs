@@ -198,7 +198,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
     private void OnKeyDown(object? sender, KeyEventArgs args)
     {
         if (args.Key == Key.Escape && args.KeyModifiers == KeyModifiers.None &&
-            _shell.IsEffectivelyVisible && _shell.IsEffectivelyEnabled && !_shell.IsNavigationDrawerOpen &&
+            _shell.IsEffectivelyVisible && _shell.IsEffectivelyEnabled && !_shell.Menu.HasOpenMenu &&
             _shell.AttachedSession?.Overlays.CanDismissTop != true && Dismiss() is not null)
         {
             args.Handled = true;

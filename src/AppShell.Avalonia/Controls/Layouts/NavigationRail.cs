@@ -95,15 +95,25 @@ internal sealed class NavigationRail : IDisposable
         _split.PanePlacement = right ? SplitViewPanePlacement.Right : SplitViewPanePlacement.Left;
         // CompactOverlay handles Back on the whole TopLevel. Keep the same reservation in the
         // template when the application owns system Back, without installing that listener.
-        _split.Classes.Set("local-overlay", _overlay && !_shell.HandleSystemBack);
-        _split.DisplayMode = _overlay && _shell.HandleSystemBack
-            ? SplitViewDisplayMode.CompactOverlay
-            : SplitViewDisplayMode.CompactInline;
+        UpdateBackHandling();
         UpdateWidths();
         _split.IsPaneOpen = expanded;
         _split.Classes.Set("expandable-rail", true);
         _toggle?.Classes.Set("expanded", expanded);
         _toggle?.Classes.Set("points-left", expanded != right);
+    }
+
+    internal void UpdateBackHandling()
+    {
+        if (!HasPane)
+        {
+            return;
+        }
+
+        _split.Classes.Set("local-overlay", _overlay && !_shell.HandleSystemBack);
+        _split.DisplayMode = _overlay && _shell.HandleSystemBack
+            ? SplitViewDisplayMode.CompactOverlay
+            : SplitViewDisplayMode.CompactInline;
     }
 
     private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs args) => UpdateWidths();

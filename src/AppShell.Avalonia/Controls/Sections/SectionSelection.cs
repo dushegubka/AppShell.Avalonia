@@ -154,7 +154,7 @@ internal sealed class SectionSelection
             if (result == NavigationResult.Completed && anchor?.IsAttachedToVisualTree() == true &&
                 ReferenceEquals(_shell.AttachedSession, session))
             {
-                _shell.DismissSectionMenus();
+                _shell.Menu.DismissSectionMenus();
             }
         }
         catch (Exception exception)

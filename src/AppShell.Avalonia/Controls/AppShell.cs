@@ -89,24 +89,9 @@ public sealed class AppShell : TabControl, INavigationMenu
         }
     }
 
-    internal bool CanDismissDrawer => _menu?.GroupOpen == true || IsNavigationDrawerOpen || _drawers?.Top is not null;
+    internal bool CanDismissDrawer => Menu.CanDismiss || _drawers?.Top is not null;
 
-    internal NavigationResult? DismissTopDrawer()
-    {
-        if (_menu?.BackInGroup() == true)
-        {
-            return NavigationResult.Completed;
-        }
-
-        if (_openMenus is not { Count: > 0 })
-        {
-            return _drawers?.Dismiss();
-        }
-
-        var top = _openMenus[^1];
-        top.Dismiss();
-        return top.IsOpen ? NavigationResult.Rejected : NavigationResult.Completed;
-    }
+    internal NavigationResult? DismissTopDrawer() => Menu.Dismiss() ?? _drawers?.Dismiss();
 
     public static readonly StyledProperty<object?> HeaderProperty =
         AvaloniaProperty.Register<AppShell, object?>(nameof(Header));
@@ -275,11 +260,9 @@ public sealed class AppShell : TabControl, INavigationMenu
         AvaloniaProperty.Register<AppShell, bool>(nameof(IsNavigationFloating),
             coerce: static (owner, value) => ((AppShell)owner).CurrentLayout?.IsFloating ?? value);
 
-    private LayoutRules<NavigationLayout>? _layouts;
-    private NavigationMenuHost? _menu;
+    internal ShellMenu Menu => field ??= new ShellMenu(this);
     private TransitioningContentControl? _sectionContent;
-    private bool _changingLayout;
-    internal NavigationLayout? CurrentLayout => _layouts?.Current;
+    internal NavigationLayout? CurrentLayout => Menu.CurrentLayout;
 
     internal bool IsSideRail => NavigationMenu == MenuKind.Rail && TabStripPlacement is Dock.Left or Dock.Right;
     internal NavigationMenu? PresentedMenu => IsRailExpanded && IsSideRail ? MenuKind.Sidebar : NavigationMenu;
@@ -296,10 +279,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
 
     /// <summary>Optional width rules. The last matching rule with the highest minimum width wins.</summary>
-    public AvaloniaList<NavigationLayout> NavigationLayouts =>
-        (_layouts ??=
-            new LayoutRules<NavigationLayout>(static rule => rule.MinWidth, () => UpdatePlacement(rulesChanged: true)))
-        .Rules;
+    public AvaloniaList<NavigationLayout> NavigationLayouts => Menu.Layouts;
 
     /// <summary>The selected built-in menu. Null keeps the original tab theme.</summary>
     public NavigationMenu? NavigationMenu
@@ -334,7 +314,6 @@ public sealed class AppShell : TabControl, INavigationMenu
             static shell => shell.FallbackTabStripPlacement);
 
     private AppShellSession? _defaultSession;
-    private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _currentPageChanged;
     private readonly SelectionCommand _selectionCommand;
     private readonly NavigationBackCommand _backCommand;
     private NavigationForwardCommand? _forwardCommand;
@@ -349,7 +328,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     private NavigationContext? _detachedSession;
 
     internal SectionTabs Tabs { get; }
-    internal bool UsesGroupedMenu => _menu?.UsesGroups == true;
+    internal bool UsesGroupedMenu => Menu.Host?.UsesGroups == true;
     internal SectionSelection Sections { get; }
 
     public static bool GetIsNavigationVisible(Page page) => page.GetValue(IsNavigationVisibleProperty);
@@ -418,7 +397,6 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     public AppShell()
     {
-        _currentPageChanged = OnCurrentPageChanged;
         Tabs = new SectionTabs(this);
         Sections = new SectionSelection(this);
         _selectionCommand = new SelectionCommand(this);
@@ -531,10 +509,10 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
-        _menu?.Dispose();
+        Menu.Disconnect();
         ClearSectionContent();
         base.OnApplyTemplate(e);
-        _menu = NavigationMenuHost.Connect(this, e.NameScope);
+        Menu.Connect(e.NameScope);
         _sectionContent = e.NameScope.Find(SectionContentPart) as TransitioningContentControl;
         _drawerHost = e.NameScope.Find<Panel>(DrawersPart);
         _drawerContent = e.NameScope.Find<Control>(DrawerContentPart);
@@ -554,30 +532,6 @@ public sealed class AppShell : TabControl, INavigationMenu
         content.Content = null;
     }
 
-    private List<NavigationMenuHost>? _openMenus;
-    internal bool IsNavigationDrawerOpen => _openMenus is { Count: > 0 };
-
-    internal void MenuOpened(NavigationMenuHost menu)
-    {
-        (_openMenus ??= []).Add(menu);
-        AttachedSession?.Publish();
-    }
-
-    internal void MenuClosed(NavigationMenuHost menu)
-    {
-        _openMenus?.Remove(menu);
-        AttachedSession?.Publish();
-    }
-
-    internal void DismissSectionMenus()
-    {
-        _menu?.SelectionChanged();
-        if (_openMenus is { Count: > 0 })
-        {
-            _openMenus[^1].Dismiss();
-        }
-    }
-
     protected override bool RegisterContentPresenter(ContentPresenter presenter)
     {
         // Keep TabControl's selection and transitions, but let each presenter manage
@@ -593,7 +547,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        UpdatePlacement();
+        Menu.UpdatePlacement();
         Sections.PrepareInitialSelection();
         AttachSession();
         if (AttachedSession is null)
@@ -616,7 +570,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        _menu?.Deactivate();
+        Menu.Host?.Deactivate();
         _backCommand.Observe(null);
         _drawers?.ObserveWindow(null);
 
@@ -640,8 +594,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     {
         if (change.Property == TemplateProperty)
         {
-            _menu?.Dispose();
-            _menu = null;
+            Menu.Disconnect();
             ClearSectionContent();
             _drawers?.SetHost(null, null);
             _drawerContent = null;
@@ -672,7 +625,7 @@ public sealed class AppShell : TabControl, INavigationMenu
             content.IsTransitionReversed = change.GetNewValue<int>() < change.GetOldValue<int>();
         }
 
-        if (change.Property == TabStripPlacementProperty && _menu is not null &&
+        if (change.Property == TabStripPlacementProperty && Menu.Host is not null &&
             ItemsPanelRoot is NavigationOverflowPanel panel)
         {
             Tabs.BeginPlacementChange(panel);
@@ -708,37 +661,20 @@ public sealed class AppShell : TabControl, INavigationMenu
         else if (change.Property == NavigationItemTemplateProperty || change.Property == ItemTemplateProperty)
         {
             Tabs.RefreshRealizedTabs();
-            _menu?.RefreshGroups();
+            Menu.Host?.RefreshGroups();
         }
         else if (change.Property == NavigationGroupTemplateProperty)
         {
-            _menu?.RefreshGroups();
+            Menu.Host?.RefreshGroups();
         }
 
-        var railChanged = (change.Property == IsRailExpandedProperty || change.Property == HandleSystemBackProperty) &&
-                          IsSideRail && IsNavigationEffectivelyVisible;
-        if (!_changingLayout && (railChanged || change.Property == NavigationMenuProperty ||
-                                 change.Property == NavigationLabelsProperty ||
-                                 change.Property == IsNavigationFloatingProperty ||
-                                 change.Property == TabStripPlacementProperty))
-        {
-            ApplyMenu();
-        }
-        else if (change.Property == SelectedSectionProperty)
+        if (change.Property == SelectedSectionProperty)
         {
             _hierarchy?.Select(SelectedSection);
-            DismissSectionMenus();
-        }
-        else if (change.Property == IsNavigationEffectivelyVisibleProperty)
-        {
-            _menu?.Apply();
+            Menu.DismissSectionMenus();
         }
 
-        if (change.Property == BoundsProperty || change.Property == IsAdaptiveProperty ||
-            change.Property == WideLayoutMinWidthProperty)
-        {
-            UpdatePlacement();
-        }
+        Menu.OnPropertyChanged(change.Property);
     }
 
     public override bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
@@ -753,7 +689,7 @@ public sealed class AppShell : TabControl, INavigationMenu
                                    ShouldTriggerSelection(container, pointer);
             if (index == SelectedIndex && pointerSelection && SelectedSection is { } section &&
                 (section.HasReselectAction || section.NeedsRoot ||
-                 session.EventTracker?.ObservesReselection == true || IsNavigationDrawerOpen) &&
+                 session.EventTracker?.ObservesReselection == true || Menu.HasOpenMenu) &&
                 section.IsAvailable)
             {
                 Sections.ClearPendingItem();
@@ -764,7 +700,7 @@ public sealed class AppShell : TabControl, INavigationMenu
                 else
                 {
                     session.EventTracker?.Reselected(section);
-                    DismissSectionMenus();
+                    Menu.DismissSectionMenus();
                 }
 
                 eventArgs.Handled = true;
@@ -875,8 +811,8 @@ public sealed class AppShell : TabControl, INavigationMenu
         var old = _hierarchy.Roots;
         _hierarchy.Rebuild(AttachedSession is not null);
         RaisePropertyChanged(NavigationTreeProperty, old, _hierarchy.Roots);
-        PseudoClasses.Set(":navigation-menu", HasGroups || NavigationMenu is not null || _layouts?.Rules.Count > 0);
-        _menu?.RefreshGroups();
+        Menu.UpdateMenuClass();
+        Menu.Host?.RefreshGroups();
         Tabs.RefreshRealizedTabs();
         _selectionCommand.Invalidate();
         AttachedSession?.OnSectionAvailabilityChanged();
@@ -904,40 +840,12 @@ public sealed class AppShell : TabControl, INavigationMenu
         AttachedSession?.OnSectionAvailabilityChanged();
     }
 
-    internal void ObserveNavigationVisibility(Page? page)
+    internal void UpdateNavigationVisibility(Page? page)
     {
-        if (ReferenceEquals(_visibilityPage, page))
-        {
-            return;
-        }
-
-        if (_visibilityPage is not null)
-        {
-            _visibilityPage.PropertyChanged -= _currentPageChanged;
-        }
-
+        // A notification can synchronously select another page. Read the current owner after each setter.
         _visibilityPage = page;
-        if (page is not null)
-        {
-            page.PropertyChanged += _currentPageChanged;
-        }
-
-        UpdateNavigationVisibility();
-    }
-
-    private void OnCurrentPageChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
-    {
-        if (change.Property == IsNavigationVisibleProperty || change.Property == IsHeaderVisibleProperty ||
-            change.Property == IsFooterVisibleProperty)
-        {
-            UpdateNavigationVisibility();
-        }
-    }
-
-    private void UpdateNavigationVisibility()
-    {
         SetAndRaise(IsHeaderEffectivelyVisibleProperty, ref _isHeaderEffectivelyVisible,
-            _visibilityPage is null || GetIsHeaderVisible(_visibilityPage));
+            page is null || GetIsHeaderVisible(page));
         SetAndRaise(IsFooterEffectivelyVisibleProperty, ref _isFooterEffectivelyVisible,
             _visibilityPage is null || GetIsFooterVisible(_visibilityPage));
         var visible = _visibilityPage is null || GetIsNavigationVisible(_visibilityPage);
@@ -956,72 +864,13 @@ public sealed class AppShell : TabControl, INavigationMenu
         AttachedSession?.UpdateSelection();
     }
 
-    internal Dock FallbackTabStripPlacement => _fallbackTabStripPlacement;
-
-    internal void UpdatePlacement(bool rulesChanged = false)
+    internal Dock FallbackTabStripPlacement
     {
-        // Changing TabControl's layout during attachment can suppress the first section template.
-        // Wait for the first measured width before applying an adaptive side.
-        if (IsAdaptive && Bounds.Width <= 0)
-        {
-            if (_layouts is not null)
-            {
-                PseudoClasses.Set(":navigation-menu",
-                    HasGroups || _layouts.Rules.Count > 0 || NavigationMenu is not null);
-            }
-
-            return;
-        }
-
-        var previous = CurrentLayout;
-        var changed = _layouts?.Select(IsAdaptive ? Bounds.Width : -1) == true;
-        var placement = CurrentLayout?.Placement ??
-                        (!IsAdaptive ? Dock.Top : Bounds.Width >= WideLayoutMinWidth ? Dock.Left : Dock.Bottom);
-        if (!changed && !rulesChanged && _fallbackTabStripPlacement == placement)
-        {
-            if (NavigationMenu == MenuKind.Drawer)
-            {
-                _menu?.UpdateDrawerLength();
-            }
-
-            return;
-        }
-
-        _changingLayout = true;
-        try
-        {
-            if (changed)
-            {
-                CoerceValue(NavigationMenuProperty);
-                CoerceValue(NavigationLabelsProperty);
-                CoerceValue(IsNavigationFloatingProperty);
-            }
-
-            // Preserve explicit placements and bindings at their original priority.
-            SetAndRaise(_fallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, placement);
-        }
-        finally
-        {
-            _changingLayout = false;
-        }
-
-        if (!ReferenceEquals(previous?.ItemTemplate, CurrentLayout?.ItemTemplate))
-        {
-            Tabs.RefreshRealizedTabs();
-        }
-
-        ApplyMenu();
+        get => _fallbackTabStripPlacement;
+        set => SetAndRaise(_fallbackTabStripPlacementProperty, ref _fallbackTabStripPlacement, value);
     }
 
-    private void ApplyMenu()
-    {
-        PseudoClasses.Set(":navigation-menu", HasGroups || NavigationMenu is not null || _layouts?.Rules.Count > 0);
-        if (_menu is not null)
-        {
-            _menu.Apply();
-            Tabs.UpdateLayout();
-        }
-    }
+    internal void SetMenuClass(bool enabled) => PseudoClasses.Set(":navigation-menu", enabled);
 
     private const string BusySession =
         "Finish native navigation and close native modal pages before switching sessions.";
