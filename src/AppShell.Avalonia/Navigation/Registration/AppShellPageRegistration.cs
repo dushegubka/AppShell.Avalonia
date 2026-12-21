@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Registration;
 
 using global::AppShell.Avalonia.Navigation.Pages;
+using State;
 using System.Diagnostics.CodeAnalysis;
 using global::Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
@@ -127,7 +128,15 @@ public sealed class AppShellPageRegistration
         _services.TryAddScoped<TViewModel>();
         // One view type may be shared by different models. Keep DI ownership per mapping.
         _services.AddKeyedScoped<TPage>(mapping, (services, _) =>
-            createPage(services, services.GetRequiredService<TViewModel>()));
+        {
+            var model = services.GetRequiredService<TViewModel>();
+            if (target is IReplayTarget { Persistence.Model: not null })
+            {
+                services.GetRequiredService<AppShellPageNavigationContext>().RestorableModel = model;
+            }
+
+            return createPage(services, model);
+        });
         _services.TryAddScoped<TPage>(services => createPage(services, services.GetRequiredService<TViewModel>()));
     }
 

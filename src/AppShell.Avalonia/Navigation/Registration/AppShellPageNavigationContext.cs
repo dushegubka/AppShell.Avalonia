@@ -21,6 +21,7 @@ internal sealed class AppShellPageNavigationContext
         }
     }
 
+    internal object? RestorableModel { get; set; }
     public object? Data { get; set; }
     public ShellPageGroup? Group { get; set; }
 

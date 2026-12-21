@@ -43,7 +43,7 @@ public sealed class NavigationRegion : INavigator
     internal void ResetMappings() => Volatile.Write(ref _pages, null);
     internal bool Owns(AppShellPageMapping mapping) => Volatile.Read(ref _pages)?.Owns(mapping) == true;
     internal bool IsWindow => _attached is null;
-    private RegionPages Pages => _pages ?? LazyInitializer.EnsureInitialized(ref _pages, () => new RegionPages(this));
+    internal RegionPages Pages => _pages ?? LazyInitializer.EnsureInitialized(ref _pages, () => new RegionPages(this));
 
     /// <summary>Maximum requests waiting for this stack, excluding the current transition.
     /// The default is 64. Zero allows only immediate dispatch. Overflow returns NavigationResult.QueueFull.</summary>
@@ -51,6 +51,32 @@ public sealed class NavigationRegion : INavigator
     {
         get => Session.Queue.Limit;
         init => Session.Queue.Limit = value;
+    }
+
+    /// <summary>Stable key unique among regions of one owner page. Unnamed regions are not persisted.</summary>
+    public string? RestorationKey
+    {
+        get;
+        set
+        {
+            if (value is not null)
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            }
+
+            field = value;
+        }
+    }
+
+    /// <summary>Maximum number of typed openings retained for this region. Disabled by default.</summary>
+    public int ForwardLimit
+    {
+        get;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            field = value;
+        }
     }
 
     public NavigationRegionId Id { get; } = new(Guid.NewGuid());
@@ -62,6 +88,14 @@ public sealed class NavigationRegion : INavigator
 
     public NavigationSnapshot Current => Session.Navigator.Current;
     public bool CanGoBack => Session.Navigator.CanGoBack;
+
+    /// <summary>Whether this region has a Forward entry. Observe Changed for updates.</summary>
+    public bool CanGoForward => Current.CanGoForward;
+
+    /// <inheritdoc />
+    public Task<NavigationResult> GoForwardAsync(CancellationToken cancellationToken = default) =>
+        Session.Navigator.GoForwardAsync(cancellationToken);
+
     public INavigationEvents NavigationEvents => Session.NavigationEvents;
     public ShellDeepLinks Links => Session.GetLinks();
     IOverlayServices INavigator.Overlays => Session.Overlays;

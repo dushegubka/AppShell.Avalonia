@@ -45,6 +45,18 @@ public sealed class ShellSection : NavigationPage
         set => SetValue(BackTargetProperty, value);
     }
 
+    public static readonly StyledProperty<int> ForwardLimitProperty =
+        AvaloniaProperty.Register<ShellSection, int>(nameof(ForwardLimit), validate: static value => value >= 0);
+
+    /// <summary>Maximum number of typed pages that can be reopened after Back. Zero disables Forward.</summary>
+    /// <remarks>Enable before opening pages. Supply data-only inputs and avoid factories that capture live controls.
+    /// The history stores inputs and targets, never the old scope. Non-scalar keys are retained weakly.</remarks>
+    public int ForwardLimit
+    {
+        get => GetValue(ForwardLimitProperty);
+        set => SetValue(ForwardLimitProperty, value);
+    }
+
     public static readonly StyledProperty<string?> IdProperty =
         AvaloniaProperty.Register<ShellSection, string?>(nameof(Id));
 

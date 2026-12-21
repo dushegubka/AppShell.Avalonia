@@ -5,6 +5,12 @@ namespace AppShell.Avalonia.Navigation.Registration;
 public sealed class AppShellPageAttribute<TViewModel> : Attribute
     where TViewModel : class
 {
+    /// <summary>Stable persistence key. Leave unset to exclude this page. Result pages cannot be restored.</summary>
+    public string? RestoreKey { get; set; }
+
+    /// <summary>Increase when the input or state format changes. The default is 1.</summary>
+    public int RestoreVersion { get; set; } = 1;
+
     /// <summary>Optional C# member name in AppShellPages. URI names are configured separately.</summary>
     public string? Name { get; set; }
 }

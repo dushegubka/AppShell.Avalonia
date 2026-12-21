@@ -1,5 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Session;
 
+using System.Runtime.CompilerServices;
+using Pages;
 using global::Avalonia;
 using Sections;
 using global::Avalonia.Controls;
@@ -27,6 +29,9 @@ internal sealed class ActiveStackObserver
         _modalPushed = OnStackChanged;
         _modalPopped = OnStackChanged;
     }
+
+    private ConditionalWeakTable<NavigationPage, ForwardHistory>? _histories;
+    internal ForwardHistory? History { get; private set; }
 
     internal NavigationPage? Current { get; private set; }
 
@@ -114,6 +119,7 @@ internal sealed class ActiveStackObserver
         }
 
         Current = section;
+        UpdateHistory();
         if (section is null)
         {
             return;
@@ -129,6 +135,103 @@ internal sealed class ActiveStackObserver
         section.ModalPopped += _modalPopped;
     }
 
+    internal void UpdateHistory()
+    {
+        if (Current is not { } stack)
+        {
+            History = null;
+            return;
+        }
+
+        var limit = _session.Region is null && stack is ShellSection section
+            ? section.ForwardLimit
+            : _session.Navigation.ForwardLimit;
+        if (limit == 0)
+        {
+            if (_histories is not null && _histories.TryGetValue(stack, out var previous))
+            {
+                previous.Disconnect(stack);
+                _histories.Remove(stack);
+            }
+
+            History = null;
+            return;
+        }
+
+        _histories ??= new();
+        if (!_histories.TryGetValue(stack, out var history))
+        {
+            history = new ForwardHistory(_session);
+            _histories.Add(stack, history);
+            history.Connect(stack);
+        }
+
+        History = history;
+        History.SetLimit(limit);
+    }
+
+    internal void ClearForward(NavigationPage stack)
+    {
+        if (_histories is not null && _histories.TryGetValue(stack, out var history))
+        {
+            history.Clear();
+        }
+    }
+
+    internal void ForgetInactive(IReadOnlyList<ShellNavigationItem> items)
+    {
+        if (_histories is null)
+        {
+            return;
+        }
+
+        foreach (var (stack, history) in _histories)
+        {
+            if (!items.Any(item => ReferenceEquals(item.Section, stack)))
+            {
+                history.Disconnect(stack);
+                _histories.Remove(stack);
+            }
+        }
+    }
+
+    internal void ClearHistories()
+    {
+        if (_histories is null)
+        {
+            return;
+        }
+
+        foreach (var (stack, history) in _histories)
+        {
+            history.Disconnect(stack);
+        }
+
+        _histories = null;
+        History = null;
+    }
+
+    internal ForwardHistory? TakeHistory(NavigationPage previous)
+    {
+        if (_histories is not null && _histories.TryGetValue(previous, out var history))
+        {
+            history.Disconnect(previous);
+            _histories.Remove(previous);
+            return history;
+        }
+
+        return null;
+    }
+
+    internal void RestoreHistory(NavigationPage next, ForwardHistory? history)
+    {
+        if (history is not null)
+        {
+            _histories!.Add(next, history);
+            history.Connect(next);
+        }
+    }
+
     private void OnStackChanged(object? sender, EventArgs args) => _session.Publish();
 
     private void OnSectionPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
@@ -138,7 +241,12 @@ internal sealed class ActiveStackObserver
             return;
         }
 
-        if (args.Property == AppShell.LifecycleProperty)
+        if (args.Property == ShellSection.ForwardLimitProperty)
+        {
+            UpdateHistory();
+            _session.Publish();
+        }
+        else if (args.Property == AppShell.LifecycleProperty)
         {
             _session.RefreshLifecycle();
         }

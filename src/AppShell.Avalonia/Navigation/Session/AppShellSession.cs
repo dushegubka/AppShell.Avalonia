@@ -2,7 +2,10 @@ namespace AppShell.Avalonia.Navigation.Session;
 
 using global::AppShell.Avalonia.Notifications;
 using Microsoft.Extensions.DependencyInjection;
+using global::Avalonia.Threading;
 using Contracts;
+using Registration;
+using State;
 using Events;
 using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Dialogs;
@@ -36,6 +39,56 @@ public sealed class AppShellSession : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         Context = new NavigationContext(timeProvider);
+    }
+
+    /// <summary>Register a stable target when using the generated RegisterRestorablePages without DI.</summary>
+    public void RegisterForRestore(ShellPageTarget target) => Context.Restoration.Register(target);
+
+    /// <summary>Register an input target for restoration without a service provider.</summary>
+    public void RegisterForRestore<TInput>(ShellPageTarget<TInput> target) => Context.Restoration.Register(target);
+
+    /// <summary>Capture idle sections and named regions. Existing roots are anchors.
+    /// Above a root, the first unmarked page ends its branch. Overlays and pending results are excluded.</summary>
+    /// <remarks>Input and captured model state must be detached, immutable values. No storage is accessed.</remarks>
+    public async Task<NavigationState<TPayload>> CaptureAsync<TPayload>(IStateCodec<TPayload> codec,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(codec);
+        var context = Context.WindowSession;
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(context.WindowToken, cancellationToken);
+        var token = lifetime.Token;
+        token.ThrowIfCancellationRequested();
+        var image = await Dispatcher.UIThread.InvokeAsync(() =>
+            (Active: context.Navigation.Current.Section, Sections: StateCapture.Read(context, token)));
+        var sections = await Task.Run(() => StateConversion.Encode(image.Sections, codec, token), token)
+            .ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        var active = image.Active is { Value: { } key } && sections.ContainsKey(key) ? image.Active : null;
+        return new NavigationState<TPayload>(active, sections);
+    }
+
+    /// <summary>Recreate explicitly registered pages in an attached, fresh window.
+    /// An unknown key or version returns UnknownPage before any page is opened.</summary>
+    /// <remarks>Validate storage and permissions in the application before restoring. If a later
+    /// opening fails or is refused, already completed transitions remain committed.</remarks>
+    public async Task<NavigationResult> RestoreAsync<TPayload>(NavigationState<TPayload> state,
+        IStateCodec<TPayload> codec, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(codec);
+        var context = Context.WindowSession;
+        return await context.Navigator.DispatchAsync(async host =>
+        {
+            using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(context.AttachmentToken,
+                context.WindowToken, cancellationToken);
+            var token = lifetime.Token;
+            var targets = context.Restoration.Resolve(context);
+            var image = await Task.Run(() => StateConversion.Decode(state.Sections, targets, codec, token), token);
+            token.ThrowIfCancellationRequested();
+            return image is null
+                ? NavigationResult.UnknownPage
+                : await StateRestoration.RestoreAsync(context, host, image, state.ActiveSection, token);
+        }, cancellationToken, changesSection: true).ConfigureAwait(false);
     }
 
     public INavigator Navigation => Context.Navigation;

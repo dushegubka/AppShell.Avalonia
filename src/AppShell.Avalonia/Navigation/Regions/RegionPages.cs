@@ -36,25 +36,35 @@ internal sealed class RegionPages
             return admission;
         }
 
+        var request = CreateRequest(target, options);
+        return request is null
+            ? Context.Reject(NavigationResult.UnknownPage)
+            : await PageOpening.OpenAsync(Context, request, token, operation: operation,
+                source: Source(request)).ConfigureAwait(false);
+    }
+
+    internal ShellPageRequest? CreateRequest(ShellPageTarget target,
+        PageOptions? options)
+    {
         if (Find(target.ViewModelType) is { } mapping && ReferenceEquals(mapping.Target, target))
         {
-            var registered = PageRequestFactory.Registered(Context, mapping, options, null);
-            return await PageOpening.OpenAsync(Context, registered, token, operation: operation, source: PageSource.Di)
-                .ConfigureAwait(false);
+            return PageRequestFactory.Registered(Context, mapping, options, null);
         }
 
         if (target.Factory is not { } factory)
         {
-            return Context.Reject(NavigationResult.UnknownPage);
+            return null;
         }
 
-        var request = new ShellPageRequest(_ => ValueTask.FromResult(factory(_region)))
+        return new ShellPageRequest(_ => ValueTask.FromResult(factory(target, _region)))
         {
             Options = options,
             Destination = target.Identity
         };
-        return await PageOpening.OpenAsync(Context, request, token, operation: operation).ConfigureAwait(false);
     }
+
+    internal static PageSource Source(ShellPageRequest request) =>
+        request.Destination is AppShellPageMapping ? PageSource.Di : PageSource.Request;
 
     internal async Task<NavigationResult> OpenModelAsync(Type model, PageOptions? options, CancellationToken token)
     {
@@ -135,25 +145,31 @@ internal sealed class RegionPages
             return admission;
         }
 
-        var data = new PageContext<TInput>(input);
+        var request = CreateRequest(target, new PageContext<TInput>(input), options);
+        return request is null
+            ? Context.Reject(NavigationResult.UnknownPage)
+            : await PageOpening.OpenAsync(Context, request, token, operation: operation,
+                source: Source(request)).ConfigureAwait(false);
+    }
+
+    internal ShellPageRequest? CreateRequest<TInput>(ShellPageTarget<TInput> target,
+        PageContext<TInput> data, PageOptions? options)
+    {
         if (Find(target.ViewModelType) is { } mapping && ReferenceEquals(mapping.Target, target))
         {
-            var registered = PageRequestFactory.Registered(Context, mapping, options, data);
-            return await PageOpening.OpenAsync(Context, registered, token, operation: operation, source: PageSource.Di)
-                .ConfigureAwait(false);
+            return PageRequestFactory.Registered(Context, mapping, options, data);
         }
 
         if (target.Factory is not { } factory)
         {
-            return Context.Reject(NavigationResult.UnknownPage);
+            return null;
         }
 
-        var request = new ShellPageRequest(_ => ValueTask.FromResult(factory(_region, data)))
+        return new ShellPageRequest(_ => ValueTask.FromResult(factory(target, _region, data)))
         {
             Options = options,
             Destination = target.Identity
         };
-        return await PageOpening.OpenAsync(Context, request, token, operation: operation).ConfigureAwait(false);
     }
 
     internal async Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
