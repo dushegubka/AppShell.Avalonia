@@ -136,7 +136,7 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     internal NavigationQueue Queue { get; } = new();
     internal ShellNavigation Navigator { get; }
-    internal PageLifetimes Pages { get; } = new();
+    internal PageLifetimes Pages { get; }
     private readonly SessionLifetime _lifetime;
     internal CancellationToken WindowToken => _lifetime.Token;
     internal AppShell? AttachedShell { get; private set; }
@@ -210,6 +210,7 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal NavigationContext(TimeProvider timeProvider, NavigationRegion? owner = null)
     {
         _lifetime = new SessionLifetime(this);
+        Pages = new PageLifetimes(this);
         Navigation = owner ?? new NavigationRegion(this);
         Navigator = new ShellNavigation(this);
         Back = new PageBackHandler(this);
@@ -324,7 +325,8 @@ internal sealed class NavigationContext : IAsyncDisposable
     public Task WhenPagesReleasedAsync()
     {
         var pending = Pages.WhenReleasedAsync();
-        if (!pending.IsCompleted && (LifecycleExecution.IsDrainingIn(WindowToken) ||
+        if (!pending.IsCompleted && (PageRelease.WaitsFor(WindowToken, releasingOnly: true) ||
+                                     LifecycleExecution.IsDrainingIn(WindowToken) ||
                                      EventRun.IsDrainingIn(WindowToken) ||
                                      NavigationCallback.IsCreatingFor(WindowToken, releasingOnly: true)))
         {
@@ -436,7 +438,7 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal ValueTask DisposeFromOwnerAsync() => _lifetime.DisposeFromOwnerAsync();
 
     private const string RecursivePageRelease =
-        "Page cleanup waits for this callback. Wait for page release outside the removed owner's operation or subscription.";
+        "This callback is part of the pending page cleanup and cannot wait for its own completion.";
 
     internal Task[] PendingRootCreations() => _roots?.PendingCreations() ?? [];
 

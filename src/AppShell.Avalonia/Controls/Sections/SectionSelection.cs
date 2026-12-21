@@ -65,7 +65,7 @@ internal sealed class SectionSelection
         if (!_acceptingSelection && requested is not null && CommittedItem is { } previous &&
             IndexOfSectionItem(previous) >= 0 && _shell.AttachedSession is { } session &&
             !_sections.Comparer.Equals(requested, previous) &&
-            (session.HasSectionGuard(_shell.SelectedSection) ||
+            (RequiresNavigation(session, requested) ||
              _shell.HasGroups && ResolveSection(requested) is { Group: not null, IsAvailable: false }))
         {
             Dispatcher.UIThread.Post(() => RestoreAndRequestSelection(session, previous, requested),
@@ -171,7 +171,7 @@ internal sealed class SectionSelection
         }
 
         if (reselect && ReferenceEquals(target, _shell.SelectedSection) &&
-            !target.HasReselectAction && !NeedsSectionRoot(target) && _shell.AttachedSession is { } current &&
+            !target.HasReselectAction && !target.NeedsRoot && _shell.AttachedSession is { } current &&
             !current.HasSectionGuard(target))
         {
             CommitSelection(item);
@@ -180,9 +180,9 @@ internal sealed class SectionSelection
         }
 
         if (_shell.AttachedSession is { } session &&
-            (session.HasSectionGuard(_shell.SelectedSection) || reselect &&
+            (RequiresNavigation(session, item) || reselect &&
                 ReferenceEquals(target, _shell.SelectedSection) &&
-                (target.HasReselectAction || NeedsSectionRoot(target))))
+                (target.HasReselectAction || target.NeedsRoot)))
         {
             _ = RequestSelectionAsync(session, item, reselect);
         }
@@ -192,8 +192,9 @@ internal sealed class SectionSelection
         }
     }
 
-    internal static bool NeedsSectionRoot(ShellSection section) =>
-        section.RootPageRequest is not null && section.Content is null && section.NavigationStack.Count == 0;
+    internal bool RequiresNavigation(NavigationContext session, object item) =>
+        session.HasSectionGuard(_shell.SelectedSection) ||
+        session.Pages.IsReleaseQueueFull && ResolveSection(item) is { NeedsRoot: true };
 
     internal void OnItemsChanged()
     {

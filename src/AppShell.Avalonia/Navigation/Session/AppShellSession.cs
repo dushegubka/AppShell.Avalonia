@@ -226,8 +226,8 @@ public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
         ObserverDelivery.Notify(Volatile.Read(ref _cleanupHandlers), sender, error);
 
     /// <summary>Wait for page resources already queued for release in this stack.</summary>
-    /// <exception cref="InvalidOperationException">The release queue is waiting for the calling operation
-    /// or subscription to finish.</exception>
+    /// <exception cref="InvalidOperationException">The release queue is waiting for the calling operation,
+    /// subscription or page disposer to finish.</exception>
     public Task WhenPagesReleasedAsync() => Context.WhenPagesReleasedAsync();
 
     internal ValueTask DisposeForWindowAsync() =>
@@ -237,8 +237,8 @@ public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
     /// A borrowed session releases only its own cleanup subscriptions.</summary>
     /// <remarks>Queued transitions return HostUnavailable. A native navigation check that already started
     /// can finish later. A late approval cannot commit a cancelled Back or reset.</remarks>
-    /// <exception cref="InvalidOperationException">Called from a factory, event handler or lifecycle
-    /// operation that this session must wait for. The session remains open.</exception>
+    /// <exception cref="InvalidOperationException">Called from a factory, event handler, page disposer or
+    /// lifecycle operation that this session must wait for. The session remains open.</exception>
     public ValueTask DisposeAsync()
     {
         if (_childScopeLock is null)

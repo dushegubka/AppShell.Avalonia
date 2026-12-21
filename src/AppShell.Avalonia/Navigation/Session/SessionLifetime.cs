@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Navigation.Session;
 using global::Avalonia.Controls;
 using Events.Delivery;
 using Sections;
+using Lifetimes;
 using global::AppShell.Avalonia.Lifecycle.Execution;
 using global::Avalonia.Threading;
 
@@ -12,8 +13,8 @@ internal sealed class SessionLifetime : IAsyncDisposable
     private const string RecursiveFactoryDisposal =
         "A page factory cannot dispose a navigation owner that is waiting for it.";
 
-    private const string RecursiveEventDisposal =
-        "Dispose the session outside its own event handler or lifecycle operation. Shutdown waits for both.";
+    private const string RecursiveCallbackDisposal =
+        "Dispose the session outside its own event handlers, lifecycle operations and page cleanup callbacks.";
 
     private readonly NavigationContext _owner;
     private readonly CancellationTokenSource _source = new();
@@ -60,9 +61,9 @@ internal sealed class SessionLifetime : IAsyncDisposable
             throw new InvalidOperationException(RecursiveFactoryDisposal);
         }
 
-        if (EventRun.OwnedBy(Token) || LifecycleExecution.OwnedBy(Token))
+        if (PageRelease.WaitsFor(Token) || EventRun.OwnedBy(Token) || LifecycleExecution.OwnedBy(Token))
         {
-            throw new InvalidOperationException(RecursiveEventDisposal);
+            throw new InvalidOperationException(RecursiveCallbackDisposal);
         }
     }
 

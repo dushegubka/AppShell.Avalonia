@@ -129,6 +129,12 @@ internal sealed class PageOpening
                 return NavigationResult.UnknownSection;
             }
 
+            // A lookup can still pop to an existing page without creating another resource.
+            if (_session.Pages.IsReleaseQueueFull && FindReusable(requestedSection) is null)
+            {
+                return NavigationResult.QueueFull;
+            }
+
             var selection = await _session.Navigator.Sections.SelectItemAsync(host, item, _cancellationToken);
             if (selection != NavigationResult.Completed)
             {
@@ -169,21 +175,15 @@ internal sealed class PageOpening
             return NavigationResult.Rejected;
         }
 
-        if (_bindPage is null && _operation == PageOperation.Push &&
-            Options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush })
+        if (FindReusable(section) is { } existing)
         {
-            if (PageStack.FindReusable(section, _session.Pages, _page, key, Options.Reuse) is { } existing)
+            if (section.ModalStack.Count == 0 && ReferenceEquals(section.CurrentPage, existing))
             {
-                if (section.ModalStack.Count == 0 && ReferenceEquals(section.CurrentPage, existing))
-                {
-                    return FinishOpening(host, section);
-                }
+                return FinishOpening(host, section);
+            }
 
-                if (Options.Reuse != ShellPageReuse.PopToExisting)
-                {
-                    return await CreateAndNavigateAsync(host, section, currentAttachment.Token, restore);
-                }
-
+            if (Options?.Reuse == ShellPageReuse.PopToExisting)
+            {
                 var result = await _session.Navigator.PopToPageAsync(host, section, existing, _cancellationToken);
                 return FinishOpening(host, section, result);
             }
@@ -191,6 +191,12 @@ internal sealed class PageOpening
 
         return await CreateAndNavigateAsync(host, section, currentAttachment.Token, restore);
     }
+
+    private Page? FindReusable(NavigationPage section) =>
+        _bindPage is null && _operation == PageOperation.Push &&
+        Options is { Key: { } key, Reuse: not ShellPageReuse.AlwaysPush } options
+            ? PageStack.FindReusable(section, _session.Pages, _page, key, options.Reuse)
+            : null;
 
     private bool ResultNeedsRoot(NavigationPage section) =>
         (_bindPage is not null || _operation == PageOperation.Replace) && section.StackDepth == 0;
@@ -218,6 +224,11 @@ internal sealed class PageOpening
     private async Task<NavigationResult> CreateAndNavigateAsync(AppShell host, NavigationPage section,
         CancellationToken attachment, Action<Page>? restore)
     {
+        if (_session.Pages.IsReleaseQueueFull)
+        {
+            return NavigationResult.QueueFull;
+        }
+
         var group = Options?.Group;
         if (group is not null && !group.TryJoin(_session))
         {

@@ -752,12 +752,12 @@ public sealed class AppShell : TabControl, INavigationMenu
                                        or PointerUpdateKind.LeftButtonReleased &&
                                    ShouldTriggerSelection(container, pointer);
             if (index == SelectedIndex && pointerSelection && SelectedSection is { } section &&
-                (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section) ||
+                (section.HasReselectAction || section.NeedsRoot ||
                  session.EventTracker?.ObservesReselection == true || IsNavigationDrawerOpen) &&
                 section.IsAvailable)
             {
                 Sections.ClearPendingItem();
-                if (section.HasReselectAction || SectionSelection.NeedsSectionRoot(section))
+                if (section.HasReselectAction || section.NeedsRoot)
                 {
                     _ = Sections.RequestSelectionAsync(session, item, reselect: true, anchor: container);
                 }
@@ -776,7 +776,7 @@ public sealed class AppShell : TabControl, INavigationMenu
             if (index != SelectedIndex && wantsSelection)
             {
                 Sections.ClearPendingItem();
-                if (session.HasSectionGuard(SelectedSection))
+                if (Sections.RequiresNavigation(session, item))
                 {
                     _ = Sections.RequestSelectionAsync(session, item);
                     eventArgs.Handled = true;
