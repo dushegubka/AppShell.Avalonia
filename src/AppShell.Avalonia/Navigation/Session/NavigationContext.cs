@@ -31,6 +31,7 @@ internal sealed class NavigationContext : IAsyncDisposable
     private ShellDeepLinks? _links;
     private bool _linksConfigured;
     private NavigationEventSource? _events;
+    private DestinationCatalog? _destinations;
     private FormPresentations? _forms;
     internal ForwardHistory? History => _stacks?.History;
     internal State.PageMemory? Memory { get; private set; }
@@ -54,6 +55,15 @@ internal sealed class NavigationContext : IAsyncDisposable
     private State.RestorationCatalog? _restoration;
     internal State.RestorationCatalog Restoration => LazyInitializer.EnsureInitialized(ref _restoration);
 
+    internal void RegisterRestorable(State.IReplayTarget target, Func<object?, ShellPageKey>? keySelector)
+    {
+        lock (_configurationLock)
+        {
+            ObjectDisposedException.ThrowIf(IsDisposed, typeof(AppShellSession));
+            Restoration.Register(target, keySelector);
+        }
+    }
+
     internal ModalPresentation DefaultModalPresentation
     {
         get;
@@ -70,10 +80,24 @@ internal sealed class NavigationContext : IAsyncDisposable
     {
         lock (_configurationLock)
         {
-            var links = _links ?? new ShellDeepLinks(Navigation);
-            if (!_linksConfigured && (Navigation.IsWindow || Region is not null))
+            var existing = _links;
+            var links = _links ??= new ShellDeepLinks(Navigation);
+            if (IsDisposed)
             {
-                if (_links is null)
+                links.Close();
+                return links;
+            }
+
+            if (_linksConfigured || (!Navigation.IsWindow && Region is null))
+            {
+                return links;
+            }
+
+            // A configuration callback can close the session before the router is returned.
+            _linksConfigured = true;
+            try
+            {
+                if (existing is null)
                 {
                     AppShellServiceCollectionExtensions.ConfigureLinks(this, links);
                 }
@@ -81,11 +105,20 @@ internal sealed class NavigationContext : IAsyncDisposable
                 {
                     links.ExtendBeforeAttachment(this);
                 }
+            }
+            catch
+            {
+                _linksConfigured = false;
+                if (existing is null)
+                {
+                    links.Close();
+                    _links = null;
+                }
 
-                _linksConfigured = true;
+                throw;
             }
 
-            return _links = links;
+            return links;
         }
     }
 
@@ -171,6 +204,8 @@ internal sealed class NavigationContext : IAsyncDisposable
     }
 
     internal NavigationEventSource? EventSource => _events;
+
+    internal DestinationCatalog Destinations => _destinations ??= new DestinationCatalog(this);
 
     internal NavigationTracker? EventTracker => _events?.Tracker;
 
@@ -359,10 +394,23 @@ internal sealed class NavigationContext : IAsyncDisposable
 
     public ValueTask DisposeAsync() => _lifetime.DisposeAsync();
 
+    internal ValueTask DisposeForWindowAsync() => _lifetime.DisposeForWindowAsync();
+
     private const string RecursivePageRelease =
         "Page cleanup waits for this handler. Wait for page release outside the removed owner's subscription.";
 
     internal Task[] PendingRootCreations() => _roots?.PendingCreations() ?? [];
+
+    internal void ClearRegistrations()
+    {
+        lock (_configurationLock)
+        {
+            _restoration = null;
+            _links?.Close();
+        }
+
+        Navigation.ResetMappings();
+    }
 
     internal void CloseHost()
     {

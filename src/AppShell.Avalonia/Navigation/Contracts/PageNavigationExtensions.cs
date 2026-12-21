@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Contracts;
 
 using System.Runtime.CompilerServices;
+using global::Avalonia.Controls;
 using Pages;
 using Registration;
 using Results;
@@ -8,6 +9,22 @@ using Results;
 /// <summary>Open a page, replace the top or replace the stack of a window or region.</summary>
 public static class PageNavigationExtensions
 {
+    extension(INavigator nav)
+    {
+        /// <summary>Push a page of the given type using the default page options.</summary>
+        public Task<NavigationResult> PushAsync<TPage>(CancellationToken cancellationToken) where TPage : Page =>
+            nav.PushAsync<TPage>(cancellationToken: cancellationToken);
+
+        /// <summary>Push a view model of the given type using the default page options.</summary>
+        public Task<NavigationResult> PushViewModelAsync<TModel>(CancellationToken cancellationToken)
+            where TModel : class =>
+            nav.PushViewModelAsync<TModel>(cancellationToken: cancellationToken);
+
+        /// <summary>Display an existing model using the default page options.</summary>
+        public Task<NavigationResult> PushViewModelAsync(object viewModel, CancellationToken cancellationToken) =>
+            nav.PushViewModelAsync(viewModel, cancellationToken: cancellationToken);
+    }
+
     extension(IPageNavigator nav)
     {
         /// <summary>Push a page onto the current stack.</summary>

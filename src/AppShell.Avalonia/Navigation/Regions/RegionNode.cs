@@ -199,19 +199,24 @@ internal sealed class RegionNode : IAsyncDisposable
 
     internal async Task<NavigationResult> BackAtRootAsync(CancellationToken token)
     {
-        if (!CanClearRoot || Host?.CurrentPage is not { } page)
+        if (!CanClearRoot || Host is not { CurrentPage: { } page } host)
         {
             return NavigationResult.NoHistory;
         }
 
+        var attachment = Region.Session.AttachmentToken;
         _clearingRoot = true;
         try
         {
-            return await ClearRootAsync(Host, page, token);
+            Region.Session.Regions?.RefreshForwardCommands();
+            return attachment.IsCancellationRequested || Host != host || host.CurrentPage != page
+                ? NavigationResult.Rejected
+                : await ClearRootAsync(host, page, token);
         }
         finally
         {
             _clearingRoot = false;
+            Region.Session.Regions?.RefreshForwardCommands();
         }
     }
 

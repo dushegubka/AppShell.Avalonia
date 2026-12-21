@@ -9,6 +9,7 @@ using global::Avalonia.Automation.Peers;
 using global::Avalonia.Collections;
 using Layouts;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
@@ -29,8 +30,30 @@ using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Overlays.Modals;
 
 /// <summary>Hosts top-level pages and adapts tab placement to the width of the shell.</summary>
+/// <remarks>
+/// For C# files with imports before the namespace, use an alias to avoid the root namespace collision.
+/// Share an explicit session with the overlay host for notifications, restoration and window isolation.
+/// <code>
+/// using Shell = global::AppShell.Avalonia.Controls.AppShell;
+/// </code>
+/// The built-in menu uses a Border surface containing a ScrollViewer. Docked menus use a Decorator,
+/// expandable rails use a SplitView, and drawers use a DrawerPage with a Button toggle.
+/// For a fully custom menu, omit the built-in menu parts and bind to <see cref="NavigationItems"/>
+/// and <see cref="SelectItemCommand"/>. Pass the item's <see cref="ShellNavigationItem.Item"/> to the command.
+/// </remarks>
+[TemplatePart(NavigationMenuHost.DockPart, typeof(Decorator), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.SurfacePart, typeof(Border), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.ScrollPart, typeof(ScrollViewer), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.DrawerPart, typeof(DrawerPage), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.TogglePart, typeof(Button), IsRequired = false)]
+[TemplatePart(NavigationMenuHost.RailPart, typeof(SplitView), IsRequired = false)]
+[TemplatePart(NavigationRail.TogglePart, typeof(Button), IsRequired = false)]
+[TemplatePart(NavigationRail.BackdropPart, typeof(Button), IsRequired = false)]
+[TemplatePart(SectionContentPart, typeof(TransitioningContentControl), IsRequired = false)]
 public sealed class AppShell : TabControl, INavigationMenu
 {
+    private const string SectionContentPart = "PART_SectionContent";
+
     /// <summary>A panel above the shell's content hosts the optional application drawers in a custom template.</summary>
     public const string DrawersPart = "PART_Drawers";
 
@@ -213,6 +236,9 @@ public sealed class AppShell : TabControl, INavigationMenu
     public static readonly DirectProperty<AppShell, ICommand> BackCommandProperty =
         AvaloniaProperty.RegisterDirect<AppShell, ICommand>(nameof(BackCommand), shell => shell.BackCommand);
 
+    public static readonly DirectProperty<AppShell, ICommand> ForwardCommandProperty =
+        AvaloniaProperty.RegisterDirect<AppShell, ICommand>(nameof(ForwardCommand), shell => shell.ForwardCommand);
+
     public static readonly DirectProperty<AppShell, IReadOnlyList<ShellNavigationItem>> NavigationItemsProperty =
         AvaloniaProperty.RegisterDirect<AppShell, IReadOnlyList<ShellNavigationItem>>(
             nameof(NavigationItems), shell => shell.NavigationItems);
@@ -251,6 +277,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     private LayoutRules<NavigationLayout>? _layouts;
     private NavigationMenuHost? _menu;
+    private TransitioningContentControl? _sectionContent;
     private bool _changingLayout;
     internal NavigationLayout? CurrentLayout => _layouts?.Current;
 
@@ -310,6 +337,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _currentPageChanged;
     private readonly SelectionCommand _selectionCommand;
     private readonly NavigationBackCommand _backCommand;
+    private NavigationForwardCommand? _forwardCommand;
     private Dock _fallbackTabStripPlacement = Dock.Top;
     private ShellSection? _selectedSection;
     private Page? _visibilityPage;
@@ -430,6 +458,11 @@ public sealed class AppShell : TabControl, INavigationMenu
     public ShellSection? SelectedSection => _selectedSection;
 
     /// <summary>The committed item. Assign a new item to request a guarded section change.</summary>
+    /// <remarks>
+    /// The inherited SelectedItem, SelectedIndex and SelectionChanged represent the native selector.
+    /// They can reflect a provisional selection while a guard is pending. Observe this property or
+    /// <see cref="global::AppShell.Avalonia.Navigation.Events.SectionChanged"/> for committed section changes.
+    /// </remarks>
     public object? ActiveItem
     {
         get => Sections.CommittedItem;
@@ -462,6 +495,13 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     public ICommand BackCommand => _backCommand;
 
+    /// <summary>Reopens the next page in the active section of this window.</summary>
+    public ICommand ForwardCommand =>
+        _forwardCommand ??= new NavigationForwardCommand(() => AttachedSession?.Navigation);
+
+    internal bool HasForwardCommand => Volatile.Read(ref _forwardCommand) is not null;
+    internal void RefreshForwardCommand() => _forwardCommand?.Invalidate();
+
     internal CancellationToken NavigationAttachmentToken => AttachedSession?.AttachmentToken ?? default;
 
     public bool IsAdaptive
@@ -492,11 +532,26 @@ public sealed class AppShell : TabControl, INavigationMenu
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         _menu?.Dispose();
+        ClearSectionContent();
         base.OnApplyTemplate(e);
         _menu = NavigationMenuHost.Connect(this, e.NameScope);
+        _sectionContent = e.NameScope.Find(SectionContentPart) as TransitioningContentControl;
         _drawerHost = e.NameScope.Find<Panel>(DrawersPart);
         _drawerContent = e.NameScope.Find<Control>(DrawerContentPart);
         _drawers?.SetHost(_drawerHost, _drawerContent);
+    }
+
+    private void ClearSectionContent()
+    {
+        if (_sectionContent is not { } content)
+        {
+            return;
+        }
+
+        // The next control template can attach this same section immediately.
+        _sectionContent = null;
+        content.PageTransition = null;
+        content.Content = null;
     }
 
     private List<NavigationMenuHost>? _openMenus;
@@ -577,6 +632,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
         previous?.Detach(this);
         _backCommand.Invalidate();
+        RefreshForwardCommand();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -586,6 +642,7 @@ public sealed class AppShell : TabControl, INavigationMenu
         {
             _menu?.Dispose();
             _menu = null;
+            ClearSectionContent();
             _drawers?.SetHost(null, null);
             _drawerContent = null;
             _drawerHost = null;
@@ -610,9 +667,9 @@ public sealed class AppShell : TabControl, INavigationMenu
             return;
         }
 
-        if (change.Property == SelectedIndexProperty)
+        if (change.Property == SelectedIndexProperty && _sectionContent is { } content)
         {
-            _menu?.SetDirection(change.GetOldValue<int>(), change.GetNewValue<int>());
+            content.IsTransitionReversed = change.GetNewValue<int>() < change.GetOldValue<int>();
         }
 
         if (change.Property == TabStripPlacementProperty && _menu is not null &&
@@ -1015,6 +1072,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
             session.UpdateSelection();
             _backCommand.Invalidate();
+            RefreshForwardCommand();
         }
     }
 

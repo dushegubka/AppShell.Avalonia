@@ -22,6 +22,8 @@ internal sealed class DestinationCatalog
     internal static ShellSectionId? Id(NavigationPage? section) =>
         (section as ShellSection)?.Id is { } id ? new ShellSectionId(id) : null;
 
+    internal ShellPageInstanceId GetInstanceId(Page page) => Identity(page).Id;
+
     internal PageDestination? Current(NavigationPage? section)
     {
         return section is not null && NavigationContext.ActivePageOf(section) is { } page

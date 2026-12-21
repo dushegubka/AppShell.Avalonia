@@ -11,6 +11,8 @@ using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Tests.Navigation.SessionDisposal.Support;
 using global::AppShell.Avalonia.Themes;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Events;
+using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Session;
 using global::AppShell.Avalonia.Navigation.Windows;
 using global::AppShell.Avalonia.Tests.Navigation.Windows.Support;
@@ -19,6 +21,140 @@ using Microsoft.Extensions.DependencyInjection;
 public sealed class WindowDefaultsTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
+
+    [AvaloniaFact]
+    public async Task Close_FromOwnNavigationHandler_DrainsHandlerBeforeDisposingWindowScope()
+    {
+        // Arrange
+        await using var container = new ServiceCollection().AddScoped<WindowResource>()
+            .AddAppShell(shell => shell.ForWindow<ReportWindow>(_ => { }))
+            .BuildServiceProvider(validateScopes: true);
+        var window = await container.OpenShellWindowAsync<ReportWindow>().WaitAsync(_timeout);
+        var shell = new AppShell { Session = window.Session };
+        shell.Items.Add(new ShellSection { Id = "docs", Content = new ContentPage(), PageTransition = null });
+        window.Styles.Add(new ShellTheme());
+        shell.Theme = window.FindResource(typeof(TabControl)).Should().BeOfType<ControlTheme>().Which;
+        window.Content = shell;
+        window.UpdateLayout();
+        var closedInsideHandler = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowHandlerToFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var subscription = window.Session.NavigationEvents.Subscribe<NavigationRejected>(async (_, _) =>
+            {
+                window.Close();
+                closedInsideHandler.TrySetResult();
+                await allowHandlerToFinish.Task.WaitAsync(_timeout);
+            }, EventConcurrency.Sequential, EventExecution.UI,
+            onError: error => closedInsideHandler.TrySetException(error));
+        var whenClosed = window.WhenShellWindowClosedAsync();
+
+        try
+        {
+            // Act
+            await window.Navigator.SelectSectionAsync(new("unknown")).WaitAsync(_timeout);
+            await closedInsideHandler.Task.WaitAsync(_timeout);
+
+            // Assert
+            whenClosed.IsCompleted.Should().BeFalse();
+            window.Resource.Disposals.Should().Be(0);
+        }
+        finally
+        {
+            allowHandlerToFinish.TrySetResult();
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+        }
+
+        await whenClosed.WaitAsync(_timeout);
+        window.Resource.Disposals.Should().Be(1);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Close_LastWindow_WaitsForScopeDisposalAndReportsFailure(bool fails)
+    {
+        // Arrange
+        var pending = new PendingRelease();
+        await using var container = new ServiceCollection()
+            .AddScoped<WindowResource>()
+            .AddScoped(_ => pending)
+            .AddScoped(provider =>
+            {
+                _ = provider.GetRequiredService<PendingRelease>();
+                return new ReportWindow(provider.GetRequiredService<AppShellSession>(),
+                    provider.GetRequiredService<INavigator>(), provider.GetRequiredService<WindowResource>());
+            })
+            .AddAppShell()
+            .BuildServiceProvider(validateScopes: true);
+        var window = await container.OpenShellWindowAsync<ReportWindow>().WaitAsync(_timeout);
+        var whenClosed = window.WhenShellWindowClosedAsync();
+        var disposalError = new FormatException();
+
+        try
+        {
+            // Act
+            window.Close();
+            await pending.Started.Task.WaitAsync(_timeout);
+
+            // Assert
+            whenClosed.IsCompleted.Should().BeFalse();
+            window.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            if (fails)
+            {
+                pending.Finish.TrySetException(disposalError);
+            }
+            else
+            {
+                pending.Finish.TrySetResult();
+            }
+        }
+
+        if (fails)
+        {
+            Func<Task> wait = () => whenClosed.WaitAsync(_timeout);
+            (await wait.Should().ThrowAsync<FormatException>()).Which.Should().BeSameAs(disposalError);
+        }
+        else
+        {
+            await whenClosed.WaitAsync(_timeout);
+        }
+
+        window.WhenShellWindowClosedAsync().Should().BeSameAs(whenClosed);
+        pending.Calls.Should().Be(1);
+    }
+
+    [AvaloniaFact]
+    public async Task ForWindow_MultipleModules_CombinesOverridesInRegistrationOrder()
+    {
+        // Arrange
+        var services = new ServiceCollection().AddScoped<WindowResource>();
+        services.AddAppShell(shell => shell.ForWindow<ReportWindow>(options =>
+        {
+            options.MaxPendingNavigations = 5;
+            options.DefaultToastDuration = TimeSpan.FromSeconds(11);
+        }));
+        new AppShellBuilder(services).ForWindow<ReportWindow>(options =>
+            options.DefaultToastDuration = TimeSpan.FromSeconds(23));
+        await using var container = services.BuildServiceProvider(validateScopes: true);
+
+        // Act
+        var window = await container.OpenShellWindowAsync<ReportWindow>().WaitAsync(_timeout);
+        try
+        {
+            // Assert
+            window.InitialLimit.Should().Be(5);
+            window.Session.DefaultToastDuration.Should().Be(TimeSpan.FromSeconds(23));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     [AvaloniaFact]
     public async Task ForWindow_OverridesModalPresentationWithoutAffectingOtherSessions()

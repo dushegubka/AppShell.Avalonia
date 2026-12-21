@@ -52,7 +52,7 @@ public sealed class RegionRestorationTests
         var result = await next.Window.Session.RestoreAsync(saved, codec).WaitAsync(RegionFixture.Timeout);
 
         // Assert
-        result.Should().Be(NavigationResult.Completed);
+        result.Status.Should().Be(NavigationResult.Completed);
         next.Host.StackDepth.Should().Be(2);
         next.Host.NavigationStack[0].Should().BeSameAs(root);
     }
@@ -74,7 +74,7 @@ public sealed class RegionRestorationTests
         var result = await next.Window.Session.RestoreAsync(state, codec).WaitAsync(RegionFixture.Timeout);
 
         // Assert
-        result.Should().Be(NavigationResult.Completed);
+        result.Status.Should().Be(NavigationResult.Completed);
         next.Host.StackDepth.Should().Be(1);
         var model = next.Host.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which;
         model.Number.Should().Be(42);

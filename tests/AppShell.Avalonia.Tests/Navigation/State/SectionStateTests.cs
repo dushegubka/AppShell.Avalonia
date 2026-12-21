@@ -54,7 +54,7 @@ public sealed class SectionStateTests
         var result = await next.Session.RestoreAsync(saved, codec).WaitAsync(_timeout);
 
         // Assert
-        result.Should().Be(NavigationResult.Completed);
+        result.Status.Should().Be(NavigationResult.Completed);
         next.Shell.SelectedSection.Should().BeSameAs(next.Section);
         next.OtherSection.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>()
             .Which.Number.Should().Be(47);

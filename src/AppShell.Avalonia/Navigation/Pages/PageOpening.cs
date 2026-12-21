@@ -299,6 +299,11 @@ internal sealed class PageOpening
             }
 
             ArgumentNullException.ThrowIfNull(content);
+            if (content.Content is PageAdmissionFailure failure)
+            {
+                return failure.Result;
+            }
+
             ShellPageRequest.ValidateContent(content.Content);
             target = content.Content as Page ??
                      new ContentPage { Content = content.Content, Header = content.Title };

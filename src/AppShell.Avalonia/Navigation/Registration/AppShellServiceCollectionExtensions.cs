@@ -23,13 +23,13 @@ public static class AppShellServiceCollectionExtensions
     /// <summary>Register one window per scope. The generated AddAppShell also registers pages and overlays.</summary>
     public static IServiceCollection AddAppShellSession(this IServiceCollection services)
     {
-        if (!services.Any(static entry => entry.ServiceType == typeof(AppShellPageNavigationContext)))
-        {
-            RegisterSession(services);
-        }
+        ArgumentNullException.ThrowIfNull(services);
+        RegisterSession(services);
 
         services.TryAddSingleton<IReadOnlyDictionary<Type, AppShellPageMapping>>(static provider =>
             provider.GetServices<AppShellPageMapping>().ToDictionary(mapping => mapping.ViewModelType));
+        services.TryAddSingleton(provider => new PageTypeMappings(services,
+            provider.GetRequiredService<IReadOnlyDictionary<Type, AppShellPageMapping>>().Values));
         services.TryAddSingleton(new WindowRegistrations(services));
         services.TryAddScoped(static _ => new AppShellPageNavigationContext());
         services.TryAddScoped<INavigator>(static provider => Owner(provider).Navigation);
@@ -49,18 +49,35 @@ public static class AppShellServiceCollectionExtensions
 
     private static void RegisterSession(IServiceCollection services)
     {
-        var existing = services.LastOrDefault(static entry =>
-            !entry.IsKeyedService && entry.ServiceType == typeof(AppShellSession));
-        if (existing is { Lifetime: ServiceLifetime.Scoped, ImplementationFactory: { } factory })
+        if (services.FirstOrDefault(static entry =>
+                    !entry.IsKeyedService && entry.ServiceType == typeof(AppShellSessionRegistration))?
+                .ImplementationInstance is AppShellSessionRegistration registration)
         {
-            // Decorate the window factory once. A child scope must never own its window.
-            services.Remove(existing);
-            services.AddScoped(provider => ResolveSession(provider, factory));
+            registration.Validate();
+            return;
+        }
+
+        var registrations = services.Where(AppShellSessionRegistration.IsSession).ToArray();
+        var existing = registrations.FirstOrDefault();
+        if (registrations.Length > 1 || existing is not null &&
+            existing is not { Lifetime: ServiceLifetime.Scoped, ImplementationFactory: not null })
+        {
+            throw new InvalidOperationException(AppShellSessionRegistration.InvalidRegistration);
+        }
+
+        // Decorate the window factory once. A child scope must never own its window.
+        var factory = existing?.ImplementationFactory;
+        var descriptor = ServiceDescriptor.Scoped(provider => ResolveSession(provider, factory));
+        if (existing is null)
+        {
+            services.Add(descriptor);
         }
         else
         {
-            services.TryAddScoped(static provider => ResolveSession(provider, null));
+            services[services.IndexOf(existing)] = descriptor;
         }
+
+        services.AddSingleton(new AppShellSessionRegistration(services, descriptor));
     }
 
     private static AppShellSession ResolveSession(IServiceProvider provider, Func<IServiceProvider, object>? factory)
@@ -72,6 +89,7 @@ public static class AppShellServiceCollectionExtensions
             return new AppShellSession(owner);
         }
 
+        provider.GetRequiredService<AppShellSessionRegistration>().Validate();
         var window = factory is null
             ? new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() }
             : (AppShellSession)factory(provider);
@@ -83,16 +101,63 @@ public static class AppShellServiceCollectionExtensions
     private static NavigationContext Owner(IServiceProvider provider) =>
         provider.GetRequiredService<AppShellPageNavigationContext>().Owner ??
         provider.GetService<OverlayScopeContext>()?.Owner ??
-        provider.GetRequiredService<AppShellSession>().Context;
+        ResolveRegisteredSession(provider).Context;
+
+    internal static AppShellSession ResolveRegisteredSession(IServiceProvider provider)
+    {
+        provider.GetRequiredService<AppShellSessionRegistration>().Validate();
+        return provider.GetRequiredService<AppShellSession>();
+    }
 
     internal static IReadOnlyDictionary<Type, AppShellPageMapping>? GetMappings(NavigationContext context)
     {
         var root = context.WindowSession;
+        if (GetPageRegistrationProvider(root) is { } pageProvider)
+        {
+            return pageProvider.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>();
+        }
+
         using var lookup = root.RegistrationServices is null && root.PageServices is null
             ? root.PageScopeFactory?.CreateScope()
             : null;
         var provider = root.RegistrationServices ?? root.PageServices ?? lookup?.ServiceProvider;
         return provider?.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>();
+    }
+
+    internal static PageTypeMappings? GetPageTypeMappings(NavigationContext context) =>
+        GetPageRegistrationProvider(context.WindowSession)?.GetService<PageTypeMappings>();
+
+    private static IServiceProvider? GetPageRegistrationProvider(NavigationContext root)
+    {
+        if (root.PageScopeFactory is not { } scopeFactory)
+        {
+            return InspectablePageProvider(root.PageServices);
+        }
+
+        if (root.RegistrationServices is { } provider &&
+            ReferenceEquals(scopeFactory, provider.GetService<IServiceScopeFactory>()))
+        {
+            return provider;
+        }
+
+        return InspectablePageProvider(scopeFactory);
+    }
+
+    private static IServiceProvider? InspectablePageProvider(object? source)
+    {
+        if (source is not IServiceProvider provider)
+        {
+            return null;
+        }
+
+        // Microsoft DI exposes the inspection service even when the scope factory is the provider.
+        var inspection = source as IServiceProviderIsService;
+        if (inspection is null && provider is IKeyedServiceProvider)
+        {
+            inspection = provider.GetService<IServiceProviderIsService>();
+        }
+
+        return inspection?.IsService(typeof(PageTypeMappings)) == true ? provider : null;
     }
 
     internal static void ConfigureLinks(NavigationContext context, ShellDeepLinks links)

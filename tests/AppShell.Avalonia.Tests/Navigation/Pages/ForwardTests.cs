@@ -3,13 +3,69 @@ namespace AppShell.Avalonia.Tests.Navigation.Pages;
 using AwesomeAssertions;
 using global::Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
+using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Guards;
 using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
+using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 using global::AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 public sealed class ForwardTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(6);
+
+    [AvaloniaFact]
+    public async Task ShellForwardCommand_DisablesWhileWaitingForSectionGuardAndRecoversAfterDenial()
+    {
+        await using var f = new PageScopeNavigationFixture();
+        f.Section.ForwardLimit = 1;
+        var navigation = f.Session.Navigation;
+        await navigation.PushAsync(AppShellPages.RegionMessage, 42).WaitAsync(_timeout);
+        await navigation.GoBackAsync().WaitAsync(_timeout);
+        var command = f.Shell.ForwardCommand;
+        var availability = new List<bool>();
+        command.CanExecuteChanged += (_, _) => availability.Add(command.CanExecute(null));
+        command.CanExecute(null).Should().BeTrue();
+
+        var entered = new TaskCompletionSource<PageLeaveRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IDisposable? deferral = null;
+        AppShell.SetCanLeaveCommand(f.Section.CurrentPage!, new SectionLeaveCommand(request =>
+        {
+            deferral = request.GetDeferral();
+            entered.SetResult(request);
+        }));
+        var pending = navigation.SelectSectionAsync(new ShellSectionId("other"));
+        var decision = await entered.Task.WaitAsync(_timeout);
+        try
+        {
+            command.CanExecute(null).Should().BeFalse();
+            command.Execute(null);
+            f.Section.StackDepth.Should().Be(1);
+        }
+        finally
+        {
+            decision.Deny();
+            deferral?.Dispose();
+        }
+
+        (await pending.WaitAsync(_timeout)).Should().Be(NavigationResult.Rejected);
+        availability.Should().Equal(false, true);
+        command.CanExecute(null).Should().BeTrue();
+        AppShell.SetCanLeaveCommand(f.Section.CurrentPage!, null);
+
+        var replayed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        navigation.Changed += (_, snapshot) =>
+        {
+            if (!snapshot.CanGoForward && f.Section.StackDepth == 2)
+            {
+                replayed.TrySetResult();
+            }
+        };
+        command.Execute(null);
+        await replayed.Task.WaitAsync(_timeout);
+        command.CanExecute(null).Should().BeFalse();
+    }
 
     [AvaloniaFact]
     public async Task Back_Forward_RecreatesPageAndScopeWithOriginalInput()

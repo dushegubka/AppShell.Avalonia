@@ -27,7 +27,7 @@ public sealed class RestorationTests
         var result = await window.Session.RestoreAsync(state, codec).WaitAsync(_timeout);
 
         // Assert
-        result.Should().Be(NavigationResult.Rejected);
+        result.Status.Should().Be(NavigationResult.Rejected);
         window.Section.CurrentPage.Should().BeSameAs(page);
         window.Section.StackDepth.Should().Be(2);
     }
@@ -45,8 +45,9 @@ public sealed class RestorationTests
         var root = next.Section.CurrentPage;
 
         // Act
+        var session = next.Session;
         Func<Task> restore = () =>
-            next.Session.RestoreAsync(state, codec, new CancellationToken(true)).WaitAsync(_timeout);
+            session.RestoreAsync(state, codec, new CancellationToken(true)).WaitAsync(_timeout);
 
         // Assert
         await restore.Should().ThrowAsync<OperationCanceledException>();
@@ -101,7 +102,7 @@ public sealed class RestorationTests
         var result = await next.Session.RestoreAsync(saved, codec, token).WaitAsync(_timeout);
 
         // Assert
-        result.Should().Be(NavigationResult.Completed);
+        result.Status.Should().Be(NavigationResult.Completed);
         next.Section.StackDepth.Should().Be(2);
         var restored = next.Section.CurrentPage!.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;
         restored.Navigation.Should().BeSameAs(next.Navigation);
@@ -135,7 +136,7 @@ public sealed class RestorationTests
         var result = await next.Session.RestoreAsync(invalid, codec).WaitAsync(_timeout);
 
         // Assert
-        result.Should().Be(NavigationResult.UnknownPage);
+        result.Status.Should().Be(NavigationResult.UnknownPage);
         next.Section.CurrentPage.Should().BeSameAs(original);
         next.Section.StackDepth.Should().Be(1);
     }

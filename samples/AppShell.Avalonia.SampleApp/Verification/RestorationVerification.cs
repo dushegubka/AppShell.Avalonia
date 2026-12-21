@@ -38,7 +38,7 @@ internal static class RestorationVerification
             var bytes = JsonSerializer.SerializeToUtf8Bytes(state, WorkspaceJson.Default.Snapshot);
             var saved = JsonSerializer.Deserialize(bytes, WorkspaceJson.Default.Snapshot)!;
             var result = SampleVerification.Complete(after.Window.Session.RestoreAsync(saved, codec));
-            SampleVerification.Require(result == NavigationResult.Completed, Failure);
+            SampleVerification.Require(result.Status == NavigationResult.Completed && result.HasChanges, Failure);
             var shell = after.Window.ShellControl;
             var restored = (InboxViewModel)shell.SelectedSection!.CurrentPage!.DataContext!;
             SampleVerification.Require(restored.Reader.CanGoBack, Failure);

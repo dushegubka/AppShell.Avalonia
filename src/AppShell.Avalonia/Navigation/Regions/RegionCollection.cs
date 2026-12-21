@@ -177,14 +177,33 @@ internal sealed class RegionCollection
 
     internal async Task ForwardNativeBackAsync(NavigatingFromEventArgs args)
     {
+        var attachment = _session.AttachmentToken;
         ForwardingBack = true;
         try
         {
-            args.Cancel = await TryGoBackAsync(_session.AttachmentToken) != NavigationResult.NoHistory;
+            RefreshForwardCommands();
+            args.Cancel = await TryGoBackAsync(attachment) != NavigationResult.NoHistory;
         }
         finally
         {
             ForwardingBack = false;
+            RefreshForwardCommands();
+        }
+    }
+
+    internal void RefreshForwardCommands()
+    {
+        for (var index = _children.Count - 1; index >= 0; index--)
+        {
+            // A CanExecuteChanged handler can dispose regions while notifications are being delivered.
+            if (index >= _children.Count)
+            {
+                continue;
+            }
+
+            var region = _children[index].Region;
+            region.RefreshForwardCommand();
+            region.Session.Regions?.RefreshForwardCommands();
         }
     }
 

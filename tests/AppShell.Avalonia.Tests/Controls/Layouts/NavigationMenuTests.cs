@@ -7,6 +7,10 @@ using global::Avalonia.Headless.XUnit;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
+using global::AppShell.Avalonia.Navigation.Contracts;
+using global::AppShell.Avalonia.Navigation.Events;
+using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Templates;
@@ -16,6 +20,154 @@ using global::Avalonia.Styling;
 
 public sealed class NavigationMenuTests
 {
+    [AvaloniaTheory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task GuardedSelection_PublishesOnlyCommittedChanges(bool allow, bool cancel)
+    {
+        await using var f = new LayoutFixture();
+        f.Resize(760);
+        var permission = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var navigation = f.Session.Navigation;
+        var timeout = TimeSpan.FromSeconds(2);
+        await navigation.PushAsync(new ShellPageContent("draft", CanLeaveAsync: token =>
+        {
+            entered.TrySetResult();
+            return new ValueTask<bool>(permission.Task.WaitAsync(token));
+        })).WaitAsync(timeout);
+        var selected = new List<object?>();
+        var active = new List<object?>();
+        var changes = new List<SectionChanged>();
+        var outcome = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Shell.SelectionChanged += (_, args) =>
+        {
+            if (ReferenceEquals(args.Source, f.Shell))
+            {
+                selected.Add(f.Shell.SelectedItem);
+            }
+        };
+        f.Shell.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == AppShell.ActiveItemProperty)
+            {
+                active.Add(f.Shell.ActiveItem);
+            }
+        };
+        using var sectionChanges = f.Session.NavigationEvents.Subscribe<SectionChanged>(change =>
+        {
+            changes.Add(change);
+            outcome.TrySetResult();
+        });
+        using var rejections = f.Session.NavigationEvents.Subscribe<NavigationRejected>(_ => outcome.TrySetResult());
+        var target = new ShellSectionId(f.Other.Id!);
+        using var cancellation = new CancellationTokenSource();
+
+        if (cancel)
+        {
+            var pending = navigation.SelectSectionAsync(target, cancellation.Token);
+            await entered.Task.WaitAsync(timeout);
+            cancellation.Cancel();
+            Func<Task> wait = () => pending.WaitAsync(timeout);
+            await wait.Should().ThrowAsync<OperationCanceledException>();
+            selected.Should().BeEmpty();
+        }
+        else
+        {
+            f.Shell.SelectedIndex = 1;
+            f.Shell.SelectedItem.Should().BeSameAs(f.Other);
+            f.Shell.ActiveItem.Should().BeSameAs(f.Main);
+            await entered.Task.WaitAsync(timeout);
+            permission.TrySetResult(allow);
+            await outcome.Task.WaitAsync(timeout);
+            if (allow)
+            {
+                selected.Should().Equal(f.Other, f.Main, f.Other);
+            }
+            else
+            {
+                selected.Should().Equal(f.Other, f.Main);
+            }
+        }
+
+        if (allow && !cancel)
+        {
+            active.Should().Equal(f.Other);
+            changes.Should().ContainSingle().Which.Current.Should().Be(target);
+        }
+        else
+        {
+            active.Should().BeEmpty();
+            changes.Should().BeEmpty();
+            f.Shell.ActiveItem.Should().BeSameAs(f.Main);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PartialTemplate_ConnectsOnlyItsMenuAndKeepsPagesOnReplacement(bool useDrawer)
+    {
+        await using var f = new LayoutFixture();
+        var scroll = new ScrollViewer();
+        var surface = new Border { Child = scroll };
+        var rail = new SplitView();
+        var drawer = new DrawerPage();
+        var toggle = new Button();
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            Menu = useDrawer ? NavigationMenu.Drawer : NavigationMenu.Rail,
+            Placement = Dock.Left,
+            ShowExpandButton = !useDrawer
+        });
+        f.Shell.Template = new FuncControlTemplate<AppShell>((_, scope) =>
+        {
+            scope.Register("PART_NavigationSurface", surface);
+            scope.Register("PART_NavigationScroll", scroll);
+            if (useDrawer)
+            {
+                scope.Register("PART_NavigationDrawer", drawer);
+                scope.Register("PART_NavigationToggle", toggle);
+                return new Panel { Children = { drawer, toggle } };
+            }
+
+            scope.Register("PART_NavigationRail", rail);
+            return rail;
+        });
+        f.Resize(760);
+        var navigation = f.Session.Navigation;
+        await navigation.PushAsync(new ShellPageRequest("detail")).WaitAsync(TimeSpan.FromSeconds(2));
+        var current = f.Main.CurrentPage;
+
+        if (useDrawer)
+        {
+            drawer.Drawer.Should().BeSameAs(surface);
+            toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            drawer.IsOpen.Should().BeTrue();
+        }
+        else
+        {
+            rail.Pane.Should().BeSameAs(surface);
+        }
+
+        var customButton = new Button();
+        f.Shell.Template = new FuncControlTemplate<AppShell>((shell, _) =>
+        {
+            customButton.Command = shell.SelectItemCommand;
+            customButton.CommandParameter = f.Other;
+            return customButton;
+        });
+        f.Resize(760);
+
+        f.Main.CurrentPage.Should().BeSameAs(current);
+        drawer.IsOpen.Should().BeFalse();
+        customButton.Command!.Execute(customButton.CommandParameter);
+        f.Resize(760);
+        f.Shell.ActiveItem.Should().BeSameAs(f.Other);
+        f.Main.CurrentPage.Should().BeSameAs(current);
+    }
+
     [AvaloniaTheory]
     [InlineData(NavigationMenu.Rail, Dock.Right, Orientation.Vertical)]
     [InlineData(NavigationMenu.Bar, Dock.Bottom, Orientation.Horizontal)]

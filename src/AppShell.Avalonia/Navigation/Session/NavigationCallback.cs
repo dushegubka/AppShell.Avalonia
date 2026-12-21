@@ -65,6 +65,7 @@ internal sealed class NavigationCallback
 
         try
         {
+            session.Navigation.RefreshForwardCommand();
             session.EventTracker?.Begin(session.CurrentStack);
             var result = await _operation!(host);
             session.UpdateSelection();

@@ -1,6 +1,8 @@
 namespace AppShell.Avalonia.Navigation.State;
 
 using Groups;
+using Pages;
+using Sections;
 
 /// <summary>Convert the detached tree on a worker. Decode all entries before changing any live stack.</summary>
 internal static class StateConversion
@@ -42,8 +44,8 @@ internal static class StateConversion
 
     internal static Dictionary<string, PageImage[]>? Decode<T>(
         IReadOnlyDictionary<string, IReadOnlyList<PageState<T>>> stacks,
-        IReadOnlyDictionary<string, IReplayTarget> targets, IStateCodec<T> codec, CancellationToken token,
-        int depth = 0)
+        IReadOnlyDictionary<string, RestoreRegistration> targets, IStateCodec<T> codec, CancellationToken token,
+        RestoreResult outcome, int depth = 0)
     {
         CheckDepth(depth);
         if (stacks is null)
@@ -65,13 +67,21 @@ internal static class StateConversion
             {
                 token.ThrowIfCancellationRequested();
                 var page = pages[index] ?? throw new InvalidDataException(InvalidSnapshot);
+                outcome.Locate(depth == 0 ? new ShellSectionId(key) : outcome.FailedSection,
+                    depth == 0 ? null : key, page.RestoreKey);
                 PageReplay? replay = null;
                 object? model = null;
                 if (page.RestoreKey is { } id)
                 {
-                    if (!targets.TryGetValue(id, out var target) || target.Persistence is not { } definition ||
-                        page.Version != definition.Version)
+                    if (!targets.TryGetValue(id, out var registration) ||
+                        registration.Target.Persistence is not { } definition)
                     {
+                        return null;
+                    }
+
+                    if (page.Version != definition.Version)
+                    {
+                        outcome.VersionMismatch = true;
                         return null;
                     }
 
@@ -91,7 +101,12 @@ internal static class StateConversion
                         }
                     }
 
-                    replay = new PageReplay(target, target.DecodeInput(page.Input, codec), Group: group);
+                    var target = registration.Target;
+                    var input = target.DecodeInput(page.Input, codec);
+                    var options = registration.KeySelector is { } select
+                        ? new PageOptions { Key = select(input) }
+                        : null;
+                    replay = new PageReplay(target, input, options, group);
                     if (page.State is { } state)
                     {
                         model = definition.Model!.Decode(state, codec);
@@ -106,7 +121,7 @@ internal static class StateConversion
                 Dictionary<string, PageImage[]>? children = null;
                 if (page.Regions is not null)
                 {
-                    children = Decode(page.Regions, targets, codec, token, depth + 1);
+                    children = Decode(page.Regions, targets, codec, token, outcome, depth + 1);
                     if (children is null)
                     {
                         return null;

@@ -8,6 +8,36 @@ using global::AppShell.Avalonia.Navigation.Windows;
 public sealed class ShellWindowsTests
 {
     [AvaloniaFact]
+    public async Task Open_VetoedClose_CompletesOnlyAfterActualClose()
+    {
+        // Arrange
+        static void Veto(object? sender, WindowClosingEventArgs args) => args.Cancel = true;
+
+        var window = new Window();
+        window.Closing += Veto;
+        var windows = new ShellWindows<int>((_, _) => window);
+        windows.Open(1, out var whenClosed);
+
+        try
+        {
+            // Act
+            window.Close();
+
+            // Assert
+            whenClosed.IsCompleted.Should().BeFalse();
+            windows.Sessions.Should().ContainSingle();
+        }
+        finally
+        {
+            window.Closing -= Veto;
+            window.Close();
+        }
+
+        await whenClosed.WaitAsync(TimeSpan.FromSeconds(5));
+        windows.Sessions.Should().BeEmpty();
+    }
+
+    [AvaloniaFact]
     public void Open_TwoRequests_UsesIndependentSessionsAndReleasesClosedWindow()
     {
         // Arrange
