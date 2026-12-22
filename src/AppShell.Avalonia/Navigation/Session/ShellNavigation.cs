@@ -32,6 +32,7 @@ internal sealed class ShellNavigation
     internal PendingPageOpenings PendingOpenings => LazyInitializer.EnsureInitialized(ref _pendingOpenings);
 
     private NavigationSnapshot _current = new(null, null, false);
+    private bool _publishing;
 
     public ShellNavigation(NavigationContext session)
     {
@@ -310,18 +311,36 @@ internal sealed class ShellNavigation
                 CanGoForward = forward
             };
             Volatile.Write(ref _current, snapshot);
-            // The navigation is committed. A failed observer must not turn it into a failed request.
-            foreach (var handler in Delegate.EnumerateInvocationList(Changed))
+            if (_publishing)
             {
-                try
+                return null;
+            }
+
+            // A handler may publish again. Finish the current delivery before sending
+            // the latest state. NavigationEvents preserves individual operations.
+            _publishing = true;
+            try
+            {
+                do
                 {
-                    handler(_session.Navigation, snapshot);
-                }
-                catch (Exception error)
-                {
-                    firstFailure ??= error;
-                    ObserverDelivery.Report(error);
-                }
+                    snapshot = _current;
+                    foreach (var handler in Delegate.EnumerateInvocationList(Changed))
+                    {
+                        try
+                        {
+                            handler(_session.Navigation, snapshot);
+                        }
+                        catch (Exception error)
+                        {
+                            firstFailure ??= error;
+                            ObserverDelivery.Report(error);
+                        }
+                    }
+                } while (!ReferenceEquals(snapshot, _current));
+            }
+            finally
+            {
+                _publishing = false;
             }
         }
 
