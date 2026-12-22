@@ -1,0 +1,203 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:AppShell.Avalonia.Dispatch.Views">
+  <Style Selector="TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="23" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.5" />
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.eyebrow">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.25" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+  </Style>
+  <Style Selector="TextBlock.value">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.number">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.6" />
+  </Style>
+  <Style Selector="TextBlock.ontime">
+    <Setter Property="Foreground" Value="{DynamicResource Ink.Mint}" />
+  </Style>
+  <Style Selector="TextBlock.delay">
+    <Setter Property="Foreground" Value="{DynamicResource Ink.Alert}" />
+  </Style>
+  <Style Selector="Path.glyph">
+    <Setter Property="Stroke" Value="{DynamicResource Ink.Soft}" />
+    <Setter Property="StrokeThickness" Value="1.65" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Stretch" Value="Fill" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button:not(#PART_RailToggle)">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="Background" Value="{DynamicResource Panel.Raised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="13,8" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                          Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.icon, Button.flat, Button.row">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.icon">
+    <Setter Property="MinWidth" Value="34" />
+    <Setter Property="Padding" Value="7" />
+  </Style>
+  <Style Selector="Button.flat">
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+  </Style>
+  <Style Selector="Button.row">
+    <Setter Property="Padding" Value="12,9" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="Button.selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+  </Style>
+  <Style Selector="Button.current">
+    <Setter Property="Background" Value="{DynamicResource Panel.Selected}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink.Inverse}" />
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Chart.Current}" />
+  </Style>
+  <Style Selector="Button:pressed">
+    <Setter Property="Opacity" Value="0.74" />
+  </Style>
+  <Style Selector="Button:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+  <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink.Blue}" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.plot.expanded">
+    <Setter Property="Grid.RowSpan" Value="2" />
+  </Style>
+  <Style Selector="Border.divider">
+    <Setter Property="Background" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Height" Value="1" />
+  </Style>
+  <Style Selector="Border.dot">
+    <Setter Property="Width" Value="7" />
+    <Setter Property="Height" Value="7" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="{DynamicResource Ink.Mint}" />
+  </Style>
+  <Style Selector="Border.dot.express">
+    <Setter Property="Background" Value="{DynamicResource Ink.Blue}" />
+  </Style>
+  <Style Selector="Border.dot.freight">
+    <Setter Property="Background" Value="{DynamicResource Ink.Lilac}" />
+  </Style>
+  <Style Selector="Border.pill">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="Background" Value="{DynamicResource Tint.Mint}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Border.pill.late">
+    <Setter Property="Background" Value="{DynamicResource Tint.Alert}" />
+  </Style>
+  <Style Selector=":is(TabItem)">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+  <Style Selector=":is(TabItem):selected">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+  </Style>
+  <Style Selector=":is(TabItem):selected Path.glyph">
+    <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
+  </Style>
+  <Style Selector="views|MainView.compact :is(Control).desktop, views|MainView.medium :is(Control).wide">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="views|MainView:not(.compact) :is(Control).mobile">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="views|MainView.compact Button.icon, views|MainView.compact Button.flat">
+    <Setter Property="MinWidth" Value="40" />
+    <Setter Property="MinHeight" Value="40" />
+  </Style>
+  <Style Selector="views|MainView.compact TextBlock.title">
+    <Setter Property="FontSize" Value="19" />
+  </Style>
+  <Style Selector="Grid.boardBody">
+    <Setter Property="Margin" Value="18,12,18,16" />
+    <Setter Property="RowSpacing" Value="14" />
+  </Style>
+  <Style Selector="Border.masthead">
+    <Setter Property="Padding" Value="16,10" />
+  </Style>
+  <Style Selector="views|MainView.compact Grid.boardBody">
+    <Setter Property="Margin" Value="10,6,10,8" />
+    <Setter Property="RowSpacing" Value="8" />
+  </Style>
+  <Style Selector="views|MainView.compact Border.masthead">
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+  <Style Selector="views|MainView.compact Button.legend TextBlock">
+    <Setter Property="FontSize" Value="10" />
+  </Style>
+</Styles>

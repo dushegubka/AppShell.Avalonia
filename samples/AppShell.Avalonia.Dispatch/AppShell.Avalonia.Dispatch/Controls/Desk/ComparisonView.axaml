@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desk="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:review="using:AppShell.Avalonia.Dispatch.ViewModels.Review"
+             x:Class="AppShell.Avalonia.Dispatch.Controls.Desk.ComparisonView"
+             x:DataType="vm:DeskViewModel">
+  <Grid MaxWidth="900" Margin="16">
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="15"
+                IsVisible="{Binding !Shift.Requests.Count}">
+      <Path Classes="glyph" Width="36" Height="27" Data="{StaticResource Icon.Check}"
+            Stroke="{DynamicResource Ink.Mint}" />
+      <TextBlock Classes="heading" Text="Все заявки рассмотрены" />
+    </StackPanel>
+    <ContentControl Content="{Binding Review.Comparison}" HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch">
+      <ContentControl.ContentTemplate>
+        <DataTemplate x:DataType="review:ComparisonViewModel">
+          <Grid RowDefinitions="*,Auto" RowSpacing="12">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="17">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="title" Text="{Binding Ticket.Code, StringFormat='Заявка {0}'}" />
+                    <TextBlock Classes="caption" Text="{Binding Ticket.Draft.Run.Route}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="flat"
+                          Command="{Binding $parent[UserControl].((desk:DeskViewModel)DataContext).OpenRunCommand}"
+                          CommandParameter="{Binding Ticket.Draft.Run}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Path Classes="glyph" Width="16" Height="16" Data="{StaticResource Icon.Board}"
+                            Stroke="{DynamicResource Shell.Accent}" />
+                      <TextBlock Text="На графике" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <TextBlock Text="{Binding Ticket.Draft.Reason}" FontSize="15" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Ink.Soft}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                  <Border Classes="card" Padding="14">
+                    <StackPanel Spacing="7">
+                      <TextBlock Classes="eyebrow" Text="ТЕКУЩИЙ ПЛАН" />
+                      <TextBlock Classes="number" Text="{Binding Ticket.Draft.Run.ArrivalText}" />
+                      <TextBlock Text="{Binding Ticket.Draft.Run.TrackLabel}" />
+                      <TextBlock Classes="caption" Text="{Binding Ticket.Draft.Run.Crew.Name}" />
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="1" Classes="card" Background="{DynamicResource Tint.Mint}" Padding="14">
+                    <StackPanel Spacing="7">
+                      <TextBlock Classes="eyebrow ontime" Text="ПО ЗАЯВКЕ" />
+                      <TextBlock Classes="number ontime" Text="{Binding Arrival}" />
+                      <TextBlock Text="{Binding Track}" />
+                      <TextBlock Classes="caption" Text="{Binding Ticket.Draft.Crew.Name}" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <Border Classes="card">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="2*,*,*,1.2*" Margin="14,13" ColumnSpacing="4">
+                      <TextBlock Classes="caption" Text="Станция" />
+                      <TextBlock Classes="caption" Grid.Column="1" Text="Было" />
+                      <TextBlock Classes="caption" Grid.Column="2" Text="Станет" />
+                      <TextBlock Classes="caption" Grid.Column="3" Text="Разница" HorizontalAlignment="Right" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Stops}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="review:StopChange">
+                          <Border BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,1,0,0" Padding="14,12">
+                            <Grid ColumnDefinitions="2*,*,*,1.2*" ColumnSpacing="4">
+                              <TextBlock Text="{Binding Station}" FontSize="13" />
+                              <TextBlock Grid.Column="1" Text="{Binding Before}"
+                                         Foreground="{DynamicResource Shell.Muted}" FontSize="13" />
+                              <TextBlock Grid.Column="2" Text="{Binding After}" FontWeight="SemiBold" FontSize="13" />
+                              <TextBlock Grid.Column="3" HorizontalAlignment="Right" FontSize="12"
+                                         Foreground="{DynamicResource Ink.Blue}" Text="{Binding Difference}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10" Height="46">
+              <Button Content="Отклонить"
+                      Command="{Binding $parent[UserControl].((desk:DeskViewModel)DataContext).RejectCommand}"
+                      CommandParameter="{Binding Ticket}" HorizontalAlignment="Stretch" />
+              <Button Grid.Column="1" Classes="primary"
+                      Command="{Binding $parent[UserControl].((desk:DeskViewModel)DataContext).ApproveCommand}"
+                      CommandParameter="{Binding Ticket}" HorizontalAlignment="Stretch">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="glyph" Width="14" Height="11" Data="{StaticResource Icon.Check}"
+                        Stroke="{DynamicResource Ink.Inverse}" />
+                  <TextBlock Text="Согласовать" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Grid>
+        </DataTemplate>
+      </ContentControl.ContentTemplate>
+    </ContentControl>
+  </Grid>
+</UserControl>

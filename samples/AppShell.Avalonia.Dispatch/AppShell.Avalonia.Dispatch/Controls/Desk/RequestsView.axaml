@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desk="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:review="using:AppShell.Avalonia.Dispatch.ViewModels.Review"
+             x:Class="AppShell.Avalonia.Dispatch.Controls.Desk.RequestsView"
+             x:DataType="vm:DeskViewModel">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="16,18,16,12" RowSpacing="14">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBlock Classes="title" Text="Согласование" />
+      <Border Grid.Column="1" Classes="pill" Background="{DynamicResource Tint.Yellow}">
+        <TextBlock Foreground="{DynamicResource Ink.Yellow}"
+                   Text="{Binding Shift.Requests.Count, StringFormat='{}{0} в очереди'}" FontSize="12" />
+      </Border>
+    </Grid>
+    <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap"
+               Text="Выберите заявку для сравнения с действующим графиком." />
+    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Review.Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="review:RequestRow">
+            <Button Classes="row" Classes.current="{Binding IsSelected}" Margin="0,0,0,10"
+                    BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="1" Padding="14" CornerRadius="12"
+                    Command="{Binding $parent[UserControl].((desk:DeskViewModel)DataContext).Review.SelectCommand}"
+                    CommandParameter="{Binding Ticket}">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                  <Border Classes="pill" Background="{DynamicResource Tint.Blue}">
+                    <TextBlock Text="{Binding Ticket.Code}" Foreground="{DynamicResource Ink.Blue}"
+                               FontWeight="SemiBold" FontSize="12" />
+                  </Border>
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding Ticket.Draft.Run.Code}" />
+                  <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Ticket.Time}" />
+                </Grid>
+                <TextBlock Text="{Binding Ticket.Draft.Run.Route}" Classes="value" />
+                <TextBlock Text="{Binding Ticket.Draft.Reason}" Foreground="{DynamicResource Ink.Soft}"
+                           TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Ticket.Draft.Change}" Foreground="{DynamicResource Shell.Accent}" />
+                  <Path Classes="glyph" Width="7" Height="12" Data="{StaticResource Icon.Go}"
+                        Stroke="{DynamicResource Shell.Muted}" Grid.Column="1" />
+                </Grid>
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <TextBlock Grid.Row="2" IsVisible="{Binding !Shift.Requests.Count}" Text="Очередь пуста" Classes="heading"
+               HorizontalAlignment="Center" />
+  </Grid>
+</UserControl>

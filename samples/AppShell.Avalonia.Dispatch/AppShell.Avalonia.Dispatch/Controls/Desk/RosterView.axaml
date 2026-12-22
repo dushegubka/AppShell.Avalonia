@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ops="using:AppShell.Avalonia.Dispatch.Operations"
+             xmlns:desk="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             x:Class="AppShell.Avalonia.Dispatch.Controls.Desk.RosterView"
+             x:DataType="vm:DeskViewModel">
+  <Grid Classes="boardBody" RowDefinitions="Auto,Auto,*">
+    <TextBlock Classes="title" Text="Локомотивные бригады" />
+    <TextBlock Grid.Row="1" Classes="caption" Text="Выберите машиниста, чтобы найти назначенные рейсы."
+               TextWrapping="Wrap" />
+    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Shift.Crews}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="ops:Crew">
+            <Button Classes="row" Margin="0,0,0,9" Padding="16,16" CornerRadius="12"
+                    Background="{DynamicResource Shell.Surface}"
+                    Command="{Binding $parent[UserControl].((desk:DeskViewModel)DataContext).CrewRunsCommand}"
+                    CommandParameter="{Binding}">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                <Border CornerRadius="24" Width="44" Height="44" Background="{DynamicResource Tint.Blue}">
+                  <TextBlock Foreground="{DynamicResource Ink.Blue}" FontWeight="SemiBold" Text="{Binding Initials}"
+                             HorizontalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="5">
+                  <TextBlock Classes="value" Text="{Binding Name}" />
+                  <TextBlock Classes="caption" Text="{Binding Depot}" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Classes="desktop" Text="{Binding Code}" />
+                <Path Classes="glyph" Width="8" Height="14" Data="{StaticResource Icon.Go}"
+                      Stroke="{DynamicResource Shell.Muted}" Grid.Column="3" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

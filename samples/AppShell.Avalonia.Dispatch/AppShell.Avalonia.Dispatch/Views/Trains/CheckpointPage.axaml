@@ -1,0 +1,37 @@
+<ContentPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ops="using:AppShell.Avalonia.Dispatch.Operations"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Trains"
+             x:Class="AppShell.Avalonia.Dispatch.Views.Trains.CheckpointPage"
+             x:DataType="vm:CheckpointViewModel" NavigationPage.HasNavigationBar="False">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="14" MaxWidth="480">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Classes="heading" FontSize="20" Text="Контрольная точка" />
+      </StackPanel>
+      <Button Classes="icon" AutomationProperties.Name="Закрыть" ToolTip.Tip="Закрыть"
+              Command="{Binding CancelCommand}" Grid.Column="1">
+        <Path Classes="glyph" Width="15" Height="15" Data="{StaticResource Icon.Close}" />
+      </Button>
+    </Grid>
+    <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap"
+               Text="Выберите станцию. Её время останется в инспекторе вместо ближайшей остановки." />
+    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Run.Stops}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="ops:Stop">
+            <Button Classes="row" MinHeight="55"
+                    Command="{Binding $parent[ContentPage].((vm:CheckpointViewModel)DataContext).PickCommand}"
+                    CommandParameter="{Binding}">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <Path Classes="glyph" Width="14" Height="14" Data="{StaticResource Icon.Pin}"
+                      Stroke="{DynamicResource Shell.Accent}" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding Station}" />
+                <TextBlock Grid.Column="2" Text="{Binding Time}" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</ContentPage>

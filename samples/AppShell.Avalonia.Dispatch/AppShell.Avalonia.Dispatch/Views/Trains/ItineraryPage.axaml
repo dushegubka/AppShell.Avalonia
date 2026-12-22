@@ -1,0 +1,42 @@
+<ContentPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Trains"
+             x:Class="AppShell.Avalonia.Dispatch.Views.Trains.ItineraryPage"
+             x:DataType="vm:ItineraryViewModel" NavigationPage.HasNavigationBar="False">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="16" MaxWidth="580">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+      <Button Classes="icon" AutomationProperties.Name="Назад к рейсу" ToolTip.Tip="Назад к рейсу"
+              Command="{Binding BackCommand}">
+        <Path Classes="glyph" Width="15" Height="14" Data="{StaticResource Icon.Back}" />
+      </Button>
+      <TextBlock Grid.Column="1" Classes="heading" Text="{Binding Run.Code, StringFormat='Маршрут {0}'}" />
+    </Grid>
+    <StackPanel Grid.Row="1" Spacing="6">
+      <TextBlock Classes="value" Text="{Binding Run.Route}" />
+      <TextBlock Classes="caption" Text="7 станций   ·   156 км" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Stops}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:StopViewModel">
+            <Grid ColumnDefinitions="28,*,Auto" Height="74" ColumnSpacing="12">
+              <Border Width="2" HorizontalAlignment="Center" Background="{DynamicResource Shell.Edge}" />
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource Panel.Raised}"
+                      VerticalAlignment="Center">
+                <TextBlock Text="{Binding Order}" Classes.ontime="{Binding HasPassed}" Classes.delay="{Binding IsNext}"
+                           HorizontalAlignment="Center" FontSize="12" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                <TextBlock Classes="value" Classes.delay="{Binding IsNext}" Text="{Binding Stop.Station}" />
+                <TextBlock Classes="caption" Text="{Binding Status}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center">
+                <TextBlock Classes="value" HorizontalAlignment="Right" Text="{Binding Stop.Time}" />
+                <TextBlock Classes="caption" HorizontalAlignment="Right" Text="{Binding Stop.Kilometer}" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</ContentPage>
