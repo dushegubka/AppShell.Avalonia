@@ -13,6 +13,40 @@ using global::AppShell.Avalonia.Tests.Controls.Layouts;
 public sealed class DrawerBackdropTests
 {
     [AvaloniaTheory]
+    [InlineData(DrawerPlacement.Top, 30, 70)]
+    [InlineData(DrawerPlacement.Bottom, 30, 70)]
+    [InlineData(DrawerPlacement.Left, 70, 30)]
+    [InlineData(DrawerPlacement.Right, 70, 30)]
+    public async Task FloatingOverlay_ShadesTheGutterAndDismissesOnTap(DrawerPlacement side, int x, int y)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Shell.Resources["AppShell.TopDrawerSlideDuration"] = TimeSpan.Zero;
+        var drawer = Flyout();
+        drawer.DrawerBehavior = DrawerBehavior.Auto;
+        drawer.DrawerPlacement = side;
+        drawer.DrawerLayoutBehavior = DrawerLayoutBehavior.Overlay;
+        drawer.DrawerBreakpointLength = 0;
+        Drawer.SetBackdropScope(drawer, DrawerBackdropScope.Shell);
+        Drawer.GetLayouts(drawer).Add(new DrawerLayout { IsFloating = true, MaxWidth = 380, MaxHeight = 240 });
+        f.Shell.Drawers.Add(drawer);
+        f.Resize(840);
+
+        // Act
+        var position = new Point(side == DrawerPlacement.Right ? drawer.Bounds.Width - x : x,
+            side == DrawerPlacement.Bottom ? drawer.Bounds.Height - y : y);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        var point = drawer.TranslatePoint(position, f.Window)!.Value;
+        var brush = (f.Window.InputHitTest(point) as Border)?.Background;
+        f.Window.MouseDown(point, MouseButton.Left);
+        f.Window.MouseUp(point, MouseButton.Left);
+
+        // Assert
+        brush.Should().BeSameAs(Brushes.Red);
+        drawer.IsOpen.Should().BeFalse();
+    }
+
+    [AvaloniaTheory]
     [InlineData(20)]
     [InlineData(560)]
     public async Task Scope_OpenFlyout_CoversFrameOnlyWhenRequested(int y)

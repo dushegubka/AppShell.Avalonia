@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ControlTheme x:Key="{x:Type ScrollViewer}" TargetType="ScrollViewer">
+    <Setter Property="Background" Value="Transparent" />
 
     <Setter Property="Template">
       <ControlTemplate>
@@ -8,7 +9,15 @@
                                   ContentTemplate="{TemplateBinding ContentTemplate}"
                                   Padding="{TemplateBinding Padding}"
                                   HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Background="{TemplateBinding Background}"
+                                  ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}">
+            <ScrollContentPresenter.GestureRecognizers>
+              <ScrollGestureRecognizer CanHorizontallyScroll="{Binding #PART_ContentPresenter.CanHorizontallyScroll}"
+                                       CanVerticallyScroll="{Binding #PART_ContentPresenter.CanVerticallyScroll}"
+                                       IsScrollInertiaEnabled="{Binding #PART_ContentPresenter.(ScrollViewer.IsScrollInertiaEnabled)}" />
+            </ScrollContentPresenter.GestureRecognizers>
+          </ScrollContentPresenter>
           <ScrollBar Grid.Row="0" Grid.Column="1" Name="PART_VerticalScrollBar" Orientation="Vertical"
                      Visibility="{TemplateBinding VerticalScrollBarVisibility}" />
           <ScrollBar Grid.Row="1" Grid.Column="0" Name="PART_HorizontalScrollBar" Orientation="Horizontal"
@@ -16,16 +25,6 @@
         </Grid>
       </ControlTemplate>
     </Setter>
-    <Style
-      Selector="^[HorizontalScrollBarVisibility=Auto] /template/ ScrollContentPresenter, ^[HorizontalScrollBarVisibility=Visible] /template/ ScrollContentPresenter, ^[HorizontalScrollBarVisibility=Hidden] /template/ ScrollContentPresenter">
-      <Setter Property="CanHorizontallyScroll" Value="True" />
-    </Style>
-    <Style Selector="^ /template/ ScrollContentPresenter">
-      <Setter Property="CanVerticallyScroll" Value="True" />
-    </Style>
-    <Style Selector="^[VerticalScrollBarVisibility=Disabled] /template/ ScrollContentPresenter">
-      <Setter Property="CanVerticallyScroll" Value="False" />
-    </Style>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
@@ -99,6 +98,8 @@
                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                 Padding="{TemplateBinding Padding}">
           <ScrollViewer Name="PART_ScrollViewer"
+                        IsScrollChainingEnabled="{TemplateBinding ScrollViewer.IsScrollChainingEnabled}"
+                        IsScrollInertiaEnabled="{TemplateBinding ScrollViewer.IsScrollInertiaEnabled}"
                         HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
                         VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
             <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -194,6 +195,8 @@
               <Border Padding="5" CornerRadius="10" Background="{DynamicResource Shell.Surface}"
                       BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="1">
                 <ScrollViewer Name="PART_ScrollViewer"
+                              IsScrollChainingEnabled="{TemplateBinding ScrollViewer.IsScrollChainingEnabled}"
+                              IsScrollInertiaEnabled="{TemplateBinding ScrollViewer.IsScrollInertiaEnabled}"
                               HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
                               VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
                   <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -257,6 +260,8 @@
                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" IsVisible="False"
                          IsHitTestVisible="False" />
               <ScrollViewer Name="PART_ScrollViewer"
+                            IsScrollChainingEnabled="{TemplateBinding ScrollViewer.IsScrollChainingEnabled}"
+                            IsScrollInertiaEnabled="{TemplateBinding ScrollViewer.IsScrollInertiaEnabled}"
                             HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
                             VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
                 <TextPresenter Name="PART_TextPresenter" Text="{TemplateBinding Text}"

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -142,6 +143,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
         if (_host is not null)
         {
             drawer.Classes.Add(DrawerClass);
+            drawer.AddHandler(InputElement.ScrollGestureEvent, OnScrollBoundary);
             _host.Children.Add(drawer);
         }
     }
@@ -151,7 +153,28 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
         if (_host is not null)
         {
             _host.Children.Remove(drawer);
+            drawer.RemoveHandler(InputElement.ScrollGestureEvent, OnScrollBoundary);
             drawer.Classes.Remove(DrawerClass);
+        }
+    }
+
+    private static void OnScrollBoundary(object? sender, ScrollGestureEventArgs args)
+    {
+        // Only unconsumed gestures reach the drawer. The recognizer adjusts the initial
+        // delta for its drag threshold, so use the drawer's swipe axis even for small steps.
+        if (sender is not DrawerPage { IsOpen: true, IsGestureEnabled: true } drawer ||
+            args.Source is not ScrollContentPresenter presenter)
+        {
+            return;
+        }
+
+        var canScroll = drawer.DrawerPlacement is DrawerPlacement.Top or DrawerPlacement.Bottom
+            ? presenter.CanVerticallyScroll && presenter.Extent.Height > presenter.Viewport.Height
+            : presenter.CanHorizontallyScroll && presenter.Extent.Width > presenter.Viewport.Width;
+        if (canScroll)
+        {
+            args.Handled = true;
+            args.ShouldEndScrollGesture = true;
         }
     }
 
