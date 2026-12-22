@@ -489,6 +489,7 @@ public sealed class AppShellOverlayHost : ContentControl
         }
 
         UpdateParentDialog(Modals.Current);
+        _attachment.OverlayViewport = e.NameScope.Find<InputPaneAwareDecorator>("PART_OverlayViewport");
         Drawer.Connect(e.NameScope.Find<DrawerPage>(BottomSheetDrawerPart));
 
         if (Modals.Current is { } modal && ModalStack.IsAdaptive(modal))
