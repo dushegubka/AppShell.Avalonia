@@ -220,6 +220,13 @@ public sealed class NavigationRegion : INavigator
         ShellPageTarget<TInput, TResult> target,
         TInput input, PageOptions? options = null, CancellationToken openingCancellationToken = default)
     {
+        openingCancellationToken.ThrowIfCancellationRequested();
+        if (!WindowWait.TryBegin(Session, out var wait))
+        {
+            return new ShellPageResult<TResult>.NotOpened(Session.Reject(NavigationResult.Rejected));
+        }
+
+        using var dependency = wait;
         var opening = await Pages.OpenResultAsync(target, input, options, openingCancellationToken)
             .ConfigureAwait(false);
         return await opening.Completion.ConfigureAwait(false);
@@ -230,6 +237,13 @@ public sealed class NavigationRegion : INavigator
         Func<PageContext<TInput, TResult>, ShellPageContent> contentFactory,
         CancellationToken openingCancellationToken = default)
     {
+        openingCancellationToken.ThrowIfCancellationRequested();
+        if (!WindowWait.TryBegin(Session, out var wait))
+        {
+            return new ShellPageResult<TResult>.NotOpened(Session.Reject(NavigationResult.Rejected));
+        }
+
+        using var dependency = wait;
         var admission = await WaitForHostAsync(openingCancellationToken).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {

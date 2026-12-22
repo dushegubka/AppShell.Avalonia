@@ -50,6 +50,7 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal void OnRegionAttached() => Volatile.Read(ref _configuration)?.OnRegionAttached();
 
     internal NavigationQueue Queue { get; } = new();
+    internal List<WindowWait>? WindowWaits { get; set; }
     internal ShellNavigation Navigator { get; }
     internal PageLifetimes Pages { get; }
     private readonly SessionLifetime _lifetime;
