@@ -57,7 +57,17 @@ public sealed class DrawerLayout
     /// <summary>Use a detached surface with rounded corners in the built-in theme.</summary>
     public bool IsFloating { get; init; }
 
-    /// <summary>Show a drag handle with keyboard support on the inner edge.</summary>
+    /// <summary>Override the indicator for this width range. Null keeps the drawer's current setting,
+    /// including its binding. An explicit Auto uses the automatic behavior for this range.</summary>
+    public DrawerResizeIndicator? ResizeIndicator
+    {
+        get;
+        init => field = value is null || Enum.IsDefined(value.Value)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(ResizeIndicator));
+    }
+
+    /// <summary>Enable resizing by dragging the inner edge or using the arrow keys.</summary>
     public bool IsResizable { get; init; }
 
     private static double Validate(double value, string name)

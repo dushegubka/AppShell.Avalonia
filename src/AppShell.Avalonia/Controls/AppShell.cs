@@ -72,7 +72,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     /// Use <see cref="Drawer.BackdropScopeProperty"/> to extend the top overlay's backdrop to this shell.</remarks>
     public ObservableCollection<DrawerPage> Drawers => _drawers ??= new ShellDrawers(this, _drawerHost, _drawerContent);
 
-    internal void UpdateDrawerBackdrop(DrawerPage? top)
+    internal void UpdateDrawerBackdrop(DrawerPage? top, DrawerInput input)
     {
         if (top is
             {
@@ -81,7 +81,7 @@ public sealed class AppShell : TabControl, INavigationMenu
             } &&
             Drawer.GetBackdropScope(top) == DrawerBackdropScope.Shell)
         {
-            (_drawerBackdrop ??= new DrawerBackdrop(this, VisualChildren)).Update(top);
+            (_drawerBackdrop ??= new DrawerBackdrop(this, VisualChildren, input)).Update(top);
         }
         else
         {
@@ -547,6 +547,13 @@ public sealed class AppShell : TabControl, INavigationMenu
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        // The first touch can create the first drawer in a Click handler, after the press has routed.
+        var window = TopLevel.GetTopLevel(this);
+        if (window is not null)
+        {
+            DrawerInputMode.For(window);
+        }
+
         Menu.UpdatePlacement();
         Sections.PrepareInitialSelection();
         AttachSession();
@@ -561,7 +568,6 @@ public sealed class AppShell : TabControl, INavigationMenu
             RefreshGroups();
         }
 
-        var window = TopLevel.GetTopLevel(this);
         _backCommand.Observe(window);
         _drawers?.ObserveWindow(window);
 

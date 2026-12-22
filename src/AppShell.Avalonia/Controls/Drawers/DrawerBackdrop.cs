@@ -3,7 +3,6 @@ namespace AppShell.Avalonia.Controls.Drawers;
 using global::Avalonia;
 using global::Avalonia.Collections;
 using global::Avalonia.Controls;
-using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
 
 /// <summary>Extends the native drawer backdrop only into the uncovered part of this shell.</summary>
@@ -11,6 +10,7 @@ internal sealed class DrawerBackdrop
 {
     private readonly AppShell _shell;
     private readonly DrawerViewport _viewport;
+    private readonly DrawerInput _input;
     private readonly IAvaloniaList<Visual> _children;
     private readonly Canvas _frame = new() { ZIndex = int.MaxValue };
     private readonly Border _top = new();
@@ -22,8 +22,9 @@ internal sealed class DrawerBackdrop
     private Rect _covered;
     private Size _size;
 
-    internal DrawerBackdrop(AppShell shell, IAvaloniaList<Visual> children)
+    internal DrawerBackdrop(AppShell shell, IAvaloniaList<Visual> children, DrawerInput input)
     {
+        _input = input;
         _shell = shell;
         _children = children;
         _viewport = new DrawerViewport(shell, Arrange);
@@ -33,7 +34,8 @@ internal sealed class DrawerBackdrop
             Arrange(null, EventArgs.Empty);
         };
         _frame.DetachedFromVisualTree += (_, _) => _viewport.Observe(null);
-        _frame.PointerReleased += OnReleased;
+        _frame.PointerPressed += (_, args) => _input.Press(_owner, args);
+        _frame.PointerReleased += (_, args) => _input.Release(_owner, args);
         _frame.Children.Add(_top);
         _frame.Children.Add(_bottom);
         _frame.Children.Add(_left);
@@ -48,6 +50,7 @@ internal sealed class DrawerBackdrop
             return;
         }
 
+        _input.Cancel();
         var previous = _owner;
         _owner = drawer;
         _top.Background = brush;
@@ -76,13 +79,6 @@ internal sealed class DrawerBackdrop
         }
 
         Arrange(null, EventArgs.Empty);
-    }
-
-    private void OnReleased(object? sender, PointerReleasedEventArgs args)
-    {
-        // SplitView also observes release at the window. Consume this gesture once, even if Closing vetoes it.
-        args.Handled = true;
-        _owner?.SetCurrentValue(DrawerPage.IsOpenProperty, false);
     }
 
     private void Arrange(object? sender, EventArgs args)
