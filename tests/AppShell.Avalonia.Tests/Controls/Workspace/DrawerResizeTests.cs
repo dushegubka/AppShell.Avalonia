@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Tests.Controls.Workspace;
 
 using AwesomeAssertions;
+using global::AppShell.Avalonia.Tests.Platform;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
@@ -78,7 +79,7 @@ public sealed class DrawerResizeTests
     [AvaloniaTheory]
     [InlineData(DrawerPlacement.Left)]
     [InlineData(DrawerPlacement.Right)]
-    public async Task SideGrip_PointerAndKeyboard_RevealOnlyWhileInteracting(DrawerPlacement edge)
+    public async Task Auto_SideGripFollowsMouseHoverAndKeyboardFocus(DrawerPlacement edge)
     {
         // Arrange
         await using var f = new LayoutFixture();
@@ -103,9 +104,63 @@ public sealed class DrawerResizeTests
         // Assert
         idle.Should().Be(0);
         hover.Should().Be(1);
-        afterLeave.Should().Be(0);
+        afterLeave.Should().Be(idle);
         focused.Should().Be(1);
-        handle.Opacity.Should().Be(0);
+        handle.Opacity.Should().Be(idle);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(DrawerPlacement.Left, 46, 0)]
+    [InlineData(DrawerPlacement.Right, -46, 0)]
+    [InlineData(DrawerPlacement.Top, 0, 46)]
+    [InlineData(DrawerPlacement.Bottom, 0, -46)]
+    public async Task Resize_TouchNearEdge_GrabsOnlyThePaddedGrip(DrawerPlacement edge, int dx, int dy)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Shell.Resources["AppShell.TopDrawerSlideDuration"] = TimeSpan.Zero;
+        var panel = new DrawerPage { Drawer = new TextBox(), IsOpen = true };
+        Drawer.GetLayouts(panel).Add(new DrawerLayout { Placement = edge, Length = 220, IsResizable = true });
+        f.Shell.Drawers.Add(panel);
+        f.Resize(940);
+        var handle = Handle(panel);
+        var point = handle.TranslatePoint(new Rect(handle.Bounds.Size).Center, f.Window)!.Value;
+        var size = dx == 0 ? handle.Bounds.Height : handle.Bounds.Width;
+        var offset = dx == 0 ? new Vector(0, 18) : new Vector(18, 0);
+        var start = point + offset;
+        var end = start + new Vector(dx, dy);
+
+        // Act
+        using var finger = f.Window.TouchBegin(start);
+        f.Window.TouchMove(finger, end);
+        f.Window.TouchEnd(finger, end);
+        f.Resize(940);
+
+        // Assert
+        size.Should().BeGreaterThanOrEqualTo(48);
+        panel.DrawerLength.Should().BeApproximately(266, 1);
+        panel.IsOpen.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Resize_PenDragsThePaddedSideGrip()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var panel = new DrawerPage { Drawer = "Details", IsOpen = true };
+        Drawer.GetLayouts(panel).Add(new DrawerLayout
+            { Placement = DrawerPlacement.Right, Length = 220, IsResizable = true });
+        f.Shell.Drawers.Add(panel);
+        f.Resize(940);
+        var point = Handle(panel).TranslatePoint(new Point(36, 90), f.Window)!.Value;
+
+        // Act
+        PenInput.Drag(f.Window, point, new Vector(-52, 0));
+        f.Resize(940);
+
+        // Assert
+        panel.DrawerLength.Should().BeApproximately(272, 1);
+        panel.IsOpen.Should().BeTrue();
     }
 
     [AvaloniaFact]
@@ -133,7 +188,7 @@ public sealed class DrawerResizeTests
     [AvaloniaTheory]
     [InlineData(DrawerPlacement.Top)]
     [InlineData(DrawerPlacement.Bottom)]
-    public async Task Grip_ChangingFromSideToHorizontalEdge_RestoresIdleIndicator(DrawerPlacement edge)
+    public async Task Auto_ChangingEdge_RestoresSideAndHorizontalDefaults(DrawerPlacement edge)
     {
         // Arrange
         await using var f = new LayoutFixture();
@@ -230,6 +285,35 @@ public sealed class DrawerResizeTests
         offset.Y.Should().BePositive();
         editor.TranslatePoint(default, panel)!.Value.X.Should().Be(0);
         panel.Drawer.Should().BeSameAs(editor);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResizingToTheMinimum_LeavesGripReachable(bool floating)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var panel = new DrawerPage { Drawer = "Details", IsOpen = true };
+        Drawer.GetLayouts(panel).Add(new DrawerLayout
+        {
+            Placement = DrawerPlacement.Right, Length = 220, IsResizable = true, IsFloating = floating
+        });
+        f.Shell.Drawers.Add(panel);
+        f.Resize(940);
+        var handle = Handle(panel);
+        var start = handle.TranslatePoint(new Point(18, 60), f.Window)!.Value;
+
+        // Act
+        f.Window.MouseDown(start, MouseButton.Left);
+        f.Window.MouseMove(start.WithX(start.X + 215));
+        f.Window.MouseUp(start.WithX(start.X + 215), MouseButton.Left);
+        f.Resize(940);
+
+        // Assert
+        var left = handle.TranslatePoint(default, panel)!.Value.X;
+        (left + 48).Should().BeLessThanOrEqualTo(panel.Bounds.Width);
+        panel.DrawerLength.Should().BeGreaterThanOrEqualTo(48);
     }
 
     private static Thumb Handle(DrawerPage panel) =>

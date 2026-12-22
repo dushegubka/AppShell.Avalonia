@@ -7,7 +7,7 @@
   <x:String x:Key="AppShell.DrawerResizeLabel">Resize panel</x:String>
   <Thickness x:Key="AppShell.DrawerFloatingMargin">12</Thickness>
   <CornerRadius x:Key="AppShell.DrawerFloatingRadius">16</CornerRadius>
-  <x:Double x:Key="AppShell.DrawerHandleSize">12</x:Double>
+  <x:Double x:Key="AppShell.DrawerHandleSize">48</x:Double>
   <ControlTheme x:Key="{x:Type DrawerPage}" TargetType="DrawerPage">
 
     <Setter Property="Template">
@@ -65,6 +65,12 @@
               <DockPanel>
                 <Thumb Name="PART_DrawerResize" Focusable="True"
                        AutomationProperties.Name="{DynamicResource AppShell.DrawerResizeLabel}">
+                  <Thumb.FocusAdorner>
+                    <Template>
+                      <Border BorderBrush="{DynamicResource Shell.Accent}" BorderThickness="2"
+                              CornerRadius="4" IsHitTestVisible="False" />
+                    </Template>
+                  </Thumb.FocusAdorner>
                   <Thumb.Template>
                     <ControlTemplate>
                       <Border Background="Transparent">
@@ -74,13 +80,20 @@
                     </ControlTemplate>
                   </Thumb.Template>
                   <Thumb.Styles>
-                    <Style
-                      Selector="DrawerPage[DrawerPlacement=Left] /template/ Thumb:not(:pointerover):not(:focus-visible),
-                                     DrawerPage[DrawerPlacement=Right] /template/ Thumb:not(:pointerover):not(:focus-visible)">
+                    <Style Selector="DrawerPage.hide-resize-indicator /template/ Thumb,
+                                     DrawerPage.interactive-resize-indicator /template/ Thumb:not(:pointerover):not(:focus-visible):not(:pressed)">
                       <Setter Property="Opacity" Value="0" />
                     </Style>
+                    <Style Selector="DrawerPage[DrawerPlacement=Left] /template/ Thumb /template/ Border#Grip,
+                                     DrawerPage[DrawerPlacement=Right] /template/ Thumb /template/ Border#Grip">
+                      <Setter Property="Width" Value="4" />
+                    </Style>
+                    <Style Selector="DrawerPage[DrawerPlacement=Top] /template/ Thumb /template/ Border#Grip,
+                                     DrawerPage[DrawerPlacement=Bottom] /template/ Thumb /template/ Border#Grip">
+                      <Setter Property="Height" Value="4" />
+                    </Style>
                     <Style
-                      Selector="Thumb:focus-visible /template/ Border#Grip, Thumb:pointerover /template/ Border#Grip">
+                      Selector="Thumb:focus-visible /template/ Border#Grip, Thumb:pointerover /template/ Border#Grip, Thumb:pressed /template/ Border#Grip">
                       <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
                     </Style>
                   </Thumb.Styles>

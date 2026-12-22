@@ -95,8 +95,8 @@
   <ControlTheme x:Key="AppShell.NavigationTabTheme" TargetType="TabItem"
                 BasedOn="{StaticResource {x:Type TabItem}}">
 
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="MinWidth" Value="44" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinWidth" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Padding" Value="12,9" />
     <Style Selector="^:bar, ^.shell-bar">
       <Setter Property="CornerRadius" Value="16" />
@@ -141,7 +141,7 @@
         <DockPanel Name="PART_DrawerContent">
           <Button Name="PART_NavigationToggle" DockPanel.Dock="Top" IsVisible="False"
                   AutomationProperties.Name="{DynamicResource AppShell.NavigationMenuLabel}"
-                  MinWidth="44" MinHeight="44" Margin="6" Padding="12">
+                  MinWidth="{DynamicResource Shell.TouchTargetSize}" MinHeight="{DynamicResource Shell.TouchTargetSize}" Margin="6" Padding="12">
             <Path Stretch="Uniform" Fill="{DynamicResource Shell.Text}" Width="19" Height="16"
                   Data="M0,0 H20 V2 H0 Z M0,7 H20 V9 H0 Z M0,14 H20 V16 H0 Z" />
           </Button>

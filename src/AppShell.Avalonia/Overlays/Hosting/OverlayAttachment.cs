@@ -18,12 +18,53 @@ internal sealed class OverlayAttachment
     private IInsetsManager? _insets;
     private bool _inputPaneReportedOpen;
     private bool _inputPaneCheckPending;
+    private bool _focusCheckPending;
+    private InputPaneAwareDecorator? _overlayViewport;
     private bool _ownerConflictCheckPending;
     private bool _ownerConflictReported;
 
     internal OverlayAttachment(AppShellOverlayHost host)
     {
         _host = host;
+    }
+
+    internal InputPaneAwareDecorator? OverlayViewport
+    {
+        get => _overlayViewport;
+        set
+        {
+            if (_overlayViewport?.Child is { } previous)
+            {
+                previous.SizeChanged -= OnViewportChanged;
+            }
+
+            _overlayViewport = value;
+            if (value?.Child is { } current)
+            {
+                current.SizeChanged += OnViewportChanged;
+            }
+        }
+    }
+
+    private void OnViewportChanged(object? sender, SizeChangedEventArgs args)
+    {
+        if (!_focusCheckPending && args.NewSize.Height < args.PreviousSize.Height &&
+            sender is Control { IsKeyboardFocusWithin: true })
+        {
+            // Canvas children receive their new maximum size after the viewport is arranged.
+            _focusCheckPending = true;
+            Dispatcher.UIThread.Post(RevealEditor, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void RevealEditor()
+    {
+        _focusCheckPending = false;
+        if (_overlayViewport?.Child is { } layer && _backHost?.FocusManager?.GetFocusedElement() is Control focused &&
+            layer.IsVisualAncestorOf(focused))
+        {
+            focused.BringIntoView();
+        }
     }
 
     internal OverlayServices? Services { get; private set; }
@@ -88,7 +129,8 @@ internal sealed class OverlayAttachment
 
     internal void CheckInputPane()
     {
-        if (_inputPaneReportedOpen && !_inputPaneCheckPending && SheetViewport is not null)
+        if (_inputPaneReportedOpen && !_inputPaneCheckPending &&
+            (SheetViewport is not null || OverlayViewport is not null))
         {
             // Android can publish the final insets before starting the keyboard animation.
             // Let the native decorator handle that animation whenever it is delivered.
@@ -115,7 +157,13 @@ internal sealed class OverlayAttachment
         }
 
         _inputPaneReportedOpen = false;
-        if (SheetViewport is { } decorator)
+        ResetViewport(SheetViewport);
+        ResetViewport(OverlayViewport);
+    }
+
+    private static void ResetViewport(InputPaneAwareDecorator? decorator)
+    {
+        if (decorator is { Behavior: InputPaneAwareBehavior.Resize })
         {
             // The native target can already be nonzero before the first frame updates Padding.
             decorator.Behavior = InputPaneAwareBehavior.None;

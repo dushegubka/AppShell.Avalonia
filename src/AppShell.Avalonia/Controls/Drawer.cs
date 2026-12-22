@@ -60,6 +60,21 @@ public static class Drawer
     public static void SetVerticalAlignment(DrawerPage drawer, VerticalAlignment value) =>
         drawer.SetValue(VerticalAlignmentProperty, value);
 
+    /// <summary>Controls the built-in resize indicator. Defaults to <see cref="DrawerResizeIndicator.Auto"/>.</summary>
+    /// <remarks>Only the marker changes. Enable resizing with <see cref="DrawerLayout.IsResizable"/>.
+    /// An explicit <see cref="DrawerLayout.ResizeIndicator"/> takes precedence while that layout is active.</remarks>
+    public static readonly AttachedProperty<DrawerResizeIndicator> ResizeIndicatorProperty =
+        AvaloniaProperty.RegisterAttached<DrawerPage, DrawerResizeIndicator>("ResizeIndicator", typeof(Drawer),
+            defaultValue: DrawerResizeIndicator.Auto, validate: static value => Enum.IsDefined(value));
+
+    /// <summary>Gets the effective indicator mode, including any active layout override.</summary>
+    public static DrawerResizeIndicator GetResizeIndicator(DrawerPage drawer) =>
+        drawer.GetValue(ResizeIndicatorProperty);
+
+    /// <summary>Sets the drawer's preferred resize indicator mode.</summary>
+    public static void SetResizeIndicator(DrawerPage drawer, DrawerResizeIndicator value) =>
+        drawer.SetValue(ResizeIndicatorProperty, value);
+
     /// <summary>Overrides the drawer theme's entrance and exit on the moving surface.</summary>
     public static readonly AttachedProperty<IPageTransition?> TransitionProperty =
         AvaloniaProperty.RegisterAttached<DrawerPage, IPageTransition?>("Transition", typeof(Drawer));

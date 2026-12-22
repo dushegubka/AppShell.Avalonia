@@ -4,7 +4,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -21,6 +20,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
     internal static bool IsHosted(DrawerPage drawer) => drawer.GetValue(_claimedProperty);
 
     private readonly AppShell _shell;
+    private readonly DrawerInput _input = new();
     private readonly DrawerContentLayout _layout = new();
     private readonly List<DrawerPage> _open = [];
     private Panel? _host;
@@ -143,7 +143,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
         if (_host is not null)
         {
             drawer.Classes.Add(DrawerClass);
-            drawer.AddHandler(InputElement.ScrollGestureEvent, OnScrollBoundary);
+            _input.Attach(drawer);
             _host.Children.Add(drawer);
         }
     }
@@ -153,35 +153,15 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
         if (_host is not null)
         {
             _host.Children.Remove(drawer);
-            drawer.RemoveHandler(InputElement.ScrollGestureEvent, OnScrollBoundary);
+            _input.Detach(drawer);
             drawer.Classes.Remove(DrawerClass);
-        }
-    }
-
-    private static void OnScrollBoundary(object? sender, ScrollGestureEventArgs args)
-    {
-        // Only unconsumed gestures reach the drawer. The recognizer adjusts the initial
-        // delta for its drag threshold, so use the drawer's swipe axis even for small steps.
-        if (sender is not DrawerPage { IsOpen: true, IsGestureEnabled: true } drawer ||
-            args.Source is not ScrollContentPresenter presenter)
-        {
-            return;
-        }
-
-        var canScroll = drawer.DrawerPlacement is DrawerPlacement.Top or DrawerPlacement.Bottom
-            ? presenter.CanVerticallyScroll && presenter.Extent.Height > presenter.Viewport.Height
-            : presenter.CanHorizontallyScroll && presenter.Extent.Width > presenter.Viewport.Width;
-        if (canScroll)
-        {
-            args.Handled = true;
-            args.ShouldEndScrollGesture = true;
         }
     }
 
     private void Update()
     {
         _layout.Update(this);
-        _shell.UpdateDrawerBackdrop(Top);
+        _shell.UpdateDrawerBackdrop(Top, _input);
         ObserveWindow(_shell.AttachedSession is null ? null : TopLevel.GetTopLevel(_shell));
         _shell.AttachedSession?.Publish();
     }
@@ -248,7 +228,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
         {
             if (drawer.IsOpen)
             {
-                _shell.UpdateDrawerBackdrop(Top);
+                _shell.UpdateDrawerBackdrop(Top, _input);
             }
 
             return;
@@ -261,7 +241,7 @@ internal sealed class ShellDrawers : ObservableCollection<DrawerPage>
             _layout.Update(this);
             if (change.Property == DrawerPage.DisplayModeProperty)
             {
-                _shell.UpdateDrawerBackdrop(Top);
+                _shell.UpdateDrawerBackdrop(Top, _input);
             }
 
             return;

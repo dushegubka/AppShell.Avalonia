@@ -2,6 +2,7 @@
         x:Class="AppShell.Avalonia.Themes.ShellTheme">
   <Styles.Resources>
     <ResourceDictionary>
+      <x:Double x:Key="Shell.TouchTargetSize">48</x:Double>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="Shell.Surface" Color="#FFFFFF" />

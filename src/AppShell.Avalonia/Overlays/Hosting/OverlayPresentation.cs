@@ -5,8 +5,10 @@ using System.ComponentModel;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Results;
@@ -41,6 +43,11 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
 
     public object Content { get; private set; }
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal ScrollBarVisibility FormScrollBarVisibility =>
+        Content is ConfirmationPrompt || IsToast && !HasToastPosition
+            ? ScrollBarVisibility.Disabled
+            : ScrollBarVisibility.Auto;
 
     public bool CanResizeBottomSheet => _modal?.Detents is not null;
     public bool HasProgress => _toast?.Progress is not null;

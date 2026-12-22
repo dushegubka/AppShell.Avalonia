@@ -16,6 +16,7 @@ internal sealed class DrawerLayoutController
     private IDisposable? _edge;
     private IDisposable? _behavior;
     private IDisposable? _backdropScope;
+    private IDisposable? _resizeIndicator;
     private IDisposable? _transition;
     private IDisposable? _maxWidth;
     private IDisposable? _horizontalAlignment;
@@ -23,6 +24,7 @@ internal sealed class DrawerLayoutController
     private IDisposable? _verticalAlignment;
     private IDisposable? _length;
     private DrawerResize? _resize;
+    private DrawerInputMode? _inputMode;
     private Dictionary<DrawerLayout, double>? _sizes;
 
     internal DrawerLayoutController(DrawerPage drawer)
@@ -80,6 +82,12 @@ internal sealed class DrawerLayoutController
             _breakpoint = _drawer.SetValue(DrawerPage.DrawerBreakpointLengthProperty, 0d, BindingPriority.Animation);
         }
 
+        if (_inputMode is null && Rules.Any(static rule => rule.IsResizable) &&
+            TopLevel.GetTopLevel(_drawer) is { } window)
+        {
+            _inputMode = DrawerInputMode.For(window);
+        }
+
         Refresh();
     }
 
@@ -96,6 +104,7 @@ internal sealed class DrawerLayoutController
         _drawer.SizeChanged -= OnSizeChanged;
         _drawer.PropertyChanged -= OnDrawerChanged;
         _source = null;
+        _inputMode = null;
         if (_layouts.Select(-1))
         {
             Apply(null);
@@ -129,6 +138,7 @@ internal sealed class DrawerLayoutController
         Override(ref _edge, DrawerPage.DrawerPlacementProperty, rule?.Placement);
         Override(ref _behavior, DrawerPage.DrawerLayoutBehaviorProperty, rule?.LayoutBehavior);
         Override(ref _backdropScope, Drawer.BackdropScopeProperty, rule?.BackdropScope);
+        Override(ref _resizeIndicator, Drawer.ResizeIndicatorProperty, rule?.ResizeIndicator);
         Override(ref _maxWidth, Drawer.MaxWidthProperty, rule?.MaxWidth);
         Override(ref _horizontalAlignment, Drawer.HorizontalAlignmentProperty, rule?.HorizontalAlignment);
         Override(ref _maxHeight, Drawer.MaxHeightProperty, rule?.MaxHeight);
@@ -143,7 +153,7 @@ internal sealed class DrawerLayoutController
         _drawer.Classes.Set("resizable-drawer", rule?.IsResizable == true);
         if (rule?.IsResizable == true)
         {
-            _resize ??= new DrawerResize(_drawer, this);
+            _resize ??= new DrawerResize(_drawer, this, _inputMode);
         }
         else
         {
@@ -154,6 +164,11 @@ internal sealed class DrawerLayoutController
 
     private void OnDrawerChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
+        if (args.Property == Drawer.ResizeIndicatorProperty || args.Property == DrawerPage.DrawerPlacementProperty)
+        {
+            _resize?.UpdateIndicator();
+        }
+
         if (args.Property == DrawerPage.DrawerPlacementProperty || args.Property == DrawerPage.IsOpenProperty)
         {
             _resize?.Cancel();

@@ -10,6 +10,7 @@ using global::Avalonia.Data;
 using global::Avalonia.Threading;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
+using Drawers;
 using Overflow;
 using Sections;
 
@@ -40,6 +41,7 @@ internal sealed class NavigationMenuHost : IDisposable
     private readonly Border _surface;
     private readonly ScrollViewer _scroll;
     private readonly DrawerPage? _drawer;
+    private readonly DrawerInput? _drawerInput;
     private readonly Button? _toggle;
     private readonly object? _flatMenu;
     private SectionMenu? _groups;
@@ -64,6 +66,8 @@ internal sealed class NavigationMenuHost : IDisposable
         {
             toggle.Click += Toggle;
             drawer.PropertyChanged += OnDrawerChanged;
+            _drawerInput = new DrawerInput();
+            _drawerInput.Attach(drawer);
         }
 
         _shell.Control.KeyDown += OnKeyDown;
@@ -566,6 +570,7 @@ internal sealed class NavigationMenuHost : IDisposable
         {
             _toggle.Click -= Toggle;
             _drawer.PropertyChanged -= OnDrawerChanged;
+            _drawerInput?.Detach(_drawer);
         }
 
         _shell.Control.KeyDown -= OnKeyDown;
