@@ -47,7 +47,7 @@ internal sealed class RegionPages
         PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
-        PageOpening.ValidateReplacement(operation, options);
+        options?.Validate(operation);
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -83,10 +83,11 @@ internal sealed class RegionPages
     }
 
     internal static PageSource Source(ShellPageRequest request) =>
-        request.Destination is AppShellPageMapping ? PageSource.Di : PageSource.Request;
+        request.Destination is AppShellPageMapping ? PageSource.Di : PageSource.MappingFactory;
 
     internal async Task<NavigationResult> OpenPageAsync(Type pageType, PageOptions? options, CancellationToken token)
     {
+        options?.Validate();
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -109,6 +110,7 @@ internal sealed class RegionPages
 
     internal async Task<NavigationResult> OpenModelAsync(Type model, PageOptions? options, CancellationToken token)
     {
+        options?.Validate();
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -133,6 +135,7 @@ internal sealed class RegionPages
         Func<CancellationToken, ValueTask<bool>>? canLeave, CancellationToken token)
     {
         ShellPageRequest.ValidateContent(viewModel);
+        options?.Validate();
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -160,16 +163,12 @@ internal sealed class RegionPages
         }
         else if (mapping?.FromInstance is { } factory)
         {
-            request = new ShellPageRequest(_ =>
+            request = new ShellPageRequest(_ => ValueTask.FromResult(
+                new ShellPageContent(factory(viewModel), title, CanLeaveAsync: canLeave)))
             {
-                var page = factory(viewModel);
-                if (title is not null)
-                {
-                    page.Header = title;
-                }
-
-                return ValueTask.FromResult(new ShellPageContent(page, title, CanLeaveAsync: canLeave));
-            }) { Options = options, Destination = mapping };
+                Options = options,
+                Destination = mapping
+            };
         }
         else
         {
@@ -185,7 +184,7 @@ internal sealed class RegionPages
         PageOptions? options, PageOperation operation, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
-        PageOpening.ValidateReplacement(operation, options);
+        options?.Validate(operation);
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -225,6 +224,7 @@ internal sealed class RegionPages
             PageOptions? options, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(target);
+        options?.Validate(withResult: true);
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {

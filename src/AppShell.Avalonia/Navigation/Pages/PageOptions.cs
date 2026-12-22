@@ -5,6 +5,48 @@ using global::AppShell.Avalonia.Navigation.Sections;
 
 public sealed record PageOptions
 {
+    private const string ReplacementReuse =
+        "Reuse is only supported when pushing a page. Remove Reuse from replacement options.";
+
+    private const string ReuseWithResult = "A page opened with a result context must have its own navigation entry.";
+    private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
+    private const string MissingDuplicateKey = "A page duplicate policy requires a key with a non-null value.";
+
+    // Validate before a region can wait for its host or resolve the destination.
+    internal void Validate(PageOperation operation = PageOperation.Push, bool withResult = false)
+    {
+        if (Reuse != ShellPageReuse.AlwaysPush)
+        {
+            if (!Enum.IsDefined(Reuse))
+            {
+                throw new ArgumentOutOfRangeException(nameof(Reuse));
+            }
+
+            if (withResult || operation != PageOperation.Push)
+            {
+                throw new ArgumentException(withResult ? ReuseWithResult : ReplacementReuse, nameof(Reuse));
+            }
+
+            if (Key?.Value is null)
+            {
+                throw new ArgumentException(MissingReuseKey, nameof(Key));
+            }
+        }
+
+        if (DuplicatePolicy != ShellPageDuplicatePolicy.Allow)
+        {
+            if (!Enum.IsDefined(DuplicatePolicy))
+            {
+                throw new ArgumentOutOfRangeException(nameof(DuplicatePolicy));
+            }
+
+            if ((LinkRequestKey ?? Key)?.Value is null)
+            {
+                throw new ArgumentException(MissingDuplicateKey, nameof(Key));
+            }
+        }
+    }
+
     /// <summary>Reuse the matching page, returning to it if it is further down the stack.</summary>
     /// <remarks>Forward retains strings and common scalar values. For a composite value key,
     /// call the typed overload before boxing the key. Other keys are held weakly by Forward.</remarks>

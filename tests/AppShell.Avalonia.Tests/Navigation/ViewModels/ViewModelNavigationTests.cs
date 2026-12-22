@@ -83,6 +83,28 @@ public sealed class ViewModelNavigationTests
     }
 
     [AvaloniaFact]
+    public async Task PushViewModel_ForeignPage_DoesNotChangeTitle()
+    {
+        // Arrange
+        var timeout = TimeSpan.FromSeconds(5);
+        var editor = new SharedEditor();
+        var page = new SharedEditorPage(editor) { Header = "Original" };
+        await using var services = new ServiceCollection()
+            .AddAppShellSession(pages => pages.Map<SharedEditor, SharedEditorPage>(fromInstance: _ => page))
+            .BuildServiceProvider(validateScopes: true);
+        await using var first = new ShellWindow(services);
+        await using var second = new ShellWindow(services);
+        await first.Navigation.PushAsync(new ShellPageRequest(page)).WaitAsync(timeout);
+
+        // Act
+        var opened = await second.Navigation.PushViewModelAsync(editor, title: "Replacement").WaitAsync(timeout);
+
+        // Assert
+        opened.Should().Be(NavigationResult.Rejected);
+        page.Header.Should().Be("Original");
+    }
+
+    [AvaloniaFact]
     public async Task PushViewModel_LeavesAPageOwnedByAnotherWindowAlive()
     {
         EditorPage? reused = null;

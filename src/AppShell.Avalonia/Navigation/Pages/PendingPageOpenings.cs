@@ -6,7 +6,6 @@ using global::AppShell.Avalonia.Navigation.Session;
 /// <summary>Reserves a key before dispatch, including synchronous re-entry from a factory or leave guard.</summary>
 internal sealed class PendingPageOpenings
 {
-    private const string MissingKey = "A page duplicate policy requires a key with a non-null value.";
     private readonly Dictionary<PendingPageKey, Task> _pending = [];
     private readonly AsyncLocal<Task?> _executing = new();
     private long _selectionVersion;
@@ -17,15 +16,9 @@ internal sealed class PendingPageOpenings
     internal Task<T> RunAsync<T>(NavigationContext session, ShellPageRequest page, PageOperation operation,
         Func<Task<T>> start, Func<NavigationResult, Task<T>> skip, CancellationToken token)
     {
-        if (page.Options is not { } options || (options.LinkRequestKey ?? options.Key) is not { Value: not null } key)
-        {
-            throw new ArgumentException(MissingKey, nameof(page));
-        }
-
-        if (!Enum.IsDefined(options.DuplicatePolicy))
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.DuplicatePolicy));
-        }
+        // Only validated requests with a non-default duplicate policy reach the reservation.
+        var options = page.Options!;
+        var key = options.LinkRequestKey ?? options.Key!.Value;
 
         if (token.IsCancellationRequested)
         {

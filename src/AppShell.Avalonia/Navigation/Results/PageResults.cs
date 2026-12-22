@@ -23,8 +23,6 @@ internal sealed class PageResults
         _session.Navigator.DispatchAsync(static _ => Task.FromResult(NavigationResult.Rejected),
             CancellationToken.None);
 
-    private const string ReuseWithResult = "A page opened with a result context must have its own navigation entry.";
-
     internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
         OpenPageForResultAsync<TInput, TResult>(TInput input,
             Func<PageContext<TInput, TResult>, ShellPageRequest> createRequest, PageSource source,
@@ -38,11 +36,6 @@ internal sealed class PageResults
 
         var context = new PageContext<TInput, TResult>(input, CloseAsync);
         var request = createRequest(context);
-        if (request.Options is { Reuse: not ShellPageReuse.AlwaysPush })
-        {
-            throw new ArgumentException(ReuseWithResult, nameof(ShellPageRequest.Options));
-        }
-
         if (request.Options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
         {
             // No page belongs to a skipped caller. Only Join shares the original result task.

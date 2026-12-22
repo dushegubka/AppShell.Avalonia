@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Pages;
 
+using System.Runtime.CompilerServices;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Controls;
 using Lifetimes;
@@ -9,7 +10,25 @@ using Lifetimes;
 // and keep the documented snapshot path for other collection implementations.
 internal static class PageStack
 {
-    internal static bool IsPageOwned(AppShell host, Page page)
+    // NavigationPage assigns the parent only after all async leave guards finish.
+    // Reserve a supplied view across that gap, including calls from other windows.
+    private static readonly ConditionalWeakTable<Page, PageOpening> _opening = new();
+
+    internal static bool TryReserve(AppShell host, Page page, PageOpening request) =>
+        !HasHost(host, page) && _opening.TryAdd(page, request);
+
+    internal static void EndReservation(Page page, PageOpening request)
+    {
+        if (_opening.TryGetValue(page, out var owner) && ReferenceEquals(owner, request))
+        {
+            _opening.Remove(page);
+        }
+    }
+
+    internal static bool IsPageOwned(AppShell host, Page page) =>
+        _opening.TryGetValue(page, out _) || HasHost(host, page);
+
+    internal static bool HasHost(AppShell host, Page page)
     {
         if (page.Parent is not null || page.Navigation is not null)
         {

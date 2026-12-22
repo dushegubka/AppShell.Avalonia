@@ -93,7 +93,7 @@ internal sealed class ShellNavigation
     internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
         OpenLocalResultAsync<TInput, TResult>(TInput input,
             Func<PageContext<TInput, TResult>, ShellPageRequest> createRequest, CancellationToken token) =>
-        _results.OpenPageForResultAsync(input, createRequest, PageSource.Request, token);
+        _results.OpenPageForResultAsync(input, createRequest, PageSource.MappingFactory, token);
 
     public async Task<ShellPageScope?> GetCurrentPageScopeAsync(CancellationToken cancellationToken = default) =>
         await Dispatcher.UIThread.InvokeAsync(() =>

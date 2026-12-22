@@ -12,6 +12,39 @@ using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 public sealed class ReplacementOptionsTests
 {
     [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InvalidPolicy_RejectsBeforeFactoryOrHostWait(bool reuse)
+    {
+        // Arrange
+        await using var f = new PageScopeNavigationFixture();
+        await using var region = new NavigationRegion { MaxPendingNavigations = 0 };
+        var options = new PageOptions
+        {
+            Key = new ShellPageKey(12),
+            Reuse = reuse ? (ShellPageReuse)123 : ShellPageReuse.AlwaysPush,
+            DuplicatePolicy = reuse ? ShellPageDuplicatePolicy.Allow : (ShellPageDuplicatePolicy)123
+        };
+        var created = false;
+        var request = new ShellPageRequest(_ =>
+        {
+            created = true;
+            return ValueTask.FromResult(new ShellPageContent("unexpected"));
+        }) { Options = options };
+
+        // Act
+        Func<Task> direct = () => f.Session.Navigation.PushAsync(request).WaitAsync(PageScopeNavigationFixture.Timeout);
+        Func<Task> unbound = () => region.PushViewModelAsync(new object(), options)
+            .WaitAsync(PageScopeNavigationFixture.Timeout);
+
+        // Assert
+        await direct.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        await unbound.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        created.Should().BeFalse();
+        f.Section.StackDepth.Should().Be(1);
+    }
+
+    [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Replace_WithReuse_RejectsBeforeSectionChangeOrFactory(bool entireStack)

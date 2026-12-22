@@ -21,7 +21,8 @@ internal static class RegionPageFactory
         try
         {
             var page = create(model);
-            return new ShellPageContent(page, Lifetime: PageLifetimes.GetFactoryPageLifetime(page, lifetime))
+            // PageOpening takes ownership of the view only after checking its current host.
+            return new ShellPageContent(page, Lifetime: lifetime)
             {
                 Registration = target is null ? null : session.DescribePage(target, context, model)
             };
