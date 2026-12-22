@@ -239,7 +239,7 @@
                                ShowBottomSheetHandle="True" ToastSwipeDirection="Auto" PauseToastsOnHover="True"
                                BottomSheetSizing="Content" MaxBottomSheetHeight="480"
                                MaxBottomSheetWidth="640" BottomSheetHorizontalAlignment="Center"
-                               BottomSheetScrollMode="ExpandFirst">
+                               BottomSheetScrollMode="HandleOnly">
     <shell:AppShell x:Name="Shell" SelectedIndex="0" SizeChanged="UpdateRailOptions" x:DataType="views:MainView"
                     Classes.alternate="{Binding #AlternateLayout.IsChecked}">
       <shell:AppShell.Header>

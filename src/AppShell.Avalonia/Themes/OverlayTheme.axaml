@@ -47,6 +47,20 @@
     <Setter Property="Background" Value="{DynamicResource AppShell.Overlay.BottomSheetHandleBrush}" />
   </ControlTheme>
 
+  <ControlTheme x:Key="AppShell.Overlay.BottomSheetGrip" TargetType="Thumb">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Margin" Value="0,-16,0,0" />
+    <Setter Property="Cursor" Value="SizeNorthSouth" />
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="hosting:AppShellOverlayHost.IsBottomSheetResizeHandle" Value="True" />
+    <Setter Property="AutomationProperties.Name" Value="{DynamicResource AppShell.Overlay.BottomSheetResizeLabel}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
   <DataTemplate x:Key="AppShell.Overlay.BottomSheetSurfaceTemplate"
                 DataType="hosting:OverlayPresentation" x:DataType="hosting:OverlayPresentation">
     <Border dismissal:Modal.IsSurface="True"
@@ -72,15 +86,8 @@
             </MultiBinding>
           </Border.IsVisible>
         </Border>
-        <Thumb IsVisible="{Binding CanResizeBottomSheet}" Height="20" Cursor="SizeNorthSouth"
-               Focusable="True" hosting:AppShellOverlayHost.IsBottomSheetResizeHandle="True"
-               AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetResizeLabel}">
-          <Thumb.Template>
-            <ControlTemplate>
-              <Border Background="Transparent" />
-            </ControlTemplate>
-          </Thumb.Template>
-        </Thumb>
+        <Thumb Grid.Row="0" Theme="{DynamicResource AppShell.Overlay.BottomSheetGrip}"
+               IsVisible="{Binding #BottomSheetHandle.IsVisible}" />
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                       hosting:AppShellOverlayHost.IsSheetScroll="True">
           <Decorator hosting:AppShellOverlayHost.PresentationContent="{Binding}" />

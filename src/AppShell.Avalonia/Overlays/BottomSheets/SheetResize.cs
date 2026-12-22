@@ -7,11 +7,19 @@ using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
+using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Hosting;
 
 internal sealed class SheetResize
 {
+    private const double DismissDistance = 64;
+    private const string DraggingClass = "sheet-dragging";
+
     private IDisposable? _sheetLengthOverride;
+    private IPointer? _contact;
+    private bool _released;
+    private Thumb? _handle;
+    private IDisposable? _handleInput;
     private int _lengthVersion;
     private OverlayPresentation? _sheetDragPresentation;
     private double _sheetDragHeight;
@@ -25,6 +33,50 @@ internal sealed class SheetResize
     internal SheetResize(AppShellOverlayHost host)
     {
         _host = host;
+    }
+
+    internal bool IsDragging => _sheetDragPresentation is not null;
+
+    internal void BeginContact(IPointer pointer) => _contact = pointer;
+
+    internal bool ReleaseContact(IPointer pointer)
+    {
+        if (!ReferenceEquals(_contact, pointer))
+        {
+            return false;
+        }
+
+        _released = true;
+        return true;
+    }
+
+    private void EndDrag()
+    {
+        if (IsDragging)
+        {
+            _sheetDragPresentation = null;
+            _handle!.DetachedFromVisualTree -= OnHandleDetached;
+            _handle = null;
+            _host.Drawer.BottomSheetDrawer?.Classes.Remove(DraggingClass);
+            _handleInput?.Dispose();
+            _handleInput = null;
+        }
+
+        _contact = null;
+        _released = false;
+    }
+
+    private void OnHandleDetached(object? sender, VisualTreeAttachmentEventArgs args)
+    {
+        if (_sheetDragPresentation is { } sheet && ReferenceEquals(sheet, _host.BottomSheet) &&
+            _host.Drawer.BottomSheetDrawer is { } drawer)
+        {
+            FinishDrag(drawer, sheet, _sheetDragHeight, cancelled: true);
+        }
+        else
+        {
+            EndDrag();
+        }
     }
 
     internal bool SetBottomSheetDetent(int index)
@@ -43,10 +95,7 @@ internal sealed class SheetResize
 
     internal void ApplySheetDetent(DrawerPage drawer, OverlayPresentation sheet)
     {
-        if (!ReferenceEquals(_sheetDragPresentation, sheet))
-        {
-            _sheetDragPresentation = null;
-        }
+        EndDrag();
 
         if (sheet.Modal.Detents is not { } detents)
         {
@@ -80,7 +129,7 @@ internal sealed class SheetResize
 
     internal void ClearSheetDetent()
     {
-        _sheetDragPresentation = null;
+        EndDrag();
         _lengthVersion++;
         var previous = _sheetLengthOverride;
         _sheetLengthOverride = null;
@@ -95,10 +144,16 @@ internal sealed class SheetResize
     internal void OnSheetDragStarted(object? sender, VectorEventArgs args)
     {
         if (IsSheetHandle(args.Source) && args.Source is Thumb thumb &&
-            _host.BottomSheet is { Modal.Detents: not null } sheet && _host.Drawer.BottomSheetDrawer is { } drawer &&
+            _host.BottomSheet is { } sheet && _host.Drawer.BottomSheetDrawer is { } drawer &&
             thumb.TranslatePoint(default, drawer) is { } origin)
         {
+            _released = false;
             _sheetDragPresentation = sheet;
+            _handle = thumb;
+            thumb.DetachedFromVisualTree += OnHandleDetached;
+            // The first contact already has capture. Keep a second finger out of Thumb's one drag state.
+            _handleInput = thumb.SetValue(InputElement.IsHitTestVisibleProperty, false, BindingPriority.Animation);
+            drawer.Classes.Add(DraggingClass);
             _sheetDragHeight = drawer.DrawerLength;
             _sheetDragPointerY = args.Vector.Y;
             _sheetDragStart = origin.Y + _sheetDragPointerY;
@@ -108,55 +163,84 @@ internal sealed class SheetResize
 
     internal void OnSheetDragDelta(object? sender, VectorEventArgs args)
     {
-        if (TryGetDraggedHeight(args, completed: false, out var drawer, out var detents, out var height))
+        if (TryGetDraggedHeight(args, completed: false, out var drawer, out var height))
         {
-            SetSheetLength(drawer, Math.Clamp(height, drawer.Bounds.Height * detents.Fractions[0],
-                drawer.Bounds.Height * detents.Fractions[^1]));
+            var detents = _sheetDragPresentation!.Modal.Detents;
+            var max = detents is null ? _host.Drawer.HeightLimit : drawer.Bounds.Height * detents.Fractions[^1];
+            SetSheetLength(drawer, Math.Clamp(height, Math.Min(_handle!.Bounds.Height, max), max));
             args.Handled = true;
         }
     }
 
     internal void OnSheetDragCompleted(object? sender, VectorEventArgs args)
     {
-        if (!TryGetDraggedHeight(args, completed: true, out var drawer, out var detents, out var height))
+        if (!TryGetDraggedHeight(args, completed: true, out var drawer, out var height))
         {
             return;
         }
 
-        _sheetDragPresentation = null;
-        var index = 0;
-        var distance = double.PositiveInfinity;
-        for (var candidate = 0; candidate < detents.Fractions.Count; candidate++)
+        args.Handled = true;
+        // Thumb also raises DragCompleted when it loses capture.
+        FinishDrag(drawer, _sheetDragPresentation!, height, _contact is not null && !_released);
+    }
+
+    private void FinishDrag(DrawerPage drawer, OverlayPresentation sheet, double height, bool cancelled)
+    {
+        var detents = sheet.Modal.Detents;
+        var minimum = detents is null ? _sheetDragHeight : drawer.Bounds.Height * detents.Fractions[0];
+        var dismiss = !cancelled && _released && minimum - height >= DismissDistance;
+        EndDrag();
+
+        if (cancelled && detents is not null)
         {
-            var next = Math.Abs(height - drawer.Bounds.Height * detents.Fractions[candidate]);
-            if (next < distance)
+            ApplySheetDetent(drawer, sheet);
+        }
+        else if (detents is not null)
+        {
+            var index = 0;
+            var distance = double.PositiveInfinity;
+            for (var candidate = 0; candidate < detents.Fractions.Count; candidate++)
             {
-                distance = next;
-                index = candidate;
+                var next = Math.Abs(height - drawer.Bounds.Height * detents.Fractions[candidate]);
+                if (next < distance)
+                {
+                    distance = next;
+                    index = candidate;
+                }
             }
+
+            SetBottomSheetDetent(index);
+        }
+        else if (_host.BottomSheetSizing == BottomSheetSizing.Content)
+        {
+            SetSheetLength(drawer, _sheetDragHeight);
+            _host.Drawer.ScheduleHeight();
+        }
+        else
+        {
+            ClearSheetDetent();
         }
 
-        SetBottomSheetDetent(index);
-        args.Handled = true;
+        if (dismiss)
+        {
+            _host.Input.RequestUserDismissal(sheet, ModalDismissal.Swipe, ModalDismissTrigger.Swipe);
+        }
     }
 
     private bool TryGetDraggedHeight(VectorEventArgs args, bool completed, out DrawerPage drawer,
-        out BottomSheetDetents detents, out double height)
+        out double height)
     {
         drawer = null!;
-        detents = null!;
         height = 0;
-        if (!IsSheetHandle(args.Source) || args.Source is not Thumb thumb ||
-            _sheetDragPresentation is not { Modal.Detents: { } activeDetents } sheet ||
-            !ReferenceEquals(_host.BottomSheet, sheet) ||
-            _host.Drawer.BottomSheetDrawer is not { } activeDrawer || thumb.TranslatePoint(default, activeDrawer) is not
-                { } origin)
+        if (_handle is not { } thumb || !ReferenceEquals(thumb, args.Source) ||
+            _sheetDragPresentation is null || !ReferenceEquals(_host.BottomSheet, _sheetDragPresentation) ||
+            _host.Drawer.BottomSheetDrawer is not { } activeDrawer ||
+            thumb.TranslatePoint(default, activeDrawer) is not { } origin)
         {
             return false;
         }
 
         drawer = activeDrawer;
-        detents = activeDetents;
         // A delta is relative to Thumb's original pointer position. Completion reports a position in the Thumb.
         var pointerY = args.Vector.Y + (completed ? 0 : _sheetDragPointerY);
         height = _sheetDragHeight + _sheetDragStart - origin.Y - pointerY;
@@ -214,7 +298,6 @@ internal sealed class SheetResize
 
         if (host.Resize.SetBottomSheetDetent(host.BottomSheet.Modal.DetentIndex + (upward ? 1 : -1)))
         {
-            host.Input.CancelSheetPointer();
             host.Resize._consumedScroll = args.Id;
             args.Handled = true;
             args.ShouldEndScrollGesture = true;

@@ -28,7 +28,8 @@
                 CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
                 Padding="{DynamicResource AppShell.Overlay.Padding}">
           <Grid RowDefinitions="Auto,*">
-            <Border Theme="{DynamicResource AppShell.Overlay.BottomSheetHandleTheme}" />
+            <Border Theme="{DynamicResource AppShell.Overlay.BottomSheetHandleTheme}" IsHitTestVisible="False" />
+            <Thumb Grid.Row="0" Theme="{DynamicResource AppShell.Overlay.BottomSheetGrip}" />
             <Decorator Grid.Row="1" host:AppShellOverlayHost.PresentationContent="{Binding}" />
           </Grid>
         </Border>

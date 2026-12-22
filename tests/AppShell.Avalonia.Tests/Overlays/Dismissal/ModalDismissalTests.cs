@@ -3,12 +3,13 @@ namespace AppShell.Avalonia.Tests.Overlays.Dismissal;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
+using global::Avalonia.Controls.Primitives;
+using global::AppShell.Avalonia.Overlays.Hosting;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Layout;
 using global::Avalonia.Media;
-using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using AwesomeAssertions;
 using global::AppShell.Avalonia.Overlays.Dismissal;
@@ -111,14 +112,18 @@ public sealed class ModalDismissalTests
         // Arrange
         await using var fixture = new ModalDismissalFixture();
         var drawer = fixture.Host.GetVisualDescendants().OfType<DrawerPage>().Single();
-        drawer.Template = new FuncControlTemplate<DrawerPage>((owner, _) =>
+        var editor = fixture.Editor;
+        drawer.Template = new FuncControlTemplate<DrawerPage>((_, _) =>
         {
             var background = new Border { Background = Brushes.Gray };
             Modal.SetIsBackdrop(background, true);
+            var grip = new Thumb
+                { Height = 48, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Top };
+            AppShellOverlayHost.SetIsBottomSheetResizeHandle(grip, true);
             var surface = new Border
             {
                 Background = Brushes.White, VerticalAlignment = VerticalAlignment.Bottom,
-                Height = 240, Padding = new Thickness(24), Child = fixture.Editor
+                Height = 240, Child = new Grid { Children = { editor, grip } }
             };
             Modal.SetIsSurface(surface, true);
             return new Grid { Children = { background, surface } };
@@ -152,6 +157,7 @@ public sealed class ModalDismissalTests
     {
         // Arrange
         await using var fixture = new ModalDismissalFixture();
+        fixture.Host.ShowBottomSheetHandle = true;
         fixture.Shell.BottomSheets.DismissOn = swipe ? ModalDismissal.Swipe : ModalDismissal.Backdrop;
         var shown = fixture.Show(ModalPresentation.BottomSheet);
         await fixture.LayoutAsync();
@@ -164,7 +170,9 @@ public sealed class ModalDismissalTests
         // Act
         fixture.Touch(new Point(20, 20));
         await fixture.LayoutAsync();
-        fixture.Touch(new Point(8, 320), swipe: true);
+        var grip = drawer.GetVisualDescendants().OfType<Thumb>()
+            .Single(AppShellOverlayHost.GetIsBottomSheetResizeHandle);
+        fixture.Touch(grip.TranslatePoint(new Point(80, 20), fixture.Window)!.Value, swipe: true);
         await fixture.LayoutAsync();
 
         // Assert

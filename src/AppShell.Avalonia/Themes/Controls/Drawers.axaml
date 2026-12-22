@@ -24,6 +24,9 @@
                              DrawerPage.shell-drawer[DisplayMode=CompactOverlay] /template/ SplitView.drawer-page /template/ Border#Reserve">
               <Setter Property="IsVisible" Value="False" />
             </Style>
+            <Style Selector="DrawerPage.sheet-dragging /template/ SplitView.drawer-page /template/ Panel#PART_PaneRoot">
+              <Setter Property="Transitions" Value="{x:Null}" />
+            </Style>
             <!-- Size the pane during measure. Reading its host's Bounds here would collapse auto-sized hosts.
                  The backdrop continues to occupy the whole drawer host. -->
             <Style
