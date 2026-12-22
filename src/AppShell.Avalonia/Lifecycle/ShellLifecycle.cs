@@ -120,6 +120,11 @@ public sealed class ShellLifecycle : INotifyPropertyChanged
             {
                 operation.Attach(_clock);
             }
+            else
+            {
+                // An earlier callback can remove the owner before this operation gets a runner.
+                operation.Transition(LifecycleOperationState.Canceled);
+            }
         }
 
         Notify(nameof(State));
