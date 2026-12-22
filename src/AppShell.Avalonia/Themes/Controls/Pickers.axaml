@@ -1,4 +1,5 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary xmlns:themes="using:AppShell.Avalonia.Themes"
+                    xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ControlTheme x:Key="{x:Type DatePicker}" TargetType="DatePicker">
     <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
     <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
@@ -6,7 +7,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
 
     <Setter Property="Template">
       <ControlTemplate>
@@ -44,7 +45,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
 
     <Setter Property="Width" Value="304" />
     <!-- Avalonia positions the selected row using the presenter's maximum height. -->
@@ -56,14 +57,17 @@
                 Padding="{TemplateBinding Padding}">
           <StackPanel Spacing="8">
             <Grid>
-              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="36"
+              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="48"
                       CornerRadius="7" />
               <Grid Name="PART_PickerContainer" ColumnDefinitions="*,Auto,*,Auto,*">
                 <Grid Name="PART_DayHost" Grid.Column="0" RowDefinitions="Auto,*,Auto">
                   <RepeatButton Name="PART_DayUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
                                 AutomationProperties.Name="Day −" />
-                  <DateTimePickerPanel Grid.Row="1" Name="PART_DaySelector" PanelType="Day" ItemHeight="36"
-                                       Height="180" ClipToBounds="True" />
+                  <ScrollViewer Grid.Row="1" Height="144" HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Hidden" IsScrollChainingEnabled="False">
+                    <themes:PickerColumn Name="PART_DaySelector" PanelType="Day" ItemHeight="48"
+                                         ClipToBounds="True" />
+                  </ScrollViewer>
                   <RepeatButton Grid.Row="2" Name="PART_DayDownButton" HorizontalAlignment="Stretch" Content="⌄"
                                 Padding="0" AutomationProperties.Name="Day +" />
                 </Grid>
@@ -71,8 +75,11 @@
                 <Grid Name="PART_MonthHost" Grid.Column="2" RowDefinitions="Auto,*,Auto">
                   <RepeatButton Name="PART_MonthUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
                                 AutomationProperties.Name="Month −" />
-                  <DateTimePickerPanel Grid.Row="1" Name="PART_MonthSelector" PanelType="Month" ItemHeight="36"
-                                       Height="180" ClipToBounds="True" />
+                  <ScrollViewer Grid.Row="1" Height="144" HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Hidden" IsScrollChainingEnabled="False">
+                    <themes:PickerColumn Name="PART_MonthSelector" PanelType="Month" ItemHeight="48"
+                                         ClipToBounds="True" />
+                  </ScrollViewer>
                   <RepeatButton Grid.Row="2" Name="PART_MonthDownButton" HorizontalAlignment="Stretch" Content="⌄"
                                 Padding="0" AutomationProperties.Name="Month +" />
                 </Grid>
@@ -80,8 +87,11 @@
                 <Grid Name="PART_YearHost" Grid.Column="4" RowDefinitions="Auto,*,Auto">
                   <RepeatButton Name="PART_YearUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
                                 AutomationProperties.Name="Year −" />
-                  <DateTimePickerPanel Grid.Row="1" Name="PART_YearSelector" PanelType="Year" ItemHeight="36"
-                                       Height="180" ClipToBounds="True" />
+                  <ScrollViewer Grid.Row="1" Height="144" HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Hidden" IsScrollChainingEnabled="False">
+                    <themes:PickerColumn Name="PART_YearSelector" PanelType="Year" ItemHeight="48"
+                                         ClipToBounds="True" />
+                  </ScrollViewer>
                   <RepeatButton Grid.Row="2" Name="PART_YearDownButton" HorizontalAlignment="Stretch" Content="⌄"
                                 Padding="0" AutomationProperties.Name="Year +" />
                 </Grid>
@@ -107,7 +117,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
 
     <Setter Property="Template">
       <ControlTemplate>
@@ -153,7 +163,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
 
     <Setter Property="Width" Value="304" />
     <!-- Avalonia positions the selected row using the presenter's maximum height. -->
@@ -165,14 +175,17 @@
                 Padding="{TemplateBinding Padding}">
           <StackPanel Spacing="8">
             <Grid>
-              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="36"
+              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="48"
                       CornerRadius="7" />
               <Grid Name="PART_PickerContainer" ColumnDefinitions="*,Auto,*,Auto,*,Auto,*">
                 <Grid Name="PART_HourHost" Grid.Column="0" RowDefinitions="Auto,*,Auto">
                   <RepeatButton Name="PART_HourUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
                                 AutomationProperties.Name="Hour −" />
-                  <DateTimePickerPanel Grid.Row="1" Name="PART_HourSelector" PanelType="Hour" ItemHeight="36"
-                                       Height="180" ClipToBounds="True" />
+                  <ScrollViewer Grid.Row="1" Height="144" HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Hidden" IsScrollChainingEnabled="False">
+                    <themes:PickerColumn Name="PART_HourSelector" PanelType="Hour" ItemHeight="48"
+                                         ClipToBounds="True" />
+                  </ScrollViewer>
                   <RepeatButton Grid.Row="2" Name="PART_HourDownButton" HorizontalAlignment="Stretch" Content="⌄"
                                 Padding="0" AutomationProperties.Name="Hour +" />
                 </Grid>
@@ -180,8 +193,11 @@
                 <Grid Name="PART_MinuteHost" Grid.Column="2" RowDefinitions="Auto,*,Auto">
                   <RepeatButton Name="PART_MinuteUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
                                 AutomationProperties.Name="Minute −" />
-                  <DateTimePickerPanel Grid.Row="1" Name="PART_MinuteSelector" PanelType="Minute" ItemHeight="36"
-                                       Height="180" ClipToBounds="True" />
+                  <ScrollViewer Grid.Row="1" Height="144" HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Hidden" IsScrollChainingEnabled="False">
+                    <themes:PickerColumn Name="PART_MinuteSelector" PanelType="Minute" ItemHeight="48"
+                                         ClipToBounds="True" />
+                  </ScrollViewer>
                   <RepeatButton Grid.Row="2" Name="PART_MinuteDownButton" HorizontalAlignment="Stretch" Content="⌄"
                                 Padding="0" AutomationProperties.Name="Minute +" />
                 </Grid>
@@ -189,8 +205,11 @@
                 <Grid Name="PART_SecondHost" Grid.Column="4" RowDefinitions="Auto,*,Auto">
                   <RepeatButton Name="PART_SecondUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
                                 AutomationProperties.Name="Second −" />
-                  <DateTimePickerPanel Grid.Row="1" Name="PART_SecondSelector" PanelType="Second" ItemHeight="36"
-                                       Height="180" ClipToBounds="True" />
+                  <ScrollViewer Grid.Row="1" Height="144" HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Hidden" IsScrollChainingEnabled="False">
+                    <themes:PickerColumn Name="PART_SecondSelector" PanelType="Second" ItemHeight="48"
+                                         ClipToBounds="True" />
+                  </ScrollViewer>
                   <RepeatButton Grid.Row="2" Name="PART_SecondDownButton" HorizontalAlignment="Stretch" Content="⌄"
                                 Padding="0" AutomationProperties.Name="Second +" />
                 </Grid>
@@ -198,8 +217,11 @@
                 <Grid Name="PART_PeriodHost" Grid.Column="6" RowDefinitions="Auto,*,Auto">
                   <RepeatButton Name="PART_PeriodUpButton" HorizontalAlignment="Stretch" Content="⌃" Padding="0"
                                 AutomationProperties.Name="Period −" />
-                  <DateTimePickerPanel Grid.Row="1" Name="PART_PeriodSelector" PanelType="TimePeriod" ItemHeight="36"
-                                       Height="180" ClipToBounds="True" />
+                  <ScrollViewer Grid.Row="1" Height="144" HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Hidden" IsScrollChainingEnabled="False">
+                    <themes:PickerColumn Name="PART_PeriodSelector" PanelType="TimePeriod" ItemHeight="48"
+                                         ClipToBounds="True" />
+                  </ScrollViewer>
                   <RepeatButton Grid.Row="2" Name="PART_PeriodDownButton" HorizontalAlignment="Stretch" Content="⌄"
                                 Padding="0" AutomationProperties.Name="Period +" />
                 </Grid>
