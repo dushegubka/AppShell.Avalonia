@@ -2,10 +2,10 @@ namespace AppShell.Avalonia.Overlays.Dismissal;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.VisualTree;
-using global::AppShell.Avalonia.Overlays.BottomSheets;
 using global::AppShell.Avalonia.Overlays.Hosting;
 using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Results;
@@ -15,9 +15,6 @@ internal sealed class ModalInput
     internal OverlayPresentation? DismissTarget { get; private set; }
     private ModalOptions? _dismissOptions;
     private Control? _dismissForm;
-    private IPointer? _sheetPointer;
-
-    internal void CancelSheetPointer() => _sheetPointer = null;
 
     private readonly AppShellOverlayHost _host;
 
@@ -51,7 +48,6 @@ internal sealed class ModalInput
         }
 
         DetachDismissalForm();
-        _sheetPointer = null;
         DismissTarget = target;
         var shell = _host.Owner?.AttachedShell;
         _dismissOptions = surface switch
@@ -119,10 +115,6 @@ internal sealed class ModalInput
     {
         var flags = EffectiveDismissal;
         DismissTarget?.SetCloseButtonVisible(flags.HasFlag(ModalDismissal.CloseButton));
-        if (_host.BottomSheet is not null && _host.Drawer.BottomSheetDrawer is { } drawer)
-        {
-            drawer.SetCurrentValue(DrawerPage.IsGestureEnabledProperty, flags.HasFlag(ModalDismissal.Swipe));
-        }
     }
 
     internal void RequestUserDismissal(OverlayPresentation target, ModalDismissal flag, ModalDismissTrigger trigger)
@@ -201,40 +193,6 @@ internal sealed class ModalInput
         }
     }
 
-    internal static void OnModalSwipe(DrawerPage drawer, SwipeGestureEventArgs args)
-    {
-        if (args.SwipeDirection is not (SwipeDirection.Up or SwipeDirection.Down) ||
-            !ReferenceEquals(args.Source, drawer) ||
-            drawer.FindAncestorOfType<AppShellOverlayHost>() is not { } host ||
-            !ReferenceEquals(host.Drawer.BottomSheetDrawer, drawer) || host.BottomSheet is not { } sheet)
-        {
-            return;
-        }
-
-        // Consume the routed gesture before DrawerPage's instance handler closes the pane.
-        args.Handled = true;
-        if (host.Input._sheetPointer is not null)
-        {
-            host.Input._sheetPointer = null;
-            if (sheet.Modal.Detents is not null && host.BottomSheetScrollMode == BottomSheetScrollMode.HandleOnly)
-            {
-                return;
-            }
-
-            var upward = args.SwipeDirection == SwipeDirection.Up;
-            if (host.BottomSheetScrollMode != BottomSheetScrollMode.Default &&
-                host.Resize.SetBottomSheetDetent(sheet.Modal.DetentIndex + (upward ? 1 : -1)))
-            {
-                return;
-            }
-
-            if (!upward)
-            {
-                host.Input.RequestUserDismissal(sheet, ModalDismissal.Swipe, ModalDismissTrigger.Swipe);
-            }
-        }
-    }
-
     internal void OnModalPointerPressed(object? sender, PointerPressedEventArgs args)
     {
         if (_host.BottomSheet is null || args.Source is not Visual source)
@@ -243,8 +201,12 @@ internal sealed class ModalInput
         }
 
         var role = GetInputRole(source);
-        _sheetPointer = role == InputRole.Surface ? args.Pointer : null;
-        if (role == InputRole.Backdrop)
+        if (role == InputRole.Handle && !_host.Resize.IsDragging &&
+            args.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed)
+        {
+            _host.Resize.BeginContact(args.Pointer);
+        }
+        else if (role is InputRole.Backdrop or InputRole.Handle || _host.Resize.IsDragging)
         {
             args.Handled = true;
         }
@@ -252,9 +214,9 @@ internal sealed class ModalInput
 
     internal void OnModalPointerReleased(object? sender, PointerReleasedEventArgs args)
     {
-        if (ReferenceEquals(args.Pointer, _sheetPointer))
+        if (_host.Resize.IsDragging && !_host.Resize.ReleaseContact(args.Pointer))
         {
-            _sheetPointer = null;
+            args.Handled = true;
         }
 
         // SplitView also listens for releases outside the pane on TopLevel.
@@ -266,7 +228,8 @@ internal sealed class ModalInput
 
     internal void OnModalTapped(object? sender, TappedEventArgs args)
     {
-        if (_host.Modals.Current is { } target && _host.Popups.Current is null && args.Source is Visual source &&
+        if (!_host.Resize.IsDragging && _host.Modals.Current is { } target && _host.Popups.Current is null &&
+            args.Source is Visual source &&
             GetInputRole(source) == InputRole.Backdrop)
         {
             args.Handled = true;
@@ -278,6 +241,11 @@ internal sealed class ModalInput
     {
         for (Visual? current = source; current is not null && current != _host; current = current.GetVisualParent())
         {
+            if (current is Thumb thumb && AppShellOverlayHost.GetIsBottomSheetResizeHandle(thumb))
+            {
+                return InputRole.Handle;
+            }
+
             if (current is Control control)
             {
                 if (Modal.GetIsSurface(control))

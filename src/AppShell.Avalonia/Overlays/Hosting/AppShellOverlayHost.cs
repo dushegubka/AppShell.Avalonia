@@ -203,7 +203,6 @@ public sealed class AppShellOverlayHost : ContentControl
     static AppShellOverlayHost()
     {
         PresentationContentProperty.Changed.AddClassHandler<Decorator>(PresentationMount.OnPresentationContentChanged);
-        SwipeGestureEvent.AddClassHandler<DrawerPage>(ModalInput.OnModalSwipe);
         ScrollGestureEvent.AddClassHandler<ScrollContentPresenter>(SheetResize.OnSheetScroll);
         ToastSwipeDirectionProperty.Changed.AddClassHandler<ContentPresenter>(ToastSwipe.UpdateToastSwipe);
     }
@@ -261,7 +260,9 @@ public sealed class AppShellOverlayHost : ContentControl
         set => SetValue(BottomSheetTemplateProperty, value);
     }
 
-    /// <summary>Shows the visual handle in the default bottom sheet template.</summary>
+    /// <summary>Shows the drag handle in the default bottom sheet template. Sheets with detents always show it.</summary>
+    /// <remarks>A downward pull requests swipe dismissal on release at least 64 DIPs below the lowest
+    /// position. The sheet respects DismissOn and CanDismissAsync. Body gestures never request swipe dismissal.</remarks>
     public bool ShowBottomSheetHandle
     {
         get => GetValue(ShowBottomSheetHandleProperty);
@@ -436,6 +437,7 @@ public sealed class AppShellOverlayHost : ContentControl
         set => SetValue(MaxBottomSheetHeightProperty, value);
     }
 
+    /// <summary>Identifies the Thumb that controls resizing and swipe dismissal in a custom sheet template.</summary>
     public static bool GetIsBottomSheetResizeHandle(Thumb thumb) => thumb.GetValue(IsBottomSheetResizeHandleProperty);
 
     public static void SetIsBottomSheetResizeHandle(Thumb thumb, bool value) =>

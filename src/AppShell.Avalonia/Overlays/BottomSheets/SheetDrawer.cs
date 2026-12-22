@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Overlays.BottomSheets;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Data;
 using global::Avalonia.Input;
 using global::Avalonia.Layout;
 using global::Avalonia.Threading;
@@ -29,6 +30,7 @@ internal sealed class SheetDrawer
     private bool _updatingTemplates;
     private EventHandler? _pendingOpen;
     private Panel? _closingDrawerPane;
+    private IDisposable? _gestureOverride;
     private bool _updatingDrawer;
 
     private readonly AppShellOverlayHost _host;
@@ -46,6 +48,8 @@ internal sealed class SheetDrawer
             return;
         }
 
+        // A native drawer recognizes a swipe on the whole surface before the pointer is released.
+        _gestureOverride = drawer.SetValue(DrawerPage.IsGestureEnabledProperty, false, BindingPriority.Animation);
         drawer.Closing += OnDrawerClosing;
         drawer.PropertyChanged += OnDrawerPropertyChanged;
         drawer.DetachedFromVisualTree += OnDrawerDetached;
@@ -104,7 +108,8 @@ internal sealed class SheetDrawer
 
     internal void ScheduleHeight()
     {
-        if (_heightPending || _pendingOpen is not null || _body is null || BottomSheetDrawer is not { } drawer ||
+        if (_host.Resize.IsDragging || _heightPending || _pendingOpen is not null || _body is null ||
+            BottomSheetDrawer is not { } drawer ||
             drawer.DrawerLength.Equals(GetSheetHeight(_body)))
         {
             return;
@@ -118,7 +123,8 @@ internal sealed class SheetDrawer
     private void ApplyHeight()
     {
         _heightPending = false;
-        if (BottomSheetDrawer is { Bounds.Height: > 0 } drawer && _body is { IsMeasureValid: true } body &&
+        if (!_host.Resize.IsDragging && BottomSheetDrawer is { Bounds.Height: > 0 } drawer &&
+            _body is { IsMeasureValid: true } body &&
             _host.BottomSheet is { Modal.Detents: null } sheet && ReferenceEquals(body.Content, sheet))
         {
             _host.Resize.SetSheetLength(drawer, GetSheetHeight(body));
@@ -346,6 +352,8 @@ internal sealed class SheetDrawer
         _host.Resize.ClearSheetDetent();
         if (BottomSheetDrawer is { } drawer)
         {
+            _gestureOverride?.Dispose();
+            _gestureOverride = null;
             drawer.Closing -= OnDrawerClosing;
             drawer.PropertyChanged -= OnDrawerPropertyChanged;
             drawer.DetachedFromVisualTree -= OnDrawerDetached;

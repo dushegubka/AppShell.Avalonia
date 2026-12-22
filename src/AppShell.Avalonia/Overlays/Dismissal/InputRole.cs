@@ -4,5 +4,6 @@ internal enum InputRole
 {
     None,
     Surface,
+    Handle,
     Backdrop
 }
