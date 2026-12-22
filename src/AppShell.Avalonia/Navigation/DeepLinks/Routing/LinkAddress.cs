@@ -190,7 +190,8 @@ internal sealed record LinkAddress(
 
             if (i >= Path.Length)
             {
-                break;
+                // Later optional path keys are still reserved, even when a segment is omitted.
+                continue;
             }
 
             var value = segment.Tail ? string.Join("/", Path, i, Path.Length - i) : Path[i];

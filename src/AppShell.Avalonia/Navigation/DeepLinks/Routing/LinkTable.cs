@@ -195,10 +195,16 @@ internal sealed class LinkTable
         foreach (var route in _routes)
         {
             DeepLinkValues? values;
-            if (route.Prefix is not null)
+            if (route.Prefix is not null && !SingleParameterLink.IsSupported(uri))
             {
-                if (!SingleParameterLink.IsSupported(uri) || options.MaxParameters < 1 ||
-                    uri.OriginalString.Length > options.MaxUriLength)
+                continue;
+            }
+
+            // Legacy scalar links can round-trip escaped values and empty literal segments.
+            // Use the common path matcher whenever the address supports it.
+            if (route.Prefix is not null && address is null)
+            {
+                if (options.MaxParameters < 1 || uri.OriginalString.Length > options.MaxUriLength)
                 {
                     continue;
                 }
