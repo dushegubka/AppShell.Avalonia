@@ -262,7 +262,8 @@ internal sealed class ActiveStackObserver
     {
         if (ReferenceEquals(sender, _observedPage))
         {
-            if (args.Property == AppShell.BackHandlerProperty)
+            if (args.Property == AppShell.BackHandlerProperty ||
+                sender is ContentPage && args.Property == ContentPage.ContentProperty)
             {
                 _session.Publish();
             }

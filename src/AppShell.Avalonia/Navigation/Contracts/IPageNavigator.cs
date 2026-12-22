@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Navigation.Contracts;
 
+using global::Avalonia.Controls;
 using Pages;
 using Registration;
 
@@ -8,6 +9,32 @@ using Registration;
 /// Implement the three overloads explicitly. Consumers choose the operation by method name.</remarks>
 public interface IPageNavigator
 {
+    /// <summary>Open a registered page by its view type. An explicit DI registration takes precedence.</summary>
+    /// <remarks>Use the typed target to supply input or disambiguate a shared view.
+    /// Navigators without a registry return UnknownPage.</remarks>
+    Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null, CancellationToken cancellationToken = default)
+        where TPage : Page => Unregistered(cancellationToken);
+
+    /// <summary>Open a registered model. Navigators without a registry return UnknownPage.</summary>
+    Task<NavigationResult> PushViewModelAsync<TModel>(PageOptions? options = null,
+        CancellationToken cancellationToken = default) where TModel : class => Unregistered(cancellationToken);
+
+    /// <summary>Display an existing model. Its lifetime remains with the caller.</summary>
+    Task<NavigationResult> PushViewModelAsync(object viewModel, PageOptions? options = null,
+        string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null,
+        CancellationToken cancellationToken = default)
+    {
+        ShellPageRequest.ValidateContent(viewModel);
+        var content = new ShellPageContent(viewModel, title, CanLeaveAsync: canLeave);
+        return NavigateAsync(PageOperation.Push, new ShellPageRequest(content) { Options = options },
+            cancellationToken);
+    }
+
+    private static Task<NavigationResult> Unregistered(CancellationToken token) =>
+        token.IsCancellationRequested
+            ? Task.FromCanceled<NavigationResult>(token)
+            : Task.FromResult(NavigationResult.UnknownPage);
+
     protected internal Task<NavigationResult> NavigateAsync(
         PageOperation operation, ShellPageRequest page,
         CancellationToken cancellationToken = default);

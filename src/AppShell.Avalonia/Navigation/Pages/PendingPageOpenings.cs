@@ -6,7 +6,6 @@ using global::AppShell.Avalonia.Navigation.Session;
 /// <summary>Reserves a key before dispatch, including synchronous re-entry from a factory or leave guard.</summary>
 internal sealed class PendingPageOpenings
 {
-    private const string MissingKey = "A page duplicate policy requires a key with a non-null value.";
     private readonly Dictionary<PendingPageKey, Task> _pending = [];
     private readonly AsyncLocal<Task?> _executing = new();
     private long _selectionVersion;
@@ -17,15 +16,9 @@ internal sealed class PendingPageOpenings
     internal Task<T> RunAsync<T>(NavigationContext session, ShellPageRequest page, PageOperation operation,
         Func<Task<T>> start, Func<NavigationResult, Task<T>> skip, CancellationToken token)
     {
-        if (page.Options is not { } options || (options.LinkRequestKey ?? options.Key) is not { Value: not null } key)
-        {
-            throw new ArgumentException(MissingKey, nameof(page));
-        }
-
-        if (!Enum.IsDefined(options.DuplicatePolicy))
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.DuplicatePolicy));
-        }
+        // Only validated requests with a non-default duplicate policy reach the reservation.
+        var options = page.Options!;
+        var key = options.LinkRequestKey ?? options.Key!.Value;
 
         if (token.IsCancellationRequested)
         {
@@ -42,6 +35,7 @@ internal sealed class PendingPageOpenings
         var selection = options.Section is null ? Volatile.Read(ref _selectionVersion) : 0;
         var identity = new PendingPageKey(key, options.Section, selection, options.Group, page.Destination,
             typeof(T), operation, session.Attachment);
+        Task<T>? joined = null;
         TaskCompletionSource<T>? owner = null;
         lock (_pending)
         {
@@ -49,7 +43,7 @@ internal sealed class PendingPageOpenings
             {
                 if (options.DuplicatePolicy == ShellPageDuplicatePolicy.Join)
                 {
-                    return ((Task<T>)existing).WaitAsync(token);
+                    joined = (Task<T>)existing;
                 }
             }
             else
@@ -57,6 +51,17 @@ internal sealed class PendingPageOpenings
                 owner = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
                 _pending.Add(identity, owner.Task);
             }
+        }
+
+        if (joined is not null)
+        {
+            if (!WindowWait.TryBegin(session, out var wait))
+            {
+                return skip(session.Reject(NavigationResult.Rejected));
+            }
+
+            var pending = joined.WaitAsync(token);
+            return wait is null ? pending : wait.UntilAsync(pending);
         }
 
         if (owner is null)

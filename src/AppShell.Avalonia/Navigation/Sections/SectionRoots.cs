@@ -14,6 +14,7 @@ using global::AppShell.Avalonia.Navigation.Session;
 internal sealed class SectionRoots
 {
     private static readonly AsyncLocal<RootCreation?> _creating = new();
+    internal static RootCreation? CurrentCreation => _creating.Value;
     private readonly Dictionary<ShellSection, RootCreation> _openingRoots = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<RootCreation> _rootCreations = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<ShellSection> _loadedRoots = new(ReferenceEqualityComparer.Instance);
@@ -32,6 +33,25 @@ internal sealed class SectionRoots
         _creating.Value is { } current && current.Owner == owner && !current.Finished.Task.IsCompleted;
 
     internal Task[] PendingCreations() => _rootCreations.Select(root => root.Finished.Task).ToArray();
+
+    internal Task<NavigationResult> WaitForRootAsync(ShellSection section, bool isBack, CancellationToken token)
+    {
+        var task = EnsureSectionRootAsync(section, isBack);
+        if (task.IsCompleted || !_openingRoots.TryGetValue(section, out var opening))
+        {
+            return task.WaitAsync(token);
+        }
+
+        // A tab can start its root without holding a navigation gate. Only a caller
+        // actually awaiting that root depends on the factory.
+        if (!WindowWait.TryBegin(_session, out var wait, opening))
+        {
+            return Task.FromResult(NavigationResult.Rejected);
+        }
+
+        var pending = task.WaitAsync(token);
+        return wait is null ? pending : wait.UntilAsync(pending);
+    }
 
     internal Task<NavigationResult> EnsureSectionRootAsync(ShellSection section, bool isBack = false)
     {
@@ -129,6 +149,7 @@ internal sealed class SectionRoots
             _creating.Value = opening;
             try
             {
+                using var callback = NavigationCallback.EnterRoot(_session);
                 content = await opening.Request.CreateAsync(opening.Token);
             }
             finally

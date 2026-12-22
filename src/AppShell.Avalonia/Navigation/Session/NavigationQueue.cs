@@ -34,7 +34,7 @@ internal sealed class NavigationQueue
     internal void Release() => Interlocked.Decrement(ref _waiting);
 
     internal async ValueTask<NavigationResult> EnterAsync(SemaphoreSlim gate, CancellationToken caller,
-        CancellationToken lifetime, PendingPageOpenings? selection = null)
+        CancellationToken lifetime, PendingPageOpenings? selection = null, bool acrossWindows = false)
     {
         caller.ThrowIfCancellationRequested();
         if (lifetime.IsCancellationRequested)
@@ -48,7 +48,7 @@ internal sealed class NavigationQueue
             return NavigationResult.Completed;
         }
 
-        if (NavigationCallback.IsActive)
+        if (!acrossWindows && NavigationCallback.IsActive)
         {
             return NavigationResult.Rejected;
         }

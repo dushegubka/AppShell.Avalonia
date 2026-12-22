@@ -42,11 +42,23 @@ public sealed class AppShellOverlayHost : ContentControl
     public const string ParentDialogPresenterPart = "PART_ParentDialogPresenter";
 
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
-        AvaloniaProperty.Register<AppShellOverlayHost, AppShellSession?>(nameof(Session));
+        AvaloniaProperty.Register<AppShellOverlayHost, AppShellSession?>(nameof(Session),
+            coerce: static (owner, next) =>
+            {
+                var host = (AppShellOverlayHost)owner;
+                host._attachment.VerifyOwner((host.Region?.Session ?? next?.Context)?.Overlays);
+                return next;
+            });
 
     /// <summary>Scope overlays to a region. Use either Region or the window Session.</summary>
     public static readonly StyledProperty<NavigationRegion?> RegionProperty =
-        AvaloniaProperty.Register<AppShellOverlayHost, NavigationRegion?>(nameof(Region));
+        AvaloniaProperty.Register<AppShellOverlayHost, NavigationRegion?>(nameof(Region),
+            coerce: static (owner, next) =>
+            {
+                var host = (AppShellOverlayHost)owner;
+                host._attachment.VerifyOwner((next?.Session ?? host.Session?.Context)?.Overlays);
+                return next;
+            });
 
     public static readonly StyledProperty<IDataTemplate?> DialogTemplateProperty =
         AvaloniaProperty.Register<AppShellOverlayHost, IDataTemplate?>(nameof(DialogTemplate));
@@ -190,7 +202,7 @@ public sealed class AppShellOverlayHost : ContentControl
     private OverlayPresentation? _parentDialog;
 
     internal OverlayServices? Services => _attachment.Services;
-    internal bool HasParentDialogPresenter { get; private set; }
+    internal bool HasParentDialogPresenter => _attachment.HasParentDialogPresenter;
     internal ModalStack Modals { get; }
     internal PopupController Popups { get; }
     internal SheetDrawer Drawer { get; }
@@ -475,31 +487,7 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         Drawer.DisconnectDrawer();
         base.OnApplyTemplate(e);
-        if (PauseToastsOnHover)
-        {
-            ToastHover.Update(this);
-        }
-
-        var parentPresenter = e.NameScope.Find<ContentPresenter>(ParentDialogPresenterPart);
-        HasParentDialogPresenter = parentPresenter is not null;
-        if (parentPresenter is not null)
-        {
-            parentPresenter.SetValue(IsEnabledProperty, false);
-            parentPresenter.SetValue(IsHitTestVisibleProperty, false);
-        }
-
-        UpdateParentDialog(Modals.Current);
-        _attachment.OverlayViewport = e.NameScope.Find<InputPaneAwareDecorator>("PART_OverlayViewport");
-        Drawer.Connect(e.NameScope.Find<DrawerPage>(BottomSheetDrawerPart));
-
-        if (Modals.Current is { } modal && ModalStack.IsAdaptive(modal))
-        {
-            Modals.UpdateAdaptiveModal(modal);
-        }
-        else if (Drawer.BottomSheetDrawer is null && BottomSheet is { } sheet)
-        {
-            sheet.Dismiss(OverlayDismissal.HostClosed);
-        }
+        _attachment.ConnectTemplate(e.NameScope);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

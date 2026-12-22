@@ -89,13 +89,8 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         }
     }
 
-    public void Attach(AppShellOverlayHost host)
+    internal void VerifyHost(AppShellOverlayHost host)
     {
-        if (_closed)
-        {
-            return;
-        }
-
         if (_host is not null && !ReferenceEquals(_host, host))
         {
             throw new InvalidOperationException(AlreadyHosted);
@@ -105,7 +100,16 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         {
             VerifyWindow(host, shell);
         }
+    }
 
+    public void Attach(AppShellOverlayHost host)
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        VerifyHost(host);
         _host = host;
     }
 

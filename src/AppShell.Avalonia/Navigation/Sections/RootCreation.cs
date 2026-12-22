@@ -15,6 +15,7 @@ internal sealed class RootCreation
     }
 
     public CancellationToken Owner { get; }
+    internal List<Session.WindowWait>? Waits { get; set; }
     public ShellPageRequest Request { get; }
     public Session.NavigationAttachment Attachment { get; }
     public CancellationTokenSource Cancellation { get; }

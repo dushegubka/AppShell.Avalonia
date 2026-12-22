@@ -50,6 +50,7 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal void OnRegionAttached() => Volatile.Read(ref _configuration)?.OnRegionAttached();
 
     internal NavigationQueue Queue { get; } = new();
+    internal List<WindowWait>? WindowWaits { get; set; }
     internal ShellNavigation Navigator { get; }
     internal PageLifetimes Pages { get; }
     private readonly SessionLifetime _lifetime;
@@ -209,7 +210,7 @@ internal sealed class NavigationContext : IAsyncDisposable
         return pending;
     }
 
-    internal void Attach(AppShell host)
+    internal void VerifyHost(AppShell host)
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         if (Overlays.Host is { } overlays)
@@ -221,7 +222,11 @@ internal sealed class NavigationContext : IAsyncDisposable
         {
             throw new InvalidOperationException(AlreadyHosted);
         }
+    }
 
+    internal void Attach(AppShell host)
+    {
+        VerifyHost(host);
         if (AttachedShell is null)
         {
             AttachedShell = host;

@@ -6,6 +6,64 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 
 public sealed class DeepLinkRouterTests
 {
+    [Theory]
+    [InlineData("/report?month=xyz")]
+    [InlineData("/report?MONTH=12")]
+    [InlineData("/report/2026?month=12")]
+    public async Task OptionalPath_QueryCannotSupplySkippedSegments(string address)
+    {
+        // Arrange
+        var calls = 0;
+        var links = new ShellDeepLinks().MapRoute("/report/{year:int?}/{month:int?}", (_, _) =>
+        {
+            calls++;
+            return Task.FromResult(NavigationResult.Completed);
+        });
+
+        // Act
+        var result = await links
+            .OpenDetailedAsync(new Uri(address, UriKind.Relative), TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.Should().Be(DeepLinkStatus.InvalidParameters);
+        calls.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("reports/Case", true, false, true)]
+    [InlineData("Reports/Case/", false, true, true)]
+    [InlineData("reports/Case/", true, true, true)]
+    [InlineData("reports/Case", false, false, false)]
+    [InlineData("Reports/Case/", false, false, false)]
+    [InlineData("Reports/Case//", true, true, false)]
+    public async Task Scalar_HonorsTheSamePathOptionsAsRoutes(string path, bool ignoreCase,
+        bool ignoreTrailingSlash, bool accepted)
+    {
+        // Arrange
+        const string Pattern = "store://host/Reports/{id}";
+        string? actual = null;
+        var options = new DeepLinkOptions { IgnoreCase = ignoreCase, IgnoreTrailingSlash = ignoreTrailingSlash };
+        var scalar = new ShellDeepLinks { Options = options }.MapScalar<string>(Pattern, (id, _) =>
+        {
+            actual = id;
+            return Task.FromResult(NavigationResult.Completed);
+        });
+        var routes = new ShellDeepLinks { Options = options }.MapRoute<string>(Pattern,
+            static (_, _) => Task.FromResult(NavigationResult.Completed));
+        var uri = new Uri("store://host/" + path);
+
+        // Act
+        var result = await scalar.OpenAsync(uri, TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Assert
+        routes.Matches(uri).Should().Be(accepted);
+        scalar.Matches(uri).Should().Be(accepted);
+        result.Should().Be(accepted ? NavigationResult.Completed : NavigationResult.UnknownPage);
+        actual.Should().Be(accepted ? "Case" : null);
+    }
+
     [Fact]
     public async Task Matches_RecognizesThePatternWithoutAuthorizingOrOpeningIt()
     {

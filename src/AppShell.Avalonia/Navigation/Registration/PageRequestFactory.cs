@@ -98,11 +98,6 @@ internal static class PageRequestFactory
                     ? ResolveMappedPage(services, scopedMapping)
                     : createPage(services, state);
 
-                if (title is not null)
-                {
-                    page.Header = title;
-                }
-
                 RememberedPage? registration = null;
                 if ((scopedMapping ?? state as AppShellPageMapping) is { Target: IReplayTarget target } mapping)
                 {

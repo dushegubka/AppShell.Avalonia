@@ -13,6 +13,39 @@ public sealed class LifecycleRegressionTests
     private static readonly TimeSpan _limit = TimeSpan.FromSeconds(4);
 
     [AvaloniaFact]
+    public async Task RemoveDuringFirstActivation_CancelsRemainingWaitersWithoutStartingWork()
+    {
+        // Arrange
+        await using var fixture = new PageScopeNavigationFixture();
+        var page = fixture.Section.CurrentPage!;
+        var owner = new ShellLifecycle();
+        var started = false;
+        owner.Once(_ =>
+        {
+            AppShell.SetLifecycle(page, null);
+            return Task.CompletedTask;
+        });
+        var pending = LifecycleOperation.Once(_ =>
+        {
+            started = true;
+            return Task.CompletedTask;
+        });
+        owner.Add(pending);
+        var wait = pending.WaitAsync();
+
+        // Act
+        AppShell.SetLifecycle(page, owner);
+        await fixture.Session.WhenPagesReleasedAsync().WaitAsync(_limit);
+
+        // Assert
+        owner.IsRemoved.Should().BeTrue();
+        started.Should().BeFalse();
+        pending.IsCanceled.Should().BeTrue();
+        wait.IsCanceled.Should().BeTrue();
+        pending.WaitAsync().IsCanceled.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
     public async Task RemovingOwner_DisablesCommandsAndReleasesPendingWaiters()
     {
         // Arrange

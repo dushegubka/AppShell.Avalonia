@@ -25,8 +25,12 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
         "Replacing a page cannot reuse a stack entry", "Remove Reuse from replacement options or use PushAsync",
         "AppShell", DiagnosticSeverity.Warning, true);
 
+    private static readonly DiagnosticDescriptor _preparedLifetime = new("ASHELL044",
+        "A prepared lifetime can be skipped", "Use a ShellPageRequest factory for Lifetime with Reuse or Join",
+        "AppShell", DiagnosticSeverity.Warning, true);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [_missingKey, _resultReuse, _localSection, _replacementReuse];
+        [_missingKey, _resultReuse, _localSection, _replacementReuse, _preparedLifetime];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -35,7 +39,8 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(static start =>
         {
             var options = start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Pages.PageOptions");
-            var contract = start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Contracts.INavigator");
+            var contract =
+                start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Contracts.IPageNavigator");
             var region =
                 start.Compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.Regions.NavigationRegion");
             var results = start.Compilation.GetTypeByMetadataName(
@@ -90,17 +95,18 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            CheckOptions(context, method, value, options, local);
+            CheckOptions(context, method, value, options, local, argument);
         }
     }
 
     private static void CheckOptions(OperationAnalysisContext context, IMethodSymbol method, IOperation value,
-        INamedTypeSymbol options, bool local)
+        INamedTypeSymbol options, bool local, IArgumentOperation argument)
     {
         var location = value.Syntax.GetLocation();
         bool? reuse = null;
         bool? key = null;
         bool? duplicates = null;
+        bool? join = null;
         bool? section = null;
 
         // Walk from the last assignment to the first. Unknown inputs can supply an inherited key.
@@ -119,10 +125,18 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
 
             key ??= false;
         }
-        else if (value is IInvocationOperation { TargetMethod.Name: "ReuseExisting" } factory &&
+        else if (value is IInvocationOperation factory &&
                  SymbolEqualityComparer.Default.Equals(factory.TargetMethod.ContainingType, options))
         {
-            reuse ??= true;
+            if (factory.TargetMethod.Name == "ReuseExisting")
+            {
+                reuse ??= true;
+            }
+            else if (factory.TargetMethod.Name == "JoinDuplicates")
+            {
+                duplicates ??= true;
+                join ??= true;
+            }
         }
 
         if (local && section == true)
@@ -143,6 +157,10 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
                  (method.Name == "PushForResultAsync" || method.Name == "PushAsync" && method.Arity == 2))
         {
             context.ReportDiagnostic(Diagnostic.Create(_resultReuse, location));
+        }
+        else if ((reuse == true || join == true) && HasPreparedLifetime(argument))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(_preparedLifetime, location));
         }
 
         void Read(IObjectOrCollectionInitializerOperation initializer)
@@ -169,6 +187,7 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
                         break;
                     case "DuplicatePolicy":
                         duplicates ??= enabled;
+                        join ??= assignment.Value is IFieldReferenceOperation { Field.Name: "Join" };
                         break;
                     case "Section":
                         // A nullable source may be empty at runtime, even when it overrides a known section.
@@ -182,6 +201,27 @@ public sealed class PageOptionsAnalyzer : DiagnosticAnalyzer
                 }
             }
         }
+    }
+
+    private static bool HasPreparedLifetime(IArgumentOperation argument)
+    {
+        if (argument.Value is not IObjectCreationOperation { Type.Name: "ShellPageRequest" } request ||
+            request.Arguments.FirstOrDefault(a => a.Parameter?.Name == "content")?.Value is not
+                IConversionOperation { Operand: IObjectCreationOperation { Type.Name: "ShellPageContent" } content })
+        {
+            return false;
+        }
+
+        var lifetime = content.Arguments.FirstOrDefault(a => a.Parameter?.Name == "Lifetime")?.Value;
+        if (lifetime is IConversionOperation { IsImplicit: true } conversion)
+        {
+            lifetime = conversion.Operand;
+        }
+
+        // A nullable variable may be empty. Diagnose only a known non-null resource.
+        return lifetime is IObjectCreationOperation ||
+               lifetime is { IsImplicit: false, Type.NullableAnnotation: NullableAnnotation.NotAnnotated } &&
+               lifetime.ConstantValue is not { HasValue: true, Value: null };
     }
 
     private static IOperation? FindOptions(IArgumentOperation argument, INamedTypeSymbol options)

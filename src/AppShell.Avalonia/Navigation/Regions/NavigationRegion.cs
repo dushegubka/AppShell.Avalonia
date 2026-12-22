@@ -220,6 +220,13 @@ public sealed class NavigationRegion : INavigator
         ShellPageTarget<TInput, TResult> target,
         TInput input, PageOptions? options = null, CancellationToken openingCancellationToken = default)
     {
+        openingCancellationToken.ThrowIfCancellationRequested();
+        if (!WindowWait.TryBegin(Session, out var wait))
+        {
+            return new ShellPageResult<TResult>.NotOpened(Session.Reject(NavigationResult.Rejected));
+        }
+
+        using var dependency = wait;
         var opening = await Pages.OpenResultAsync(target, input, options, openingCancellationToken)
             .ConfigureAwait(false);
         return await opening.Completion.ConfigureAwait(false);
@@ -230,6 +237,13 @@ public sealed class NavigationRegion : INavigator
         Func<PageContext<TInput, TResult>, ShellPageContent> contentFactory,
         CancellationToken openingCancellationToken = default)
     {
+        openingCancellationToken.ThrowIfCancellationRequested();
+        if (!WindowWait.TryBegin(Session, out var wait))
+        {
+            return new ShellPageResult<TResult>.NotOpened(Session.Reject(NavigationResult.Rejected));
+        }
+
+        using var dependency = wait;
         var admission = await WaitForHostAsync(openingCancellationToken).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
@@ -244,7 +258,7 @@ public sealed class NavigationRegion : INavigator
         PageSource source = PageSource.Request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        PageOpening.ValidateReplacement(operation, request.Options);
+        request.Validate(operation);
         return IsWindow || !_stopping && _attached is { Task.IsCompletedSuccessfully: true } && !Session.IsDisposed
             ? PageOpening.OpenAsync(Session, request, token, operation: operation, source: source)
             : WaitAndOpenAsync(request, operation, token, source);

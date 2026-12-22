@@ -3,6 +3,10 @@ namespace AppShell.Avalonia.Overlays.Hosting;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Platform;
+using global::Avalonia.Controls.Presenters;
+using global::AppShell.Avalonia.Overlays.Modals;
+using global::AppShell.Avalonia.Overlays.Results;
+using global::AppShell.Avalonia.Overlays.Toasts;
 using global::Avalonia.Logging;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
@@ -28,7 +32,37 @@ internal sealed class OverlayAttachment
         _host = host;
     }
 
-    internal InputPaneAwareDecorator? OverlayViewport
+    internal bool HasParentDialogPresenter { get; private set; }
+
+    internal void ConnectTemplate(INameScope scope)
+    {
+        if (_host.PauseToastsOnHover)
+        {
+            ToastHover.Update(_host);
+        }
+
+        var parent = scope.Find<ContentPresenter>(AppShellOverlayHost.ParentDialogPresenterPart);
+        HasParentDialogPresenter = parent is not null;
+        if (parent is not null)
+        {
+            parent.IsEnabled = false;
+            parent.IsHitTestVisible = false;
+        }
+
+        _host.UpdateParentDialog(_host.Modals.Current);
+        OverlayViewport = scope.Find<InputPaneAwareDecorator>("PART_OverlayViewport");
+        _host.Drawer.Connect(scope.Find<DrawerPage>(AppShellOverlayHost.BottomSheetDrawerPart));
+        if (_host.Modals.Current is { } modal && ModalStack.IsAdaptive(modal))
+        {
+            _host.Modals.UpdateAdaptiveModal(modal);
+        }
+        else if (_host.Drawer.BottomSheetDrawer is null && _host.BottomSheet is { } sheet)
+        {
+            sheet.Dismiss(OverlayDismissal.HostClosed);
+        }
+    }
+
+    private InputPaneAwareDecorator? OverlayViewport
     {
         get => _overlayViewport;
         set
@@ -68,6 +102,15 @@ internal sealed class OverlayAttachment
     }
 
     internal OverlayServices? Services { get; private set; }
+
+    internal void VerifyOwner(OverlayServices? next)
+    {
+        if (!ReferenceEquals(next, Services) && _host.IsAttachedToVisualTree())
+        {
+            next?.VerifyHost(_host);
+        }
+    }
+
     internal Thickness SafeAreaPadding => _insets?.SafeAreaPadding ?? default;
 
     internal void UpdateOwner()

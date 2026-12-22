@@ -138,7 +138,7 @@ internal sealed class SectionNavigation
     {
         var result = section.RootPageRequest is null
             ? NavigationResult.Completed
-            : await _session.Roots.EnsureSectionRootAsync(section, isBack).WaitAsync(cancellationToken);
+            : await _session.Roots.WaitForRootAsync(section, isBack, cancellationToken);
         if (!ReferenceEquals(_session.AttachedShell, host) || !ReferenceEquals(_session.Attachment, attachment))
         {
             return NavigationResult.HostUnavailable;

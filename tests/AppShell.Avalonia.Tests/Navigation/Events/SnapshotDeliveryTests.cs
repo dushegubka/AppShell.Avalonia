@@ -11,6 +11,55 @@ using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 
 public sealed class SnapshotDeliveryTests
 {
+    [AvaloniaFact]
+    public async Task Changed_ReentrantSelection_DeliversNewestSnapshotLastToEverySubscriber()
+    {
+        // Arrange
+        await using var fixture = new PageScopeNavigationFixture();
+        var navigator = fixture.Session.Navigation;
+        var changes = new List<NavigationSnapshot>();
+        navigator.Changed += (_, snapshot) =>
+        {
+            if (snapshot.Section?.Value == "intermediate")
+            {
+                fixture.Section.Id = "final";
+            }
+        };
+        navigator.Changed += (_, snapshot) => changes.Add(snapshot);
+
+        // Act
+        fixture.Section.Id = "intermediate";
+
+        // Assert
+        changes.Select(snapshot => snapshot.Section?.Value).Should().Equal("intermediate", "final");
+        changes[^1].Should().BeSameAs(navigator.Current);
+    }
+
+    [AvaloniaFact]
+    public async Task Changed_ReplacingActiveContent_PublishesSamePageWithUpdatedContent()
+    {
+        // Arrange
+        await using var fixture = new PageScopeNavigationFixture();
+        var navigator = fixture.Session.Navigation;
+        var current = (ContentPage)fixture.Section.CurrentPage!;
+        var previous = navigator.Current;
+        var changes = new List<NavigationSnapshot>();
+        navigator.Changed += (_, snapshot) => changes.Add(snapshot);
+
+        // Act
+        ((ContentPage)fixture.OtherSection.CurrentPage!).Content = "hidden";
+        current.Content = "changed";
+        current.Content = "changed";
+        current.Content = null;
+
+        // Assert
+        changes.Should().HaveCount(2);
+        changes[0].CurrentContent.Should().Be("changed");
+        changes[0].CurrentPageId.Should().Be(previous.CurrentPageId);
+        changes[^1].Should().BeSameAs(navigator.Current);
+        navigator.Current.CurrentContent.Should().BeNull();
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]

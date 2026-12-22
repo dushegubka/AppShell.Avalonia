@@ -13,10 +13,6 @@ using global::AppShell.Avalonia.Navigation.Session;
 
 internal sealed class PageOpening
 {
-    private const string ReplacementReuse =
-        "Reuse is only supported when pushing a page. Remove Reuse from replacement options.";
-
-    private const string MissingReuseKey = "Page reuse requires a key with a non-null value.";
     private static readonly ShellPageTransitions _silent = new(null, null);
     private static readonly Task<NavigationResult> _ignored = Task.FromResult(NavigationResult.Ignored);
     private readonly NavigationContext _session;
@@ -40,15 +36,6 @@ internal sealed class PageOpening
         _source = source;
     }
 
-    // Reject incompatible options before waiting for a region or resolving a page registration.
-    internal static void ValidateReplacement(PageOperation operation, PageOptions? options)
-    {
-        if (operation != PageOperation.Push && options is { Reuse: not ShellPageReuse.AlwaysPush })
-        {
-            throw new ArgumentException(ReplacementReuse, nameof(options));
-        }
-    }
-
     internal static Task<NavigationResult> OpenAsync(NavigationContext session, ShellPageRequest page,
         CancellationToken cancellationToken,
         Func<NavigationPage, Page, Action>? bindPage = null, PageOperation operation = PageOperation.Push,
@@ -56,11 +43,6 @@ internal sealed class PageOpening
     {
         ArgumentNullException.ThrowIfNull(page);
         var options = page.Options;
-        if (options is { Reuse: not ShellPageReuse.AlwaysPush } && options.Key?.Value is null)
-        {
-            throw new ArgumentException(MissingReuseKey, nameof(page));
-        }
-
         var opening = new PageOpening(session, page, cancellationToken, bindPage, operation, source);
         // Result openings reserve the key together with their result task in PageResults.
         if (bindPage is null && options is { DuplicatePolicy: not ShellPageDuplicatePolicy.Allow })
@@ -263,7 +245,7 @@ internal sealed class PageOpening
             if (lifetime.IsCancellationRequested || !ReferenceEquals(_session.CurrentStack, section) ||
                 (tracked && !_session.Pages.IsTracked(target!)) || ResultNeedsRoot(section) ||
                 content?.Content is Page suppliedPage && !section.HasStackPage(suppliedPage) &&
-                PageStack.IsPageOwned(host, suppliedPage))
+                PageStack.HasHost(host, suppliedPage))
             {
                 args.Cancel = true;
             }
@@ -279,14 +261,13 @@ internal sealed class PageOpening
             }
 
             content = await _page.CreateAsync(lifetime);
-            if (_source == PageSource.MappingFactory && content.Content is Page createdPage)
+            ArgumentNullException.ThrowIfNull(content);
+            var supplied = content.Content as Page;
+            var owned = supplied is not null && !PageStack.TryReserve(host, supplied, this);
+            if (!owned && supplied is not null && _source == PageSource.MappingFactory)
             {
-                if (PageStack.IsPageOwned(host, createdPage))
-                {
-                    return NavigationResult.Rejected;
-                }
-
-                if (PageLifetimes.GetFactoryPageLifetime(createdPage, content.Lifetime) is { } pageLifetime)
+                var pageLifetime = PageLifetimes.GetFactoryPageLifetime(supplied, content.Lifetime);
+                if (!ReferenceEquals(pageLifetime, content.Lifetime))
                 {
                     content = content with { Lifetime = pageLifetime };
                 }
@@ -309,44 +290,29 @@ internal sealed class PageOpening
                 return NavigationResult.NoHistory;
             }
 
-            ArgumentNullException.ThrowIfNull(content);
             if (content.Content is PageAdmissionFailure failure)
             {
                 return failure.Result;
             }
 
-            ShellPageRequest.ValidateContent(content.Content);
-            target = content.Content as Page ??
-                     new ContentPage { Content = content.Content, Header = content.Title };
-            if (content.Content is not Page || !section.HasStackPage(target))
+            if (owned)
             {
-                if (content.Content is Page suppliedPage && PageStack.IsPageOwned(host, suppliedPage))
-                {
-                    return NavigationResult.Rejected;
-                }
-
-                _session.RememberPage(target, content, Options, section.StackDepth == 0 ||
-                                                                _operation == PageOperation.ReplaceStack ||
-                                                                _operation == PageOperation.Replace &&
-                                                                section.StackDepth == 1);
-                restore?.Invoke(target);
-                var onRemoved = _bindPage?.Invoke(section, target);
-                tracked = _session.Pages.Track(section, target, content, windowLifetime, onRemoved,
-                    removeOnSectionRemoval: group is not null ||
-                                            _source != PageSource.Request && content.Lifetime is not null,
-                    options: Options, destination: _page.Destination);
-            }
-            else if (_bindPage is not null || _operation != PageOperation.Push || group is not null)
-            {
-                return NavigationResult.Rejected;
-            }
-            else if (_source == PageSource.Di)
-            {
-                return ReferenceEquals(NavigationContext.ActivePageOf(section), target)
+                // A DI singleton already active in this stack is a successful no-op.
+                return _source == PageSource.Di && _operation == PageOperation.Push &&
+                       _bindPage is null && group is null && section.HasStackPage(supplied!) &&
+                       ReferenceEquals(NavigationContext.ActivePageOf(section), supplied)
                     ? FinishOpening(host, section)
                     : NavigationResult.Rejected;
             }
 
+            ShellPageRequest.ValidateContent(content.Content);
+            target = supplied ?? new ContentPage { Content = content.Content, Header = content.Title };
+            if (_source == PageSource.MappingFactory && content.Title is { } title)
+            {
+                target.Header = title;
+            }
+
+            tracked = RegisterPage(section, target, content, windowLifetime, restore);
             pendingCreation?.TrySetResult();
             origin = section.CurrentPage;
             if (origin is not null)
@@ -392,9 +358,28 @@ internal sealed class PageOpening
             }
             finally
             {
+                if (content?.Content is Page supplied)
+                {
+                    PageStack.EndReservation(supplied, this);
+                }
+
                 pendingCreation?.TrySetResult();
             }
         }
+    }
+
+    private bool RegisterPage(NavigationPage section, Page target, ShellPageContent content,
+        CancellationToken windowLifetime, Action<Page>? restore)
+    {
+        var root = section.StackDepth == 0 || _operation == PageOperation.ReplaceStack ||
+                   _operation == PageOperation.Replace && section.StackDepth == 1;
+        _session.RememberPage(target, content, Options, root);
+        restore?.Invoke(target);
+        var onRemoved = _bindPage?.Invoke(section, target);
+        return _session.Pages.Track(section, target, content, windowLifetime, onRemoved,
+            removeOnSectionRemoval: Options?.Group is not null ||
+                                    _source != PageSource.Request && content.Lifetime is not null,
+            options: Options, destination: _page.Destination);
     }
 
     private async Task<NavigationResult> NavigateAsync(NavigationPage section, Page target,

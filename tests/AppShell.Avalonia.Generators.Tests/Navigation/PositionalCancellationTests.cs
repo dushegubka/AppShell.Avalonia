@@ -7,9 +7,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 public sealed class PositionalCancellationTests
 {
     [Theory]
-    [InlineData("nav.PushAsync<ContentPage>(", "INavigator", true, "new()")]
-    [InlineData("nav.PushViewModelAsync<object>(", "INavigator", true, "new()")]
-    [InlineData("nav.PushViewModelAsync(model, ", "INavigator", true, "new()")]
+    [InlineData("nav.PushAsync<ContentPage>(", "IPageNavigator", true, "new()")]
+    [InlineData("nav.PushViewModelAsync<object>(", "IPageNavigator", true, "new()")]
+    [InlineData("nav.PushViewModelAsync(model, ", "IPageNavigator", true, "new()")]
+    [InlineData("pages.PushAsync<ContentPage>(", "IPageNavigator", true, "new()")]
+    [InlineData("pages.PushViewModelAsync<object>(", "IPageNavigator", true, "new()")]
+    [InlineData("pages.PushViewModelAsync(model, ", "IPageNavigator", true, "new()")]
     [InlineData("nav.BottomSheets.ShowAsync(target, 42, ", "IBottomSheetService", true, "new([0.3, 0.6])")]
     [InlineData("context.ShowChildAsync(target, 42, presentation, ", "OverlayContext", false, "new()")]
     [InlineData("toasts.Notify(message, ", "IToastService", true, "new()")]
@@ -31,7 +34,7 @@ public sealed class PositionalCancellationTests
 
                        class Consumer
                        {
-                           void Call(INavigator nav, IToastService toasts, ShellOverlayTarget<int, int> target,
+                           void Call(INavigator nav, IPageNavigator pages, IToastService toasts, ShellOverlayTarget<int, int> target,
                                CancellationToken token, object model, Point point, string message,
                                OverlayContext<int, int> context, ModalPresentation presentation)
                            {

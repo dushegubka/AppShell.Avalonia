@@ -4,7 +4,7 @@ using global::AppShell.Avalonia.Controls;
 using Contracts;
 
 /// <summary>One UI dispatch. Nested navigation can see it only until the operation completes.</summary>
-internal sealed class NavigationCallback
+internal sealed class NavigationCallback : IDisposable
 {
     private static readonly AsyncLocal<NavigationCallback?> _current = new();
     private NavigationCallback? _parent;
@@ -14,13 +14,32 @@ internal sealed class NavigationCallback
     private CancellationToken _caller;
     private volatile bool _active;
 
-    internal NavigationCallback(NavigationContext session, Func<AppShell, Task<NavigationResult>> operation,
-        CancellationToken caller)
+    private NavigationCallback(NavigationContext session)
     {
         _session = session;
+        _lifetime = session.Region is null ? session.WindowToken : session.AttachmentToken;
+    }
+
+    internal NavigationCallback(NavigationContext session, Func<AppShell, Task<NavigationResult>> operation,
+        CancellationToken caller) : this(session)
+    {
         _operation = operation;
         _caller = caller;
-        _lifetime = session.Region is null ? session.WindowToken : session.AttachmentToken;
+    }
+
+    // Lazy roots can start directly from a tab selection, outside a dispatched request.
+    internal static NavigationCallback EnterRoot(NavigationContext session)
+    {
+        var callback = new NavigationCallback(session);
+        callback.Enter();
+        return callback;
+    }
+
+    private void Enter()
+    {
+        _parent = _current.Value;
+        _current.Value = this;
+        _active = true;
     }
 
     internal CancellationToken Lifetime => _lifetime;
@@ -41,7 +60,12 @@ internal sealed class NavigationCallback
         return false;
     }
 
-    internal static bool IsActive
+    internal static bool IsActive => Current is not null;
+    internal static NavigationContext? ActiveWindow => Current?.Context?.WindowSession;
+    internal NavigationContext? Context => _active ? _session : null;
+    internal bool IsRootFactory => _operation is null && _active;
+
+    internal static NavigationCallback? Current
     {
         get
         {
@@ -49,11 +73,11 @@ internal sealed class NavigationCallback
             {
                 if (item._active)
                 {
-                    return true;
+                    return item;
                 }
             }
 
-            return false;
+            return null;
         }
     }
 
@@ -71,9 +95,7 @@ internal sealed class NavigationCallback
             return session.Reject(NavigationResult.Rejected);
         }
 
-        _parent = _current.Value;
-        _current.Value = this;
-        _active = true;
+        Enter();
         if (session.Regions is { } regions)
         {
             regions.NavigationToken = _caller;
@@ -100,12 +122,17 @@ internal sealed class NavigationCallback
                 current.NavigationToken = default;
             }
 
-            // Application continuations may have captured the execution context.
-            _active = false;
-            _current.Value = _parent;
-            _session = null;
-            _operation = null;
-            _caller = default;
+            Dispose();
         }
+    }
+
+    public void Dispose()
+    {
+        // Application continuations may have captured the execution context.
+        _active = false;
+        _current.Value = _parent;
+        _session = null;
+        _operation = null;
+        _caller = default;
     }
 }

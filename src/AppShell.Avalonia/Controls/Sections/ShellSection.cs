@@ -64,7 +64,12 @@ public sealed class ShellSection : NavigationPage
         AvaloniaProperty.Register<ShellSection, object?>(nameof(Badge));
 
     public static readonly StyledProperty<ShellPageRequest?> RootPageRequestProperty =
-        AvaloniaProperty.Register<ShellSection, ShellPageRequest?>(nameof(RootPageRequest));
+        AvaloniaProperty.Register<ShellSection, ShellPageRequest?>(nameof(RootPageRequest),
+            coerce: static (_, request) =>
+            {
+                request?.Validate(PageOperation.Push);
+                return request;
+            });
 
     public static readonly StyledProperty<bool> ResetOnReselectProperty =
         AvaloniaProperty.Register<ShellSection, bool>(nameof(ResetOnReselect));

@@ -22,7 +22,10 @@ internal sealed class ShellNavigation
     internal SectionNavigation Sections => _sections ??= new SectionNavigation(_session);
     internal void ClearPreviousSections() => _sections?.ClearPreviousSections();
 
-    internal bool IsBlockedByCallback => _gate.CurrentCount == 0 && NavigationCallback.IsActive;
+    internal bool IsBlockedByCallback => _gate.CurrentCount == 0 &&
+                                         NavigationCallback.ActiveWindow is { } source &&
+                                         ReferenceEquals(source, _session.WindowSession);
+
     internal bool IsBusy => _gate.CurrentCount == 0;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -32,6 +35,7 @@ internal sealed class ShellNavigation
     internal PendingPageOpenings PendingOpenings => LazyInitializer.EnsureInitialized(ref _pendingOpenings);
 
     private NavigationSnapshot _current = new(null, null, false);
+    private bool _publishing;
 
     public ShellNavigation(NavigationContext session)
     {
@@ -93,7 +97,7 @@ internal sealed class ShellNavigation
     internal Task<(NavigationResult Status, Task<ShellPageResult<TResult>> Completion)>
         OpenLocalResultAsync<TInput, TResult>(TInput input,
             Func<PageContext<TInput, TResult>, ShellPageRequest> createRequest, CancellationToken token) =>
-        _results.OpenPageForResultAsync(input, createRequest, PageSource.Request, token);
+        _results.OpenPageForResultAsync(input, createRequest, PageSource.MappingFactory, token);
 
     public async Task<ShellPageScope?> GetCurrentPageScopeAsync(CancellationToken cancellationToken = default) =>
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -310,30 +314,66 @@ internal sealed class ShellNavigation
                 CanGoForward = forward
             };
             Volatile.Write(ref _current, snapshot);
-            // The navigation is committed. A failed observer must not turn it into a failed request.
-            foreach (var handler in Delegate.EnumerateInvocationList(Changed))
+            if (_publishing)
             {
-                try
+                return null;
+            }
+
+            // A handler may publish again. Finish the current delivery before sending
+            // the latest state. NavigationEvents preserves individual operations.
+            _publishing = true;
+            try
+            {
+                do
                 {
-                    handler(_session.Navigation, snapshot);
-                }
-                catch (Exception error)
-                {
-                    firstFailure ??= error;
-                    ObserverDelivery.Report(error);
-                }
+                    snapshot = _current;
+                    foreach (var handler in Delegate.EnumerateInvocationList(Changed))
+                    {
+                        try
+                        {
+                            handler(_session.Navigation, snapshot);
+                        }
+                        catch (Exception error)
+                        {
+                            firstFailure ??= error;
+                            ObserverDelivery.Report(error);
+                        }
+                    }
+                } while (!ReferenceEquals(snapshot, _current));
+            }
+            finally
+            {
+                _publishing = false;
             }
         }
 
         return firstFailure;
     }
 
-    internal async Task<NavigationResult> DispatchAsync(Func<AppShell, Task<NavigationResult>> operation,
+    internal Task<NavigationResult> DispatchAsync(Func<AppShell, Task<NavigationResult>> operation,
         CancellationToken cancellationToken, bool changesSection = false)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled<NavigationResult>(cancellationToken);
+        }
+
+        if (!WindowWait.TryBegin(_session, out var wait))
+        {
+            return Task.FromResult(_session.Reject(NavigationResult.Rejected));
+        }
+
+        var operationTask =
+            DispatchCoreAsync(operation, cancellationToken, changesSection, wait?.AcrossWindows == true);
+        return wait is null ? operationTask : wait.UntilAsync(operationTask);
+    }
+
+    private async Task<NavigationResult> DispatchCoreAsync(Func<AppShell, Task<NavigationResult>> operation,
+        CancellationToken cancellationToken, bool changesSection, bool acrossWindows)
     {
         var callback = new NavigationCallback(_session, operation, cancellationToken);
         var admission = await _session.Queue.EnterAsync(_gate, cancellationToken, callback.Lifetime,
-            changesSection ? _pendingOpenings : null).ConfigureAwait(false);
+            changesSection ? _pendingOpenings : null, acrossWindows).ConfigureAwait(false);
         if (admission != NavigationResult.Completed)
         {
             return _session.Reject(admission);
