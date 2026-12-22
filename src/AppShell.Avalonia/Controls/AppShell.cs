@@ -20,6 +20,7 @@ using global::Avalonia.Interactivity;
 using global::AppShell.Avalonia.Controls.Automation;
 using global::AppShell.Avalonia.Controls.Commands;
 using global::AppShell.Avalonia.Controls.Drawers;
+using global::AppShell.Avalonia.Controls.Hosting;
 using global::AppShell.Avalonia.Controls.Overflow;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -234,7 +235,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     public static readonly StyledProperty<AppShellSession?> SessionProperty =
         AvaloniaProperty.Register<AppShell, AppShellSession?>(nameof(Session),
-            coerce: static (shell, session) => ((AppShell)shell).ValidateSession(session));
+            coerce: static (shell, session) => ((AppShell)shell)._attachment.Validate(session));
 
     public static readonly StyledProperty<NavigationMenu?> NavigationMenuProperty =
         AvaloniaProperty.Register<AppShell, NavigationMenu?>(nameof(NavigationMenu),
@@ -313,7 +314,7 @@ public sealed class AppShell : TabControl, INavigationMenu
         AvaloniaProperty.RegisterDirect<AppShell, Dock>(nameof(FallbackTabStripPlacement),
             static shell => shell.FallbackTabStripPlacement);
 
-    private AppShellSession? _defaultSession;
+    private readonly ShellAttachment _attachment;
     private readonly SelectionCommand _selectionCommand;
     private readonly NavigationBackCommand _backCommand;
     private NavigationForwardCommand? _forwardCommand;
@@ -324,8 +325,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     private bool _isHeaderEffectivelyVisible = true;
     private bool _isFooterEffectivelyVisible = true;
     private IReadOnlyList<ShellNavigationItem> _navigationItems = [];
-    internal NavigationContext? AttachedSession { get; private set; }
-    private NavigationContext? _detachedSession;
+    internal NavigationContext? AttachedSession => _attachment.Current;
 
     internal SectionTabs Tabs { get; }
     internal bool UsesGroupedMenu => Menu.Host?.UsesGroups == true;
@@ -401,6 +401,7 @@ public sealed class AppShell : TabControl, INavigationMenu
         Sections = new SectionSelection(this);
         _selectionCommand = new SelectionCommand(this);
         _backCommand = new NavigationBackCommand(this);
+        _attachment = new ShellAttachment(this, _backCommand);
         Bind(TabStripPlacementProperty, this.GetObservable(_fallbackTabStripPlacementProperty), BindingPriority.Style);
         ItemsView.CollectionChanged += OnItemsChanged;
         Selection.LostSelection += Sections.OnLostSelection;
@@ -494,10 +495,7 @@ public sealed class AppShell : TabControl, INavigationMenu
         set => SetValue(SessionProperty, value);
     }
 
-    public INavigator ShellNavigation => EffectiveSession.Navigation;
-
-    private AppShellSession EffectiveSession =>
-        Session ?? LazyInitializer.EnsureInitialized(ref _defaultSession, static () => new AppShellSession());
+    public INavigator ShellNavigation => _attachment.EffectiveSession.Navigation;
 
     public double WideLayoutMinWidth
     {
@@ -556,7 +554,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
         Menu.UpdatePlacement();
         Sections.PrepareInitialSelection();
-        AttachSession();
+        _attachment.Attach();
         if (AttachedSession is null)
         {
             return;
@@ -582,17 +580,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
         _hierarchy?.Disconnect();
         _selectionCommand.ObserveSections([]);
-        var previous = AttachedSession;
-        _detachedSession = previous;
-        AttachedSession = null;
-        if (previous is not null)
-        {
-            previous.Navigation.Changed -= OnNavigationChanged;
-        }
-
-        previous?.Detach(this);
-        _backCommand.Invalidate();
-        RefreshForwardCommand();
+        _attachment.Detach();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -651,7 +639,7 @@ public sealed class AppShell : TabControl, INavigationMenu
 
         if (change.Property == SessionProperty && AttachedSession is not null)
         {
-            AttachSession();
+            _attachment.Attach();
         }
         else if (change.Property == SelectedItemProperty)
         {
@@ -877,55 +865,4 @@ public sealed class AppShell : TabControl, INavigationMenu
     }
 
     internal void SetMenuClass(bool enabled) => PseudoClasses.Set(":navigation-menu", enabled);
-
-    private const string BusySession =
-        "Finish native navigation and close native modal pages before switching sessions.";
-
-    private AppShellSession? ValidateSession(AppShellSession? next)
-    {
-        if ((AttachedSession ?? _detachedSession) is { } current && next?.Context != current &&
-            (_navigationItems.Any(item => (item.Section.IsNavigating || item.Section.ModalStack.Count != 0) &&
-                                          (current.Pages.HasSessionPages(item.Section) ||
-                                           item.Section.RootPageRequest is not null)) ||
-             current.Regions?.HasNativeTransition == true))
-        {
-            throw new InvalidOperationException(BusySession);
-        }
-
-        return next;
-    }
-
-    private void AttachSession()
-    {
-        var session = EffectiveSession.Context;
-        session.Attach(this);
-        var previous = AttachedSession;
-        AttachedSession = session;
-        var original = previous ?? _detachedSession;
-        if (original is not null && original != session)
-        {
-            original.TransferTo(session);
-        }
-
-        _detachedSession = null;
-        if (previous is not null && !ReferenceEquals(previous, session))
-        {
-            previous.Navigation.Changed -= OnNavigationChanged;
-            previous.Detach(this);
-        }
-
-        if (ReferenceEquals(AttachedSession, session))
-        {
-            if (!ReferenceEquals(previous, session))
-            {
-                session.Navigation.Changed += OnNavigationChanged;
-            }
-
-            session.UpdateSelection();
-            _backCommand.Invalidate();
-            RefreshForwardCommand();
-        }
-    }
-
-    private void OnNavigationChanged(object? sender, NavigationSnapshot snapshot) => _backCommand.Invalidate();
 }

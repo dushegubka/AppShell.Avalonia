@@ -209,7 +209,7 @@ internal sealed class NavigationContext : IAsyncDisposable
         return pending;
     }
 
-    internal void Attach(AppShell host)
+    internal void VerifyHost(AppShell host)
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
         if (Overlays.Host is { } overlays)
@@ -221,7 +221,11 @@ internal sealed class NavigationContext : IAsyncDisposable
         {
             throw new InvalidOperationException(AlreadyHosted);
         }
+    }
 
+    internal void Attach(AppShell host)
+    {
+        VerifyHost(host);
         if (AttachedShell is null)
         {
             AttachedShell = host;
