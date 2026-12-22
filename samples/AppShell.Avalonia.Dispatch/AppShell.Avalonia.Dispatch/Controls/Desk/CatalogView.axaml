@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ops="using:AppShell.Avalonia.Dispatch.Operations"
+             xmlns:desk="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             x:Class="AppShell.Avalonia.Dispatch.Controls.Desk.CatalogView"
+             x:DataType="vm:DeskViewModel">
+  <Grid RowDefinitions="Auto,Auto,*" Classes="boardBody">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+      <TextBlock Classes="title" Text="Все поезда" />
+      <Button Classes="flat" Grid.Column="1" Command="{Binding $parent[shell:AppShell].ForwardCommand}"
+              ToolTip.Tip="Открыть последнюю карточку">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="desktop" Text="Вперёд" />
+          <Path Classes="glyph" Width="14" Height="13" Data="{StaticResource Icon.Forward}" />
+        </StackPanel>
+      </Button>
+      <Button Classes="icon" AutomationProperties.Name="Поиск по номеру" ToolTip.Tip="Поиск по номеру"
+              Command="{Binding SearchCommand}" Grid.Column="2">
+        <Path Classes="glyph" Width="15" Height="15" Data="{StaticResource Icon.Search}" />
+      </Button>
+    </Grid>
+    <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap"
+               Text="Выберите рейс для подробного просмотра. Стрелка справа открывает его на графике." />
+    <Border Grid.Row="2" Classes="card">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding Shift.Runs}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="ops:TrainRun">
+              <Border BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto" Margin="4">
+                  <Button Classes="row"
+                          Command="{Binding $parent[UserControl].((desk:DeskViewModel)DataContext).OpenLinkCommand}"
+                          CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                      <StackPanel Spacing="5" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="9">
+                          <TextBlock Classes="value" Text="{Binding Code}" />
+                          <TextBlock Classes="caption" Text="{Binding Category}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Route}" Foreground="{DynamicResource Ink.Soft}" />
+                      </StackPanel>
+                      <ItemsControl Classes="wide" Grid.Column="1" ItemsSource="{Binding Stops}"
+                                    VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" Columns="7" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="ops:Stop">
+                            <Grid RowDefinitions="Auto,14,Auto" RowSpacing="4">
+                              <TextBlock Text="{Binding Station}" Classes="caption" HorizontalAlignment="Center"
+                                         FontSize="11" />
+                              <Border Grid.Row="1" Height="2" Background="{DynamicResource Shell.Edge}"
+                                      VerticalAlignment="Center" />
+                              <Border Grid.Row="1" Width="8" Height="8" CornerRadius="4"
+                                      Background="{DynamicResource Ink.Blue}" />
+                              <TextBlock Grid.Row="2" Text="{Binding Time}" HorizontalAlignment="Center" FontSize="12" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <StackPanel Grid.Column="2" Classes="desktop" Width="140" Spacing="5" VerticalAlignment="Center"
+                                  Margin="12,0">
+                        <TextBlock Text="{Binding Crew.Name}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Crew.Code}" Classes="caption" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="5" HorizontalAlignment="Right">
+                        <TextBlock HorizontalAlignment="Right" Text="{Binding ArrivalText}" />
+                        <TextBlock Classes="ontime" FontSize="12" Classes.delay="{Binding IsDelayed}"
+                                   Text="{Binding DelayText}" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                  <Button Grid.Column="1" Classes="icon" VerticalAlignment="Center"
+                          Command="{Binding $parent[UserControl].((desk:DeskViewModel)DataContext).OpenRunCommand}"
+                          CommandParameter="{Binding}" AutomationProperties.Name="Показать на графике">
+                    <Path Classes="glyph" Width="15" Height="14" Data="{StaticResource Icon.Forward}" />
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

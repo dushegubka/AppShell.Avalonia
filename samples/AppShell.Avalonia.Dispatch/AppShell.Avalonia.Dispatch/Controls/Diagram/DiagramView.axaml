@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desk="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:diagram="using:AppShell.Avalonia.Dispatch.Controls.Diagram"
+             x:Class="AppShell.Avalonia.Dispatch.Controls.Diagram.DiagramView"
+             x:DataType="vm:DeskViewModel">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="0">
+    <Border Padding="14,8,10,6" BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="icon" AutomationProperties.Name="Раньше" ToolTip.Tip="Раньше"
+                  Command="{Binding Schedule.EarlierCommand}">
+            <Path Classes="glyph" Width="13" Height="12" Data="{StaticResource Icon.Back}" />
+          </Button>
+          <TextBlock Classes="value" FontSize="13" Text="{Binding Schedule.WindowLabel}" />
+          <Button Classes="icon" AutomationProperties.Name="Позже" ToolTip.Tip="Позже"
+                  Command="{Binding Schedule.LaterCommand}">
+            <Path Classes="glyph" Width="13" Height="12" Data="{StaticResource Icon.Forward}" />
+          </Button>
+        </StackPanel>
+        <Button Grid.Column="1" Classes="flat wide" HorizontalAlignment="Center"
+                Command="{Binding Schedule.CenterCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="glyph" Width="14" Height="14" Data="{StaticResource Icon.Target}"
+                  Stroke="{DynamicResource Shell.Accent}" />
+            <TextBlock Text="К текущему времени" />
+          </StackPanel>
+        </Button>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3">
+          <Button Classes="icon mobile" AutomationProperties.Name="К текущему времени" ToolTip.Tip="К текущему времени"
+                  Command="{Binding Schedule.CenterCommand}">
+            <Path Classes="glyph" Width="15" Height="15" Data="{StaticResource Icon.Target}" />
+          </Button>
+          <Button Classes="icon" AutomationProperties.Name="Уменьшить масштаб" ToolTip.Tip="Уменьшить масштаб"
+                  Command="{Binding Schedule.ZoomOutCommand}">
+            <Path Classes="glyph" Width="14" Height="1" Data="{StaticResource Icon.Minus}" />
+          </Button>
+          <TextBlock Classes="caption wide" Text="{Binding Schedule.VisibleMinutes, StringFormat='{}{0} мин'}"
+                     Margin="4,0" />
+          <Button Classes="icon" AutomationProperties.Name="Увеличить масштаб" ToolTip.Tip="Увеличить масштаб"
+                  Command="{Binding Schedule.ZoomInCommand}">
+            <Path Classes="glyph" Width="14" Height="14" Data="{StaticResource Icon.Plus}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <diagram:TrainDiagram Grid.Row="1" AutomationProperties.Name="График движения. Рейсы доступны в таблице." />
+    <Border Grid.Row="2" BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,1,0,0" Padding="12,3,12,4">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Classes="flat legend" Command="{Binding Schedule.ChangeFilterCommand}"
+                CommandParameter="{x:Static desk:RunFilter.Express}" Padding="5,2">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="13" Height="3" CornerRadius="2" Background="{DynamicResource Ink.Blue}" />
+            <TextBlock Classes="caption" Text="Скоростные" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat legend" Command="{Binding Schedule.ChangeFilterCommand}"
+                CommandParameter="{x:Static desk:RunFilter.Regional}" Padding="5,2">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="13" Height="3" CornerRadius="2" Background="{DynamicResource Ink.Mint}" />
+            <TextBlock Classes="caption" Text="Пригородные" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat legend" Command="{Binding Schedule.ChangeFilterCommand}"
+                CommandParameter="{x:Static desk:RunFilter.Freight}" Padding="5,2">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="13" Height="3" CornerRadius="2" Background="{DynamicResource Ink.Lilac}" />
+            <TextBlock Classes="caption" Text="Грузовые" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat legend wide" Command="{Binding Schedule.ChangeFilterCommand}"
+                CommandParameter="{x:Static desk:RunFilter.All}" Padding="8,2">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="13" Height="3" CornerRadius="2" Background="{DynamicResource Chart.Active}" />
+            <TextBlock Classes="caption" Text="{Binding Schedule.Selected.Code, StringFormat='Выбран {0}'}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

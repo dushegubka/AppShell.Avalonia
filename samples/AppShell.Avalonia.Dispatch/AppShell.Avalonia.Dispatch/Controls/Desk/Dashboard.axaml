@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:base="using:AppShell.Avalonia.Dispatch"
+             xmlns:desk="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
+             xmlns:vm="using:AppShell.Avalonia.Dispatch.ViewModels.Desk"
+             xmlns:diagram="using:AppShell.Avalonia.Dispatch.Controls.Diagram"
+             xmlns:local="using:AppShell.Avalonia.Dispatch.Controls.Desk"
+             x:Class="AppShell.Avalonia.Dispatch.Controls.Desk.Dashboard"
+             x:DataType="vm:DeskViewModel">
+  <Grid RowDefinitions="Auto,1.37*,*" Classes="boardBody">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+      <StackPanel Orientation="Horizontal" Spacing="13" VerticalAlignment="Center">
+        <TextBlock Classes="title desktop" Text="График движения" />
+        <TextBlock Classes="title mobile" Text="Движение" />
+        <Border Classes="pill wide" Background="{DynamicResource Panel.Raised}">
+          <TextBlock Classes="caption" Text="{Binding Shift.Runs.Count, StringFormat='{}{0} рейсов'}" />
+        </Border>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7">
+        <Border Classes="pill desktop" Background="{DynamicResource Tint.Yellow}" Margin="0,0,6,0">
+          <TextBlock Text="{Binding Shift.Delayed, StringFormat='С задержкой · {0}'}" FontSize="12"
+                     Foreground="{DynamicResource Ink.Yellow}" />
+        </Border>
+        <Button Classes="icon" AutomationProperties.Name="Развернуть или свернуть график · Ctrl G"
+                ToolTip.Tip="Развернуть или свернуть график · Ctrl G" Command="{Binding Schedule.ExpandCommand}"
+                Classes.selected="{Binding Schedule.Expanded}">
+          <Path Classes="glyph" Width="15" Height="15" Data="{StaticResource Icon.Expand}" />
+        </Button>
+        <TextBlock Classes="value" Text="{Binding Shift.Time}" FontSize="18" />
+        <TextBlock Classes="caption wide" Text="МСК" Margin="0,0,6,0" />
+        <Button Classes="icon" Command="{Binding PlayCommand}" AutomationProperties.Name="Пуск или пауза"
+                ToolTip.Tip="Запустить или остановить смену">
+          <Grid>
+            <Path Classes="glyph" Width="13" Height="15" Data="{StaticResource Icon.Play}"
+                  Stroke="{DynamicResource Shell.Accent}" IsVisible="{Binding !Playing}"
+                  Fill="{DynamicResource Shell.Accent}" />
+            <Path Classes="glyph" Width="13" Height="16" Data="{StaticResource Icon.Pause}"
+                  Stroke="{DynamicResource Shell.Accent}" IsVisible="{Binding Playing}" StrokeThickness="3" />
+          </Grid>
+        </Button>
+        <Button Classes="icon desktop" AutomationProperties.Name="Вперёд на минуту" ToolTip.Tip="Вперёд на минуту"
+                Command="{Binding AdvanceCommand}">
+          <Path Classes="glyph" Width="14" Height="14" Data="{StaticResource Icon.Step}" />
+        </Button>
+      </StackPanel>
+    </Grid>
+    <Border Grid.Row="1" Classes="card plot" Classes.expanded="{Binding Schedule.Expanded}">
+      <diagram:DiagramView />
+    </Border>
+    <Border Grid.Row="2" Classes="card" IsVisible="{Binding !Schedule.Expanded}">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="14,8,10,8" ColumnSpacing="10">
+          <StackPanel Classes="desktop" Orientation="Horizontal" Spacing="9">
+            <TextBlock Classes="heading" Text="Рейсы" />
+            <Border CornerRadius="5" Background="{DynamicResource Panel.Raised}" Padding="7,3"
+                    VerticalAlignment="Center">
+              <TextBlock Classes="caption" Text="{Binding Schedule.Rows.Count}" />
+            </Border>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <Button Classes="flat" Classes.selected="{Binding Schedule.IsAll}"
+                      Command="{Binding Schedule.ChangeFilterCommand}" CommandParameter="{x:Static desk:RunFilter.All}"
+                      Content="Все" />
+              <Button Classes="flat" Classes.selected="{Binding Schedule.IsMoving}"
+                      Command="{Binding Schedule.ChangeFilterCommand}"
+                      CommandParameter="{x:Static desk:RunFilter.Moving}" Content="В пути" />
+              <Button Classes="flat" Classes.selected="{Binding Schedule.IsDelayed}"
+                      Command="{Binding Schedule.ChangeFilterCommand}"
+                      CommandParameter="{x:Static desk:RunFilter.Delayed}" Content="Задержки" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3">
+            <Button Classes="icon desktop" AutomationProperties.Name="Сначала с задержкой"
+                    ToolTip.Tip="Сначала с задержкой" Command="{Binding Schedule.SortCommand}"
+                    Classes.selected="{Binding Schedule.SortingByDelay}">
+              <Path Classes="glyph" Width="15" Height="15" Data="{StaticResource Icon.Sort}" />
+            </Button>
+            <Button Classes="icon" host:AppShellOverlayHost.PopupAnchor="{x:Static base:DeskSections.FilterAnchor}"
+                    ToolTip.Tip="Фильтры рейсов" AutomationProperties.Name="Фильтры рейсов"
+                    Command="{Binding FilterCommand}">
+              <Path Classes="glyph" Width="16" Height="16" Data="{StaticResource Icon.Filter}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+        <local:RunTable Grid.Row="1" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
