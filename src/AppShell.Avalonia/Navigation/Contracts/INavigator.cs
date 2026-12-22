@@ -1,10 +1,8 @@
 namespace AppShell.Avalonia.Navigation.Contracts;
 
-using global::Avalonia.Controls;
 using DeepLinks;
 using Events;
 using Lifetimes;
-using Pages;
 using Sections;
 using global::AppShell.Avalonia.Overlays;
 using global::AppShell.Avalonia.Overlays.Dialogs;
@@ -71,20 +69,4 @@ public interface INavigator : IBackNavigator, IPageNavigator, IPageResultNavigat
 
     /// <summary>Return to a retained page in this stack. Stale or foreign scopes yield UnknownPage.</summary>
     Task<NavigationResult> PopToAsync(ShellPageScope target, CancellationToken cancellationToken = default);
-
-    /// <summary>Open a registered page by its view type.</summary>
-    /// <remarks>An explicit DI registration for the view takes precedence. When AppShell can read the page registry
-    /// directly from the session's page provider or scope factory, it uses the matching mapping if exactly one
-    /// accepts an opening without input.
-    /// Use a typed target for an input page and an explicit target or model type to disambiguate a shared view.</remarks>
-    Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null, CancellationToken cancellationToken = default)
-        where TPage : Page;
-
-    Task<NavigationResult> PushViewModelAsync<TModel>(PageOptions? options = null,
-        CancellationToken cancellationToken = default) where TModel : class;
-
-    /// <summary>Display an existing model. Its lifetime remains with the caller. Use PushAsync for generated addresses.</summary>
-    Task<NavigationResult> PushViewModelAsync(object viewModel, PageOptions? options = null,
-        string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null,
-        CancellationToken cancellationToken = default);
 }

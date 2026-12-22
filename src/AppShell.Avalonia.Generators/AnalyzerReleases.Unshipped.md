@@ -34,5 +34,6 @@ ASHELL040 | AppShell | Warning | An async void handler cannot be managed by a sy
 ASHELL041 | AppShell | Warning | The page model does not implement the requested restoration state contract
 ASHELL042 | AppShell | Warning | A toast policy must implement exactly one of the two supported contracts
 ASHELL043 | AppShell | Warning | A later DI registration replaces the AppShell session registration
+ASHELL044 | AppShell | Warning | Use a page factory for a lifetime with Reuse or Join
 ASHELL030 | AppShell | Error | Type marked obsolete with error in an AppShell declaration
 ASHELL031 | AppShell | Error | Invalid public navigation target export
