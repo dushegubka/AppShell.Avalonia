@@ -44,7 +44,7 @@
     <Setter Property="Padding" Value="16,10" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -89,7 +89,7 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type NavigationPage}" TargetType="NavigationPage">
-    <Setter Property="BarHeight" Value="46" />
+    <Setter Property="BarHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Template">
       <ControlTemplate>
         <DockPanel Background="{TemplateBinding Background}">

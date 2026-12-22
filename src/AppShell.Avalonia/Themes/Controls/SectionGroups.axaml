@@ -25,8 +25,8 @@
   </ControlTheme>
 
   <ControlTheme x:Key="AppShell.NavigationButton" TargetType="Button">
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="MinWidth" Value="44" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinWidth" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
     <Setter Property="BorderBrush" Value="Transparent" />
@@ -65,7 +65,7 @@
     </Style>
     <Style Selector="^.compact">
       <Setter Property="Padding" Value="6,7" />
-      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="CornerRadius" Value="16" />
     </Style>

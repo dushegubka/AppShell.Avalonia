@@ -79,8 +79,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinWidth" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="HorizontalAlignment" Value="Left" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -124,22 +125,24 @@
 
   <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
     <Setter Property="Padding" Value="2,6" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <ControlTemplate>
-        <DockPanel Background="Transparent" Margin="{TemplateBinding Padding}">
-          <Border Name="Mark" Width="20" Height="20" CornerRadius="5" VerticalAlignment="Center" BorderThickness="1"
-                  BorderBrush="{DynamicResource Shell.Edge}" Background="{DynamicResource Shell.Control}">
-            <Path Name="Tick" Data="M 0 5 L 4 9 L 12 0" Stroke="White" StrokeThickness="2" HorizontalAlignment="Center"
-                  VerticalAlignment="Center" IsVisible="False" />
-          </Border>
-          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}"
-                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" Margin="9,0,0,0" />
-        </DockPanel>
+        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+          <DockPanel>
+            <Border Name="Mark" Width="20" Height="20" CornerRadius="5" VerticalAlignment="Center" BorderThickness="1"
+                    BorderBrush="{DynamicResource Shell.Edge}" Background="{DynamicResource Shell.Control}">
+              <Path Name="Tick" Data="M 0 5 L 4 9 L 12 0" Stroke="White" StrokeThickness="2" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" IsVisible="False" />
+            </Border>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" Margin="9,0,0,0" />
+          </DockPanel>
+        </Border>
       </ControlTemplate>
     </Setter>
     <Style Selector="^:checked /template/ Border#Mark">
@@ -159,7 +162,7 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ToggleSwitch}" TargetType="ToggleSwitch">
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -264,7 +267,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="6" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -303,7 +306,7 @@
 
   <ControlTheme x:Key="{x:Type MenuItem}" TargetType="MenuItem">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
     <Setter Property="Padding" Value="10,8" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Template">
