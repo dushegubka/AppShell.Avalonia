@@ -32,6 +32,7 @@ internal static class SearchDrawerVerification
 
     private const string FocusError = "Keyboard navigation must start in the search field and stay inside the overlay.";
     private const string QueryError = "Changing the presentation must preserve the open search and its query.";
+    private const string ClippedSearch = "Search controls must fit inside the rounded search surface.";
 
     internal static void Open(MainWindow window, ToggleButton toggle, DrawerPage search)
     {
@@ -58,6 +59,11 @@ internal static class SearchDrawerVerification
         var push = search.GetVisualDescendants().OfType<CheckBox>().Single();
         var rightButton = DrawerVerification.FindToggle(window, DrawerPlacement.Right);
         var area = search.GetVisualDescendants().OfType<ComboBox>().Single();
+        var surface = search.GetVisualDescendants().OfType<Border>().Single(item => item.Name == "SearchBox");
+        var inner = BoundsInWindow(surface, window).Deflate(surface.Padding).Deflate(surface.BorderThickness);
+        SampleVerification.Require(inner.Contains(BoundsInWindow(query, window)) &&
+                                   inner.Contains(BoundsInWindow(push, window)) &&
+                                   inner.Contains(BoundsInWindow(area, window)), ClippedSearch);
         VerifyKeyboard(window, query, push, area);
         VerifyScopes(window, search, area, rightButton);
         Activate(window, push);

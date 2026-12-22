@@ -21,7 +21,12 @@ public sealed partial class MainView : UserControl
     private readonly DocumentsPage _documents;
     private readonly TravelPage? _travel;
     private const double DemoRailWidth = 232;
+
     private const double MinimumPageWidth = 320;
+
+    // Two 48-DIP touch targets, row spacing and the search surface's insets.
+    private const double SearchHeight = 144;
+    private const double CompactSearchHeight = 108;
     private readonly NavigationLayout[] _adaptiveLayouts;
 
     public MainView() : this(SampleComposition.CreateSession())
@@ -111,7 +116,7 @@ public sealed partial class MainView : UserControl
         var compact = area.Height < 400;
         SearchDrawer.Classes.Set("compact", compact);
         NotesDrawer.Classes.Set("compact", compact);
-        SearchDrawer.DrawerLength = compact ? 84 : 124;
+        SearchDrawer.DrawerLength = compact ? CompactSearchHeight : SearchHeight;
         NotesDrawer.DrawerLength = compact ? 84 : 148;
 
         var pushSearch = PushSearchContent.IsChecked == true;
