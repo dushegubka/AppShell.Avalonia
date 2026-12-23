@@ -1,0 +1,151 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="using:AppShell.Avalonia.Controls"
+        xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
+        xmlns:converters="using:Avalonia.Data.Converters"
+        xmlns:collections="using:Avalonia.Collections">
+  <Styles.Resources>
+    <ItemsPanelTemplate x:Key="VerticalSections">
+      <StackPanel Spacing="6" />
+    </ItemsPanelTemplate>
+
+    <DataTemplate x:Key="SectionButton" x:DataType="sections:ShellNavigationItem">
+      <Button Padding="0" MinWidth="48" MinHeight="48" Background="Transparent" BorderThickness="0"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+              AutomationProperties.Name="{Binding Section.Header}"
+              ToolTip.Tip="{Binding Section.Header}"
+              Command="{Binding $parent[shell:AppShell].SelectItemCommand}" CommandParameter="{Binding Item}">
+        <Grid>
+          <Border x:Name="Selection">
+            <Border.IsVisible>
+              <MultiBinding Converter="{x:Static converters:ObjectConverters.AreAllEqual}">
+                <Binding Path="Section" />
+                <Binding Path="$parent[shell:AppShell].SelectedSection" />
+              </MultiBinding>
+            </Border.IsVisible>
+          </Border>
+          <StackPanel Classes="label" Spacing="9" Margin="12,8" VerticalAlignment="Center">
+            <ContentPresenter Classes="symbol" Content="{Binding Section.Icon}"
+                              ContentTemplate="{Binding Section.IconTemplate}" />
+            <TextBlock Classes="caption" Classes.current="{Binding #Selection.IsVisible}"
+                       Text="{Binding Section.Header}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </Button>
+    </DataTemplate>
+
+    <ControlTheme x:Key="MenuList" TargetType="ItemsControl" BasedOn="{StaticResource {x:Type ItemsControl}}">
+      <Setter Property="ItemTemplate" Value="{StaticResource SectionButton}" />
+      <Setter Property="ItemsPanel" Value="{StaticResource VerticalSections}" />
+    </ControlTheme>
+
+    <!-- Keep the built-in panel for horizontal menus so overflow stays reachable through More. -->
+    <DataTemplate x:Key="BarItem" x:DataType="sections:ShellNavigationItem">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <ContentPresenter Content="{Binding Section.Icon}" ContentTemplate="{Binding Section.IconTemplate}" />
+        <TextBlock Text="{Binding Section.Header}" VerticalAlignment="Center"
+                   IsVisible="{Binding $parent[TabItem].IsSelected}" FontWeight="SemiBold" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TabLabel" x:DataType="sections:ShellNavigationItem">
+      <TextBlock Text="{Binding Section.Header}" FontWeight="SemiBold" Margin="4,0" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="RailMenu" x:DataType="shell:AppShell">
+      <ItemsControl x:Name="CustomSections" Theme="{StaticResource MenuList}"
+                    ItemsSource="{Binding NavigationItems}" Classes.collapsed="{Binding !IsRailExpanded}">
+        <ItemsControl.Styles>
+          <Style Selector="ItemsControl.collapsed TextBlock.caption">
+            <Setter Property="IsVisible" Value="False" />
+          </Style>
+          <Style Selector="ItemsControl.collapsed StackPanel.label">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+          </Style>
+        </ItemsControl.Styles>
+      </ItemsControl>
+    </DataTemplate>
+
+    <DataTemplate x:Key="SidebarMenu" x:DataType="shell:AppShell">
+      <StackPanel Spacing="12">
+        <TextBlock Text="WORKSPACE" FontSize="12" LetterSpacing="1.5" Margin="12,8,0,0"
+                   Foreground="{DynamicResource Shell.Muted}" />
+        <ItemsControl x:Name="CustomSections" Theme="{StaticResource MenuList}"
+                      ItemsSource="{Binding NavigationItems}">
+          <ItemsControl.Styles>
+            <Style Selector="Border#Selection">
+              <Setter Property="BorderThickness" Value="3,0,0,0" />
+              <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+            </Style>
+          </ItemsControl.Styles>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="DrawerMenu" x:DataType="shell:AppShell">
+      <StackPanel Spacing="16">
+        <TextBlock Text="All sections" FontSize="20" FontWeight="SemiBold" Margin="8" />
+        <ItemsControl x:Name="CustomSections" Theme="{StaticResource MenuList}"
+                      ItemsSource="{Binding NavigationItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.Styles>
+            <Style Selector="StackPanel.label">
+              <Setter Property="Orientation" Value="Vertical" />
+              <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style Selector="ContentPresenter.symbol">
+              <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style Selector="TextBlock.caption">
+              <Setter Property="TextAlignment" Value="Center" />
+              <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style Selector="Button">
+              <Setter Property="Margin" Value="3" />
+            </Style>
+          </ItemsControl.Styles>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
+    <collections:AvaloniaList x:Key="CustomLayouts" x:TypeArguments="shell:NavigationLayout">
+      <shell:NavigationLayout Menu="Bar" Placement="Bottom" ItemTemplate="{StaticResource BarItem}"
+                              GroupDisplay="Flat" HorizontalAlignment="Stretch" Distribution="SpaceAround"
+                              IsFloating="True" Padding="6" Margin="10,4" CornerRadius="30" />
+      <shell:NavigationLayout MinWidth="540" Menu="Drawer" Placement="Right" Width="320"
+                              MenuTemplate="{StaticResource DrawerMenu}" Padding="10" />
+      <shell:NavigationLayout MinWidth="680" Menu="Tabs" Placement="Top" ItemTemplate="{StaticResource TabLabel}"
+                              GroupDisplay="Flat" Spacing="4" />
+      <shell:NavigationLayout MinWidth="880" Menu="Rail" Placement="Left" Width="76" ExpandedWidth="232"
+                              MenuTemplate="{StaticResource RailMenu}" Padding="6"
+                              ShowExpandButton="True" ExpansionMode="Inline" />
+      <shell:NavigationLayout MinWidth="1040" Menu="Sidebar" Placement="Left" Width="220" Padding="10"
+                              MenuTemplate="{StaticResource SidebarMenu}" />
+    </collections:AvaloniaList>
+  </Styles.Resources>
+  <Style Selector="ItemsControl#CustomSections StackPanel.label">
+    <Setter Property="Orientation" Value="Horizontal" />
+  </Style>
+  <Style Selector="ItemsControl#CustomSections Border#Selection">
+    <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="ItemsControl#CustomSections TextBlock.current">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ItemsControl#CustomSections Button:pointerover">
+    <Setter Property="Opacity" Value="0.85" />
+  </Style>
+  <Style Selector="ItemsControl#CustomSections Button:pressed">
+    <Setter Property="Opacity" Value="0.65" />
+  </Style>
+  <Style Selector="ItemsControl#CustomSections Button:focus-visible">
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+</Styles>

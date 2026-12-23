@@ -90,7 +90,7 @@ internal sealed class SectionTabs
     {
         ClearTabBindings(tab);
         tab.SetCurrentValue(ContentControl.ContentProperty, section);
-        if (_shell.UsesGroupedMenu)
+        if (_shell.UsesGroupedMenu || _shell.Menu.Host?.UsesCustomMenu == true)
         {
             tab.SetCurrentValue(HeaderedContentControl.HeaderProperty, null);
             tab.SetCurrentValue(HeaderedContentControl.HeaderTemplateProperty, null);

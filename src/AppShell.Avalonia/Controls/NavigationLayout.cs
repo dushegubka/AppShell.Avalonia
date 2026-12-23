@@ -95,6 +95,17 @@ public sealed class NavigationLayout
     /// <summary>Optional header template for ShellNavigationItem.</summary>
     public IDataTemplate? ItemTemplate { get; init; }
 
+    /// <summary>Replaces the menu contents while the host retains placement, Rail and Drawer behavior.</summary>
+    /// <remarks>
+    /// The template receives the owning <see cref="AppShell"/> or <see cref="ShellNavigationView"/>
+    /// as its data context. Reusing the same template instance across adjacent layouts preserves the
+    /// menu control. A different template replaces only that control, not the current page or its stack.
+    /// The template owns item layout, grouping, overflow and selection visuals. Use
+    /// <see cref="AppShell.SelectItemCommand"/> with the original item on AppShell, or bind SelectedItem
+    /// on ShellNavigationView. Leave this property null for built-in menu presentation.
+    /// </remarks>
+    public IDataTemplate? MenuTemplate { get; init; }
+
     /// <summary>Optional theme for the navigation surface (Border).</summary>
     public ControlTheme? Theme { get; init; }
 

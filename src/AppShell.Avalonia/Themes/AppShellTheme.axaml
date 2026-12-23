@@ -85,6 +85,14 @@
     <overflow:NavigationOverflowPanel Orientation="Horizontal"
                                       OverflowLabel="{DynamicResource AppShell.NavigationOverflowLabel}">
       <overflow:NavigationOverflowPanel.Styles>
+        <Style Selector="Button#PART_OverflowButton.shell-bar">
+          <Setter Property="CornerRadius" Value="24" />
+          <Setter Property="BorderBrush" Value="Transparent" />
+          <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button#PART_OverflowButton.shell-bar.active-section">
+          <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+        </Style>
         <Style Selector="Button#PART_OverflowButton.active-section">
           <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundAccentBrush}" />
         </Style>

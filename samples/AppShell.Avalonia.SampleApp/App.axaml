@@ -15,5 +15,6 @@
   <Application.Styles>
     <controlThemes:ShellTheme />
     <StyleInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/Sample.axaml" />
+    <StyleInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/NavigationMenus.axaml" />
   </Application.Styles>
 </Application>

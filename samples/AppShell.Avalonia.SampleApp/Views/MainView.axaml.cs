@@ -74,34 +74,54 @@ public sealed partial class MainView : UserControl
     private void UpdateRailOptions(object? sender, SizeChangedEventArgs args)
     {
         var fits = args.NewSize.Width >= MinimumPageWidth + DemoRailWidth;
-        if (!fits && ReferenceEquals(RailMode.SelectedItem, InlineRail))
+        if (!fits && ReferenceEquals(LayoutPicker.SelectedItem, InlineRail))
         {
-            RailMode.SelectedItem = OverlayRail;
+            LayoutPicker.SelectedItem = OverlayRail;
         }
 
         InlineRail.IsEnabled = fits;
     }
 
-    private void ChangeRailMode(object? sender, SelectionChangedEventArgs args)
+    private void UpdatePreview(object? sender, RoutedEventArgs args)
     {
-        if (!IsInitialized || sender is not ComboBox { SelectedItem: ComboBoxItem choice })
+        if (!IsInitialized || LayoutPicker.SelectedItem is not ComboBoxItem choice)
         {
             return;
         }
 
+        var layouts = CustomMenu.IsChecked == true && CustomMenu.Tag is IReadOnlyList<NavigationLayout> custom
+            ? custom
+            : _adaptiveLayouts;
         Shell.IsRailExpanded = false;
         var rules = Shell.NavigationLayouts;
         rules.Clear();
-        if (choice.Tag is not SplitViewDisplayMode mode)
+        if (choice.Tag is null)
         {
-            rules.AddRange(_adaptiveLayouts);
+            rules.AddRange(layouts);
             return;
         }
 
+        var kind = choice.Tag is NavigationMenu menu ? menu : NavigationMenu.Rail;
+        var rule = layouts.Single(layout => layout.Menu == kind);
         rules.Add(new NavigationLayout
         {
-            Menu = NavigationMenu.Rail, Placement = Dock.Left, Labels = NavigationLabels.Never,
-            Width = 72, ExpandedWidth = DemoRailWidth, ShowExpandButton = true, ExpansionMode = mode, Spacing = 4
+            Menu = kind,
+            ItemTemplate = rule.ItemTemplate,
+            MenuTemplate = rule.MenuTemplate,
+            Placement = rule.Placement,
+            Labels = rule.Labels,
+            Width = rule.Width,
+            Spacing = rule.Spacing,
+            Margin = rule.Margin,
+            Padding = rule.Padding,
+            CornerRadius = rule.CornerRadius,
+            HorizontalAlignment = rule.HorizontalAlignment,
+            Distribution = rule.Distribution,
+            GroupDisplay = rule.GroupDisplay,
+            IsFloating = rule.IsFloating,
+            ExpandedWidth = rule.ExpandedWidth,
+            ShowExpandButton = rule.ShowExpandButton,
+            ExpansionMode = choice.Tag is SplitViewDisplayMode mode ? mode : rule.ExpansionMode
         });
     }
 
