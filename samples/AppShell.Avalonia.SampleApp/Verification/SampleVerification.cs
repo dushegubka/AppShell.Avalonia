@@ -41,6 +41,7 @@ internal static class SampleVerification
         {
             window.UpdateLayout();
             var shell = window.ShellControl;
+            NavigationPerformanceVerification.Run(window);
             var documents = (ShellSection)shell.Items[0]!;
             var firstLevel = shell.NavigationTree;
             Require(firstLevel.Any(group => group.Children.Any(child =>

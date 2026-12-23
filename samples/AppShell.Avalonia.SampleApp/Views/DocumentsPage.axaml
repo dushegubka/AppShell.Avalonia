@@ -23,44 +23,36 @@
       <Setter Property="Background" Value="{DynamicResource Sample.Cover}" />
       <Setter Property="CornerRadius" Value="{DynamicResource Sample.Corner}" />
     </Style>
-    <ContainerQuery Name="Documents" Query="min-width:720">
-      <Style Selector="StackPanel.group">
-        <Setter Property="Grid.ColumnSpan" Value="1" />
-      </Style>
-      <Style Selector="StackPanel.secondary">
-        <Setter Property="Grid.Column" Value="1" />
-        <Setter Property="Grid.Row" Value="0" />
-        <Setter Property="Margin" Value="0" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="Documents" Query="max-width:839">
-      <Style Selector="ContentControl#DocumentArt">
-        <Setter Property="Width" Value="172" />
-        <Setter Property="Height" Value="128" />
-        <Setter Property="Margin" Value="0" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="Documents" Query="max-width:619">
-      <Style Selector="Border.cover">
-        <Setter Property="Padding" Value="18,16" />
-      </Style>
-      <Style Selector="ContentControl#DocumentArt">
-        <Setter Property="Width" Value="98" />
-        <Setter Property="Height" Value="72" />
-        <Setter Property="VerticalAlignment" Value="Top" />
-      </Style>
-      <Style Selector="WrapPanel#EditorActions">
-        <Setter Property="Grid.ColumnSpan" Value="2" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="Documents" Query="max-width:319">
-      <Style Selector="ContentControl#DocumentArt">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
+    <Style Selector="StackPanel.columns StackPanel.group">
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <Style Selector="StackPanel.columns StackPanel.secondary">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.smallArt ContentControl#DocumentArt">
+      <Setter Property="Width" Value="172" />
+      <Setter Property="Height" Value="128" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.compactCover Border.cover">
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="StackPanel.compactCover ContentControl#DocumentArt">
+      <Setter Property="Width" Value="98" />
+      <Setter Property="Height" Value="72" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="StackPanel.compactCover WrapPanel#EditorActions">
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.textOnly ContentControl#DocumentArt">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
   </ContentPage.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Classes="page" Container.Name="Documents" Container.Sizing="Width">
+    <StackPanel Classes="page" SizeChanged="UpdateDocumentLayout">
       <TextBlock Classes="title" Text="Documents" />
       <Border Classes="cover">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="14">

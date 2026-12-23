@@ -181,20 +181,18 @@
   <Style Selector="Button.active Path.sectionSymbol, TabItem:selected Path.sectionSymbol">
     <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
   </Style>
-  <ContainerQuery Name="Workspace" Query="max-width:719">
-    <Style Selector="Grid.workspacePage">
-      <Setter Property="Margin" Value="14,12,14,16" />
-      <Setter Property="RowSpacing" Value="12" />
-    </Style>
-    <Style Selector="StackPanel.page">
-      <Setter Property="Margin" Value="16,16,16,24" />
-      <Setter Property="Spacing" Value="14" />
-    </Style>
-    <Style Selector="TextBlock.title">
-      <Setter Property="FontSize" Value="25" />
-    </Style>
-    <Style Selector="Border.example">
-      <Setter Property="Padding" Value="18,16" />
-    </Style>
-  </ContainerQuery>
+  <Style Selector="shell|AppShell.narrow Grid.workspacePage">
+    <Setter Property="Margin" Value="14,12,14,16" />
+    <Setter Property="RowSpacing" Value="12" />
+  </Style>
+  <Style Selector="shell|AppShell.narrow StackPanel.page">
+    <Setter Property="Margin" Value="16,16,16,24" />
+    <Setter Property="Spacing" Value="14" />
+  </Style>
+  <Style Selector="shell|AppShell.narrow TextBlock.title">
+    <Setter Property="FontSize" Value="25" />
+  </Style>
+  <Style Selector="shell|AppShell.narrow Border.example">
+    <Setter Property="Padding" Value="18,16" />
+  </Style>
 </Styles>

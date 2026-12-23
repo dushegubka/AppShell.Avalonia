@@ -22,7 +22,6 @@
     <Style Selector="shell|AppShell.alternate">
       <Setter Property="Theme" Value="{DynamicResource AlternateShellTheme}" />
     </Style>
-    <StyleInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/Workspace.axaml" />
     <Style
       Selector="DrawerPage#SearchDrawer[DrawerLayoutBehavior=Overlay],
                      DrawerPage#NotesDrawer[DrawerLayoutBehavior=Overlay]">
@@ -189,10 +188,13 @@
                                MaxBottomSheetWidth="640" BottomSheetHorizontalAlignment="Center"
                                BottomSheetScrollMode="HandleOnly">
     <shell:AppShell x:Name="Shell" Background="{DynamicResource Sample.Canvas}" SelectedIndex="0"
-                    SizeChanged="UpdateRailOptions" x:DataType="views:MainView"
+                    SizeChanged="UpdateWorkspace" x:DataType="views:MainView"
                     Classes.alternate="{Binding #AlternateLayout.IsChecked}">
       <shell:AppShell.Header>
         <Grid Background="{DynamicResource Shell.Surface}">
+          <Grid.Styles>
+            <StyleInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/Workspace.axaml" />
+          </Grid.Styles>
           <ScrollViewer Classes="toolbar" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="ToolbarContent" Spacing="8">
               <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
@@ -289,6 +291,29 @@
       </shell:AppShell.Header>
       <shell:AppShell.Footer>
         <Grid ColumnDefinitions="*,Auto" Background="{DynamicResource Shell.Control}" x:DataType="views:MainView">
+          <Grid.Styles>
+            <Style Selector="Path#CustomIcon">
+              <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <ContainerQuery Name="Workspace" Query="max-width:379">
+              <Style Selector="TextBlock#CustomLabel">
+                <Setter Property="IsVisible" Value="False" />
+              </Style>
+              <Style Selector="Path#CustomIcon">
+                <Setter Property="IsVisible" Value="True" />
+              </Style>
+            </ContainerQuery>
+            <ContainerQuery Name="Workspace" Query="max-width:520">
+              <Style Selector="TextBlock#LayoutWidth">
+                <Setter Property="IsVisible" Value="False" />
+              </Style>
+            </ContainerQuery>
+            <ContainerQuery Name="Workspace" Query="max-width:590">
+              <Style Selector="Grid#SideStatus">
+                <Setter Property="IsVisible" Value="False" />
+              </Style>
+            </ContainerQuery>
+          </Grid.Styles>
           <Border Grid.ColumnSpan="2" BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,1,0,0"
                   IsHitTestVisible="False" ZIndex="2" />
           <shell:ShellNavigationView x:Name="StatusMenu" SelectedIndex="0"

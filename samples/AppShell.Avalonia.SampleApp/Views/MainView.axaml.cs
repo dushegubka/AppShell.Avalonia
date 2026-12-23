@@ -82,8 +82,9 @@ public sealed partial class MainView : UserControl
         }
     }
 
-    private void UpdateRailOptions(object? sender, SizeChangedEventArgs args)
+    private void UpdateWorkspace(object? sender, SizeChangedEventArgs args)
     {
+        Shell.Classes.Set("narrow", args.NewSize.Width < 720);
         var fits = args.NewSize.Width >= MinimumPageWidth + DemoRailWidth;
         if (!fits && ReferenceEquals(LayoutPicker.SelectedItem, InlineRail))
         {

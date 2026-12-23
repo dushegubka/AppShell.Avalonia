@@ -53,6 +53,20 @@ internal sealed partial class DocumentsPage : ContentPage
         RefreshDocuments();
     }
 
+    private void UpdateDocumentLayout(object? sender, SizeChangedEventArgs args)
+    {
+        // The content width already accounts for the current menu, padding and scroll bar.
+        // Only this panel needs to observe it, including when a section is reattached.
+        if (sender is StackPanel page && args.WidthChanged)
+        {
+            var width = args.NewSize.Width;
+            page.Classes.Set("columns", width >= 720);
+            page.Classes.Set("smallArt", width <= 839);
+            page.Classes.Set("compactCover", width <= 619);
+            page.Classes.Set("textOnly", width <= 319);
+        }
+    }
+
     private async void OpenDocument(object? sender, RoutedEventArgs args) =>
         await _documents.OpenAsync(DocumentName.Text!);
 
