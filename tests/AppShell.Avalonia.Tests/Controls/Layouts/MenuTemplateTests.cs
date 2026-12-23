@@ -172,6 +172,15 @@ public sealed class MenuTemplateTests
         // Arrange
         await using var f = new LayoutFixture();
         var allow = false;
+        var selected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Shell.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == AppShell.SelectedSectionProperty && ReferenceEquals(change.NewValue, f.Other))
+            {
+                selected.TrySetResult();
+            }
+        };
+
         var button = new Button { Content = "Team" };
         f.Shell.NavigationLayouts.Add(new NavigationLayout
         {
@@ -199,6 +208,7 @@ public sealed class MenuTemplateTests
                      button.IsAttachedToVisualTree();
         allow = true;
         button.Command.Execute(button.CommandParameter);
+        await selected.Task.WaitAsync(TimeSpan.FromSeconds(5));
         f.Resize(920);
 
         // Assert

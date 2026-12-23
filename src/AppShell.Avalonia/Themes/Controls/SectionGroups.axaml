@@ -84,6 +84,48 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
     </Style>
+    <Style Selector="^.branch.tree-node /template/ Path#Chevron">
+      <Setter Property="DockPanel.Dock" Value="Left" />
+      <Setter Property="Margin" Value="2,0,10,0" />
+    </Style>
+    <Style Selector="^.tree-node:not(.branch)">
+      <Setter Property="Padding" Value="28,6,6,6" />
+    </Style>
+    <Style Selector="^.accordion.branch">
+      <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+      <Setter Property="Margin" Value="0,6,0,3" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinHeight" Value="54" />
+    </Style>
+    <Style Selector="^.accordion.branch.expanded">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    </Style>
+    <Style Selector="^.accordion.branch /template/ Path#Chevron">
+      <Setter Property="Data" Value="M0,6 H12 M6,0 V12" />
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+    </Style>
+    <Style Selector="^.accordion.branch.expanded /template/ Path#Chevron">
+      <Setter Property="Data" Value="M6,0 V12" />
+    </Style>
+    <Style Selector="^.category">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="14,8" />
+    </Style>
+    <Style Selector="^.category.branch /template/ Path#Chevron">
+      <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+    <Style Selector="^.tile, ^.radial">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    </Style>
+    <Style Selector="^.tile:not(.active), ^.radial:not(.active)">
+      <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    </Style>
+    <Style Selector="^.step">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="6,4" />
+    </Style>
     <Style Selector="^:pointerover /template/ Border#RowBackground">
       <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
     </Style>
@@ -92,6 +134,33 @@
     </Style>
     <Style Selector="^:focus-visible /template/ Border#RowBackground">
       <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationBranch" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Margin" Value="6,0,0,0" />
+    <Setter Property="Padding" Value="0,0,0,8" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationWheel" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Shell.Control}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="BoxShadow" Value="0 3 12 0 #20000000" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationStep" TargetType="Border">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="CornerRadius" Value="15" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Style Selector="^.active">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource Shell.Surface}" />
     </Style>
   </ControlTheme>
 

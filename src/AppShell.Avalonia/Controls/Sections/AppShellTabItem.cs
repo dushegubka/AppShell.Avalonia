@@ -28,7 +28,8 @@ internal sealed class AppShellTabItem : TabItem
     internal void UpdateLayout(INavigationMenu shell)
     {
         var menu = shell.NavigationMenu;
-        PseudoClasses.Set(":bar", menu == NavigationMenu.Bar);
+        PseudoClasses.Set(":bar", menu is NavigationMenu.Bar or NavigationMenu.Dock);
+        PseudoClasses.Set(":segmented", menu == NavigationMenu.Segmented);
         PseudoClasses.Set(":rail", menu == NavigationMenu.Rail);
         PseudoClasses.Set(":sidebar", menu == NavigationMenu.Sidebar);
         PseudoClasses.Set(":tabs", menu == NavigationMenu.Tabs);

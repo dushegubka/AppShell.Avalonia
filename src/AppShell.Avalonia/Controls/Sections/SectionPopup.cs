@@ -40,6 +40,11 @@ internal sealed class SectionPopup
         _first = first;
         var popup = new Flyout
         {
+            FlyoutPresenterTheme = _shell.PresentedMenu == NavigationMenu.Radial
+                ? _shell.FindResource("AppShell.NavigationRadialFlyout") as global::Avalonia.Styling.ControlTheme
+                : root is null
+                    ? _shell.Menu.Host?.Presenter?.OverflowMenuTheme
+                    : null,
             Placement = _shell.TabStripPlacement switch
             {
                 Dock.Left => PlacementMode.RightEdgeAlignedTop,
@@ -64,15 +69,19 @@ internal sealed class SectionPopup
 
     private void ShowLevel(NavigationNode? restore = null)
     {
-        var items = _level?.Children ?? _shell.NavigationTree.Skip(_first);
+        var items = _level?.Children ?? _menu.Items.Skip(_first);
+        var kind = _shell.PresentedMenu;
+        var radial = kind == NavigationMenu.Radial;
+        var mega = kind == NavigationMenu.MegaMenu && _level is not null;
+        var width = radial ? 508 : mega ? Math.Min(4, _level!.Children.Count) * 204 : 292;
         var content = new DockPanel
         {
-            Width = Math.Min(292, Math.Max(1, _shell.Bounds.Width - 36)),
+            Width = Math.Min(width, Math.Max(1, _shell.Bounds.Width - 36)),
             MaxHeight = Math.Max(44, _shell.Bounds.Height * 0.72)
         };
         content.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         Button? goBack = null;
-        if (_drill)
+        if (_drill && !radial)
         {
             var title = _level?.Group?.Header as string ?? _anchor?.Content as string;
             var back = new Button
@@ -89,7 +98,41 @@ internal sealed class SectionPopup
         }
 
         Control list;
-        if (_drill)
+        if (mega)
+        {
+            list = SectionPanels.Columns(_menu, items, content.Width);
+        }
+        else if (radial)
+        {
+            var center = new Button
+            {
+                Name = "PART_RadialCenter", Content = _level is null ? SectionPanels.CloseLabel : BackLabel,
+                Padding = new global::Avalonia.Thickness(4)
+            };
+            center.Click += OnBack;
+            if (SectionPanels.Circle(_menu, _level?.Children ?? _menu.Items, content.Width,
+                    content.MaxHeight, center) is { } circle)
+            {
+                content.Width = circle.Width;
+                list = new Border
+                {
+                    Theme = _shell.FindResource("AppShell.NavigationWheel") as global::Avalonia.Styling.ControlTheme,
+                    Child = circle
+                };
+            }
+            else
+            {
+                DockPanel.SetDock(center, Dock.Top);
+                content.Children.Add(center);
+                list = new Border
+                {
+                    Theme = _shell.FindResource("AppShell.NavigationWheel") as global::Avalonia.Styling.ControlTheme,
+                    CornerRadius = new global::Avalonia.CornerRadius(14),
+                    Child = SectionPanels.Columns(_menu, items, content.Width)
+                };
+            }
+        }
+        else if (_drill)
         {
             var panel = new StackPanel();
             foreach (var node in items)

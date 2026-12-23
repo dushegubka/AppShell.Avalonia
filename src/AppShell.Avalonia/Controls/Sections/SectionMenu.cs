@@ -14,32 +14,58 @@ internal sealed class SectionMenu
     private readonly AppShell _shell;
     private readonly GroupDisplay _display;
     private readonly SectionPopup _popup;
+    private SectionPanels? _panels;
 
     internal SectionMenu(AppShell shell, GroupDisplay display)
     {
         _shell = shell;
         _display = display;
         _popup = new SectionPopup(shell, this);
+        Items = shell.GetMenuNodes(display == GroupDisplay.Flat || shell.PresentedMenu == NavigationMenu.Launcher);
     }
 
+    internal IReadOnlyList<NavigationNode> Items { get; }
+    internal TextBox? Search => _panels?.Search;
     internal bool IsOpen => _popup.IsOpen;
     internal bool HasOverflowPopup => _popup.IsOverflow;
     internal bool Back() => _popup.Back();
     internal void Close() => _popup.Close();
 
+    internal void DrawerClosed()
+    {
+        Close();
+        _panels?.ClearFilter();
+    }
+
+    internal void SelectionChanged()
+    {
+        Close();
+        _panels?.UpdateSelection();
+    }
+
     internal Control Build()
     {
-        if (_display == GroupDisplay.Inline)
+        var kind = _shell.PresentedMenu;
+        if (kind is NavigationMenu.Grid or NavigationMenu.Launcher or
+            NavigationMenu.Radial or NavigationMenu.DualRail)
         {
-            return Tree(_shell.NavigationTree);
+            _panels = new SectionPanels(_shell, this, _popup);
+            return _panels.Build(kind.Value);
+        }
+
+        if (kind is NavigationMenu.Tree or NavigationMenu.Accordion ||
+            _display == GroupDisplay.Inline && kind is not (NavigationMenu.Stepper or NavigationMenu.MegaMenu))
+        {
+            return Tree(Items);
         }
 
         var template = _shell.FindResource("AppShell.NavigationOverflowPanelTemplate") as ITemplate<Panel>;
         var panel = template?.Build() as NavigationOverflowPanel ?? new NavigationOverflowPanel();
         panel.UseGroups(this);
-        foreach (var node in _shell.NavigationTree)
+        var step = 0;
+        foreach (var node in Items)
         {
-            panel.Children.Add(Row(node, false));
+            panel.Children.Add(Row(node, false, step: kind == NavigationMenu.Stepper ? ++step : 0));
         }
 
         panel.ApplyLayout(_shell);
@@ -51,10 +77,10 @@ internal sealed class SectionMenu
         _popup.Open(anchor, null, _display == GroupDisplay.DrillDown, first);
     }
 
-    internal Button Row(NavigationNode node, bool nested, bool showIcon = true)
+    internal Button Row(NavigationNode node, bool nested, bool showIcon = true, int step = 0)
     {
         var list = nested || _shell.PresentedMenu is NavigationMenu.Sidebar or NavigationMenu.Drawer;
-        var button = new NavigationRow(_shell, node, list, showIcon).Button;
+        var button = new NavigationRow(_shell, node, list, showIcon, step).Button;
         button.Click += OnClick;
         return button;
     }
@@ -85,6 +111,10 @@ internal sealed class SectionMenu
         {
             node.IsExpanded = !node.IsExpanded;
         }
+        else if (_panels?.OpenBranch(node) == true)
+        {
+            return;
+        }
         else if (_popup.IsOpen)
         {
             _popup.Enter(node);
@@ -92,6 +122,17 @@ internal sealed class SectionMenu
         else
         {
             _popup.Open(anchor, node, _display == GroupDisplay.DrillDown);
+        }
+    }
+
+    private void CollapsePeers(NavigationNode node)
+    {
+        foreach (var peer in node.Parent?.Children ?? _shell.NavigationTree)
+        {
+            if (peer != node && peer.IsExpanded)
+            {
+                peer.IsExpanded = false;
+            }
         }
     }
 
@@ -199,8 +240,24 @@ internal sealed class SectionMenu
 
     private TreeViewItem Branch(NavigationNode node, bool showIcon)
     {
+        // Several peers can be open in Tree. On entering Accordion keep the selected path.
+        if (_shell.PresentedMenu == NavigationMenu.Accordion && node.IsExpanded && !node.IsActive &&
+            (node.Parent?.Children ?? _shell.NavigationTree).Any(peer => peer.IsActive && peer.IsExpanded))
+        {
+            node.IsExpanded = false;
+        }
+
         var header = Row(node, true, showIcon);
         header.Classes.Add("inline");
+        if (_shell.PresentedMenu == NavigationMenu.Tree)
+        {
+            header.Classes.Add("tree-node");
+        }
+        else if (_shell.PresentedMenu == NavigationMenu.Accordion)
+        {
+            header.Classes.Add("accordion");
+        }
+
         var item = new TreeViewItem
         {
             DataContext = node,
@@ -231,6 +288,11 @@ internal sealed class SectionMenu
 
     private void UpdateBranch(TreeViewItem item)
     {
+        if (_shell.PresentedMenu == NavigationMenu.Accordion && item.IsExpanded)
+        {
+            CollapsePeers((NavigationNode)item.DataContext!);
+        }
+
         if (!item.IsExpanded)
         {
             item.Items.Clear();

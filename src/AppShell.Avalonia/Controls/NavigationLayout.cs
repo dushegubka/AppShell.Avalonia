@@ -100,9 +100,10 @@ public sealed class NavigationLayout
     /// The template receives the owning <see cref="AppShell"/> or <see cref="ShellNavigationView"/>
     /// as its data context. Reusing the same template instance across adjacent layouts preserves the
     /// menu control. A different template replaces only that control, not the current page or its stack.
-    /// The template owns item layout, grouping, overflow and selection visuals. Use
+    /// Place a <see cref="NavigationItemsPresenter"/> in the template for built-in selection,
+    /// grouping and overflow inside your own layout. For fully custom items use
     /// <see cref="AppShell.SelectItemCommand"/> with the original item on AppShell, or bind SelectedItem
-    /// on ShellNavigationView. Leave this property null for built-in menu presentation.
+    /// on ShellNavigationView. Without a presenter the template owns item layout and overflow.
     /// </remarks>
     public IDataTemplate? MenuTemplate { get; init; }
 

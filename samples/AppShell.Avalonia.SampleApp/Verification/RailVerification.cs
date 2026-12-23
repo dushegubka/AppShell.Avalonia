@@ -10,6 +10,7 @@ using global::AppShell.Avalonia.SampleApp.Views;
 
 internal static class RailVerification
 {
+    private const string MissingLayout = "Every built-in menu must be selectable in the sample.";
     private const string Missing = "The menu selector must expose both native rail modes.";
     private const string StateLost = "Expanding the rail must retain the current editor and its section.";
     private const string MissingToggle = "The side rail must have a visible toggle.";
@@ -29,6 +30,9 @@ internal static class RailVerification
                      .SingleOrDefault(button => button.Name == "CustomMenu") ??
                      throw new InvalidOperationException(MissingTemplate);
         SampleVerification.Require(picker.IsEffectivelyVisible, Missing);
+        var offered = picker.Items.OfType<ComboBoxItem>().Select(item => item.Tag).OfType<NavigationMenu>()
+            .Append(NavigationMenu.Rail).ToHashSet();
+        SampleVerification.Require(offered.SetEquals(Enum.GetValues<NavigationMenu>()), MissingLayout);
         var detached = false;
         editor.DetachedFromVisualTree += OnDetached;
         try
@@ -39,6 +43,15 @@ internal static class RailVerification
             var status = ((Control)shell.Footer!).GetVisualDescendants().OfType<ShellNavigationView>().Single();
             SampleVerification.Require(!status.GetVisualDescendants().OfType<Button>()
                 .Any(b => b.Name == "PART_OverflowButton" && b.IsEffectivelyVisible), DuplicateOverflow);
+            picker.SelectedIndex = 3;
+            Layout();
+            VerifyMenu(NavigationMenu.Bar);
+            custom.IsChecked = false;
+            Layout();
+            SampleVerification.Require(shell.NavigationMenu == NavigationMenu.Bar, Missing);
+            custom.IsChecked = true;
+            picker.SelectedIndex = 0;
+            Layout();
             foreach (var (width, kind) in new[]
                      {
                          (420, NavigationMenu.Bar), (600, NavigationMenu.Drawer), (760, NavigationMenu.Tabs),
@@ -62,6 +75,11 @@ internal static class RailVerification
                     Layout();
                     SampleVerification.Require(shell.NavigationMenu == kind, MissingTemplate);
                     VerifyMenu(kind);
+                    custom.IsChecked = false;
+                    Layout();
+                    SampleVerification.Require(shell.NavigationMenu == kind, MissingTemplate);
+                    custom.IsChecked = true;
+                    Layout();
                 }
             }
 
@@ -110,6 +128,8 @@ internal static class RailVerification
             if (kind is NavigationMenu.Bar or NavigationMenu.Tabs)
             {
                 var panel = shell.ItemsPanelRoot;
+                SampleVerification.Require(panel?.GetVisualAncestors().OfType<NavigationItemsPresenter>().Any() == true,
+                    MissingTemplate);
                 var more = panel?.GetVisualDescendants().OfType<Button>()
                     .SingleOrDefault(button => button.Name == "PART_OverflowButton");
                 SampleVerification.Require(panel is not null && panel.IsAttachedToVisualTree() &&
@@ -120,6 +140,11 @@ internal static class RailVerification
                                                flyout.Items.Count > 0, MissingOverflow);
                 }
 
+                return;
+            }
+
+            if (kind is not (NavigationMenu.Drawer or NavigationMenu.Rail or NavigationMenu.Sidebar))
+            {
                 return;
             }
 

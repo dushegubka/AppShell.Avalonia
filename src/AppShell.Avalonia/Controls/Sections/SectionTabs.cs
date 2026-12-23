@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Controls.Sections;
 using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Input;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Threading;
@@ -92,8 +93,12 @@ internal sealed class SectionTabs
         tab.SetCurrentValue(ContentControl.ContentProperty, section);
         if (_shell.UsesGroupedMenu || _shell.Menu.Host?.UsesCustomMenu == true)
         {
-            tab.SetCurrentValue(HeaderedContentControl.HeaderProperty, null);
+            // A code template can set Content directly, without a binding to clear on detachment.
+            ReleasePresentedControl(tab, section.Icon);
+            ReleasePresentedControl(tab, section.Header);
+            ReleasePresentedControl(tab, section.Badge);
             tab.SetCurrentValue(HeaderedContentControl.HeaderTemplateProperty, null);
+            tab.SetCurrentValue(HeaderedContentControl.HeaderProperty, null);
             return;
         }
 
@@ -118,7 +123,8 @@ internal sealed class SectionTabs
             tab.SetCurrentValue(HeaderedContentControl.HeaderProperty, item);
             tab.SetCurrentValue(HeaderedContentControl.HeaderTemplateProperty, itemTemplate);
         }
-        else if ((_shell.CurrentLayout?.ItemTemplate ?? _shell.NavigationItemTemplate) is { } navigationTemplate &&
+        else if ((_shell.Menu.Host?.Presenter?.ItemTemplate ?? _shell.CurrentLayout?.ItemTemplate ??
+                     _shell.NavigationItemTemplate) is { } navigationTemplate &&
                  item is not null)
         {
             tab.SetCurrentValue(HeaderedContentControl.HeaderProperty, new ShellNavigationItem(item, section));
@@ -136,6 +142,15 @@ internal sealed class SectionTabs
         }
 
         _tabBindings.Add(tab, bindings.ToArray());
+    }
+
+    private static void ReleasePresentedControl(TabItem tab, object? value)
+    {
+        if (value is Control control && control.GetVisualParent() is ContentPresenter presenter &&
+            ReferenceEquals(presenter.Content, control) && tab.IsVisualAncestorOf(presenter))
+        {
+            presenter.SetCurrentValue(ContentPresenter.ContentProperty, null);
+        }
     }
 
     internal void ClearTabBindings(TabItem tab)

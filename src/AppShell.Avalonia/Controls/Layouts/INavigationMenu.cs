@@ -7,6 +7,7 @@ using global::Avalonia.Controls;
 internal interface INavigationMenu
 {
     TabControl Control { get; }
+    NavigationMenuHost? Host { get; }
     NavigationLayout? CurrentLayout { get; }
     NavigationMenu? NavigationMenu { get; }
     NavigationLabels NavigationLabels { get; }

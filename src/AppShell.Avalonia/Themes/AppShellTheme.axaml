@@ -111,6 +111,14 @@
       <Setter Property="Padding" Value="14,8" />
       <Setter Property="MinWidth" Value="56" />
     </Style>
+    <Style Selector="^:segmented">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,6" />
+    </Style>
+    <Style Selector="^:segmented:selected">
+      <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    </Style>
     <Style Selector="^:rail, ^.shell-rail">
       <Setter Property="CornerRadius" Value="18" />
       <Setter Property="Padding" Value="4,10" />
@@ -159,6 +167,11 @@
                 <Style Selector="Border#PART_NavigationSurface.default-surface">
                   <Setter Property="Background" Value="{DynamicResource Shell.Control}" />
                   <Setter Property="Padding" Value="6" />
+                </Style>
+                <Style Selector="Border#PART_NavigationSurface.default-surface.segmented">
+                  <Setter Property="CornerRadius" Value="16" />
+                  <Setter Property="Padding" Value="4" />
+                  <Setter Property="Margin" Value="8" />
                 </Style>
                 <Style Selector="Border#PART_NavigationSurface.default-surface.sidebar">
                   <Setter Property="Width" Value="{DynamicResource AppShell.SidebarWidth}" />

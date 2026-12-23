@@ -377,6 +377,16 @@
               <ComboBoxItem Content="Tabs" Tag="{x:Static shell:NavigationMenu.Tabs}" />
               <ComboBoxItem Content="Drawer" Tag="{x:Static shell:NavigationMenu.Drawer}" />
               <ComboBoxItem Content="Sidebar" Tag="{x:Static shell:NavigationMenu.Sidebar}" />
+              <ComboBoxItem Content="Dock" Tag="{x:Static shell:NavigationMenu.Dock}" />
+              <ComboBoxItem Content="Segmented" Tag="{x:Static shell:NavigationMenu.Segmented}" />
+              <ComboBoxItem Content="Tree" Tag="{x:Static shell:NavigationMenu.Tree}" />
+              <ComboBoxItem Content="Stepper" Tag="{x:Static shell:NavigationMenu.Stepper}" />
+              <ComboBoxItem Content="Grid" Tag="{x:Static shell:NavigationMenu.Grid}" />
+              <ComboBoxItem Content="Launcher" Tag="{x:Static shell:NavigationMenu.Launcher}" />
+              <ComboBoxItem Content="MegaMenu" Tag="{x:Static shell:NavigationMenu.MegaMenu}" />
+              <ComboBoxItem Content="Accordion" Tag="{x:Static shell:NavigationMenu.Accordion}" />
+              <ComboBoxItem Content="DualRail" Tag="{x:Static shell:NavigationMenu.DualRail}" />
+              <ComboBoxItem Content="Radial" Tag="{x:Static shell:NavigationMenu.Radial}" />
             </ComboBox>
             <TextBlock Text="Template" IsVisible="{Binding #AlternateLayout.IsChecked}"
                        FontWeight="SemiBold" Foreground="{DynamicResource Shell.Accent}" />

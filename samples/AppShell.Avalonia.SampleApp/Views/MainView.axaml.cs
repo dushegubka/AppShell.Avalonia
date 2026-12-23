@@ -2,7 +2,9 @@ namespace AppShell.Avalonia.SampleApp.Views;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Pages;
@@ -102,7 +104,33 @@ public sealed partial class MainView : UserControl
         }
 
         var kind = choice.Tag is NavigationMenu menu ? menu : NavigationMenu.Rail;
-        var rule = layouts.Single(layout => layout.Menu == kind);
+        var rule = layouts.FirstOrDefault(layout => layout.Menu == kind);
+        if (rule is null)
+        {
+            rules.Add(new NavigationLayout
+            {
+                Menu = kind,
+                MenuTemplate = CustomMenu.IsChecked == true ? this.FindResource("AccentMenu") as IDataTemplate : null,
+                Placement = kind switch
+                {
+                    NavigationMenu.Tree or NavigationMenu.Accordion or NavigationMenu.DualRail => Dock.Left,
+                    NavigationMenu.Dock or NavigationMenu.Radial => Dock.Bottom,
+                    _ => Dock.Top
+                },
+                Width = kind switch
+                {
+                    NavigationMenu.Tree or NavigationMenu.Accordion => 202,
+                    NavigationMenu.DualRail => 292,
+                    _ => double.NaN
+                },
+                Labels = kind is NavigationMenu.Dock or NavigationMenu.DualRail or NavigationMenu.Radial
+                    ? NavigationLabels.Never
+                    : NavigationLabels.Always,
+                Spacing = 4
+            });
+            return;
+        }
+
         rules.Add(new NavigationLayout
         {
             Menu = kind,

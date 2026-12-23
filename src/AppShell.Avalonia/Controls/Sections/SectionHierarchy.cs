@@ -19,6 +19,18 @@ internal sealed class SectionHierarchy
     internal bool HasGroups => _groups.Count != 0;
     internal IReadOnlyList<NavigationNode> Roots { get; private set; } = [];
 
+    internal NavigationNode[] OrderedLeaves()
+    {
+        var source = _shell.NavigationItems;
+        var result = new NavigationNode[source.Count];
+        for (var index = 0; index < result.Length; index++)
+        {
+            result[index] = _leaves[source[index].Section];
+        }
+
+        return result;
+    }
+
     internal void Disconnect()
     {
         foreach (var group in _groups.Keys)
