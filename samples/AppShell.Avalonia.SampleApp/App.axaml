@@ -8,6 +8,8 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://AppShell.Avalonia/Themes/AppShellTheme.axaml" />
         <ResourceInclude Source="avares://AppShell.Avalonia/Themes/OverlayTheme.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/Palettes.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/DocumentIllustration.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

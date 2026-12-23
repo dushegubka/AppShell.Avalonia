@@ -5,14 +5,14 @@
              x:DataType="mail:MessageViewModel"
              NavigationPage.HasNavigationBar="False">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="12,16" Spacing="12">
-      <TextBlock Text="{Binding Message.Sender}" Opacity="0.7" />
+    <StackPanel Margin="20" Spacing="16">
+      <TextBlock Text="{Binding Message.Sender}" Classes="subtle" />
       <TextBlock Text="{Binding Message.Subject}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" />
       <TextBlock Text="{Binding Message.Body}" TextWrapping="Wrap" />
-      <WrapPanel>
+      <WrapPanel Classes="actions">
         <Button x:Name="OpenAttachment" Classes="primary" Content="{Binding Message.Attachment}"
-                Command="{Binding OpenAttachment}" Margin="0,0,8,8" />
-        <Button Content="Local dialog" Command="{Binding ShowDetails}" Margin="0,0,0,8" />
+                Command="{Binding OpenAttachment}" />
+        <Button Content="Local dialog" Command="{Binding ShowDetails}" />
       </WrapPanel>
     </StackPanel>
   </ScrollViewer>

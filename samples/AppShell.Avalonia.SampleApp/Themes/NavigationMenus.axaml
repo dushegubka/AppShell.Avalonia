@@ -5,6 +5,11 @@
         xmlns:converters="using:Avalonia.Data.Converters"
         xmlns:collections="using:Avalonia.Collections">
   <Styles.Resources>
+    <ControlTheme x:Key="SidebarSurface" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+      <Setter Property="BorderThickness" Value="0,0,1,0" />
+    </ControlTheme>
     <ItemsPanelTemplate x:Key="VerticalSections">
       <StackPanel Spacing="6" />
     </ItemsPanelTemplate>
@@ -74,20 +79,14 @@
 
     <DataTemplate x:Key="AccentMenu" x:DataType="shell:AppShell">
       <shell:NavigationItemsPresenter OverflowButtonTheme="{StaticResource MoreButton}">
-        <shell:NavigationItemsPresenter.Resources>
-          <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-              <ResourceDictionary x:Key="Light">
-                <SolidColorBrush x:Key="Shell.Accent" Color="#00695F" />
-                <SolidColorBrush x:Key="Shell.Selected" Color="#C9F0E6" />
-              </ResourceDictionary>
-              <ResourceDictionary x:Key="Dark">
-                <SolidColorBrush x:Key="Shell.Accent" Color="#81E5CD" />
-                <SolidColorBrush x:Key="Shell.Selected" Color="#174B45" />
-              </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-          </ResourceDictionary>
-        </shell:NavigationItemsPresenter.Resources>
+        <shell:NavigationItemsPresenter.Styles>
+          <Style Selector="Button.active, TabItem:selected">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Sample.Strong}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+            <Setter Property="BorderThickness" Value="1" />
+          </Style>
+        </shell:NavigationItemsPresenter.Styles>
       </shell:NavigationItemsPresenter>
     </DataTemplate>
 

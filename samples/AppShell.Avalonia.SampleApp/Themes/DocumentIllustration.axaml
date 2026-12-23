@@ -1,0 +1,54 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- One drawing, tinted by the window's current palette. -->
+  <ControlTheme x:Key="Sample.DocumentIllustration" TargetType="ContentControl">
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Viewbox Stretch="Uniform">
+          <Canvas Width="310" Height="206">
+            <Path Data="M22,144 C41,161 153,202 208,190 C266,178 299,145 275,129 L159,84 Z"
+                  Fill="{DynamicResource Sample.ArtShade}" Opacity="0.08" />
+            <Path
+              Data="M32,119 L177,64 284,114 V123 Q284,128 276,132 L156,189 Q147,194 137,189 L40,143 Q32,139 32,133 Z"
+              Fill="{DynamicResource Sample.ArtShade}" />
+            <Path
+              Data="M38,120 L159,62 Q166,58 175,62 L277,110 Q291,117 277,124 L155,182 Q147,186 137,182 L39,135 Q25,128 38,120 Z"
+              Fill="{DynamicResource Sample.ArtSide}" Stroke="{DynamicResource Sample.ArtRim}" StrokeThickness="1.5" />
+            <Path
+              Data="M45,102 L166,44 Q174,40 182,44 L283,92 Q296,99 283,106 L161,164 Q152,168 143,164 L45,117 Q31,110 45,102 Z"
+              Fill="{DynamicResource Sample.ArtRim}" Stroke="{DynamicResource Shell.Surface}" StrokeThickness="2" />
+            <Path
+              Data="M38,88 L157,30 Q167,25 176,30 L275,78 Q289,85 275,92 L155,150 Q146,154 137,150 L38,103 Q24,96 38,88 Z"
+              Fill="{DynamicResource Shell.Surface}" Stroke="{DynamicResource Sample.ArtSide}" StrokeThickness="1.2" />
+            <Path
+              Data="M29,77 L153,17 Q162,13 172,17 L271,64 Q285,71 271,78 L147,138 Q138,142 129,138 L29,91 Q15,84 29,77 Z"
+              Fill="{DynamicResource Shell.Surface}" Stroke="{DynamicResource Sample.ArtSide}" StrokeThickness="1.6" />
+            <Path
+              Data="M34,79 L157,20 Q163,17 169,20 L267,67 Q277,71 267,76 L144,135 Q138,138 131,135 L33,88 Q24,84 34,79 Z"
+              Fill="{DynamicResource Sample.ArtRim}" Opacity="0.12" />
+            <Path Data="M65,81 L87,70 M76,87 L98,76" Stroke="{DynamicResource Sample.ArtMark}"
+                  StrokeThickness="4" StrokeLineCap="Round" />
+            <Path Data="M105,61 L157,36 M117,67 L189,33" Stroke="{DynamicResource Sample.ArtRim}"
+                  StrokeThickness="3" StrokeLineCap="Round" />
+            <Path Data="M92,95 L192,47 M105,101 L206,53 M118,107 L190,72 M131,113 L160,99"
+                  Stroke="{DynamicResource Sample.ArtSide}" Opacity="0.57" StrokeThickness="3.1" StrokeLineCap="Round" />
+            <Path Data="M191,116 L246,90 263,98 208,125 203,116 Z" Fill="{DynamicResource Sample.ArtMark}" />
+            <Path Data="M209,153 L276,120" Stroke="{DynamicResource Sample.ArtShade}" StrokeThickness="8"
+                  StrokeLineCap="Round" Opacity="0.18" />
+            <Path Data="M199,153 L214,137 280,105 Q288,102 291,108 L293,112 Q296,118 289,121 L222,153 200,157 Z"
+                  Fill="{DynamicResource Sample.ArtShade}" Stroke="{DynamicResource Sample.ArtShade}"
+                  StrokeJoin="Round" />
+            <Path Data="M214,137 L280,105 Q286,102 290,107 L219,144 Z"
+                  Fill="{DynamicResource Sample.ArtRim}" />
+            <Path Data="M219,144 L291,108 L293,113 221,149 Z" Fill="{DynamicResource Sample.ArtSide}" />
+            <Path Data="M200,155 L214,137 222,153 Z" Fill="{DynamicResource Shell.Surface}" />
+            <Path Data="M199,155 L205,149 208,155 Z" Fill="{DynamicResource Sample.ArtMark}" />
+            <Path Data="M272,110 L279,124" Stroke="{DynamicResource Shell.Surface}" StrokeThickness="2.5" />
+          </Canvas>
+        </Viewbox>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

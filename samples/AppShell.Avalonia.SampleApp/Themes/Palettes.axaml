@@ -1,0 +1,115 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:AppShell.Avalonia.SampleApp.Themes">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="Shell.Surface" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Shell.Text" Color="#202139" />
+      <SolidColorBrush x:Key="Shell.Control" Color="#F5F5FB" />
+      <SolidColorBrush x:Key="Shell.Edge" Color="#E5E6F0" />
+      <SolidColorBrush x:Key="Shell.Hover" Color="#EFEFFC" />
+      <SolidColorBrush x:Key="Shell.Selected" Color="#EAE8FF" />
+      <SolidColorBrush x:Key="Shell.Muted" Color="#646783" />
+      <SolidColorBrush x:Key="Shell.Accent" Color="#5A4BD9" />
+      <SolidColorBrush x:Key="Sample.Canvas" Color="#F4F5FA" />
+      <SolidColorBrush x:Key="Sample.Strong" Color="#4030BD" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#5A4BD9" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetHandleBrush" Color="#646783" />
+      <SolidColorBrush x:Key="Sample.ArtRim" Color="#D5D0FA" />
+      <SolidColorBrush x:Key="Sample.ArtSide" Color="#A9A1E6" />
+      <SolidColorBrush x:Key="Sample.ArtShade" Color="#766BC9" />
+      <SolidColorBrush x:Key="Sample.ArtMark" Color="#6557C7" />
+      <LinearGradientBrush x:Key="Sample.Cover" StartPoint="0%,10%" EndPoint="100%,70%">
+        <GradientStop Color="#F2F1FF" Offset="0" />
+        <GradientStop Color="#EDEBFC" Offset="0.58" />
+        <GradientStop Color="#E4E0FA" Offset="1" />
+      </LinearGradientBrush>
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="Shell.Surface" Color="#1B1E2E" />
+      <SolidColorBrush x:Key="Shell.Text" Color="#F2F2FF" />
+      <SolidColorBrush x:Key="Shell.Control" Color="#25293D" />
+      <SolidColorBrush x:Key="Shell.Edge" Color="#333850" />
+      <SolidColorBrush x:Key="Shell.Hover" Color="#30354E" />
+      <SolidColorBrush x:Key="Shell.Selected" Color="#383560" />
+      <SolidColorBrush x:Key="Shell.Muted" Color="#A9AEC9" />
+      <SolidColorBrush x:Key="Shell.Accent" Color="#B4A5FF" />
+      <SolidColorBrush x:Key="Sample.Canvas" Color="#10131F" />
+      <SolidColorBrush x:Key="Sample.Strong" Color="#D5CBFF" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#1B1E2E" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#B4A5FF" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#1B1E2E" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetHandleBrush" Color="#A9AEC9" />
+      <SolidColorBrush x:Key="Sample.ArtRim" Color="#8880CE" />
+      <SolidColorBrush x:Key="Sample.ArtSide" Color="#615BB0" />
+      <SolidColorBrush x:Key="Sample.ArtShade" Color="#49428D" />
+      <SolidColorBrush x:Key="Sample.ArtMark" Color="#B6ADFF" />
+      <LinearGradientBrush x:Key="Sample.Cover" StartPoint="0%,10%" EndPoint="100%,70%">
+        <GradientStop Color="#292944" Offset="0" />
+        <GradientStop Color="#2D2C50" Offset="0.58" />
+        <GradientStop Color="#323156" Offset="1" />
+      </LinearGradientBrush>
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="{x:Static local:SamplePalettes.Dune}">
+      <SolidColorBrush x:Key="Shell.Surface" Color="#FFFCF8" />
+      <SolidColorBrush x:Key="Shell.Text" Color="#37281F" />
+      <SolidColorBrush x:Key="Shell.Control" Color="#F7F1EA" />
+      <SolidColorBrush x:Key="Shell.Edge" Color="#E9DFD4" />
+      <SolidColorBrush x:Key="Shell.Hover" Color="#F8EBDE" />
+      <SolidColorBrush x:Key="Shell.Selected" Color="#FCE5D3" />
+      <SolidColorBrush x:Key="Shell.Muted" Color="#776355" />
+      <SolidColorBrush x:Key="Shell.Accent" Color="#AD4525" />
+      <SolidColorBrush x:Key="Sample.Canvas" Color="#F6F0E9" />
+      <SolidColorBrush x:Key="Sample.Strong" Color="#8D331C" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#FFFCF8" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#AD4525" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#FFFCF8" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetHandleBrush" Color="#776355" />
+      <SolidColorBrush x:Key="Sample.ArtRim" Color="#F3CBAD" />
+      <SolidColorBrush x:Key="Sample.ArtSide" Color="#D9A381" />
+      <SolidColorBrush x:Key="Sample.ArtShade" Color="#B77351" />
+      <SolidColorBrush x:Key="Sample.ArtMark" Color="#A64C2A" />
+      <LinearGradientBrush x:Key="Sample.Cover" StartPoint="0%,10%" EndPoint="100%,70%">
+        <GradientStop Color="#FAF0E7" Offset="0" />
+        <GradientStop Color="#F7E9DE" Offset="0.58" />
+        <GradientStop Color="#F3DECB" Offset="1" />
+      </LinearGradientBrush>
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="{x:Static local:SamplePalettes.Forest}">
+      <SolidColorBrush x:Key="Shell.Surface" Color="#132C2A" />
+      <SolidColorBrush x:Key="Shell.Text" Color="#E2F4EC" />
+      <SolidColorBrush x:Key="Shell.Control" Color="#1E3B37" />
+      <SolidColorBrush x:Key="Shell.Edge" Color="#2B4842" />
+      <SolidColorBrush x:Key="Shell.Hover" Color="#294F47" />
+      <SolidColorBrush x:Key="Shell.Selected" Color="#1E5246" />
+      <SolidColorBrush x:Key="Shell.Muted" Color="#A3C1B5" />
+      <SolidColorBrush x:Key="Shell.Accent" Color="#75E5BC" />
+      <SolidColorBrush x:Key="Sample.Canvas" Color="#0C201F" />
+      <SolidColorBrush x:Key="Sample.Strong" Color="#A3F4CC" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#132C2A" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#75E5BC" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetSurfaceBrush" Color="#132C2A" />
+      <SolidColorBrush x:Key="AppShell.Overlay.BottomSheetHandleBrush" Color="#A3C1B5" />
+      <SolidColorBrush x:Key="Sample.ArtRim" Color="#74B8A2" />
+      <SolidColorBrush x:Key="Sample.ArtSide" Color="#3B8A76" />
+      <SolidColorBrush x:Key="Sample.ArtShade" Color="#226555" />
+      <SolidColorBrush x:Key="Sample.ArtMark" Color="#A3E6CF" />
+      <LinearGradientBrush x:Key="Sample.Cover" StartPoint="0%,10%" EndPoint="100%,70%">
+        <GradientStop Color="#153B36" Offset="0" />
+        <GradientStop Color="#173D36" Offset="0.58" />
+        <GradientStop Color="#1C4943" Offset="1" />
+      </LinearGradientBrush>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <CornerRadius x:Key="Sample.Corner">18</CornerRadius>
+  <CornerRadius x:Key="AppShell.Overlay.CornerRadius">20</CornerRadius>
+  <CornerRadius x:Key="AppShell.Overlay.BottomSheetCornerRadius">24,24,0,0</CornerRadius>
+  <Thickness x:Key="AppShell.Overlay.Padding">20</Thickness>
+  <SolidColorBrush x:Key="AppShell.Overlay.ScrimBrush" Color="#81101426" />
+</ResourceDictionary>

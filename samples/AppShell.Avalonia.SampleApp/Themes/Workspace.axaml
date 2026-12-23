@@ -1,0 +1,141 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="StackPanel#ToolbarContent">
+    <Setter Property="Margin" Value="18,9" />
+  </Style>
+  <Style Selector="StackPanel.tools > ToggleButton">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="11,6" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+  <Style Selector="StackPanel.tools > ComboBox">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Padding" Value="9,5" />
+  </Style>
+  <Style Selector="ComboBox#ThemePicker">
+    <Setter Property="Width" Value="119" />
+  </Style>
+  <Style Selector="ScrollViewer.toolbar">
+    <Setter Property="MaxHeight" Value="224" />
+  </Style>
+  <Style Selector="DockPanel#DrawerBar">
+    <Setter Property="Grid.Column" Value="1" />
+    <Setter Property="Margin" Value="8,0,20,0" />
+  </Style>
+  <Style Selector="UniformGrid#EdgeButtons > ToggleButton">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Margin" Value="2,0" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
+  <Style Selector="StackPanel.tools, UniformGrid#EdgeButtons">
+    <Setter Property="TextElement.FontSize" Value="13" />
+  </Style>
+  <Style Selector="Path.edgeIcon">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Stroke" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton:checked Path.edgeIcon">
+    <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
+  </Style>
+  <ContainerQuery Name="Workspace" Query="min-width:880">
+    <Style Selector="UniformGrid#EdgeButtons TextBlock.edgeLabel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="UniformGrid#EdgeButtons > ToggleButton">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="MinWidth" Value="44" />
+      <Setter Property="Padding" Value="5" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:879">
+    <Style Selector="DockPanel#DrawerBar">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Margin" Value="0,3,0,0" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:379">
+    <Style Selector="ComboBox#ThemePicker">
+      <Setter Property="Width" Value="54" />
+      <Setter Property="Padding" Value="7,5" />
+    </Style>
+    <Style Selector="TextBlock.paletteLabel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:589">
+    <Style Selector="StackPanel.tools > ToggleButton">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="MinWidth" Value="44" />
+      <Setter Property="Padding" Value="3" />
+    </Style>
+    <Style Selector="ToggleButton#AlternateLayout">
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="x:String">
+          <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M1,6 H17 M7,6 V15" />
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleButton#EventToggle">
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="x:String">
+          <Path Classes="edgeIcon" Data="M0,8 H4 L7,1 11,15 14,8 H18" />
+        </DataTemplate>
+      </Setter>
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:419">
+    <Style Selector="UniformGrid#EdgeButtons Path.edgeIcon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="UniformGrid#EdgeButtons > ToggleButton">
+      <Setter Property="Padding" Value="3" />
+    </Style>
+    <Style Selector="StackPanel#ToolbarContent">
+      <Setter Property="Margin" Value="8,4" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:509">
+    <Style Selector="TextBlock#AppTitle">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-height:430">
+    <Style Selector="ScrollViewer.toolbar">
+      <Setter Property="MaxHeight" Value="108" />
+    </Style>
+  </ContainerQuery>
+  <Style Selector="Path#CustomIcon">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <ContainerQuery Name="Workspace" Query="max-width:379">
+    <Style Selector="TextBlock#CustomLabel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Path#CustomIcon">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:520">
+    <Style Selector="TextBlock#LayoutWidth">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ContainerQuery>
+  <ContainerQuery Name="Workspace" Query="max-width:590">
+    <Style Selector="TextBlock#DrawersLabel, Grid#SideStatus">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ContainerQuery>
+</Styles>

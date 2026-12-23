@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
-using global::Avalonia;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Pages;
@@ -19,19 +18,19 @@ internal sealed class TicketScannerPage : ContentPage
     {
         DataContext = model;
         Header = PageTitle;
-        AcceptButton = new Button { Content = AcceptLabel };
+        AcceptButton = new Button { Content = AcceptLabel, Classes = { "primary" } };
         AcceptButton.Click += async (_, _) => await model.AcceptSampleAsync();
-        Content = new StackPanel
+        var panel = new StackPanel
         {
-            Margin = new Thickness(24),
-            Spacing = 12,
+            Classes = { "page", "form" },
             Children =
             {
-                new TextBlock { Text = FormatLabel + model.Format },
-                new TextBlock { Text = model.SampleTicket.Value },
+                new TextBlock { Text = FormatLabel + model.Format, Classes = { "hint" } },
+                new TextBlock { Text = model.SampleTicket.Value, Classes = { "title" } },
                 AcceptButton
             }
         };
+        Content = new ScrollViewer { Content = panel };
     }
 
     internal Button AcceptButton { get; }

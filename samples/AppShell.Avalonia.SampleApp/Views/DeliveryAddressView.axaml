@@ -3,9 +3,9 @@
              xmlns:delivery="using:AppShell.Avalonia.SampleApp.ViewModels.Delivery"
              x:Class="AppShell.Avalonia.SampleApp.Views.DeliveryAddressView"
              x:DataType="delivery:DeliveryAddressForm">
-  <StackPanel MinWidth="200" Spacing="8">
+  <StackPanel MinWidth="200" Spacing="12">
     <TextBlock Classes="heading" Text="Delivery address" />
-    <TextBox Name="DeliveryAddressInput" AutomationProperties.Name="Delivery address"
+    <TextBox Classes="formField" Name="DeliveryAddressInput" AutomationProperties.Name="Delivery address"
              Text="{Binding Address, Mode=TwoWay}" />
     <WrapPanel Classes="actions">
       <Button Classes="primary" Content="Save address" Click="SaveAddress" />

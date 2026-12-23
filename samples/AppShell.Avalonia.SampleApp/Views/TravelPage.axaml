@@ -4,7 +4,7 @@
              x:ClassModifier="internal"
              NavigationPage.HasNavigationBar="False">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Classes="page">
+    <StackPanel Classes="page form">
       <TextBlock Classes="title" Text="Travel" />
       <Border Classes="example">
         <StackPanel>
@@ -22,11 +22,11 @@
         <StackPanel>
           <TextBlock Classes="heading" Text="Deep links" />
           <TextBlock Classes="hint" Text="Open the same pages or an address form from a link." />
-          <WrapPanel Classes="actions">
+          <StackPanel Classes="choices">
             <Button Content="Open travel://flights/501" Click="OpenFlightLink" />
             <Button Content="Open travel://scan/Aztec" Click="ScanLinkedTicket" />
             <Button Content="Open delivery link" Click="OpenDeliveryLink" />
-          </WrapPanel>
+          </StackPanel>
           <TextBlock x:Name="LinkedAddress" Classes="result" />
         </StackPanel>
       </Border>

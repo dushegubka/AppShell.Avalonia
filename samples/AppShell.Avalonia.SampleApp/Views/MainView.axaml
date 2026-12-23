@@ -4,6 +4,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:palettes="using:AppShell.Avalonia.SampleApp.Themes"
+             xmlns:styling="using:Avalonia.Styling"
              xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
              xmlns:dismissal="using:AppShell.Avalonia.Overlays.Dismissal"
              xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
@@ -20,54 +22,9 @@
     <Style Selector="shell|AppShell.alternate">
       <Setter Property="Theme" Value="{DynamicResource AlternateShellTheme}" />
     </Style>
-    <Style Selector="StackPanel.tools > ToggleButton">
-      <Setter Property="MinHeight" Value="40" />
-      <Setter Property="Padding" Value="9,6" />
-    </Style>
-    <Style Selector="ScrollViewer.toolbar">
-      <Setter Property="MaxHeight" Value="224" />
-    </Style>
-    <Style Selector="DockPanel#DrawerBar">
-      <Setter Property="Grid.Column" Value="1" />
-      <Setter Property="Margin" Value="8,0,14,0" />
-    </Style>
-    <Style Selector="UniformGrid#EdgeButtons > ToggleButton">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="Padding" Value="8,6" />
-      <Setter Property="MinHeight" Value="40" />
-      <Setter Property="Margin" Value="2,0" />
-    </Style>
-    <Style Selector="Path.edgeIcon">
-      <Setter Property="Width" Value="18" />
-      <Setter Property="Height" Value="16" />
-      <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
-      <Setter Property="StrokeThickness" Value="1.5" />
-      <Setter Property="StrokeJoin" Value="Round" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <ContainerQuery Name="Workspace" Query="max-width:859">
-      <Style Selector="DockPanel#DrawerBar">
-        <Setter Property="Grid.Column" Value="0" />
-        <Setter Property="Grid.Row" Value="1" />
-        <Setter Property="Grid.ColumnSpan" Value="3" />
-        <Setter Property="Margin" Value="-2,8,-2,0" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="Workspace" Query="max-width:419">
-      <Style Selector="ToggleButton#AlternateLayout">
-        <Setter Property="MaxWidth" Value="78" />
-      </Style>
-      <Style Selector="ToggleButton#EventToggle">
-        <Setter Property="MaxWidth" Value="60" />
-      </Style>
-      <Style Selector="StackPanel.tools > ToggleButton">
-        <Setter Property="Padding" Value="5,6" />
-      </Style>
-      <Style Selector="Path.edgeIcon">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
-    <Style Selector="DrawerPage#SearchDrawer[DrawerLayoutBehavior=Overlay],
+    <StyleInclude Source="avares://AppShell.Avalonia.SampleApp/Themes/Workspace.axaml" />
+    <Style
+      Selector="DrawerPage#SearchDrawer[DrawerLayoutBehavior=Overlay],
                      DrawerPage#NotesDrawer[DrawerLayoutBehavior=Overlay]">
       <Setter Property="DrawerBehavior" Value="Flyout" />
       <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
@@ -92,37 +49,6 @@
     <Style Selector="DrawerPage.compact TextBlock#NotesTitle">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <ContainerQuery Name="Workspace" Query="max-width:419">
-      <Style Selector="TextBlock#AppTitle">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="Workspace" Query="max-height:430">
-      <Style Selector="ScrollViewer.toolbar">
-        <Setter Property="MaxHeight" Value="104" />
-      </Style>
-    </ContainerQuery>
-    <Style Selector="Path#CustomIcon">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <ContainerQuery Name="Workspace" Query="max-width:379">
-      <Style Selector="TextBlock#CustomLabel">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-      <Style Selector="Path#CustomIcon">
-        <Setter Property="IsVisible" Value="True" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="Workspace" Query="max-width:520">
-      <Style Selector="TextBlock#LayoutWidth">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
-    <ContainerQuery Name="Workspace" Query="max-width:590">
-      <Style Selector="TextBlock#DrawersLabel, Grid#SideStatus">
-        <Setter Property="IsVisible" Value="False" />
-      </Style>
-    </ContainerQuery>
   </UserControl.Styles>
   <UserControl.Resources>
     <shell:DrawerSlide x:Key="DrawerSlide" />
@@ -154,27 +80,29 @@
     </shell:KeyFrameTransition>
     <motion:SearchTransition x:Key="SearchBounce" />
     <ControlTheme x:Key="SectionIcon" TargetType="Path">
-      <Setter Property="Width" Value="20" />
-      <Setter Property="Height" Value="20" />
+      <Setter Property="Width" Value="19" />
+      <Setter Property="Height" Value="19" />
       <Setter Property="Stretch" Value="Uniform" />
-      <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Stroke" Value="{DynamicResource Shell.Muted}" />
       <Setter Property="StrokeThickness" Value="1.7" />
       <Setter Property="StrokeLineCap" Value="Round" />
       <Setter Property="StrokeJoin" Value="Round" />
     </ControlTheme>
     <sections:SectionGroup x:Key="ExamplesGroup" Header="Examples">
       <sections:SectionGroup.Icon>
-        <Path Theme="{StaticResource SectionIcon}" Data="M11,1 L21,6 11,11 1,6 Z M1,11 L11,16 21,11 M1,16 L11,21 21,16" />
+        <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
+              Data="M11,1 L21,6 11,11 1,6 Z M1,11 L11,16 21,11 M1,16 L11,21 21,16" />
       </sections:SectionGroup.Icon>
     </sections:SectionGroup>
     <sections:SectionGroup x:Key="WorkflowsGroup" Header="Workflows" Parent="{StaticResource ExamplesGroup}">
       <sections:SectionGroup.Icon>
-        <Path Theme="{StaticResource SectionIcon}" Data="M1,1 H9 V9 H1 Z M13,13 H21 V21 H13 Z M9,5 H17 V13" />
+        <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
+              Data="M1,1 H9 V9 H1 Z M13,13 H21 V21 H13 Z M9,5 H17 V13" />
       </sections:SectionGroup.Icon>
     </sections:SectionGroup>
     <sections:SectionGroup x:Key="WorkspaceGroup" Header="Workspace">
       <sections:SectionGroup.Icon>
-        <Path Theme="{StaticResource SectionIcon}" Data="M1,5 H9 L12,8 H21 V20 H1 Z M1,10 H21" />
+        <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}" Data="M1,5 H9 L12,8 H21 V20 H1 Z M1,10 H21" />
       </sections:SectionGroup.Icon>
     </sections:SectionGroup>
     <ControlTheme x:Key="AlternateShellTheme" TargetType="shell:AppShell">
@@ -217,11 +145,20 @@
   </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate DataType="documents:DocumentEditor" x:DataType="documents:DocumentEditor">
-      <StackPanel Margin="24" Spacing="8">
-        <TextBlock Text="Draft" Classes="title" />
-        <TextBox x:Name="DocumentEditor" Text="{Binding Text, Mode=TwoWay}"
-                 AutomationProperties.Name="Draft" />
-      </StackPanel>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page form">
+          <TextBlock Text="Draft" Classes="title" />
+          <Border Classes="example">
+            <StackPanel>
+              <TextBlock Text="Document text" Classes="heading" />
+              <TextBox x:Name="DocumentEditor" Text="{Binding Text, Mode=TwoWay}" MinHeight="140"
+                       TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top"
+                       AutomationProperties.Name="Draft" />
+              <TextBlock Text="Your changes stay here until you close the editor." Classes="hint" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
     </DataTemplate>
     <local:AppShellViews />
     <DataTemplate DataType="rename:DiscardRenamePrompt" x:DataType="rename:DiscardRenamePrompt">
@@ -235,7 +172,7 @@
     </DataTemplate>
     <DataTemplate DataType="documents:DocumentFilterEditor" x:DataType="documents:DocumentFilterEditor">
       <StackPanel Spacing="12" dismissal:Modal.DismissOn="Back, Escape, Swipe">
-        <TextBlock Text="Filters" FontSize="26" />
+        <TextBlock Text="Filters" Classes="heading" />
         <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Document name"
                  AutomationProperties.Name="Document name filter" />
         <CheckBox Content="Active only" IsChecked="{Binding ActiveOnly, Mode=TwoWay}" />
@@ -251,12 +188,13 @@
                                BottomSheetSizing="Content" MaxBottomSheetHeight="480"
                                MaxBottomSheetWidth="640" BottomSheetHorizontalAlignment="Center"
                                BottomSheetScrollMode="HandleOnly">
-    <shell:AppShell x:Name="Shell" SelectedIndex="0" SizeChanged="UpdateRailOptions" x:DataType="views:MainView"
+    <shell:AppShell x:Name="Shell" Background="{DynamicResource Sample.Canvas}" SelectedIndex="0"
+                    SizeChanged="UpdateRailOptions" x:DataType="views:MainView"
                     Classes.alternate="{Binding #AlternateLayout.IsChecked}">
       <shell:AppShell.Header>
         <Grid Background="{DynamicResource Shell.Surface}">
           <ScrollViewer Classes="toolbar" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="12,8" Spacing="8">
+            <StackPanel x:Name="ToolbarContent" Spacing="8">
               <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
                 <DockPanel x:Name="DrawerBar">
                   <TextBlock x:Name="DrawersLabel" DockPanel.Dock="Left" Text="Drawers"
@@ -264,63 +202,83 @@
                   <UniformGrid x:Name="EdgeButtons" Columns="4" Rows="1">
                     <ToggleButton x:Name="ShortcutsToggle" IsCheckedChanged="UpdateDrawerLayout"
                                   Tag="{x:Static DrawerPlacement.Left}"
-                                  AutomationProperties.Name="Left drawer, shortcuts" ToolTip.Tip="Shortcuts">
+                                  AutomationProperties.Name="Left drawer, shortcuts" ToolTip.Tip="Left · Shortcuts">
                       <StackPanel Orientation="Horizontal" Spacing="6">
                         <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M6,1 V15" />
-                        <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                        <TextBlock Classes="edgeLabel" Text="{Binding $parent[ToggleButton].Tag}" />
                       </StackPanel>
                     </ToggleButton>
                     <ToggleButton x:Name="SearchToggle" IsCheckedChanged="UpdateDrawerLayout"
                                   Tag="{x:Static DrawerPlacement.Top}"
-                                  AutomationProperties.Name="Top drawer, search" ToolTip.Tip="Search">
+                                  AutomationProperties.Name="Top drawer, search" ToolTip.Tip="Top · Search">
                       <StackPanel Orientation="Horizontal" Spacing="6">
                         <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M1,6 H17" />
-                        <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                        <TextBlock Classes="edgeLabel" Text="{Binding $parent[ToggleButton].Tag}" />
                       </StackPanel>
                     </ToggleButton>
                     <ToggleButton x:Name="InspectorToggle" Tag="{x:Static DrawerPlacement.Right}"
                                   AutomationProperties.Name="{Binding #InspectorDrawer.DrawerPlacement, StringFormat='{}{0} drawer, inspector'}"
-                                  ToolTip.Tip="Inspector">
+                                  ToolTip.Tip="Right · Inspector">
                       <Panel>
                         <StackPanel Orientation="Horizontal" Spacing="6"
                                     IsVisible="{Binding !#MoveInspectorBelow.IsChecked}">
                           <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M12,1 V15" />
-                          <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                          <TextBlock Classes="edgeLabel" Text="{Binding $parent[ToggleButton].Tag}" />
                         </StackPanel>
                         <TextBlock Text="Auto" IsVisible="{Binding #MoveInspectorBelow.IsChecked}" />
                       </Panel>
                     </ToggleButton>
                     <ToggleButton x:Name="NotesToggle" IsCheckedChanged="UpdateDrawerLayout"
                                   Tag="{x:Static DrawerPlacement.Bottom}"
-                                  AutomationProperties.Name="Bottom drawer, notes" ToolTip.Tip="Notes">
+                                  AutomationProperties.Name="Bottom drawer, notes" ToolTip.Tip="Bottom · Notes">
                       <StackPanel Orientation="Horizontal" Spacing="6">
                         <Path Classes="edgeIcon" Data="M1,1 H17 V15 H1 Z M1,10 H17" />
-                        <TextBlock Text="{Binding $parent[ToggleButton].Tag}" />
+                        <TextBlock Classes="edgeLabel" Text="{Binding $parent[ToggleButton].Tag}" />
                       </StackPanel>
                     </ToggleButton>
                   </UniformGrid>
                 </DockPanel>
                 <DockPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
                   <Border DockPanel.Dock="Left" Background="{DynamicResource Shell.Accent}"
-                          Width="32" Height="32" CornerRadius="10">
+                          Width="32" Height="32" CornerRadius="11">
                     <Path Width="18" Height="17" Stretch="Uniform" Stroke="{DynamicResource Shell.Surface}"
                           StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round"
                           Data="M1,6 L11,1 21,6 11,11 Z M1,11 L11,16 21,11 M1,16 L11,21 21,16" />
                   </Border>
-                  <TextBlock x:Name="AppTitle" Margin="10,0" Text="AppShell" FontSize="18" FontWeight="SemiBold"
+                  <TextBlock x:Name="AppTitle" Margin="10,0" Text="AppShell" FontSize="20" FontWeight="SemiBold"
+                             LetterSpacing="-0.6"
                              VerticalAlignment="Center" />
                 </DockPanel>
-                <StackPanel Grid.Row="0" Grid.Column="2" Classes="tools" Orientation="Horizontal" Spacing="6">
-                  <ComboBox x:Name="SearchMotion" Width="110" MinHeight="40" Padding="6,7" SelectedIndex="0"
+                <StackPanel Grid.Row="0" Grid.Column="2" Classes="tools" Orientation="Horizontal" Spacing="5">
+                  <ComboBox x:Name="SearchMotion" Width="106" Padding="7,6" SelectedIndex="0"
                             AutomationProperties.Name="Top drawer transition" ToolTip.Tip="Top drawer transition">
                     <ComboBoxItem Content="Top · Slide" Tag="{StaticResource DrawerSlide}" />
                     <ComboBoxItem Content="Top · XAML" Tag="{StaticResource SearchFade}" />
                     <ComboBoxItem Content="Top · C#" Tag="{StaticResource SearchBounce}" />
                   </ComboBox>
-                  <ToggleButton x:Name="AlternateLayout" Content="Template"
+                  <ToggleButton x:Name="AlternateLayout" Content="Template" ToolTip.Tip="Alternate template"
                                 AutomationProperties.Name="Template for alternate navigation" />
                   <ToggleButton x:Name="EventToggle" Content="Events" IsCheckedChanged="ToggleNavigationEvents"
-                                AutomationProperties.Name="Navigation events" />
+                                AutomationProperties.Name="Navigation events" ToolTip.Tip="Navigation events" />
+                  <ComboBox x:Name="ThemePicker" SelectedIndex="0" SelectionChanged="ChangeAppearance"
+                            AutomationProperties.Name="{Binding #ThemePicker.((ComboBoxItem)SelectedItem).Content, StringFormat='Color theme · {0}'}"
+                            ToolTip.Tip="{Binding #ThemePicker.(AutomationProperties.Name)}">
+                    <ComboBox.SelectionBoxItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <Ellipse Width="14" Height="14" Fill="{DynamicResource Shell.Accent}"
+                                   VerticalAlignment="Center" />
+                          <TextBlock Classes="paletteLabel" VerticalAlignment="Center"
+                                     Text="{Binding #ThemePicker.((ComboBoxItem)SelectedItem).Content}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.SelectionBoxItemTemplate>
+                    <ComboBoxItem Content="System" Tag="{x:Static styling:ThemeVariant.Default}" />
+                    <ComboBoxItem Content="Iris" Tag="{x:Static styling:ThemeVariant.Light}" />
+                    <ComboBoxItem Content="Midnight" Tag="{x:Static styling:ThemeVariant.Dark}" />
+                    <ComboBoxItem Content="Dune" Tag="{x:Static palettes:SamplePalettes.Dune}" />
+                    <ComboBoxItem Content="Forest" Tag="{x:Static palettes:SamplePalettes.Forest}" />
+                  </ComboBox>
                 </StackPanel>
               </Grid>
               <views:NavigationEventsPanel x:Name="EventsPanel" IsVisible="False" />
@@ -331,6 +289,8 @@
       </shell:AppShell.Header>
       <shell:AppShell.Footer>
         <Grid ColumnDefinitions="*,Auto" Background="{DynamicResource Shell.Control}" x:DataType="views:MainView">
+          <Border Grid.ColumnSpan="2" BorderBrush="{DynamicResource Shell.Edge}" BorderThickness="0,1,0,0"
+                  IsHitTestVisible="False" ZIndex="2" />
           <shell:ShellNavigationView x:Name="StatusMenu" SelectedIndex="0"
                                      AutomationProperties.Name="Status details">
             <shell:ShellNavigationView.NavigationLayouts>
@@ -339,20 +299,23 @@
             </shell:ShellNavigationView.NavigationLayouts>
             <TabItem x:Name="LayoutStatus" Header="Layout" AutomationProperties.Name="Layout" ToolTip.Tip="Layout">
               <TabItem.Icon>
-                <Path Theme="{StaticResource SectionIcon}" Data="M2,2 H20 V20 H2 Z M2,8 H20 M9,8 V20" />
+                <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
+                      Data="M2,2 H20 V20 H2 Z M2,8 H20 M9,8 V20" />
               </TabItem.Icon>
             </TabItem>
             <TabItem x:Name="PageStatus" Header="Section" AutomationProperties.Name="Section" ToolTip.Tip="Section">
               <TabItem.Icon>
-                <Path Theme="{StaticResource SectionIcon}" Data="M4,1 H13 L19,7 V21 H4 Z M13,1 V7 H19 M8,12 H15 M8,16 H13" />
+                <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
+                      Data="M4,1 H13 L19,7 V21 H4 Z M13,1 V7 H19 M8,12 H15 M8,16 H13" />
               </TabItem.Icon>
             </TabItem>
           </shell:ShellNavigationView>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="2,0,6,0"
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="2,0,8,0"
                       VerticalAlignment="Center" IsVisible="{Binding #LayoutStatus.IsSelected}">
             <ToggleButton x:Name="CustomMenu" Tag="{StaticResource CustomLayouts}"
                           IsVisible="{Binding !#AlternateLayout.IsChecked}" IsCheckedChanged="UpdatePreview"
-                          AutomationProperties.Name="Custom menu templates" ToolTip.Tip="Preview custom navigation styles"
+                          AutomationProperties.Name="Custom menu templates"
+                          ToolTip.Tip="Preview custom navigation styles"
                           Padding="7,6" MinHeight="48">
               <Grid>
                 <TextBlock x:Name="CustomLabel" Text="Custom" VerticalAlignment="Center" />
@@ -532,7 +495,7 @@
                                 ShowExpandButton="True" ExpandedWidth="232" ExpansionMode="Inline"
                                 IsFloating="True" Width="72" Spacing="4" />
         <shell:NavigationLayout MinWidth="1040" Placement="Left" Menu="Sidebar" GroupDisplay="Inline"
-                                Width="220" Padding="10" Spacing="4" />
+                                Width="224" Padding="12,20" Spacing="4" Theme="{StaticResource SidebarSurface}" />
       </shell:AppShell.NavigationLayouts>
       <shell:AppShell.Dialogs>
         <modals:ModalOptions DismissOn="Back, Escape, CloseButton, Shortcut">
@@ -549,13 +512,13 @@
       </shell:AppShell.Popups>
       <sections:ShellSection x:Name="DocumentsSection" Id="documents" Header="Documents">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}"
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
                 Data="M4,1 L13,1 19,7 19,21 4,21 Z M13,1 L13,7 19,7 M8,12 H15 M8,16 H13" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
       <sections:ShellSection x:Name="SettingsSection" Id="settings" Header="Settings">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}"
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
                 Data="M1,6 H7 M13,6 H21 M1,16 H13 M19,16 H21 M7,6 A3,3 0 1 0 13,6 A3,3 0 1 0 7,6 M13,16 A3,3 0 1 0 19,16 A3,3 0 1 0 13,16" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
@@ -563,7 +526,7 @@
                              x:DataType="search:CitySearchViewModel"
                              shell:AppShell.Lifecycle="{Binding Section}">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}" Data="M1,11 H5 L8,3 14,19 17,11 H21" />
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}" Data="M1,11 H5 L8,3 14,19 17,11 H21" />
         </sections:ShellSection.Icon>
         <sections:ShellSection.DataContext>
           <search:CitySearchViewModel />
@@ -572,27 +535,29 @@
       </sections:ShellSection>
       <sections:ShellSection x:Name="TravelSection" Id="travel" Header="Travel" Group="{StaticResource WorkflowsGroup}">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}"
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
                 Data="M1,5 L7,2 15,5 21,2 V17 L15,20 7,17 1,20 Z M7,2 V17 M15,5 V20" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
       <sections:ShellSection x:Name="NavigationDemoSection" Id="navigation-demo" ResetOnReselect="True"
                              Group="{StaticResource WorkflowsGroup}">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}" Data="M1,10 L21,1 12,21 10,12 Z" />
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}" Data="M1,10 L21,1 12,21 10,12 Z" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
       <sections:ShellSection Id="reports" Header="Reports" Group="{StaticResource WorkspaceGroup}"
                              BackTarget="{Binding #DocumentsSection}">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}" Data="M2,2 V20 H21 M7,16 V10 M12,16 V4 M17,16 V7" />
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
+                Data="M2,2 V20 H21 M7,16 V10 M12,16 V4 M17,16 V7" />
         </sections:ShellSection.Icon>
         <views:ReportsPage />
       </sections:ShellSection>
       <sections:ShellSection x:Name="ArchiveSection" Id="archive" Header="Archive"
                              Group="{StaticResource WorkspaceGroup}">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}" Data="M1,3 H21 V8 H1 Z M3,8 V19 H19 V8 M8,12 H14" />
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
+                Data="M1,3 H21 V8 H1 Z M3,8 V19 H19 V8 M8,12 H14" />
         </sections:ShellSection.Icon>
         <ContentPage NavigationPage.HasNavigationBar="False" x:DataType="views:MainView">
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -613,13 +578,13 @@
       </sections:ShellSection>
       <sections:ShellSection x:Name="NotificationsSection" Id="notifications" Header="Notifications">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}"
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
                 Data="M3,16 H19 L17,13 V9 C17,0 5,0 5,9 V13 Z M9,19 C9,22 13,22 13,19" />
         </sections:ShellSection.Icon>
       </sections:ShellSection>
       <sections:ShellSection x:Name="MailSection" Id="inbox" Header="Inbox">
         <sections:ShellSection.Icon>
-          <Path Theme="{StaticResource SectionIcon}"
+          <Path Classes="sectionSymbol" Theme="{StaticResource SectionIcon}"
                 Data="M1,13 L5,3 H17 L21,13 V19 H1 Z M1,13 H7 L9,16 H13 L15,13 H21" />
         </sections:ShellSection.Icon>
         <sections:ShellSection.Badge>

@@ -7,12 +7,12 @@
              x:ClassModifier="internal"
              NavigationPage.HasNavigationBar="False">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Classes="page">
+    <StackPanel Classes="page form">
       <TextBlock Classes="title" Text="Settings" />
       <Border Classes="example">
         <StackPanel>
           <TextBlock Classes="heading" Text="Navigation" />
-          <TextBlock Classes="hint" Text="Automatic follows the width of this window. Pick a side to override it." />
+          <TextBlock Classes="hint" Text="Use Automatic to follow the window width, or choose a fixed side." />
           <ComboBox x:Name="TabPlacementChoice" SelectionChanged="ChangeTabPlacement"
                     HorizontalAlignment="Stretch" AutomationProperties.Name="Tab strip placement">
             <ComboBoxItem Content="Automatic" />
