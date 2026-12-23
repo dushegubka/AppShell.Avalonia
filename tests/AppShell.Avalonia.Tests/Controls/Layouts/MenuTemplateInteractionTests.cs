@@ -207,6 +207,34 @@ public sealed class MenuTemplateInteractionTests
     }
 
     [AvaloniaFact]
+    public async Task SecondaryMenu_SwitchToPresenter_RestoresFocusOnSelectedTab()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var menu = new ShellNavigationView { ItemsSource = new[] { "One", "Two" }, SelectedIndex = 1 };
+        var button = new Button { Content = "Menu" };
+        menu.NavigationLayouts.Add(new NavigationLayout
+        {
+            MenuTemplate = new FuncDataTemplate<ShellNavigationView>((_, _) => button)
+        });
+        menu.NavigationLayouts.Add(new NavigationLayout
+        {
+            MinWidth = 640,
+            MenuTemplate = new FuncDataTemplate<ShellNavigationView>((_, _) => new NavigationItemsPresenter())
+        });
+        f.Shell.Header = menu;
+        f.Resize(520);
+        button.Focus(NavigationMethod.Tab).Should().BeTrue();
+
+        // Act
+        f.Resize(840);
+
+        // Assert
+        menu.SelectedIndex.Should().Be(1);
+        menu.ContainerFromIndex(1)!.IsFocused.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
     public async Task SecondaryMenu_ReceivesItsOwnSelectorAndRestoresBuiltInContent()
     {
         // Arrange

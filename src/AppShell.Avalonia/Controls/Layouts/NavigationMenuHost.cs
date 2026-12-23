@@ -158,10 +158,15 @@ internal sealed class NavigationMenuHost : IDisposable
         _applying = true;
         try
         {
+            var focused = MenuFocus();
             do
             {
                 _applyAgain = false;
                 ApplyCore();
+                if (!_applyAgain)
+                {
+                    RefreshMenu(focused);
+                }
             } while (_applyAgain);
         }
         finally
@@ -172,7 +177,6 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private void ApplyCore()
     {
-        var focused = MenuFocus();
         var layout = _shell.CurrentLayout;
         var edge = _shell.Control.TabStripPlacement;
         var vertical = edge is Dock.Left or Dock.Right;
@@ -190,6 +194,14 @@ internal sealed class NavigationMenuHost : IDisposable
             if (_drawer?.IsOpen == true)
             {
                 Dismiss();
+            }
+
+            // A grouped menu will be replaced below. Moving it through the new parent first
+            // would attach its rows and icons just to detach them again.
+            if (_groups is not null && Presenter is null)
+            {
+                _groups.Close();
+                _scroll.Content = null;
             }
 
             if (_dock is not null)
@@ -275,7 +287,6 @@ internal sealed class NavigationMenuHost : IDisposable
             panel.ApplyLayout(_shell);
         }
 
-        RefreshMenu(focused);
         _rail?.Apply();
         Track(IsOpen);
         if (drawer is not null && _toggle is not null)
@@ -327,16 +338,19 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         if (_shell.CurrentLayout?.MenuTemplate is { } template)
         {
-            if (!ReferenceEquals(_menuTemplate, template))
+            var replaced = !ReferenceEquals(_menuTemplate, template);
+            if (replaced)
             {
                 ShowCustomMenu(template);
-                RestoreFocus(focused);
-                return;
             }
 
-            if (Presenter is not null)
+            if (Presenter is { } presenter)
             {
-                RefreshStandardMenu(focused, false);
+                RefreshStandardMenu(focused, replaced || presenter.Child is null);
+            }
+            else if (replaced)
+            {
+                RestoreFocus(focused);
             }
 
             return;
@@ -371,6 +385,7 @@ internal sealed class NavigationMenuHost : IDisposable
             {
                 SetMenuContent(_flatMenu);
                 ((ShellNavigationView)_shell.Control).RefreshItemTemplates();
+                RestoreFocus(focused);
             }
 
             return;
@@ -432,7 +447,13 @@ internal sealed class NavigationMenuHost : IDisposable
         }
 
         Presenter = presenter;
-        RefreshStandardMenu(default, true);
+        // Moving the surface reattaches the presenter before the new layout has settled.
+        // Apply refreshes it once after the move. Later attachments need their own refresh.
+        if (!_applying)
+        {
+            RefreshStandardMenu(default, true);
+        }
+
         return true;
     }
 
