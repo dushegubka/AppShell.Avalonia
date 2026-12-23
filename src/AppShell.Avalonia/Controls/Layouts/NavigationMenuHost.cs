@@ -4,6 +4,7 @@ using global::Avalonia;
 using System.Diagnostics;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Layout;
 using global::Avalonia.Data;
@@ -44,6 +45,7 @@ internal sealed class NavigationMenuHost : IDisposable
     private readonly DrawerInput? _drawerInput;
     private readonly Button? _toggle;
     private readonly object? _flatMenu;
+    private IDataTemplate? _menuTemplate;
     private SectionMenu? _groups;
     private readonly NavigationRail? _rail;
     private List<IDisposable>? _overrides;
@@ -125,9 +127,7 @@ internal sealed class NavigationMenuHost : IDisposable
             return null;
         }
 
-        var host = new NavigationMenuHost(shell, dock, surface, scroll, drawer, toggle, rail);
-        host.Apply();
-        return host;
+        return new NavigationMenuHost(shell, dock, surface, scroll, drawer, toggle, rail);
     }
 
     private void OnSurfaceChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
@@ -165,7 +165,7 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private void ApplyCore()
     {
-        var focused = FocusedNode();
+        var focused = MenuFocus();
         var layout = _shell.CurrentLayout;
         var edge = _shell.Control.TabStripPlacement;
         var vertical = edge is Dock.Left or Dock.Right;
@@ -230,7 +230,7 @@ internal sealed class NavigationMenuHost : IDisposable
             panel.ApplyLayout(_shell);
         }
 
-        RefreshGroups(focused);
+        RefreshMenu(focused);
         _rail?.Apply();
         Track(IsOpen);
         if (drawer is not null && _toggle is not null)
@@ -251,6 +251,7 @@ internal sealed class NavigationMenuHost : IDisposable
     internal void UpdateRailBackHandling() => _rail?.UpdateBackHandling();
 
     internal bool UsesGroups => _groups is not null;
+    internal bool UsesCustomMenu => _menuTemplate is not null;
     internal bool GroupOpen => _groups?.IsOpen == true;
     internal bool BackInGroup() => _groups?.Back() == true;
 
@@ -263,20 +264,45 @@ internal sealed class NavigationMenuHost : IDisposable
         }
     }
 
-    private NavigationNode? FocusedNode() => _scroll.IsKeyboardFocusWithin &&
-                                             TopLevel.GetTopLevel(_scroll)?.FocusManager.GetFocusedElement() is Button
-                                             {
-                                                 DataContext: NavigationNode node
-                                             }
-        ? node
-        : null;
-
-    internal void RefreshGroups() => RefreshGroups(FocusedNode());
-
-    private void RefreshGroups(NavigationNode? focused)
+    private (bool Within, NavigationNode? Node) MenuFocus()
     {
+        if (!_scroll.IsKeyboardFocusWithin)
+        {
+            return default;
+        }
+
+        var button = TopLevel.GetTopLevel(_scroll)?.FocusManager.GetFocusedElement() as Button;
+        return (true, button?.DataContext as NavigationNode);
+    }
+
+    internal void RefreshGroups() => RefreshMenu(MenuFocus());
+
+    private void RefreshMenu((bool Within, NavigationNode? Node) focused)
+    {
+        if (_shell.CurrentLayout?.MenuTemplate is { } template)
+        {
+            if (!ReferenceEquals(_menuTemplate, template))
+            {
+                ShowCustomMenu(template);
+                RestoreFocus(focused);
+            }
+
+            return;
+        }
+
+        var wasCustom = _menuTemplate is not null;
+        if (wasCustom)
+        {
+            ReleaseCustomMenu();
+        }
+
         if (_shell.Control is not AppShell shell)
         {
+            if (wasCustom)
+            {
+                _scroll.Content = _flatMenu;
+            }
+
             return;
         }
 
@@ -284,7 +310,7 @@ internal sealed class NavigationMenuHost : IDisposable
         var mode = shell.CurrentLayout?.GroupDisplay ?? GroupDisplay.Auto;
         if (!shell.HasGroups || mode == GroupDisplay.Flat)
         {
-            if (_groups is not null)
+            if (wasCustom || _groups is not null)
             {
                 _groups = null;
                 _scroll.Content = _flatMenu;
@@ -306,7 +332,7 @@ internal sealed class NavigationMenuHost : IDisposable
             };
         }
 
-        var wasFlat = _groups is null;
+        var wasFlat = !wasCustom && _groups is null;
         _groups = new SectionMenu(shell, mode);
         if (wasFlat)
         {
@@ -317,9 +343,38 @@ internal sealed class NavigationMenuHost : IDisposable
         RestoreFocus(focused);
     }
 
-    private void RestoreFocus(NavigationNode? focused)
+    private void ShowCustomMenu(IDataTemplate template)
     {
-        if (focused is null)
+        // Build directly: using the shell as a ContentControl's Content would reparent it.
+        var content = template.Build(_shell.Control);
+        var wasFlat = _menuTemplate is null && _groups is null;
+        ReleaseCustomMenu();
+        _groups?.Close();
+        _groups = null;
+        _menuTemplate = template;
+        if (wasFlat && _shell.Control is AppShell owner)
+        {
+            owner.Tabs.RefreshRealizedTabs();
+        }
+
+        content?.SetCurrentValue(StyledElement.DataContextProperty, _shell.Control);
+        _scroll.Content = content;
+    }
+
+    private void ReleaseCustomMenu()
+    {
+        if (_menuTemplate is not null && _scroll.Content is Control content)
+        {
+            // Release bound icons and badges before the next menu attaches the same visuals.
+            content.ClearValue(StyledElement.DataContextProperty);
+        }
+
+        _menuTemplate = null;
+    }
+
+    private void RestoreFocus((bool Within, NavigationNode? Node) focused)
+    {
+        if (!focused.Within)
         {
             return;
         }
@@ -338,13 +393,7 @@ internal sealed class NavigationMenuHost : IDisposable
                 return;
             }
 
-            if (_groups is null)
-            {
-                _shell.Control.ContainerFromIndex(_shell.CommittedIndex)?.Focus(NavigationMethod.Tab);
-                return;
-            }
-
-            SectionMenu.FocusTarget(_scroll, focused)?.Focus(NavigationMethod.Tab);
+            SelectionTarget(focused.Node)?.Focus(NavigationMethod.Tab);
         }, DispatcherPriority.Loaded);
     }
 
@@ -474,14 +523,36 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         if (_drawer is { IsOpen: true } && _drawer.IsAttachedToVisualTree())
         {
-            if (_groups is null)
+            SelectionTarget()?.Focus();
+        }
+    }
+
+    private Control? SelectionTarget(NavigationNode? preferred = null)
+    {
+        if (_menuTemplate is null)
+        {
+            return _groups is null
+                ? _shell.Control.ContainerFromIndex(_shell.CommittedIndex)
+                : SectionMenu.FocusTarget(_scroll, preferred);
+        }
+
+        var selected = _shell.Control.SelectedItem;
+        Control? first = null;
+        foreach (var visual in _scroll.GetVisualDescendants())
+        {
+            if (visual is not Control { IsEffectivelyEnabled: true, IsEffectivelyVisible: true, Focusable: true } item)
             {
-                _shell.Control.ContainerFromIndex(_shell.CommittedIndex)?.Focus();
-                return;
+                continue;
             }
 
-            SectionMenu.FocusTarget(_scroll)?.Focus();
+            first ??= item;
+            if (item is Button button && selected is not null && ReferenceEquals(button.CommandParameter, selected))
+            {
+                return button;
+            }
         }
+
+        return first;
     }
 
     private void OnDrawerChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
@@ -564,6 +635,7 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         _surface.PropertyChanged -= OnSurfaceChanged;
         Deactivate();
+        ReleaseCustomMenu();
         ClearOverrides();
         _rail?.Dispose();
         if (_toggle is not null && _drawer is not null)

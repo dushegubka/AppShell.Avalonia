@@ -25,7 +25,12 @@ internal sealed class ShellMenu
             new LayoutRules<NavigationLayout>(static rule => rule.MinWidth, () => UpdatePlacement(rulesChanged: true)))
         .Rules;
 
-    internal void Connect(INameScope scope) => Host = NavigationMenuHost.Connect(_shell, scope);
+    internal void Connect(INameScope scope)
+    {
+        // Tab containers consult the host when it first hands the headers to a menu.
+        Host = NavigationMenuHost.Connect(_shell, scope);
+        Host?.Apply();
+    }
 
     internal void Disconnect()
     {

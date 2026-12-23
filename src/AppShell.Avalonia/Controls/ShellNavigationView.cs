@@ -187,6 +187,7 @@ public sealed class ShellNavigationView : TabControl, INavigationMenu
         _host?.Dispose();
         base.OnApplyTemplate(e);
         _host = NavigationMenuHost.Connect(this, e.NameScope);
+        _host?.Apply();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

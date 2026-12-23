@@ -2,9 +2,41 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Controls"
                     xmlns:sections="using:AppShell.Avalonia.Controls.Sections">
+  <ControlTemplate x:Key="NativeHeaders" TargetType="shell:AppShell">
+    <DockPanel>
+      <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="Top" ItemsPanel="{TemplateBinding ItemsPanel}" />
+      <ContentPresenter Content="{TemplateBinding SelectedSection}" />
+    </DockPanel>
+  </ControlTemplate>
+
   <ControlTemplate x:Key="CustomShellTemplate" TargetType="shell:AppShell">
     <ContentPresenter Content="{TemplateBinding SelectedSection}" />
   </ControlTemplate>
+
+  <DataTemplate x:Key="CustomItems" x:DataType="shell:AppShell">
+    <ItemsControl ItemsSource="{Binding NavigationItems}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="sections:ShellNavigationItem">
+          <Button MinWidth="72" MinHeight="48"
+                  Command="{Binding $parent[shell:AppShell].SelectItemCommand}"
+                  CommandParameter="{Binding Item}">
+            <StackPanel Orientation="Horizontal">
+              <ContentPresenter Content="{Binding Section.Icon}" />
+              <TextBlock Text="{Binding Section.Header}" />
+            </StackPanel>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </DataTemplate>
+
+  <DataTemplate x:Key="MenuLayout">
+    <shell:AppShell>
+      <shell:AppShell.NavigationLayouts>
+        <shell:NavigationLayout Menu="Sidebar" Placement="Left" MenuTemplate="{StaticResource CustomItems}" />
+      </shell:AppShell.NavigationLayouts>
+    </shell:AppShell>
+  </DataTemplate>
 
   <DataTemplate x:Key="ConfiguredShell">
     <shell:AppShell>

@@ -102,12 +102,23 @@
         <Setter Property="MaxHeight" Value="104" />
       </Style>
     </ContainerQuery>
-    <ContainerQuery Name="Workspace" Query="max-width:420">
+    <Style Selector="Path#CustomIcon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <ContainerQuery Name="Workspace" Query="max-width:379">
+      <Style Selector="TextBlock#CustomLabel">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+      <Style Selector="Path#CustomIcon">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="Workspace" Query="max-width:520">
       <Style Selector="TextBlock#LayoutWidth">
         <Setter Property="IsVisible" Value="False" />
       </Style>
     </ContainerQuery>
-    <ContainerQuery Name="Workspace" Query="max-width:480">
+    <ContainerQuery Name="Workspace" Query="max-width:590">
       <Style Selector="TextBlock#DrawersLabel, Grid#SideStatus">
         <Setter Property="IsVisible" Value="False" />
       </Style>
@@ -323,22 +334,49 @@
           <shell:ShellNavigationView x:Name="StatusMenu" SelectedIndex="0"
                                      AutomationProperties.Name="Status details">
             <shell:ShellNavigationView.NavigationLayouts>
-              <shell:NavigationLayout Menu="Bar" Placement="Top" Padding="2" Spacing="4" />
-              <shell:NavigationLayout MinWidth="440" Menu="Tabs" Placement="Top" Padding="4" />
+              <shell:NavigationLayout Menu="Tabs" Placement="Top" Labels="Never" Padding="0" />
+              <shell:NavigationLayout MinWidth="240" Menu="Tabs" Placement="Top" Padding="4" />
             </shell:ShellNavigationView.NavigationLayouts>
-            <TabItem x:Name="LayoutStatus" Header="Layout" />
-            <TabItem x:Name="PageStatus" Header="Section" />
+            <TabItem x:Name="LayoutStatus" Header="Layout" AutomationProperties.Name="Layout" ToolTip.Tip="Layout">
+              <TabItem.Icon>
+                <Path Theme="{StaticResource SectionIcon}" Data="M2,2 H20 V20 H2 Z M2,8 H20 M9,8 V20" />
+              </TabItem.Icon>
+            </TabItem>
+            <TabItem x:Name="PageStatus" Header="Section" AutomationProperties.Name="Section" ToolTip.Tip="Section">
+              <TabItem.Icon>
+                <Path Theme="{StaticResource SectionIcon}" Data="M4,1 H13 L19,7 V21 H4 Z M13,1 V7 H19 M8,12 H15 M8,16 H13" />
+              </TabItem.Icon>
+            </TabItem>
           </shell:ShellNavigationView>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="4,0,12,0"
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="2,0,6,0"
                       VerticalAlignment="Center" IsVisible="{Binding #LayoutStatus.IsSelected}">
-            <ComboBox x:Name="RailMode" Width="140" SelectedIndex="0" MinHeight="40" Padding="8,6"
-                      IsVisible="{Binding !#AlternateLayout.IsChecked}" SelectionChanged="ChangeRailMode"
+            <ToggleButton x:Name="CustomMenu" Tag="{StaticResource CustomLayouts}"
+                          IsVisible="{Binding !#AlternateLayout.IsChecked}" IsCheckedChanged="UpdatePreview"
+                          AutomationProperties.Name="Custom menu templates" ToolTip.Tip="Preview custom navigation styles"
+                          Padding="7,6" MinHeight="48">
+              <Grid>
+                <TextBlock x:Name="CustomLabel" Text="Custom" VerticalAlignment="Center" />
+                <Path x:Name="CustomIcon" Theme="{StaticResource SectionIcon}"
+                      Data="M2,2 H20 V9 H2 Z M8,9 V13 H12 V20 M16,9 V13 H12" />
+              </Grid>
+            </ToggleButton>
+            <ComboBox x:Name="LayoutPicker" Width="140" SelectedIndex="0" MinHeight="48" Padding="8,6"
+                      IsVisible="{Binding !#AlternateLayout.IsChecked}" SelectionChanged="UpdatePreview"
                       AutomationProperties.Name="Navigation layout"
-                      ToolTip.Tip="Preview either rail mode at this width">
+                      ToolTip.Tip="Auto follows the window width. Choose a menu to pin it.">
+              <ComboBox.SelectionBoxItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding #LayoutPicker.((ComboBoxItem)SelectedItem).Content}" />
+                </DataTemplate>
+              </ComboBox.SelectionBoxItemTemplate>
               <ComboBoxItem Content="{Binding #Shell.NavigationMenu, StringFormat='Auto · {0}'}" />
               <ComboBoxItem x:Name="InlineRail" Content="Rail · Inline" Tag="{x:Static SplitViewDisplayMode.Inline}"
                             ToolTip.Tip="Requires room for the rail and a 320 DIP page" />
               <ComboBoxItem x:Name="OverlayRail" Content="Rail · Overlay" Tag="{x:Static SplitViewDisplayMode.Overlay}" />
+              <ComboBoxItem Content="Bar" Tag="{x:Static shell:NavigationMenu.Bar}" />
+              <ComboBoxItem Content="Tabs" Tag="{x:Static shell:NavigationMenu.Tabs}" />
+              <ComboBoxItem Content="Drawer" Tag="{x:Static shell:NavigationMenu.Drawer}" />
+              <ComboBoxItem Content="Sidebar" Tag="{x:Static shell:NavigationMenu.Sidebar}" />
             </ComboBox>
             <TextBlock Text="Template" IsVisible="{Binding #AlternateLayout.IsChecked}"
                        FontWeight="SemiBold" Foreground="{DynamicResource Shell.Accent}" />

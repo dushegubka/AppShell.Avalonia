@@ -134,6 +134,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     internal void ApplyLayout(INavigationMenu shell)
     {
+        _more.Classes.Set("shell-bar", shell.NavigationMenu == NavigationMenu.Bar);
         var vertical = shell.NavigationMenu == NavigationMenu.Drawer ||
                        shell.Control.TabStripPlacement is Dock.Left or Dock.Right;
         Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal;
