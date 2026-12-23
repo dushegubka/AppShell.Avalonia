@@ -8,14 +8,14 @@
              x:DataType="shell:AppShell"
              NavigationPage.HasNavigationBar="False"
              shell:AppShell.BackHandler="{Binding #ReportPanes.(panes:Pane.Group).BackCommand}">
-  <Grid RowDefinitions="Auto,*" Margin="16" RowSpacing="16">
+  <Grid Classes="workspacePage" RowDefinitions="Auto,*">
     <DockPanel>
       <Button DockPanel.Dock="Right" Content="Back" Command="{Binding $parent[shell:AppShell].BackCommand}" />
-      <TextBlock Text="Reports" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBlock Text="Reports" Classes="title" VerticalAlignment="Center" />
     </DockPanel>
-    <Grid Grid.Row="1" Name="ReportPanes" ColumnDefinitions="240,*">
+    <Grid Grid.Row="1" Name="ReportPanes" ColumnDefinitions="240,*" ColumnSpacing="16">
       <Grid panes:Pane.IsPrimary="True" RowDefinitions="Auto,*,Auto" RowSpacing="8">
-        <TextBlock Text="Select a report. Back returns to Documents." TextWrapping="Wrap" />
+        <TextBlock Text="Select a report. Back returns to Documents." Classes="hint" />
         <ListBox Grid.Row="1" Name="ReportList">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="models:Report">
@@ -35,16 +35,18 @@
       </Grid>
       <Grid Grid.Column="1" Name="ReportDetails" panes:Pane.MinSharedWidth="600"
             panes:Pane.SelectOnChange="{Binding #ReportList.SelectedItem}">
-        <TextBlock Text="Select a report to see its details." HorizontalAlignment="Center" Margin="12"
+        <Border Classes="example" />
+        <TextBlock Text="Choose a report to view its summary." Classes="hint" HorizontalAlignment="Center"
+                   VerticalAlignment="Center" Margin="16"
                    IsVisible="{Binding #ReportList.SelectedItem, Converter={x:Static converters:ObjectConverters.IsNull}}" />
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <ContentControl Content="{Binding #ReportList.SelectedItem}">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="models:Report">
-                <StackPanel Margin="16,8" Spacing="12">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="18" />
-                  <TextBlock Text="{Binding Metric}" FontSize="26" />
-                  <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+                <StackPanel Margin="24" Spacing="16">
+                  <TextBlock Text="{Binding Title}" Classes="heading" />
+                  <TextBlock Text="{Binding Metric}" FontSize="29" FontWeight="SemiBold" Classes="result" />
+                  <TextBlock Text="{Binding Summary}" Classes="hint" />
                 </StackPanel>
               </DataTemplate>
             </ContentControl.ContentTemplate>

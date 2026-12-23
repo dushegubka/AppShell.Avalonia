@@ -4,13 +4,13 @@
              x:ClassModifier="internal"
              NavigationPage.HasNavigationBar="False">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Classes="page">
+    <StackPanel Classes="page form">
       <TextBlock Classes="title" Text="Notifications" />
       <Border Classes="example">
         <StackPanel>
           <TextBlock Classes="heading" Text="Background toast policy" />
           <TextBlock Classes="hint"
-                     Text="Start the check. A regular toast appears immediately. Finish the check to allow the important review and discard the muted one." />
+                     Text="Start the check to show a regular toast. Finish it to show the review and filter out the muted notification." />
           <WrapPanel Classes="actions">
             <Button x:Name="StartToastPolicyDemo" Content="Run background toast demo"
                     Classes="primary" Click="RunToastPolicyDemo" />

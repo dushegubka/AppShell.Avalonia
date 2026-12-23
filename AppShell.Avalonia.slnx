@@ -2,23 +2,11 @@
   <Folder Name="/samples/">
     <Project Path="samples/AppShell.Avalonia.SampleApp/AppShell.Avalonia.SampleApp.csproj" />
   </Folder>
-  <Folder Name="/samples/Dispatch/">
-    <Project Path="samples/AppShell.Avalonia.Dispatch/AppShell.Avalonia.Dispatch/AppShell.Avalonia.Dispatch.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Dispatch/AppShell.Avalonia.Dispatch.Android/AppShell.Avalonia.Dispatch.Android.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Dispatch/AppShell.Avalonia.Dispatch.Desktop/AppShell.Avalonia.Dispatch.Desktop.csproj" />
-  </Folder>
-  <Folder Name="/samples/Inventory/">
-    <Project Path="samples/AppShell.Avalonia.Inventory/AppShell.Avalonia.Inventory/AppShell.Avalonia.Inventory.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Inventory/AppShell.Avalonia.Inventory.Android/AppShell.Avalonia.Inventory.Android.csproj" />
-    <Project Path="samples/AppShell.Avalonia.Inventory/AppShell.Avalonia.Inventory.Desktop/AppShell.Avalonia.Inventory.Desktop.csproj" />
-  </Folder>
   <Folder Name="/src/">
     <Project Path="src/AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj" />
     <Project Path="src/AppShell.Avalonia/AppShell.Avalonia.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/AppShell.Avalonia.Dispatch.Tests/AppShell.Avalonia.Dispatch.Tests.csproj" />
-    <Project Path="tests/AppShell.Avalonia.Inventory.Tests/AppShell.Avalonia.Inventory.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Benchmarks.Tests/AppShell.Avalonia.Benchmarks.Tests.csproj" />
     <Project Path="tests/AppShell.Avalonia.Benchmarks/AppShell.Avalonia.Benchmarks.csproj" />
     <Project Path="tests/AppShell.Avalonia.Generators.Tests/AppShell.Avalonia.Generators.Tests.csproj" />

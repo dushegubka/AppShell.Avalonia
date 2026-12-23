@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.SampleApp.Views;
 
-using global::Avalonia;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Registration;
@@ -22,17 +21,17 @@ internal sealed class FlightStatusPage : ContentPage
         AppShell.SetBackHandler(this, new ClearSelectionCommand(flights));
         var connection = new Button { Content = AddConnection, IsVisible = model.Flights.Count == 0 };
         connection.Click += async (_, _) => await model.AddConnectionAsync();
-        Content = new StackPanel
+        var panel = new StackPanel
         {
-            Margin = new Thickness(24),
-            Spacing = 12,
+            Classes = { "page", "form" },
             Children =
             {
-                new TextBlock { Text = model.Flight.Value, FontSize = 26 },
-                new TextBlock { Text = SelectionHint },
+                new TextBlock { Text = model.Flight.Value, Classes = { "title" } },
+                new TextBlock { Text = SelectionHint, Classes = { "hint" } },
                 flights,
                 connection
             }
         };
+        Content = new ScrollViewer { Content = panel };
     }
 }

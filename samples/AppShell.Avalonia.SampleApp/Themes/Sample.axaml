@@ -1,43 +1,115 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="using:AppShell.Avalonia.Controls">
+  <Styles.Resources>
+    <ControlTheme x:Key="Sample.ActionRow" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="9,7" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}">
+            <DockPanel>
+              <Path DockPanel.Dock="Right" Data="M1,1 L6,6 1,11" Stroke="{DynamicResource Shell.Muted}"
+                    StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+                    VerticalAlignment="Center" Margin="12,0,3,0" />
+              <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center"
+                                TextWrapping="Wrap" />
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#Row">
+        <Setter Property="Background" Value="{DynamicResource Shell.Control}" />
+      </Style>
+      <Style Selector="^:pressed /template/ Border#Row">
+        <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+      </Style>
+      <Style Selector="^:focus-visible /template/ Border#Row">
+        <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      </Style>
+    </ControlTheme>
+  </Styles.Resources>
+
   <Style Selector="StackPanel.page">
-    <Setter Property="Margin" Value="20,16,20,24" />
-    <Setter Property="Spacing" Value="16" />
-    <Setter Property="MaxWidth" Value="1040" />
+    <Setter Property="Margin" Value="32,26,32,36" />
+    <Setter Property="Spacing" Value="20" />
+    <Setter Property="MaxWidth" Value="1080" />
   </Style>
   <Style Selector="TextBlock.title">
-    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontSize" Value="30" />
+    <Setter Property="LetterSpacing" Value="-0.8" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="TextBlock.heading">
     <Setter Property="FontSize" Value="17" />
+    <Setter Property="LetterSpacing" Value="-0.25" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="TextBlock.hint">
     <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="LineHeight" Value="21" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="TextBlock.result">
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Sample.Strong}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="Border.example">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="Padding" Value="16" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Sample.Corner}" />
+    <Setter Property="Padding" Value="22,20" />
   </Style>
   <Style Selector="Border.example > StackPanel">
     <Setter Property="Spacing" Value="12" />
   </Style>
+  <Style Selector="StackPanel.cardHeading">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="10" />
+  </Style>
+  <Style Selector="StackPanel.cardHeading > Path, Path.file">
+    <Setter Property="Width" Value="19" />
+    <Setter Property="Height" Value="19" />
+    <Setter Property="Stroke" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="StrokeThickness" Value="1.6" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+  <Style Selector="StackPanel.choices">
+    <Setter Property="Margin" Value="-9,-2,-9,-6" />
+  </Style>
+  <Style Selector="StackPanel.choices > Button">
+    <Setter Property="Theme" Value="{StaticResource Sample.ActionRow}" />
+  </Style>
   <Style Selector="WrapPanel.actions">
     <Setter Property="ItemSpacing" Value="8" />
-    <Setter Property="LineSpacing" Value="8" />
+    <Setter Property="LineSpacing" Value="6" />
   </Style>
-  <Style Selector="WrapPanel.actions > Button">
-    <Setter Property="MinHeight" Value="40" />
+  <Style Selector="WrapPanel.actions > Button, Border.example > StackPanel > Button">
+    <Setter Property="MinHeight" Value="46" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Padding" Value="15,8" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+  <Style Selector="Button.textAction">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Sample.Strong}" />
+    <Setter Property="Padding" Value="9,7" />
   </Style>
   <Style Selector="Button.primary">
     <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
@@ -46,14 +118,83 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
-    <Setter Property="Opacity" Value="0.88" />
+    <Setter Property="Background" Value="{DynamicResource Sample.Strong}" />
   </Style>
   <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
-    <Setter Property="Opacity" Value="0.72" />
+    <Setter Property="Background" Value="{DynamicResource Sample.Strong}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Text}" />
   </Style>
   <Style Selector="Button.primary:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource Shell.Text}" />
   </Style>
+  <Style Selector="shell|AppShell /template/ Border#PART_NavigationSurface.sidebar Button.inline">
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="14,8" />
+  </Style>
+  <Style Selector="shell|AppShell /template/ Border#PART_NavigationSurface.sidebar Button.inline.active">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Grid.workspacePage">
+    <Setter Property="Margin" Value="28,22,28,26" />
+    <Setter Property="RowSpacing" Value="18" />
+    <Setter Property="MaxWidth" Value="1080" />
+  </Style>
+  <Style Selector="StackPanel.page.form">
+    <Setter Property="MaxWidth" Value="710" />
+  </Style>
+  <Style Selector="Border.example ComboBox, Border.example TextBox, TextBox.formField">
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Padding" Value="12,10" />
+  </Style>
+  <Style Selector="StackPanel.metrics > TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+  </Style>
+  <Style Selector="StackPanel.metrics > TextBlock.count">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="FontSize" Value="27" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="StackPanel.metrics">
+    <Setter Property="Spacing" Value="4" />
+    <Setter Property="Margin" Value="0,6" />
+  </Style>
+  <Style Selector="Button.mailRow">
+    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="18,16" />
+  </Style>
+  <Style Selector="Button.mailRow:focus-visible">
+    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+  </Style>
+  <Style Selector="Button.mailRow StackPanel">
+    <Setter Property="Spacing" Value="5" />
+  </Style>
+  <Style Selector="TextBlock.subtle">
+    <Setter Property="Foreground" Value="{DynamicResource Shell.Muted}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Button.active Path.sectionSymbol, TabItem:selected Path.sectionSymbol">
+    <Setter Property="Stroke" Value="{DynamicResource Shell.Accent}" />
+  </Style>
+  <ContainerQuery Name="Workspace" Query="max-width:719">
+    <Style Selector="Grid.workspacePage">
+      <Setter Property="Margin" Value="14,12,14,16" />
+      <Setter Property="RowSpacing" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.page">
+      <Setter Property="Margin" Value="16,16,16,24" />
+      <Setter Property="Spacing" Value="14" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="25" />
+    </Style>
+    <Style Selector="Border.example">
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+  </ContainerQuery>
 </Styles>

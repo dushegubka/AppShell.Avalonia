@@ -6,47 +6,55 @@
              x:DataType="search:CitySearchViewModel"
              NavigationPage.HasNavigationBar="False"
              shell:AppShell.Lifecycle="{Binding Page}">
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24,16" Spacing="12" MaxWidth="580">
-            <TextBlock Text="Lifecycle" FontSize="26" FontWeight="SemiBold" />
-            <TextBlock Text="Switch tabs and return. The section loads once. The page starts again on each visit."
-                       TextWrapping="Wrap" />
-            <UniformGrid Columns="3">
-                <StackPanel>
-                    <TextBlock Text="Once" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Loads}" FontSize="22" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="WhileActive" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Visits}" FontSize="22" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="WhileCurrent" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Selections}" FontSize="22" />
-                </StackPanel>
-            </UniformGrid>
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <ToggleSwitch IsChecked="{Binding Live, Mode=TwoWay}" OnContent="Live timer" OffContent="Paused" />
-                <TextBlock VerticalAlignment="Center" Text="{Binding Seconds, StringFormat='{}{0} s'}" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Classes="page form">
+      <TextBlock Classes="title" Text="Lifecycle" />
+      <Border Classes="example">
+        <StackPanel>
+          <TextBlock Classes="heading" Text="Page activity" />
+          <TextBlock Classes="hint" Text="Switch sections and come back to see which operations restart." />
+          <UniformGrid Columns="3">
+            <StackPanel Classes="metrics">
+              <TextBlock Text="Once" />
+              <TextBlock Classes="count" Text="{Binding Loads}" />
             </StackPanel>
-            <Separator />
-            <TextBlock Text="City search" FontSize="18" FontWeight="SemiBold" />
-            <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Try Kyoto or Oslo"
-                     AutomationProperties.Name="Search for a city" />
-            <ProgressBar Height="4" IsIndeterminate="True" IsVisible="{Binding Search.IsRunning}" />
-            <TextBlock x:Name="SearchResults" Text="{Binding Results}" TextWrapping="Wrap"
-                       IsVisible="{Binding Search.IsCompleted}" />
-            <TextBlock Text="Search paused. Select Restart to continue." IsVisible="{Binding Search.IsCanceled}"
-                       TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Search.Error.Message, FallbackValue=''}" IsVisible="{Binding Search.HasError}"
-                       TextWrapping="Wrap" />
-            <CheckBox Content="Fail next search" IsChecked="{Binding FailNext, Mode=TwoWay}" />
-            <WrapPanel>
-                <Button Content="Restart" Command="{Binding Search.RestartCommand}" Margin="0,0,8,4" />
-                <Button Content="Cancel" Command="{Binding Search.CancelCommand}" Margin="0,0,8,4" />
-                <Button x:Name="RetrySearch" Content="Retry" Command="{Binding Search.RetryCommand}"
-                        IsVisible="{Binding Search.HasError}" />
-            </WrapPanel>
+            <StackPanel Classes="metrics">
+              <TextBlock Text="WhileActive" />
+              <TextBlock Classes="count" Text="{Binding Visits}" />
+            </StackPanel>
+            <StackPanel Classes="metrics">
+              <TextBlock Text="WhileCurrent" />
+              <TextBlock Classes="count" Text="{Binding Selections}" />
+            </StackPanel>
+          </UniformGrid>
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Classes="result"
+                       Text="{Binding Seconds, StringFormat='{}{0} s'}" />
+            <ToggleSwitch IsChecked="{Binding Live, Mode=TwoWay}" OnContent="Live timer" OffContent="Paused" />
+          </DockPanel>
         </StackPanel>
-    </ScrollViewer>
+      </Border>
+      <Border Classes="example">
+        <StackPanel>
+          <TextBlock Classes="heading" Text="City search" />
+          <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Try Kyoto or Oslo"
+                   AutomationProperties.Name="Search for a city" />
+          <ProgressBar Height="4" IsIndeterminate="True" IsVisible="{Binding Search.IsRunning}" />
+          <TextBlock x:Name="SearchResults" Text="{Binding Results}" TextWrapping="Wrap"
+                     IsVisible="{Binding Search.IsCompleted}" />
+          <TextBlock Text="Search paused. Select Restart to continue." IsVisible="{Binding Search.IsCanceled}"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Search.Error.Message, FallbackValue=''}" IsVisible="{Binding Search.HasError}"
+                     TextWrapping="Wrap" />
+          <CheckBox Content="Fail next search" IsChecked="{Binding FailNext, Mode=TwoWay}" />
+          <WrapPanel Classes="actions">
+            <Button Classes="primary" Content="Restart" Command="{Binding Search.RestartCommand}" />
+            <Button Content="Cancel" Command="{Binding Search.CancelCommand}" />
+            <Button x:Name="RetrySearch" Content="Retry" Command="{Binding Search.RetryCommand}"
+                    IsVisible="{Binding Search.HasError}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
 </ContentPage>

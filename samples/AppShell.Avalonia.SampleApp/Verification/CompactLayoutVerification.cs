@@ -26,6 +26,7 @@ internal static class CompactLayoutVerification
 
     internal static void VerifyDesktop(MainWindow window)
     {
+        AppearanceVerification.VerifyCover(window);
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
         var open = NavigationVerification.VisibleButton(window, "Open document");

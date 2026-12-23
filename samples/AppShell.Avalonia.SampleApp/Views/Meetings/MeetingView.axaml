@@ -3,11 +3,13 @@
              xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels.Meetings"
              x:Class="AppShell.Avalonia.SampleApp.Views.Meetings.MeetingView"
              x:DataType="vm:MeetingForm">
-  <StackPanel MinWidth="192" Spacing="8">
+  <StackPanel MinWidth="192" Spacing="12">
     <TextBlock Text="New meeting" FontSize="20" FontWeight="SemiBold" />
-    <TextBox Name="MeetingTitleInput" AutomationProperties.Name="Meeting title" PlaceholderText="Meeting title"
+    <TextBox Classes="formField" Name="MeetingTitleInput" AutomationProperties.Name="Meeting title"
+             PlaceholderText="Meeting title"
              Text="{Binding Title, Mode=TwoWay}" />
-    <TextBox Name="MeetingTimeInput" AutomationProperties.Name="Meeting time" PlaceholderText="Meeting time"
+    <TextBox Classes="formField" Name="MeetingTimeInput" AutomationProperties.Name="Meeting time"
+             PlaceholderText="Meeting time"
              Text="{Binding StartsAt, Mode=TwoWay}" />
     <ItemsControl ItemsSource="{Binding Participants}">
       <ItemsControl.ItemTemplate>

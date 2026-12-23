@@ -3,9 +3,9 @@
              xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
              x:Class="AppShell.Avalonia.SampleApp.Views.Rename.RenameForm"
              x:DataType="rename:RenameEditor">
-  <StackPanel MinWidth="200" Spacing="8">
-    <TextBlock Text="Document name" />
-    <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />
+  <StackPanel MinWidth="200" Spacing="12">
+    <TextBlock Classes="heading" Text="Document name" />
+    <TextBox Classes="formField" Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />
     <Button IsVisible="{Binding CanSuggest}" Content="Suggest a name" Command="{Binding SuggestAsync}" />
     <WrapPanel Classes="actions">
       <Button Content="Save" Classes="primary" Command="{Binding Save}" />

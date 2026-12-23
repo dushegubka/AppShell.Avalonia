@@ -1,7 +1,0 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:models="using:AppShell.Avalonia.Inventory.Domain"
-             x:DataType="models:Product" x:Class="AppShell.Avalonia.Inventory.Controls.ProductIcon">
-  <Border Name="Tile" Classes="icon">
-    <Path Name="Icon" Classes="glyph" Width="18" Height="18" />
-  </Border>
-</UserControl>

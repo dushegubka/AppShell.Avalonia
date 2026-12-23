@@ -11,18 +11,22 @@
              shell:AppShell.IsNavigationVisible="{Binding #ShowSections.IsChecked}"
              shell:AppShell.CanLeaveCommand="{Binding CanLeaveCommand}">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Classes="page">
-      <TextBlock Text="Document name" Classes="heading" />
-      <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
-      <CheckBox x:Name="ShowShellHeader" Content="Show shell header" IsChecked="True" />
-      <CheckBox x:Name="ShowShellFooter" Content="Show shell footer" IsChecked="True" />
-      <CheckBox x:Name="ShowSections" Content="Show section navigation" IsChecked="True" />
-      <CheckBox x:Name="ShowHeader" Content="Show page header" IsChecked="True" />
-      <WrapPanel Classes="actions">
-        <Button Content="Back" IsVisible="{Binding !#ShowHeader.IsChecked}"
-                Command="{Binding $parent[shell:AppShell].BackCommand}" />
-        <Button Classes="primary" Content="Confirm rename" Click="ConfirmRename" />
-      </WrapPanel>
+    <StackPanel Classes="page form">
+      <Border Classes="example">
+        <StackPanel>
+          <TextBlock Text="Document name" Classes="heading" />
+          <TextBox Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="New document name" />
+          <CheckBox x:Name="ShowShellHeader" Content="Show shell header" IsChecked="True" />
+          <CheckBox x:Name="ShowShellFooter" Content="Show shell footer" IsChecked="True" />
+          <CheckBox x:Name="ShowSections" Content="Show section navigation" IsChecked="True" />
+          <CheckBox x:Name="ShowHeader" Content="Show page header" IsChecked="True" />
+          <WrapPanel Classes="actions">
+            <Button Content="Back" IsVisible="{Binding !#ShowHeader.IsChecked}"
+                    Command="{Binding $parent[shell:AppShell].BackCommand}" />
+            <Button Classes="primary" Content="Confirm rename" Click="ConfirmRename" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </ContentPage>

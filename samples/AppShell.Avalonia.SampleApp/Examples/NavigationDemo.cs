@@ -1,6 +1,5 @@
 namespace AppShell.Avalonia.SampleApp.Examples;
 
-using global::Avalonia;
 using global::Avalonia.Animation;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Contracts;
@@ -15,6 +14,7 @@ internal sealed class NavigationDemo
     private const string DetailsTitle = "Details";
     private const string ReviewTitle = "Review";
     private const string ReceiptTitle = "Receipt";
+    private const string ReceiptMessage = "The receipt has replaced the editor in this section.";
     private const string OpenEditorLabel = "Open editor";
     private const string ShowToastLabel = "Show editor toast";
     private const string OpenDetailsLabel = "Open details";
@@ -48,6 +48,7 @@ internal sealed class NavigationDemo
         var page = CreatePage(Title,
             CreateButton(OpenEditorLabel, OpenEditorAsync),
             CreateButton(OpenSettingsDetailsLabel, OpenSettingsDetailsAsync));
+        NavigationPage.SetHasNavigationBar(page, false);
         return ValueTask.FromResult(new ShellPageContent(page));
     }
 
@@ -106,12 +107,19 @@ internal sealed class NavigationDemo
 
     private static ContentPage CreatePage(string title, params Button[] actions)
     {
-        var content = new StackPanel { Margin = new Thickness(24), Spacing = 12 };
-        content.Children.Add(new TextBlock { Text = title, FontSize = 26 });
+        var choices = new StackPanel { Classes = { "choices" } };
         foreach (var action in actions)
         {
-            content.Children.Add(action);
+            choices.Children.Add(action);
         }
+
+        var content = new StackPanel { Classes = { "page", "form" } };
+        content.Children.Add(new TextBlock { Classes = { "title" }, Text = title });
+        content.Children.Add(new Border
+        {
+            Classes = { "example" },
+            Child = actions.Length > 0 ? choices : new TextBlock { Classes = { "hint" }, Text = ReceiptMessage }
+        });
 
         return new ContentPage { Header = title, Content = new ScrollViewer { Content = content } };
     }

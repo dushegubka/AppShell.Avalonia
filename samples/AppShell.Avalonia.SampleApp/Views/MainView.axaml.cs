@@ -73,6 +73,15 @@ public sealed partial class MainView : UserControl
     internal string? LastTicketScanStatus => _travel?.ScanStatus;
     internal Task PopupRenameOperation => _documents.PopupRenameOperation;
 
+    private void ChangeAppearance(object? sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: ComboBoxItem { Tag: ThemeVariant theme } } &&
+            TopLevel.GetTopLevel(this) is { } window)
+        {
+            window.RequestedThemeVariant = theme;
+        }
+    }
+
     private void UpdateRailOptions(object? sender, SizeChangedEventArgs args)
     {
         var fits = args.NewSize.Width >= MinimumPageWidth + DemoRailWidth;

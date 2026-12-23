@@ -2,15 +2,26 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
              x:Class="AppShell.Avalonia.SampleApp.Views.DocumentsPage"
+             x:DataType="local:DocumentsPage" xmlns:local="using:AppShell.Avalonia.SampleApp.Views"
              x:ClassModifier="internal" NavigationPage.HasNavigationBar="False">
   <ContentPage.Styles>
     <Style Selector="StackPanel.group">
-      <Setter Property="Spacing" Value="14" />
+      <Setter Property="Spacing" Value="16" />
       <Setter Property="Grid.ColumnSpan" Value="2" />
     </Style>
     <Style Selector="StackPanel.secondary">
       <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Margin" Value="0,14,0,0" />
+      <Setter Property="Margin" Value="0,16,0,0" />
+    </Style>
+    <Style Selector="ContentControl#DocumentArt">
+      <Setter Property="Width" Value="258" />
+      <Setter Property="Height" Value="172" />
+      <Setter Property="Margin" Value="12,0,6,0" />
+    </Style>
+    <Style Selector="Border.cover">
+      <Setter Property="Padding" Value="28,20" />
+      <Setter Property="Background" Value="{DynamicResource Sample.Cover}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Sample.Corner}" />
     </Style>
     <ContainerQuery Name="Documents" Query="min-width:720">
       <Style Selector="StackPanel.group">
@@ -22,81 +33,139 @@
         <Setter Property="Margin" Value="0" />
       </Style>
     </ContainerQuery>
+    <ContainerQuery Name="Documents" Query="max-width:839">
+      <Style Selector="ContentControl#DocumentArt">
+        <Setter Property="Width" Value="172" />
+        <Setter Property="Height" Value="128" />
+        <Setter Property="Margin" Value="0" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="Documents" Query="max-width:619">
+      <Style Selector="Border.cover">
+        <Setter Property="Padding" Value="18,16" />
+      </Style>
+      <Style Selector="ContentControl#DocumentArt">
+        <Setter Property="Width" Value="98" />
+        <Setter Property="Height" Value="72" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+      </Style>
+      <Style Selector="WrapPanel#EditorActions">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="Documents" Query="max-width:319">
+      <Style Selector="ContentControl#DocumentArt">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </ContainerQuery>
   </ContentPage.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Classes="page" Container.Name="Documents" Container.Sizing="Width">
       <TextBlock Classes="title" Text="Documents" />
-      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+      <Border Classes="cover">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="14">
+          <StackPanel Spacing="8" VerticalAlignment="Bottom">
+            <TextBlock x:Name="DocumentName" Text="Project notes" FontSize="23" FontWeight="SemiBold"
+                       LetterSpacing="-0.5" TextWrapping="Wrap" />
+            <TextBlock Classes="hint" MaxWidth="380" HorizontalAlignment="Left"
+                       Text="Edit the draft, then go back to try the unsaved changes prompt." />
+          </StackPanel>
+          <WrapPanel x:Name="EditorActions" Grid.Row="1" Classes="actions" VerticalAlignment="Top">
+            <Button Classes="primary" Content="Open document" Click="OpenDocument" />
+            <Button x:Name="OpenDiEditorButton" Classes="textAction" Content="Open DI editor" Click="OpenDiEditor" />
+            <Button x:Name="OpenExistingDraftButton" Classes="textAction" Content="Open existing draft"
+                    Click="OpenExistingDraft" />
+          </WrapPanel>
+          <ContentControl Grid.Column="1" Grid.RowSpan="2" x:Name="DocumentArt"
+                          Theme="{StaticResource Sample.DocumentIllustration}" />
+        </Grid>
+      </Border>
+
+      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16">
         <StackPanel Classes="group">
           <Border Classes="example">
             <StackPanel>
-              <TextBlock x:Name="DocumentName" Classes="heading" Text="Project notes" />
-              <TextBlock Classes="hint" Text="Edit a draft, then use Back to try the unsaved changes prompt." />
-              <WrapPanel Classes="actions">
-                <Button Classes="primary" Content="Open document" Click="OpenDocument" />
-                <Button x:Name="OpenDiEditorButton" Content="Open DI editor" Click="OpenDiEditor" />
-                <Button x:Name="OpenExistingDraftButton" Content="Open existing draft" Click="OpenExistingDraft" />
-              </WrapPanel>
-            </StackPanel>
-          </Border>
-          <Border Classes="example">
-            <StackPanel>
-              <TextBlock Classes="heading" Text="Rename" />
-              <TextBlock Classes="hint" Text="Try a different way to edit the same document name." />
-              <WrapPanel Classes="actions">
+              <StackPanel Classes="cardHeading">
+                <Path Data="M4,15 L3,21 9,20 21,8 16,3 Z M13,6 18,11 M13,20 H21" />
+                <TextBlock Classes="heading" Text="Rename" />
+              </StackPanel>
+              <TextBlock Classes="hint" Text="Choose where to edit the document name." />
+              <StackPanel Classes="choices">
                 <Button Content="Rename on page" Click="RenameOnPage" />
                 <Button Content="Rename in dialog" Click="RenameInDialog" />
                 <Button Content="Rename adaptively" Click="RenameAdaptively" />
                 <Button Content="Rename in toast" Click="RenameInToast" />
                 <Button Content="Rename in popup" Click="RenameInPopup"
                         hosting:AppShellOverlayHost.PopupAnchor="rename" />
-              </WrapPanel>
+              </StackPanel>
               <TextBlock x:Name="PageRenameStatus" Classes="result" IsVisible="False" />
             </StackPanel>
           </Border>
+
           <Border Classes="example">
             <StackPanel>
-              <TextBlock Classes="heading" Text="Filter documents" />
-              <WrapPanel Classes="actions">
-                <Button Content="Filters" Click="EditFilters" />
-                <Button Content="Resizable filters" Click="EditResizableFilters" />
-              </WrapPanel>
+              <StackPanel Classes="cardHeading">
+                <Path Data="M2,4 H22 L14,13 V19 L10,21 V13 Z" />
+                <TextBlock Classes="heading" Text="Filter documents" />
+              </StackPanel>
               <ItemsControl x:Name="FilteredDocuments">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="x:String">
-                    <TextBlock Margin="0,3" Text="{Binding}" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,6">
+                      <Path Classes="file" Data="M4,2 H13 L20,9 V22 H4 Z M13,2 V9 H20 M8,13 H16 M8,17 H14" />
+                      <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" Margin="10,0,0,0" />
+                    </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock Classes="hint" Text="No matching documents" x:Name="EmptyResults" />
-            </StackPanel>
-          </Border>
-        </StackPanel>
-        <StackPanel Classes="group secondary">
-          <Border Classes="example">
-            <StackPanel>
-              <TextBlock Classes="heading" Text="Feedback" />
               <WrapPanel Classes="actions">
-                <Button Content="Show toast" Click="ShowToast" />
-                <Button Content="Show progress toast" Click="ShowProgressToast" />
-                <Button Content="Show positioned toast" Click="ShowPositionedToast" />
-                <Button Content="Confirm action" Click="ConfirmAction" />
+                <Button Content="Filters" Click="EditFilters" />
+                <Button Content="Resizable filters" Click="EditResizableFilters" />
               </WrapPanel>
             </StackPanel>
           </Border>
+        </StackPanel>
+
+        <StackPanel Classes="group secondary">
           <Border Classes="example" x:Name="MeetingExample">
             <StackPanel>
-              <TextBlock Classes="heading" Text="Meeting" />
-              <TextBlock Classes="hint" Text="Open the participant picker inside the meeting form." />
+              <StackPanel Classes="cardHeading">
+                <Path
+                  Data="M5,5 H19 Q21,5 21,7 V19 Q21,21 19,21 H5 Q3,21 3,19 V7 Q3,5 5,5 Z M7,2 V8 M17,2 V8 M3,11 H21 M8,15 H11" />
+                <TextBlock Classes="heading" Text="Meeting" />
+              </StackPanel>
+              <TextBlock Classes="hint" Text="Pick participants without losing your meeting draft." />
               <Button x:Name="NewMeetingButton" Content="New meeting" Click="OpenMeeting" />
               <TextBlock x:Name="SavedMeetingStatus" Classes="result" IsVisible="False" />
             </StackPanel>
           </Border>
+
+          <Border Classes="example">
+            <StackPanel>
+              <StackPanel Classes="cardHeading">
+                <Path
+                  Data="M5,4 H19 Q22,4 22,7 V15 Q22,18 19,18 H10 L5,22 V18 Q2,18 2,15 V7 Q2,4 5,4 Z M7,9 H17 M7,13 H13" />
+                <TextBlock Classes="heading" Text="Feedback" />
+              </StackPanel>
+              <StackPanel Classes="choices">
+                <Button Content="Show toast" Click="ShowToast" />
+                <Button Content="Show progress toast" Click="ShowProgressToast" />
+                <Button Content="Show positioned toast" Click="ShowPositionedToast" />
+                <Button Content="Confirm action" Click="ConfirmAction" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
           <Border Classes="example" x:Name="DeliveryFormButtons">
             <StackPanel>
-              <TextBlock Classes="heading" Text="Delivery address" />
+              <StackPanel Classes="cardHeading">
+                <Path
+                  Data="M12,22 C10,20 4,14 4,9 A8,8 0 1 1 20,9 C20,14 14,20 12,22 Z M9,9 A3,3 0 1 0 15,9 A3,3 0 1 0 9,9" />
+                <TextBlock Classes="heading" Text="Delivery address" />
+              </StackPanel>
               <TextBlock Classes="hint" Text="Save an address and reopen it in another form." />
-              <WrapPanel Classes="actions">
+              <StackPanel Classes="choices">
                 <Button x:Name="DeliveryDialogButton" Content="Delivery dialog" Click="EditDeliveryInDialog" />
                 <Button x:Name="DeliverySheetButton" Content="Delivery sheet" Click="EditDeliveryInSheet" />
                 <Button x:Name="DeliveryPopupButton" Content="Delivery popup" Click="EditDeliveryInPopup"
@@ -104,7 +173,7 @@
                 <Button x:Name="DeliveryToastButton" Content="Delivery toast" Click="EditDeliveryInToast" />
                 <Button x:Name="AdaptiveDeliveryButton" Content="Adaptive delivery" Click="EditDeliveryAdaptively"
                         hosting:AppShellOverlayHost.PopupAnchor="adaptive-delivery" />
-              </WrapPanel>
+              </StackPanel>
               <TextBlock x:Name="DeliveryAddressStatus" Classes="result" IsVisible="False" />
             </StackPanel>
           </Border>
