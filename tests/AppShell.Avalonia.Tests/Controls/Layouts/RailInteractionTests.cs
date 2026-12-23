@@ -14,9 +14,49 @@ using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Tests.Platform;
 
 public sealed class RailInteractionTests
 {
+    [AvaloniaTheory]
+    [InlineData(PointerType.Touch)]
+    [InlineData(PointerType.Pen)]
+    public async Task Overlay_ContactOpensGroupedRailWithoutChangingPage(PointerType type)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Main.Header = "Notifications";
+        f.Other.Group = new SectionGroup { Header = "Workspace" };
+        f.Shell.NavigationLayouts.Add(Layout(SplitViewDisplayMode.Overlay));
+        f.Resize(390);
+        f.DisableRailTransitions();
+        var page = f.Main.CurrentPage!;
+        var originalWidth = page.Bounds.Width;
+        var toggle = f.RailToggle;
+        var point = toggle.TranslatePoint(new Rect(toggle.Bounds.Size).Center, f.Window)!.Value;
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+
+        // Act
+        if (type == PointerType.Touch)
+        {
+            using var touch = f.Window.TouchBegin(point);
+            f.Window.TouchEnd(touch, point);
+        }
+        else
+        {
+            PenInput.Drag(f.Window, point, default);
+        }
+
+        f.Resize(390);
+
+        // Assert
+        var split = toggle.GetVisualAncestors().OfType<SplitView>().First();
+        split.IsPaneOpen.Should().BeTrue();
+        ((Border)split.Pane!).Bounds.Width.Should().BeApproximately(240, 1);
+        f.Main.CurrentPage.Should().BeSameAs(page);
+        page.Bounds.Width.Should().Be(originalWidth);
+    }
+
     [AvaloniaTheory]
     [InlineData(SplitViewDisplayMode.Inline, 1, true)]
     [InlineData(SplitViewDisplayMode.Overlay, 2, false)]

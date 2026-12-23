@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Tests.Controls.Layouts;
 
 using AwesomeAssertions;
+using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Layout;
@@ -13,6 +14,93 @@ using global::AppShell.Avalonia.Controls.Sections;
 
 public sealed class RailLayoutTests
 {
+    [AvaloniaTheory]
+    [InlineData(Dock.Left, SplitViewDisplayMode.Overlay)]
+    [InlineData(Dock.Right, SplitViewDisplayMode.Overlay)]
+    [InlineData(Dock.Left, SplitViewDisplayMode.Inline)]
+    [InlineData(Dock.Right, SplitViewDisplayMode.Inline)]
+    public async Task Expand_AnimatedViewport_DoesNotReflowLabelsIntoTheCompactWidth(
+        Dock side, SplitViewDisplayMode mode)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Main.Header = "Notifications";
+        f.Other.Group = new SectionGroup { Header = "Workspace" };
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            Placement = side, Menu = NavigationMenu.Rail, Width = 72, ExpandedWidth = 232,
+            ShowExpandButton = true, Labels = NavigationLabels.Never, ExpansionMode = mode, IsFloating = true
+        });
+        f.Resize(980);
+        f.DisableRailTransitions();
+        var toggle = f.RailToggle;
+        var split = toggle.GetVisualAncestors().OfType<SplitView>().First();
+        var surface = (Border)split.Pane!;
+        var viewport = surface.GetVisualAncestors().OfType<Panel>().First(p => p.Name == "PART_PaneRoot");
+        var page = f.Main.CurrentPage!;
+        var originalWidth = page.Bounds.Width;
+        var compact = surface.Bounds.Width;
+
+        // Act
+        // Hold the opening animation at the first and an intermediate frame, independently of timing.
+        viewport.Width = split.CompactPaneLength;
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        f.Resize(980);
+        var first = surface.Bounds;
+        viewport.Width = 136;
+        f.Resize(980);
+        var middle = surface.Bounds;
+        var anchor = surface.TranslatePoint(default, viewport)!.Value.X;
+        viewport.ClearValue(Layoutable.WidthProperty);
+        f.Resize(980);
+
+        // Assert
+        compact.Should().BeApproximately(72, 1);
+        surface.Bounds.Width.Should().BeApproximately(232, 1);
+        first.Size.Should().Be(surface.Bounds.Size);
+        middle.Size.Should().Be(surface.Bounds.Size);
+        (side == Dock.Left ? anchor : 136 - anchor - middle.Width).Should().BeApproximately(12, 1);
+        page.Bounds.Width.Should().BeApproximately(originalWidth - (mode == SplitViewDisplayMode.Inline ? 160 : 0), 1);
+        f.Main.CurrentPage.Should().BeSameAs(page);
+    }
+
+    [AvaloniaFact]
+    public async Task Overlay_CloseThenReopen_KeepsSurfaceInTheAnimatedSlot()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            Placement = Dock.Left, Menu = NavigationMenu.Rail, Width = 72, ExpandedWidth = 232,
+            ShowExpandButton = true, Labels = NavigationLabels.Never, ExpansionMode = SplitViewDisplayMode.Overlay
+        });
+        f.Resize(390);
+        f.DisableRailTransitions();
+        var toggle = f.RailToggle;
+        var split = toggle.GetVisualAncestors().OfType<SplitView>().First();
+        var surface = (Border)split.Pane!;
+        var viewport = surface.GetVisualAncestors().OfType<Panel>().First(p => p.Name == "PART_PaneRoot");
+        f.Shell.IsRailExpanded = true;
+        f.Resize(390);
+
+        // Act
+        viewport.Width = 150;
+        f.Shell.IsRailExpanded = false;
+        f.Resize(390);
+        var closingWidth = surface.Bounds.Width;
+        f.Shell.IsRailExpanded = true;
+        f.Resize(390);
+        var reopeningWidth = surface.Bounds.Width;
+        viewport.ClearValue(Layoutable.WidthProperty);
+        f.Resize(390);
+
+        // Assert
+        closingWidth.Should().BeApproximately(150, 1);
+        reopeningWidth.Should().BeApproximately(232, 1);
+        viewport.Bounds.Width.Should().BeApproximately(232, 1);
+        f.Main.Bounds.Width.Should().BeApproximately(318, 1);
+    }
+
     [AvaloniaTheory]
     [InlineData(SplitViewDisplayMode.Inline)]
     [InlineData(SplitViewDisplayMode.Overlay)]

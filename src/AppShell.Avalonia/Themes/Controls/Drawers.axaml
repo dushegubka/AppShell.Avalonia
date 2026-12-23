@@ -80,15 +80,18 @@
                     </ControlTemplate>
                   </Thumb.Template>
                   <Thumb.Styles>
-                    <Style Selector="DrawerPage.hide-resize-indicator /template/ Thumb,
+                    <Style
+                      Selector="DrawerPage.hide-resize-indicator /template/ Thumb,
                                      DrawerPage.interactive-resize-indicator /template/ Thumb:not(:pointerover):not(:focus-visible):not(:pressed)">
                       <Setter Property="Opacity" Value="0" />
                     </Style>
-                    <Style Selector="DrawerPage[DrawerPlacement=Left] /template/ Thumb /template/ Border#Grip,
+                    <Style
+                      Selector="DrawerPage[DrawerPlacement=Left] /template/ Thumb /template/ Border#Grip,
                                      DrawerPage[DrawerPlacement=Right] /template/ Thumb /template/ Border#Grip">
                       <Setter Property="Width" Value="4" />
                     </Style>
-                    <Style Selector="DrawerPage[DrawerPlacement=Top] /template/ Thumb /template/ Border#Grip,
+                    <Style
+                      Selector="DrawerPage[DrawerPlacement=Top] /template/ Thumb /template/ Border#Grip,
                                      DrawerPage[DrawerPlacement=Bottom] /template/ Thumb /template/ Border#Grip">
                       <Setter Property="Height" Value="4" />
                     </Style>
@@ -225,6 +228,19 @@
                             Easing="CubicEaseOut" />
         </Transitions>
       </Setter>
+    </Style>
+    <!-- Animate the viewport alone. Measuring the expanded labels at every intermediate
+         width would wrap the text into columns and change the height of the whole rail. -->
+    <Style Selector="^.expandable-rail[IsPaneOpen=True] /template/ ContentPresenter#PART_PanePresenter">
+      <Setter Property="Width" Value="{Binding $parent[SplitView].OpenPaneLength}" />
+    </Style>
+    <Style
+      Selector="^.expandable-rail[IsPaneOpen=True][PanePlacement=Left] /template/ ContentPresenter#PART_PanePresenter">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style
+      Selector="^.expandable-rail[IsPaneOpen=True][PanePlacement=Right] /template/ ContentPresenter#PART_PanePresenter">
+      <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
     <Style Selector="^.drawer-page /template/ Panel#PART_PaneRoot">
       <Setter Property="Background" Value="{x:Null}" />

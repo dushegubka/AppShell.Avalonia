@@ -117,24 +117,8 @@
       <Setter Property="MaxHeight" Value="108" />
     </Style>
   </ContainerQuery>
-  <Style Selector="Path#CustomIcon">
-    <Setter Property="IsVisible" Value="False" />
-  </Style>
-  <ContainerQuery Name="Workspace" Query="max-width:379">
-    <Style Selector="TextBlock#CustomLabel">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="Path#CustomIcon">
-      <Setter Property="IsVisible" Value="True" />
-    </Style>
-  </ContainerQuery>
-  <ContainerQuery Name="Workspace" Query="max-width:520">
-    <Style Selector="TextBlock#LayoutWidth">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-  </ContainerQuery>
   <ContainerQuery Name="Workspace" Query="max-width:590">
-    <Style Selector="TextBlock#DrawersLabel, Grid#SideStatus">
+    <Style Selector="TextBlock#DrawersLabel">
       <Setter Property="IsVisible" Value="False" />
     </Style>
   </ContainerQuery>

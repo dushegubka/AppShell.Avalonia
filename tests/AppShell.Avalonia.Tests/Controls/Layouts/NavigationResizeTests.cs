@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Controls.Layouts;
 using AwesomeAssertions;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
+using global::Avalonia.Styling;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
 using global::AppShell.Avalonia.Controls.Sections;
@@ -12,6 +13,87 @@ using global::AppShell.Avalonia.Navigation.Pages;
 
 public sealed class NavigationResizeTests
 {
+    [AvaloniaTheory]
+    [InlineData(1039, 1040, false)]
+    [InlineData(1040, 1039, false)]
+    [InlineData(1039, 1040, true)]
+    [InlineData(1040, 1039, true)]
+    public async Task SwitchingRailAndSidebar_AttachesOnlyTheDestinationRows(int from, int to, bool custom)
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Other.Group = new SectionGroup { Header = "Tools" };
+        var icon = new Border { Width = 16, Height = 16 };
+        f.Main.Icon = icon;
+        var presenter = new NavigationItemsPresenter();
+        var template = custom ? new FuncDataTemplate<AppShell>((_, _) => presenter) : null;
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            Menu = NavigationMenu.Rail, Placement = Dock.Left, ShowExpandButton = true, Width = 72,
+            MenuTemplate = template
+        });
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            MinWidth = 1040, Menu = NavigationMenu.Sidebar, Placement = Dock.Left,
+            Theme = new ControlTheme(typeof(Border)), Width = 224, MenuTemplate = template
+        });
+        f.Resize(from);
+        var previous = icon.GetVisualAncestors().OfType<Button>().First();
+        var reattached = 0;
+        var attached = 0;
+        var replacements = 0;
+        presenter.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == Decorator.ChildProperty && change.NewValue is Control)
+            {
+                replacements++;
+            }
+        };
+        previous.AttachedToVisualTree += (_, _) => reattached++;
+        icon.AttachedToVisualTree += (_, _) => attached++;
+
+        // Act
+        f.Resize(to);
+
+        // Assert
+        reattached.Should().Be(0);
+        attached.Should().Be(1);
+        replacements.Should().Be(custom ? 1 : 0);
+        icon.IsEffectivelyVisible.Should().BeTrue();
+        f.Shell.NavigationMenu.Should().Be(to == 1040 ? NavigationMenu.Sidebar : NavigationMenu.Rail);
+    }
+
+    [AvaloniaFact]
+    public async Task LeavingThemedSidebar_UsesFinalGroupTemplateOnce()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var builds = 0;
+        f.Other.Group = new SectionGroup { Header = "Tools" };
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            Menu = NavigationMenu.Sidebar, Placement = Dock.Left,
+            GroupTemplate = new FuncDataTemplate<SectionGroup>((group, _) =>
+            {
+                builds++;
+                return new TextBlock { Text = group!.Header?.ToString() };
+            })
+        });
+        f.Shell.NavigationLayouts.Add(new NavigationLayout
+        {
+            MinWidth = 1040, Menu = NavigationMenu.Sidebar, Placement = Dock.Left,
+            Theme = new ControlTheme(typeof(Border))
+        });
+        f.Resize(1050);
+
+        // Act
+        f.Resize(1039);
+        f.Resize(1037);
+
+        // Assert
+        builds.Should().Be(1);
+    }
+
     [AvaloniaFact]
     public async Task FirstRuleAddedWhileNarrow_CrossingThresholdDoesNotDetachPage()
     {
