@@ -39,7 +39,6 @@
       <Setter Property="ItemsPanel" Value="{StaticResource VerticalSections}" />
     </ControlTheme>
 
-    <!-- Keep the built-in panel for horizontal menus so overflow stays reachable through More. -->
     <DataTemplate x:Key="BarItem" x:DataType="sections:ShellNavigationItem">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <ContentPresenter Content="{Binding Section.Icon}" ContentTemplate="{Binding Section.IconTemplate}" />
@@ -50,6 +49,46 @@
 
     <DataTemplate x:Key="TabLabel" x:DataType="sections:ShellNavigationItem">
       <TextBlock Text="{Binding Section.Header}" FontWeight="SemiBold" Margin="4,0" />
+    </DataTemplate>
+
+    <ControlTheme x:Key="MoreButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="CornerRadius" Value="24" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+    </ControlTheme>
+
+    <DataTemplate x:Key="BarMenu" x:DataType="shell:AppShell">
+      <Border CornerRadius="24" ClipToBounds="True">
+        <shell:NavigationItemsPresenter ItemTemplate="{StaticResource BarItem}" Spacing="3"
+                                        Distribution="SpaceAround" OverflowButtonTheme="{StaticResource MoreButton}" />
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TabsMenu" x:DataType="shell:AppShell">
+      <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Shell.Muted}">
+        <shell:NavigationItemsPresenter ItemTemplate="{StaticResource TabLabel}" Spacing="4"
+                                        OverflowButtonTheme="{StaticResource MoreButton}" />
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="AccentMenu" x:DataType="shell:AppShell">
+      <shell:NavigationItemsPresenter OverflowButtonTheme="{StaticResource MoreButton}">
+        <shell:NavigationItemsPresenter.Resources>
+          <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+              <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="Shell.Accent" Color="#00695F" />
+                <SolidColorBrush x:Key="Shell.Selected" Color="#C9F0E6" />
+              </ResourceDictionary>
+              <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="Shell.Accent" Color="#81E5CD" />
+                <SolidColorBrush x:Key="Shell.Selected" Color="#174B45" />
+              </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+          </ResourceDictionary>
+        </shell:NavigationItemsPresenter.Resources>
+      </shell:NavigationItemsPresenter>
     </DataTemplate>
 
     <DataTemplate x:Key="RailMenu" x:DataType="shell:AppShell">
@@ -113,13 +152,13 @@
     </DataTemplate>
 
     <collections:AvaloniaList x:Key="CustomLayouts" x:TypeArguments="shell:NavigationLayout">
-      <shell:NavigationLayout Menu="Bar" Placement="Bottom" ItemTemplate="{StaticResource BarItem}"
-                              GroupDisplay="Flat" HorizontalAlignment="Stretch" Distribution="SpaceAround"
+      <shell:NavigationLayout Menu="Bar" Placement="Bottom" MenuTemplate="{StaticResource BarMenu}"
+                              GroupDisplay="Flat" HorizontalAlignment="Stretch"
                               IsFloating="True" Padding="6" Margin="10,4" CornerRadius="30" />
       <shell:NavigationLayout MinWidth="540" Menu="Drawer" Placement="Right" Width="320"
                               MenuTemplate="{StaticResource DrawerMenu}" Padding="10" />
-      <shell:NavigationLayout MinWidth="680" Menu="Tabs" Placement="Top" ItemTemplate="{StaticResource TabLabel}"
-                              GroupDisplay="Flat" Spacing="4" />
+      <shell:NavigationLayout MinWidth="680" Menu="Tabs" Placement="Top" MenuTemplate="{StaticResource TabsMenu}"
+                              GroupDisplay="Flat" />
       <shell:NavigationLayout MinWidth="880" Menu="Rail" Placement="Left" Width="76" ExpandedWidth="232"
                               MenuTemplate="{StaticResource RailMenu}" Padding="6"
                               ShowExpandButton="True" ExpansionMode="Inline" />

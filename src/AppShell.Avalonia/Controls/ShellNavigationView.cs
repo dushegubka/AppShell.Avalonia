@@ -43,6 +43,8 @@ public sealed class ShellNavigationView : TabControl, INavigationMenu
         (_layouts ??= new LayoutRules<NavigationLayout>(static rule => rule.MinWidth, UpdateLayoutRule)).Rules;
 
     /// <summary>The built-in presentation to use when no width rule matches.</summary>
+    /// <remarks>This standalone selector displays flat tabs. Section-based presentations such as Tree,
+    /// Grid, Launcher, Stepper, DualRail, Accordion, MegaMenu and Radial require AppShell.</remarks>
     public NavigationMenu Menu
     {
         get => GetValue(MenuProperty);
@@ -82,6 +84,7 @@ public sealed class ShellNavigationView : TabControl, INavigationMenu
     }
 
     TabControl INavigationMenu.Control => this;
+    NavigationMenuHost? INavigationMenu.Host => _host;
     NavigationLayout? INavigationMenu.CurrentLayout => CurrentLayout;
     NavigationMenu? INavigationMenu.NavigationMenu => Menu;
     NavigationLabels INavigationMenu.NavigationLabels => Labels;
@@ -136,7 +139,7 @@ public sealed class ShellNavigationView : TabControl, INavigationMenu
         }
 
         // Preserve the framework's original header and its DisplayMemberBinding template.
-        if (CurrentLayout?.ItemTemplate is { } template)
+        if ((_host?.Presenter?.ItemTemplate ?? CurrentLayout?.ItemTemplate) is { } template)
         {
             (_templates ??= [])[tab] = tab.SetValue(HeaderedContentControl.HeaderTemplateProperty, template,
                 BindingPriority.Animation)!;
@@ -226,7 +229,7 @@ public sealed class ShellNavigationView : TabControl, INavigationMenu
         var previous = CurrentLayout;
         if (_layouts?.Select(Bounds.Width) != true)
         {
-            if (Menu == NavigationMenu.Drawer)
+            if (Menu is NavigationMenu.Drawer or NavigationMenu.Launcher)
             {
                 _host?.UpdateDrawerLength();
             }
@@ -248,6 +251,20 @@ public sealed class ShellNavigationView : TabControl, INavigationMenu
         }
 
         ApplyMenu(!ReferenceEquals(previous?.ItemTemplate, CurrentLayout?.ItemTemplate));
+    }
+
+    internal void RefreshItemTemplates()
+    {
+        if (ItemsPanelRoot is { } panel)
+        {
+            foreach (var child in panel.Children)
+            {
+                if (child is TabItem tab)
+                {
+                    ApplyItemTemplate(tab);
+                }
+            }
+        }
     }
 
     private void ApplyMenu(bool templateChanged = false)

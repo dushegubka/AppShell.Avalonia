@@ -134,12 +134,37 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
     internal void ApplyLayout(INavigationMenu shell)
     {
-        _more.Classes.Set("shell-bar", shell.NavigationMenu == NavigationMenu.Bar);
+        var presenter = shell.Host?.Presenter;
+        _more.Classes.Set("shell-bar", presenter?.OverflowButtonTheme is null &&
+                                       shell.NavigationMenu is NavigationMenu.Bar or NavigationMenu.Dock
+                                           or NavigationMenu.Segmented);
         var vertical = shell.NavigationMenu == NavigationMenu.Drawer ||
                        shell.Control.TabStripPlacement is Dock.Left or Dock.Right;
         Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal;
-        Spacing = shell.CurrentLayout?.Spacing ?? 0;
-        var mode = shell.CurrentLayout?.Distribution ?? NavigationDistribution.Auto;
+        Spacing = presenter?.Spacing ?? shell.CurrentLayout?.Spacing ?? 0;
+        var mode = presenter?.Distribution ?? shell.CurrentLayout?.Distribution ?? NavigationDistribution.Auto;
+        if (mode == NavigationDistribution.Auto && shell.NavigationMenu == NavigationMenu.Segmented)
+        {
+            mode = NavigationDistribution.Equal;
+        }
+
+        if (presenter?.OverflowButtonTheme is { } theme)
+        {
+            if (!ReferenceEquals(_more.Theme, theme))
+            {
+                _more.Theme = theme;
+            }
+        }
+        else if (_more.IsSet(ThemeProperty))
+        {
+            _more.ClearValue(ThemeProperty);
+        }
+
+        if (_groups is null && !ReferenceEquals(_menu.FlyoutPresenterTheme, presenter?.OverflowMenuTheme))
+        {
+            _menu.FlyoutPresenterTheme = presenter?.OverflowMenuTheme;
+        }
+
         if (_distribution != mode)
         {
             _distribution = mode;

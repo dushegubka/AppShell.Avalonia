@@ -35,10 +35,12 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private const string MissingRail = "Expandable navigation rail requires a SplitView named PART_NavigationRail.";
     private const double DefaultDrawerLength = 320;
+    private const string DuplicatePresenter = "Use one NavigationItemsPresenter per menu template.";
     private readonly INavigationMenu _shell;
     private AppShell? _owner;
     private bool _tracking;
     private readonly Decorator? _dock;
+    private readonly Panel? _overlay;
     private readonly Border _surface;
     private readonly ScrollViewer _scroll;
     private readonly DrawerPage? _drawer;
@@ -51,13 +53,17 @@ internal sealed class NavigationMenuHost : IDisposable
     private List<IDisposable>? _overrides;
     private bool _applying;
     private bool _applyAgain;
-    private (NavigationLayout? Layout, bool Vertical, bool Drawer, bool Floating, bool Rail) _applied;
+    private IDisposable? _gridHeight;
+    private IDisposable? _hiddenDock;
+    private (NavigationLayout? Layout, Dock Edge, bool Drawer, bool Floating, bool Rail, bool Overlay) _applied;
 
-    private NavigationMenuHost(INavigationMenu shell, Decorator? dock, Border surface, ScrollViewer scroll,
+    private NavigationMenuHost(INavigationMenu shell, Decorator? dock, Panel? overlay, Border surface,
+        ScrollViewer scroll,
         DrawerPage? drawer, Button? toggle, NavigationRail? rail)
     {
         _shell = shell;
         _dock = dock;
+        _overlay = overlay;
         _surface = surface;
         _scroll = scroll;
         _flatMenu = scroll.Content;
@@ -127,7 +133,8 @@ internal sealed class NavigationMenuHost : IDisposable
             return null;
         }
 
-        return new NavigationMenuHost(shell, dock, surface, scroll, drawer, toggle, rail);
+        return new NavigationMenuHost(shell, dock, scope.Find(AppShell.DrawersPart) as Panel,
+            surface, scroll, drawer, toggle, rail);
     }
 
     private void OnSurfaceChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
@@ -169,13 +176,16 @@ internal sealed class NavigationMenuHost : IDisposable
         var layout = _shell.CurrentLayout;
         var edge = _shell.Control.TabStripPlacement;
         var vertical = edge is Dock.Left or Dock.Right;
-        var drawer = _shell.NavigationMenu == NavigationMenu.Drawer ? _drawer : null;
-        var floating = _shell.IsNavigationFloating;
+        var kind = _shell.NavigationMenu;
+        var drawer = kind is NavigationMenu.Drawer or NavigationMenu.Launcher ? _drawer : null;
+        var overlay = kind == NavigationMenu.Dock ? _overlay : null;
+        var floating = _shell.IsNavigationFloating || kind == NavigationMenu.Dock;
 
         var rail = drawer is null && _rail?.IsActive == true;
-        var dock = drawer is null && !rail ? _dock : null;
+        var dock = drawer is null && !rail && overlay is null ? _dock : null;
         if ((drawer is not null) != ReferenceEquals(_drawer?.Drawer, _surface) ||
-            rail != (_rail?.HasPane == true) || (dock is not null) != ReferenceEquals(_dock?.Child, _surface))
+            rail != (_rail?.HasPane == true) || (dock is not null) != ReferenceEquals(_dock?.Child, _surface) ||
+            (_overlay is not null && (overlay is not null) != ReferenceEquals(_surface.Parent, _overlay)))
         {
             if (_drawer?.IsOpen == true)
             {
@@ -193,7 +203,23 @@ internal sealed class NavigationMenuHost : IDisposable
             }
 
             _rail?.SetPane(rail ? _surface : null);
-            if (drawer is not null)
+            if (_overlay is not null && ReferenceEquals(_surface.Parent, _overlay))
+            {
+                _overlay.Children.Remove(_surface);
+            }
+
+            if (overlay is not null)
+            {
+                // Insert above the page but below application drawers, including ones already open.
+                var index = 0;
+                while (index < overlay.Children.Count && overlay.Children[index] is not DrawerPage)
+                {
+                    index++;
+                }
+
+                overlay.Children.Insert(index, _surface);
+            }
+            else if (drawer is not null)
             {
                 drawer.Drawer = _surface;
             }
@@ -218,13 +244,32 @@ internal sealed class NavigationMenuHost : IDisposable
             Dismiss();
         }
 
+        if (overlay is not null && !_shell.IsNavigationEffectivelyVisible)
+        {
+            _hiddenDock ??= _surface.SetValue(Visual.IsVisibleProperty, false, BindingPriority.Animation);
+        }
+        else if (_hiddenDock is not null)
+        {
+            _hiddenDock.Dispose();
+            _hiddenDock = null;
+        }
+
         ApplyGeometry(layout, vertical, drawer is not null, floating);
+        if (kind == NavigationMenu.Grid || _gridHeight is not null)
+        {
+            UpdateGridHeight();
+        }
+
         _surface.Classes.Set("default-surface", _surface.Theme is null);
         _surface.Classes.Set("floating", floating);
-        _surface.Classes.Set("sidebar", _shell.NavigationMenu == NavigationMenu.Sidebar && vertical && !rail);
+        _surface.Classes.Set("segmented", kind == NavigationMenu.Segmented);
+        _surface.Classes.Set("sidebar",
+            kind is NavigationMenu.Sidebar or NavigationMenu.Tree or NavigationMenu.Accordion && vertical && !rail);
         _surface.Classes.Set("rail", _shell.NavigationMenu == NavigationMenu.Rail && vertical && !rail);
         _scroll.VerticalScrollBarVisibility =
-            vertical || drawer is not null ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            vertical || drawer is not null || kind == NavigationMenu.Grid
+                ? ScrollBarVisibility.Auto
+                : ScrollBarVisibility.Disabled;
         if (_shell.Control.ItemsPanelRoot is NavigationOverflowPanel panel)
         {
             panel.ApplyLayout(_shell);
@@ -251,14 +296,15 @@ internal sealed class NavigationMenuHost : IDisposable
     internal void UpdateRailBackHandling() => _rail?.UpdateBackHandling();
 
     internal bool UsesGroups => _groups is not null;
-    internal bool UsesCustomMenu => _menuTemplate is not null;
+    internal NavigationItemsPresenter? Presenter { get; private set; }
+    internal bool UsesCustomMenu => _menuTemplate is not null && Presenter is null;
     internal bool GroupOpen => _groups?.IsOpen == true;
     internal bool BackInGroup() => _groups?.Back() == true;
 
     internal void SelectionChanged()
     {
-        _groups?.Close();
-        if (_groups is not null && _scroll.Content is NavigationOverflowPanel panel)
+        _groups?.SelectionChanged();
+        if (_groups is not null && (Presenter?.Child ?? _scroll.Content) is NavigationOverflowPanel panel)
         {
             panel.RefreshGroupSelection();
         }
@@ -285,6 +331,12 @@ internal sealed class NavigationMenuHost : IDisposable
             {
                 ShowCustomMenu(template);
                 RestoreFocus(focused);
+                return;
+            }
+
+            if (Presenter is not null)
+            {
+                RefreshStandardMenu(focused, false);
             }
 
             return;
@@ -296,11 +348,29 @@ internal sealed class NavigationMenuHost : IDisposable
             ReleaseCustomMenu();
         }
 
+        RefreshStandardMenu(focused, wasCustom);
+    }
+
+    private void SetMenuContent(object? content)
+    {
+        if (Presenter is not null)
+        {
+            Presenter.Child = (Control?)content;
+        }
+        else
+        {
+            _scroll.Content = content;
+        }
+    }
+
+    private void RefreshStandardMenu((bool Within, NavigationNode? Node) focused, bool wasCustom)
+    {
         if (_shell.Control is not AppShell shell)
         {
             if (wasCustom)
             {
-                _scroll.Content = _flatMenu;
+                SetMenuContent(_flatMenu);
+                ((ShellNavigationView)_shell.Control).RefreshItemTemplates();
             }
 
             return;
@@ -308,12 +378,17 @@ internal sealed class NavigationMenuHost : IDisposable
 
         _groups?.Close();
         var mode = shell.CurrentLayout?.GroupDisplay ?? GroupDisplay.Auto;
-        if (!shell.HasGroups || mode == GroupDisplay.Flat)
+        var presentation = shell.PresentedMenu;
+        var usesSections = presentation is NavigationMenu.Tree or NavigationMenu.Accordion or
+            NavigationMenu.DualRail or NavigationMenu.Grid or NavigationMenu.Launcher or
+            NavigationMenu.Radial or NavigationMenu.MegaMenu or NavigationMenu.Stepper;
+        if (!usesSections &&
+            (!shell.HasGroups || mode == GroupDisplay.Flat || presentation == NavigationMenu.Segmented))
         {
             if (wasCustom || _groups is not null)
             {
                 _groups = null;
-                _scroll.Content = _flatMenu;
+                SetMenuContent(_flatMenu);
                 shell.Tabs.RefreshRealizedTabs();
                 RestoreFocus(focused);
             }
@@ -325,7 +400,8 @@ internal sealed class NavigationMenuHost : IDisposable
         {
             mode = shell.PresentedMenu switch
             {
-                NavigationMenu.Drawer or NavigationMenu.Sidebar => GroupDisplay.Inline,
+                NavigationMenu.Drawer or NavigationMenu.Sidebar or NavigationMenu.Tree or NavigationMenu.Accordion =>
+                    GroupDisplay.Inline,
                 NavigationMenu.Bar => GroupDisplay.DrillDown,
                 null when shell.TabStripPlacement is Dock.Left or Dock.Right => GroupDisplay.Inline,
                 _ => GroupDisplay.Flyout
@@ -339,8 +415,69 @@ internal sealed class NavigationMenuHost : IDisposable
             shell.Tabs.RefreshRealizedTabs();
         }
 
-        _scroll.Content = _groups.Build();
+        SetMenuContent(_groups.Build());
         RestoreFocus(focused);
+    }
+
+    internal bool AttachPresenter(NavigationItemsPresenter presenter)
+    {
+        if (_menuTemplate is null || !_scroll.IsVisualAncestorOf(presenter))
+        {
+            return false;
+        }
+
+        if (Presenter is not null)
+        {
+            throw new InvalidOperationException(DuplicatePresenter);
+        }
+
+        Presenter = presenter;
+        RefreshStandardMenu(default, true);
+        return true;
+    }
+
+    internal void DetachPresenter(NavigationItemsPresenter presenter)
+    {
+        if (!ReferenceEquals(Presenter, presenter))
+        {
+            return;
+        }
+
+        _groups?.Close();
+        var wasFlat = _groups is null;
+        _groups = null;
+        Presenter = null;
+        if (wasFlat && _shell.Control is AppShell shell)
+        {
+            // Release realized headers while their template bindings still have a visual owner.
+            shell.Tabs.RefreshRealizedTabs();
+        }
+
+        presenter.Child = null;
+    }
+
+    internal void RefreshPresenter(bool templateChanged)
+    {
+        if (_groups is not null && templateChanged)
+        {
+            RefreshGroups();
+            return;
+        }
+
+        var current = _groups is null ? _shell.Control.ItemsPanelRoot : Presenter?.Child;
+        if (current is NavigationOverflowPanel panel)
+        {
+            panel.ApplyLayout(_shell);
+        }
+
+        if (templateChanged && _shell.Control is AppShell shell)
+        {
+            shell.Tabs.RefreshRealizedTabs();
+        }
+        else if (templateChanged && _shell.Control is ShellNavigationView view)
+        {
+            view.RefreshItemTemplates();
+        }
     }
 
     private void ShowCustomMenu(IDataTemplate template)
@@ -363,6 +500,11 @@ internal sealed class NavigationMenuHost : IDisposable
 
     private void ReleaseCustomMenu()
     {
+        if (Presenter is { } presenter)
+        {
+            DetachPresenter(presenter);
+        }
+
         if (_menuTemplate is not null && _scroll.Content is Control content)
         {
             // Release bound icons and badges before the next menu attaches the same visuals.
@@ -401,7 +543,9 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         // The animated SplitView slot owns the rail width, including with a fixed-width surface theme.
         var rail = _rail?.HasPane == true;
-        var next = (layout, vertical, drawer, floating, rail);
+        var edge = _shell.Control.TabStripPlacement;
+        var over = _shell.NavigationMenu == NavigationMenu.Dock && _overlay is not null;
+        var next = (layout, edge, drawer, floating, rail, over);
         if (_applied == next)
         {
             return;
@@ -426,9 +570,13 @@ internal sealed class NavigationMenuHost : IDisposable
         SetOptional(Layoutable.HorizontalAlignmentProperty,
             rail
                 ? HorizontalAlignment.Stretch
-                : layout?.HorizontalAlignment ?? (center && !vertical ? HorizontalAlignment.Center : null));
+                : over && vertical
+                    ? edge == Dock.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right
+                    : layout?.HorizontalAlignment ?? (center && !vertical ? HorizontalAlignment.Center : null));
         SetOptional(Layoutable.VerticalAlignmentProperty,
-            layout?.VerticalAlignment ?? (center && vertical ? VerticalAlignment.Center : null));
+            over && !vertical
+                ? edge == Dock.Top ? VerticalAlignment.Top : VerticalAlignment.Bottom
+                : layout?.VerticalAlignment ?? (center && vertical ? VerticalAlignment.Center : null));
     }
 
     private void SetOptional<T>(StyledProperty<T> property, T? value) where T : struct
@@ -460,6 +608,30 @@ internal sealed class NavigationMenuHost : IDisposable
         _overrides.Clear();
     }
 
+    internal void UpdateGridHeight()
+    {
+        // A long grid must leave room for the page unless the application set an explicit height.
+        var height = _shell.Control.Bounds.Height;
+        if (_shell.NavigationMenu == NavigationMenu.Grid && height > 0 &&
+            _shell.Control.TabStripPlacement is Dock.Top or Dock.Bottom &&
+            double.IsNaN(_shell.CurrentLayout?.Height ?? double.NaN))
+        {
+            var limit = Math.Floor(height / 2);
+            if (_surface.MaxHeight <= limit && _gridHeight is null || _surface.MaxHeight.Equals(limit))
+            {
+                return;
+            }
+
+            _gridHeight?.Dispose();
+            _gridHeight = _surface.SetValue(Layoutable.MaxHeightProperty, Math.Min(_surface.MaxHeight, limit),
+                BindingPriority.Animation);
+            return;
+        }
+
+        _gridHeight?.Dispose();
+        _gridHeight = null;
+    }
+
     internal void UpdateDrawerLength()
     {
         if (_drawer is null)
@@ -479,7 +651,8 @@ internal sealed class NavigationMenuHost : IDisposable
         var requested = (vertical ? _shell.CurrentLayout?.Width : _shell.CurrentLayout?.Height) ?? double.NaN;
         if (limit > 0)
         {
-            var length = Math.Min(limit, double.IsNaN(requested) ? DefaultDrawerLength : requested);
+            var fallback = _shell.NavigationMenu == NavigationMenu.Launcher ? limit : DefaultDrawerLength;
+            var length = Math.Min(limit, double.IsNaN(requested) ? fallback : requested);
             if (!_drawer.DrawerLength.Equals(length))
             {
                 _drawer.DrawerLength = length;
@@ -523,13 +696,24 @@ internal sealed class NavigationMenuHost : IDisposable
     {
         if (_drawer is { IsOpen: true } && _drawer.IsAttachedToVisualTree())
         {
+            if (_groups?.Search is { } search)
+            {
+                _scroll.ScrollToHome();
+                if (TopLevel.GetTopLevel(search) is Window)
+                {
+                    search.Focus();
+                }
+
+                return;
+            }
+
             SelectionTarget()?.Focus();
         }
     }
 
     private Control? SelectionTarget(NavigationNode? preferred = null)
     {
-        if (_menuTemplate is null)
+        if (!UsesCustomMenu)
         {
             return _groups is null
                 ? _shell.Control.ContainerFromIndex(_shell.CommittedIndex)
@@ -565,7 +749,7 @@ internal sealed class NavigationMenuHost : IDisposable
         Track(drawer.IsOpen);
         if (!drawer.IsOpen)
         {
-            _groups?.Close();
+            _groups?.DrawerClosed();
             drawer.IsVisible = false;
             if (_toggle is { IsEffectivelyVisible: true })
             {
@@ -636,6 +820,8 @@ internal sealed class NavigationMenuHost : IDisposable
         _surface.PropertyChanged -= OnSurfaceChanged;
         Deactivate();
         ReleaseCustomMenu();
+        _gridHeight?.Dispose();
+        _hiddenDock?.Dispose();
         ClearOverrides();
         _rail?.Dispose();
         if (_toggle is not null && _drawer is not null)

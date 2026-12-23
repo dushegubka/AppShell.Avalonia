@@ -135,9 +135,13 @@ internal sealed class ShellMenu
                             _shell.Bounds.Width >= _shell.WideLayoutMinWidth ? Dock.Left : Dock.Bottom);
         if (!changed && !rulesChanged && _shell.FallbackTabStripPlacement == placement)
         {
-            if (_shell.NavigationMenu == NavigationMenu.Drawer)
+            if (_shell.NavigationMenu is NavigationMenu.Drawer or NavigationMenu.Launcher)
             {
                 Host?.UpdateDrawerLength();
+            }
+            else if (_shell.NavigationMenu == NavigationMenu.Grid)
+            {
+                Host?.UpdateGridHeight();
             }
 
             return;

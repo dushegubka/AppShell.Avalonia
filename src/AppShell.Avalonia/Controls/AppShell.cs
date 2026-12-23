@@ -269,6 +269,7 @@ public sealed class AppShell : TabControl, INavigationMenu
     internal NavigationMenu? PresentedMenu => IsRailExpanded && IsSideRail ? MenuKind.Sidebar : NavigationMenu;
 
     TabControl INavigationMenu.Control => this;
+    NavigationMenuHost? INavigationMenu.Host => Menu.Host;
     NavigationMenu? INavigationMenu.NavigationMenu => PresentedMenu;
 
     NavigationLabels INavigationMenu.NavigationLabels => IsRailExpanded && IsSideRail
@@ -469,6 +470,12 @@ public sealed class AppShell : TabControl, INavigationMenu
     }
 
     internal bool HasGroups => _hierarchy?.HasGroups == true;
+
+    internal IReadOnlyList<NavigationNode> GetMenuNodes(bool flat)
+    {
+        var roots = NavigationTree;
+        return flat && HasGroups ? _hierarchy!.OrderedLeaves() : roots;
+    }
 
     public ICommand SelectItemCommand => _selectionCommand;
 
