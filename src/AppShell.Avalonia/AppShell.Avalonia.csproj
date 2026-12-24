@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Reusable application shell for Avalonia.</Description>
+    <PackageId>Dushegubka.AppShell.Avalonia</PackageId>
+    <Authors>Dushegubka</Authors>
+    <Description>Adaptive navigation for Avalonia with per-section history, typed page results, nested regions, Deep Links and overlays.</Description>
+    <PackageTags>avalonia;navigation;mvvm;appshell;nativeaot</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/dushegubka/AppShell.Avalonia</RepositoryUrl>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
     <IsAotCompatible>true</IsAotCompatible>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Publish IntelliSense for documented APIs while the rest of the public surface is still undocumented. -->
@@ -9,6 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
     <ProjectReference Include="../AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
                       ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
