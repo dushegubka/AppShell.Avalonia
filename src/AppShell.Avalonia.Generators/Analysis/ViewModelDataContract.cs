@@ -4,11 +4,11 @@ using Microsoft.CodeAnalysis;
 
 internal static class ViewModelDataContract
 {
-    internal static bool TryGet(ITypeSymbol modelType, Compilation compilation, string? inputContextType,
+    internal static bool TryGet(ITypeSymbol viewModelType, Compilation compilation, string? inputContextType,
         string resultContextType, out INamedTypeSymbol? contract)
     {
         contract = null;
-        if (modelType is not INamedTypeSymbol model)
+        if (viewModelType is not INamedTypeSymbol viewModel)
         {
             return true;
         }
@@ -16,7 +16,7 @@ internal static class ViewModelDataContract
         var input = inputContextType is null ? null : compilation.GetTypeByMetadataName(inputContextType);
         var result = compilation.GetTypeByMetadataName(resultContextType);
         var hasConstructorWithoutData = false;
-        foreach (var constructor in model.InstanceConstructors.Where(static ctor =>
+        foreach (var constructor in viewModel.InstanceConstructors.Where(static ctor =>
                      ctor.DeclaredAccessibility == Accessibility.Public))
         {
             INamedTypeSymbol? requested = null;

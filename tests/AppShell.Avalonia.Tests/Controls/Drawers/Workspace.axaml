@@ -3,7 +3,7 @@
                     xmlns:shell="using:AppShell.Avalonia.Controls"
                     xmlns:tests="using:AppShell.Avalonia.Tests.Controls.Drawers"
                     xmlns:sections="using:AppShell.Avalonia.Controls.Sections">
-  <DataTemplate x:Key="ResizePreference" x:DataType="tests:ResizePreferences">
+  <DataTemplate x:Key="ResizePreference" x:DataType="tests:ResizePreferencesViewModel">
     <DrawerPage DrawerPlacement="Right" DrawerLength="220" IsOpen="True"
                 shell:Drawer.ResizeIndicator="{Binding GripMode}">
       <shell:Drawer.Layouts>

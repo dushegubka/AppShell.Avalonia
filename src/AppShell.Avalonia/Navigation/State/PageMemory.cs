@@ -50,10 +50,10 @@ internal sealed class PageMemory
 
     internal PageReplay? Get(Page page) => _pages.TryGetValue(page, out var entry) ? entry.Replay : null;
 
-    internal object GetModel(Page page) =>
-        _pages.TryGetValue(page, out var entry) && entry.Model is { } model
-            ? model
-            : page.DataContext ?? throw new InvalidOperationException(MissingModel);
+    internal object GetViewModel(Page page) =>
+        _pages.TryGetValue(page, out var entry) && entry.ViewModel is { } viewModel
+            ? viewModel
+            : page.DataContext ?? throw new InvalidOperationException(MissingViewModel);
 
-    private const string MissingModel = "A page with restorable state must have a model.";
+    private const string MissingViewModel = "A page with restorable state must have a ViewModel.";
 }

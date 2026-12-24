@@ -1,6 +1,6 @@
 namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
-internal sealed class GeneratedEditor : IDisposable
+internal sealed class GeneratedEditorViewModel : IDisposable
 {
     public bool IsDisposed { get; private set; }
 

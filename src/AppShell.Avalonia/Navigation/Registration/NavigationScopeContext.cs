@@ -14,8 +14,8 @@ internal sealed class NavigationScopeContext
     private const string MissingOverlayContext =
         "Open the view through its registered AppShell overlay target to supply its input.";
 
-    private ConditionalWeakTable<AppShellPageMapping, object>? _borrowedModels;
-    private object? _restorableModel;
+    private ConditionalWeakTable<AppShellPageMapping, object>? _borrowedViewModels;
+    private object? _restorableViewModel;
 
     // A region can detach before its page scope releases the last deferred dependency.
     public NavigationContext? Window { get; private set; }
@@ -33,20 +33,20 @@ internal sealed class NavigationScopeContext
     public object? Data { get; set; }
     public ShellPageGroup? Group { get; set; }
 
-    internal void RememberRestorableModel(AppShellPageMapping mapping, object model)
+    internal void RememberRestorableViewModel(AppShellPageMapping mapping, object viewModel)
     {
         if (Owner is not null)
         {
-            _restorableModel = model;
+            _restorableViewModel = viewModel;
             return;
         }
 
-        // A borrowed scope can cache several pages. Keep the actual model for each keyed registration.
-        LazyInitializer.EnsureInitialized(ref _borrowedModels).AddOrUpdate(mapping, model);
+        // A borrowed scope can cache several pages. Keep the actual ViewModel for each keyed registration.
+        LazyInitializer.EnsureInitialized(ref _borrowedViewModels).AddOrUpdate(mapping, viewModel);
     }
 
-    internal object? GetRestorableModel(AppShellPageMapping mapping) =>
-        _borrowedModels?.TryGetValue(mapping, out var model) == true ? model : _restorableModel;
+    internal object? GetRestorableViewModel(AppShellPageMapping mapping) =>
+        _borrowedViewModels?.TryGetValue(mapping, out var viewModel) == true ? viewModel : _restorableViewModel;
 
     internal OverlayContext<TInput, TResult> GetOverlayData<TInput, TResult>() =>
         Data as OverlayContext<TInput, TResult> ?? throw new InvalidOperationException(MissingOverlayContext);

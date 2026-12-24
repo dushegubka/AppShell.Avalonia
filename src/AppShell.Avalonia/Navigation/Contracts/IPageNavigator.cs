@@ -15,11 +15,11 @@ public interface IPageNavigator
     Task<NavigationResult> PushAsync<TPage>(PageOptions? options = null, CancellationToken cancellationToken = default)
         where TPage : Page => Unregistered(cancellationToken);
 
-    /// <summary>Open a registered model. Navigators without a registry return UnknownPage.</summary>
-    Task<NavigationResult> PushViewModelAsync<TModel>(PageOptions? options = null,
-        CancellationToken cancellationToken = default) where TModel : class => Unregistered(cancellationToken);
+    /// <summary>Open a registered ViewModel. Navigators without a registry return UnknownPage.</summary>
+    Task<NavigationResult> PushViewModelAsync<TViewModel>(PageOptions? options = null,
+        CancellationToken cancellationToken = default) where TViewModel : class => Unregistered(cancellationToken);
 
-    /// <summary>Display an existing model. Its lifetime remains with the caller.</summary>
+    /// <summary>Display an existing ViewModel. Its lifetime remains with the caller.</summary>
     Task<NavigationResult> PushViewModelAsync(object viewModel, PageOptions? options = null,
         string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null,
         CancellationToken cancellationToken = default)

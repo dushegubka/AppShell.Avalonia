@@ -26,13 +26,13 @@ public sealed class GroupSourceTests
         var items = new ObservableCollection<object> { first, second };
         var built = 0;
         f.Shell.Items.Clear();
-        f.Shell.SectionTemplate = new FuncDataTemplate<object>((model, _) =>
+        f.Shell.SectionTemplate = new FuncDataTemplate<object>((viewModel, _) =>
         {
             built++;
             return new ShellSection
             {
-                Id = ReferenceEquals(model, second) ? "second" : "first",
-                Group = ReferenceEquals(model, second) ? group : null,
+                Id = ReferenceEquals(viewModel, second) ? "second" : "first",
+                Group = ReferenceEquals(viewModel, second) ? group : null,
                 Content = new ContentPage(), PageTransition = null
             };
         });

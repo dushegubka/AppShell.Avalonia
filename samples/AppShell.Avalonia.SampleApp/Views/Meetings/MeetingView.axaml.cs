@@ -7,7 +7,7 @@ using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Registration;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Meetings;
 
-[AppShellOverlay<MeetingForm>]
+[AppShellOverlay<MeetingViewModel>]
 public sealed partial class MeetingView : UserControl
 {
     private readonly MeetingParticipantPicker? _participantPicker;
@@ -18,7 +18,7 @@ public sealed partial class MeetingView : UserControl
     }
 
     [ActivatorUtilitiesConstructor]
-    public MeetingView(MeetingForm form, MeetingParticipantPicker participantPicker) : this()
+    public MeetingView(MeetingViewModel form, MeetingParticipantPicker participantPicker) : this()
     {
         _participantPicker = participantPicker;
         DataContext = form;
@@ -27,7 +27,7 @@ public sealed partial class MeetingView : UserControl
 
     private async void PickParticipants(object? sender, RoutedEventArgs args)
     {
-        if (DataContext is MeetingForm form)
+        if (DataContext is MeetingViewModel form)
         {
             await form.PickParticipantsAsync();
         }

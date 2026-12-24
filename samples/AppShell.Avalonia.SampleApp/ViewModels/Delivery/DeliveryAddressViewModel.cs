@@ -3,12 +3,12 @@ namespace AppShell.Avalonia.SampleApp.ViewModels.Delivery;
 using global::AppShell.Avalonia.Overlays.Dismissal;
 using global::AppShell.Avalonia.Overlays.Results;
 
-public sealed class DeliveryAddressForm
+public sealed class DeliveryAddressViewModel
 {
     private const string DiscardPrompt = "Discard the unsaved delivery address?";
     private readonly OverlayContext<string, string> _context;
 
-    public DeliveryAddressForm(OverlayContext<string, string> context)
+    public DeliveryAddressViewModel(OverlayContext<string, string> context)
     {
         _context = context;
         Address = context.Input;

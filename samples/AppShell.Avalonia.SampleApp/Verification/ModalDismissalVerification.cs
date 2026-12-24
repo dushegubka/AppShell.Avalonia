@@ -38,7 +38,7 @@ internal static class ModalDismissalVerification
                                         view.GetVisualAncestors().Any(ancestor => ancestor is FlyoutPresenter));
             return popupView is not null;
         }, GeneratedOverlayError);
-        ((DeliveryAddressForm)popupView!.DataContext!).Save();
+        ((DeliveryAddressViewModel)popupView!.DataContext!).Save();
         SampleVerification.WaitUntil(() => !popupView.IsEffectivelyVisible || !popupView.IsAttachedToVisualTree(),
             GeneratedOverlayError);
 
@@ -49,7 +49,7 @@ internal static class ModalDismissalVerification
             GeneratedOverlayError);
         var view = (DeliveryAddressView)window.OverlayHost.Toasts.Single(item => item.Content is DeliveryAddressView)
             .Content;
-        ((DeliveryAddressForm)view.DataContext!).Save();
+        ((DeliveryAddressViewModel)view.DataContext!).Save();
         SampleVerification.WaitUntil(() => !window.OverlayHost.Toasts.Any(item => ReferenceEquals(item.Content, view)),
             GeneratedOverlayError);
     }
@@ -107,9 +107,9 @@ internal static class ModalDismissalVerification
                 AdaptiveDeliveryOwnerError);
             SampleVerification.WaitUntil(() => field.IsAttachedToVisualTree(), AdaptiveDeliveryAttachmentError);
 
-            var model = (DeliveryAddressForm)view.DataContext!;
+            var viewModel = (DeliveryAddressViewModel)view.DataContext!;
             SampleVerification.Require(ReferenceEquals(view.GetVisualDescendants().OfType<TextBox>().Single(), field) &&
-                                       field.Text == AdaptiveAddress && model.Address == AdaptiveAddress,
+                                       field.Text == AdaptiveAddress && viewModel.Address == AdaptiveAddress,
                 AdaptiveDeliveryError);
             // This verification drives layout without the desktop animation clock.
             var pane = view.GetVisualAncestors().OfType<Panel>()
@@ -117,7 +117,7 @@ internal static class ModalDismissalVerification
             pane.Transitions = null;
             window.UpdateLayout();
 
-            model.Save();
+            viewModel.Save();
             SampleVerification.WaitUntil(() =>
             {
                 window.UpdateLayout();

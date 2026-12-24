@@ -43,8 +43,8 @@ public sealed class NavigationServiceTests
         // Arrange
         await using var container = new ServiceCollection().AddAppShell().BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(container);
-        var target = ShellPageTarget.Create<GeneratedEditor>(_ => new GeneratedEditor(),
-            model => new ContentPage { DataContext = model });
+        var target = ShellPageTarget.Create<GeneratedEditorViewModel>(_ => new GeneratedEditorViewModel(),
+            viewModel => new ContentPage { DataContext = viewModel });
 
         // Act
         var opened = await window.Navigation.PushAsync(target).WaitAsync(RegionFixture.Timeout);
@@ -52,9 +52,9 @@ public sealed class NavigationServiceTests
         // Assert
         opened.Should().Be(NavigationResult.Completed);
         window.Section.CurrentPage.Should().BeOfType<ContentPage>();
-        var model = window.Section.CurrentPage!.DataContext.Should().BeOfType<GeneratedEditor>().Which;
+        var viewModel = window.Section.CurrentPage!.DataContext.Should().BeOfType<GeneratedEditorViewModel>().Which;
         await window.Navigation.GoBackAsync().WaitAsync(RegionFixture.Timeout);
-        model.IsDisposed.Should().BeTrue();
+        viewModel.IsDisposed.Should().BeTrue();
     }
 
     [AvaloniaFact]

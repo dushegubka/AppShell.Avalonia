@@ -2,12 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AppShell.Avalonia.SampleApp.ViewModels.Meetings"
              x:Class="AppShell.Avalonia.SampleApp.Views.Meetings.ParticipantPickerView"
-             x:DataType="vm:ParticipantPickerForm" Loaded="LoadParticipants">
+             x:DataType="vm:ParticipantPickerViewModel" Loaded="LoadParticipants">
   <StackPanel MinWidth="192" Spacing="8">
     <TextBlock Text="Choose participants" TextWrapping="Wrap" FontSize="20" FontWeight="SemiBold" />
     <ItemsControl ItemsSource="{Binding Choices}">
       <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="vm:ParticipantChoice">
+        <DataTemplate x:DataType="vm:ParticipantChoiceViewModel">
           <CheckBox Content="{Binding Participant.Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
         </DataTemplate>
       </ItemsControl.ItemTemplate>

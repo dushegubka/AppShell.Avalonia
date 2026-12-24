@@ -154,9 +154,9 @@ internal sealed class StateRestoration
         {
             return await PageOpening.ReplayAsync(context, host, replay, operation, replay.ForwardOptions, page =>
             {
-                if (replay.Target.Persistence?.Model is { } model)
+                if (replay.Target.Persistence?.ViewModelState is { } viewModelState)
                 {
-                    model.Restore(context.Memory!.GetModel(page), state);
+                    viewModelState.Restore(context.Memory!.GetViewModel(page), state);
                 }
             }, token);
         }

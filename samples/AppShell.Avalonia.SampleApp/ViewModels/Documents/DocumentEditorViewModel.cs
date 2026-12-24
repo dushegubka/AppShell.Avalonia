@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
 using global::AppShell.Avalonia.Navigation.State;
 
-public sealed class DocumentEditor : IRestorable<string>
+public sealed class DocumentEditorViewModel : IRestorable<string>
 {
     private const string InitialText = "Project notes";
 

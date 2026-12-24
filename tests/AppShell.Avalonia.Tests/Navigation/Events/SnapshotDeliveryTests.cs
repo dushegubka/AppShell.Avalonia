@@ -68,9 +68,9 @@ public sealed class SnapshotDeliveryTests
         // Arrange
         await using var fixture = new PageScopeNavigationFixture();
         var navigator = fixture.Session.Navigation;
-        var sharedModel = new object();
-        var content = emptyContent ? null : sharedModel;
-        await fixture.Section.PushAsync(new ContentPage { DataContext = sharedModel, Content = content })
+        var sharedViewModel = new object();
+        var content = emptyContent ? null : sharedViewModel;
+        await fixture.Section.PushAsync(new ContentPage { DataContext = sharedViewModel, Content = content })
             .WaitAsync(PageScopeNavigationFixture.Timeout);
         var first = navigator.Current;
         var events = new List<PagePushed>();
@@ -79,7 +79,7 @@ public sealed class SnapshotDeliveryTests
         navigator.Changed += (_, snapshot) => changes.Add(snapshot);
 
         // Act
-        await fixture.Section.PushAsync(new ContentPage { DataContext = sharedModel, Content = content })
+        await fixture.Section.PushAsync(new ContentPage { DataContext = sharedViewModel, Content = content })
             .WaitAsync(PageScopeNavigationFixture.Timeout);
 
         // Assert

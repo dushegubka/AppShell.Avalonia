@@ -25,10 +25,10 @@ internal sealed class NavigationContext : IAsyncDisposable
     internal ForwardHistory? History => _stacks?.History;
     internal State.PageMemory? Memory { get; private set; }
 
-    internal State.RememberedPage? DescribePage(State.IReplayTarget target, object? input, object? model) =>
+    internal State.RememberedPage? DescribePage(State.IReplayTarget target, object? input, object? viewModel) =>
         target.Persistence is not null || History is not null
             ? new State.RememberedPage(new State.PageReplay(target, input),
-                target.Persistence?.Model is null ? null : model)
+                target.Persistence?.ViewModelState is null ? null : viewModel)
             : null;
 
     internal void RememberPage(Page page, ShellPageContent content, PageOptions? options, bool root)

@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Overlays.Registration;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Meetings;
 
-[AppShellOverlay<ParticipantPickerForm>]
+[AppShellOverlay<ParticipantPickerViewModel>]
 public sealed partial class ParticipantPickerView : UserControl
 {
     public ParticipantPickerView()
@@ -15,12 +15,12 @@ public sealed partial class ParticipantPickerView : UserControl
     }
 
     [ActivatorUtilitiesConstructor]
-    public ParticipantPickerView(ParticipantPickerForm form) : this()
+    public ParticipantPickerView(ParticipantPickerViewModel form) : this()
     {
         DataContext = form;
     }
 
-    private ParticipantPickerForm? Form => DataContext as ParticipantPickerForm;
+    private ParticipantPickerViewModel? Form => DataContext as ParticipantPickerViewModel;
 
     private async void LoadParticipants(object? sender, RoutedEventArgs args)
     {

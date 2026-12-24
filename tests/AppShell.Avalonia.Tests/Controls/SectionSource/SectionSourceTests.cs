@@ -21,14 +21,14 @@ public sealed class SectionSourceTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SelectingEqualModels_UsesTheRequestedInstance(bool useCommand)
+    public void SelectingEqualViewModels_UsesTheRequestedInstance(bool useCommand)
     {
-        var first = new SectionSourceModel("Settings");
-        var second = new SectionSourceModel("Settings");
+        var first = new SectionSourceViewModel("Settings");
+        var second = new SectionSourceViewModel("Settings");
         var shell = new AppShell
         {
             ItemsSource = new[] { first, second },
-            SectionTemplate = new FuncDataTemplate<SectionSourceModel>((item, _) =>
+            SectionTemplate = new FuncDataTemplate<SectionSourceViewModel>((item, _) =>
                 new ShellSection { Id = ReferenceEquals(item, first) ? "first" : "second" }),
             ActiveItem = first
         };
@@ -48,12 +48,12 @@ public sealed class SectionSourceTests
     }
 
     [AvaloniaFact]
-    public async Task RemovingGuardedModel_DoesNotTreatAnEqualRetainedModelAsTheSameSection()
+    public async Task RemovingGuardedViewModel_DoesNotTreatAnEqualRetainedViewModelAsTheSameSection()
     {
-        var original = new SectionSourceModel("Settings");
-        var replacement = new SectionSourceModel("Settings");
-        var requested = new SectionSourceModel("Requested");
-        var identifiers = new Dictionary<SectionSourceModel, string>(ReferenceEqualityComparer.Instance)
+        var original = new SectionSourceViewModel("Settings");
+        var replacement = new SectionSourceViewModel("Settings");
+        var requested = new SectionSourceViewModel("Requested");
+        var identifiers = new Dictionary<SectionSourceViewModel, string>(ReferenceEqualityComparer.Instance)
         {
             [original] = "original",
             [replacement] = "replacement",
@@ -62,7 +62,7 @@ public sealed class SectionSourceTests
         var shell = new AppShell
         {
             ItemsSource = new[] { original },
-            SectionTemplate = new FuncDataTemplate<SectionSourceModel>((item, _) => new ShellSection
+            SectionTemplate = new FuncDataTemplate<SectionSourceViewModel>((item, _) => new ShellSection
             {
                 Id = identifiers[item!],
                 Content = new ContentPage(),
@@ -148,22 +148,22 @@ public sealed class SectionSourceTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task ReorderingRetainedItems_PreservesSelectionAndOpenEditor(bool replaceSource, bool equalModels)
+    public async Task ReorderingRetainedItems_PreservesSelectionAndOpenEditor(bool replaceSource, bool equalViewModels)
     {
-        var documents = new SectionSourceModel("Documents");
-        var settings = new SectionSourceModel("Settings");
-        var help = new SectionSourceModel(equalModels ? "Settings" : "Help");
-        var sectionIds = new Dictionary<SectionSourceModel, string>(ReferenceEqualityComparer.Instance)
+        var documents = new SectionSourceViewModel("Documents");
+        var settings = new SectionSourceViewModel("Settings");
+        var help = new SectionSourceViewModel(equalViewModels ? "Settings" : "Help");
+        var sectionIds = new Dictionary<SectionSourceViewModel, string>(ReferenceEqualityComparer.Instance)
         {
             [documents] = "documents",
             [settings] = "settings",
             [help] = "help"
         };
-        var items = new ObservableCollection<SectionSourceModel> { documents, settings, help };
+        var items = new ObservableCollection<SectionSourceViewModel> { documents, settings, help };
         var shell = new AppShell
         {
             ItemsSource = items,
-            SectionTemplate = new FuncDataTemplate<SectionSourceModel>((item, _) => new ShellSection
+            SectionTemplate = new FuncDataTemplate<SectionSourceViewModel>((item, _) => new ShellSection
             {
                 Id = sectionIds[item!],
                 Header = item!.Title,
@@ -198,7 +198,7 @@ public sealed class SectionSourceTests
 
             if (replaceSource)
             {
-                shell.ItemsSource = new ObservableCollection<SectionSourceModel> { documents, help, settings };
+                shell.ItemsSource = new ObservableCollection<SectionSourceViewModel> { documents, help, settings };
             }
             else
             {

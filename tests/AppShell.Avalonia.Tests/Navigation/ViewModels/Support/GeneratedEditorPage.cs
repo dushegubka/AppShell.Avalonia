@@ -7,16 +7,16 @@ using Microsoft.Extensions.DependencyInjection;
 using global::AppShell.Avalonia.Navigation.Registration;
 
 [DeepLink("/write", Section = "drafts", ReturnToPreviousSectionOnBack = true)]
-[AppShellPage<GeneratedEditor>]
+[AppShellPage<GeneratedEditorViewModel>]
 internal sealed class GeneratedEditorPage : ContentPage, IDisposable
 {
-    public GeneratedEditorPage(GeneratedEditor editor)
+    public GeneratedEditorPage(GeneratedEditorViewModel editor)
     {
         throw new InvalidOperationException();
     }
 
     [ActivatorUtilitiesConstructor]
-    public GeneratedEditorPage(GeneratedEditor editor, [FromKeyedServices("editor")] GeneratedEditorService service,
+    public GeneratedEditorPage(GeneratedEditorViewModel editor, [FromKeyedServices("editor")] GeneratedEditorService service,
         int? requestedLimit = null, decimal amount = decimal.MaxValue, double timeout = double.NaN)
     {
         DataContext = editor;

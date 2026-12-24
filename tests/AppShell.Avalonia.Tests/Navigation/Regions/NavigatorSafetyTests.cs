@@ -230,7 +230,7 @@ public sealed class NavigatorSafetyTests
         AppShell.SetRegion(host, reader);
         ((ContentPage)f.Section.CurrentPage!).Content = new Grid { Children = { host } };
         var target = ShellPageTarget<int>.Create<string>((_, input) => input.Input.ToString(),
-            model => new ContentPage { Content = model });
+            viewModel => new ContentPage { Content = viewModel });
 
         // Act
         var result = await reader.PushAsync(target, 43).WaitAsync(RegionFixture.Timeout);

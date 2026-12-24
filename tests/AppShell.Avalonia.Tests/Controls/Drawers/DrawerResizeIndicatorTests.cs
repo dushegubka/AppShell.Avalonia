@@ -148,7 +148,7 @@ public sealed class DrawerResizeIndicatorTests
     {
         // Arrange
         await using var f = new LayoutFixture();
-        var source = new ResizePreferences { GripMode = DrawerResizeIndicator.Always };
+        var source = new ResizePreferencesViewModel { GripMode = DrawerResizeIndicator.Always };
         var uri = new Uri("avares://AppShell.Avalonia.Tests/Controls/Drawers/Workspace.axaml");
         var template = (IDataTemplate)new ResourceInclude(uri) { Source = uri }.Loaded["ResizePreference"]!;
         var panel = (DrawerPage)template.Build(source)!;

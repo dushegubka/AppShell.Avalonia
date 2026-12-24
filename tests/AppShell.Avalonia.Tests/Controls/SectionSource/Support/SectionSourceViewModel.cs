@@ -1,8 +1,8 @@
 namespace AppShell.Avalonia.Tests.Controls.SectionSource.Support;
 
-internal sealed record SectionSourceModel
+internal sealed record SectionSourceViewModel
 {
-    public SectionSourceModel(string title)
+    public SectionSourceViewModel(string title)
     {
         Title = title;
     }

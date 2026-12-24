@@ -63,7 +63,7 @@ public sealed class NavigatorContractTests
     }
 
     [AvaloniaFact]
-    public async Task TypedPagePush_PositionalCancellationStopsBothPageAndModelOpening()
+    public async Task TypedPagePush_PositionalCancellationStopsBothPageAndViewModelOpening()
     {
         // Arrange
         await using var fixture = new RegionFixture();
@@ -176,18 +176,18 @@ public sealed class NavigatorContractTests
     {
         // Arrange
         await using var f = new RegionFixture();
-        var model = new object();
+        var viewModel = new object();
         var navigation = f.Root;
 
         // Act
-        await navigation.PushViewModelAsync(model, title: "edit", canLeave: _ => ValueTask.FromResult(false))
+        await navigation.PushViewModelAsync(viewModel, title: "edit", canLeave: _ => ValueTask.FromResult(false))
             .WaitAsync(RegionFixture.Timeout);
         var back = await navigation.GoBackAsync().WaitAsync(RegionFixture.Timeout);
 
         // Assert
         back.Should().Be(NavigationResult.Rejected);
         f.Window.Section.CurrentPage!.Header.Should().Be("edit");
-        navigation.Current.CurrentContent.Should().BeSameAs(model);
+        navigation.Current.CurrentContent.Should().BeSameAs(viewModel);
     }
 
     [AvaloniaFact]

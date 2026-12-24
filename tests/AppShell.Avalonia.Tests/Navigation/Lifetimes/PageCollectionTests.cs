@@ -49,16 +49,16 @@ public sealed class PageCollectionTests
     private static async Task OpenAndPopAsync(ShellWindow window, CollectionProbe probe)
     {
         var navigation = window.Navigation;
-        (await navigation.PushViewModelAsync<GeneratedEditor>()).Should().Be(NavigationResult.Completed);
+        (await navigation.PushViewModelAsync<GeneratedEditorViewModel>()).Should().Be(NavigationResult.Completed);
         var page = window.Section.CurrentPage.Should().BeOfType<GeneratedEditorPage>().Which;
-        var model = page.DataContext.Should().BeOfType<GeneratedEditor>().Which;
+        var viewModel = page.DataContext.Should().BeOfType<GeneratedEditorViewModel>().Which;
         var life = new ShellLifecycle();
         var subscriber = new object();
         life.Subscribe<PagePopped>(navigation.NavigationEvents, _ => GC.KeepAlive(subscriber));
         AppShell.SetLifecycle(page, life);
         window.Window.UpdateLayout();
         probe.Watch(page);
-        probe.Watch(model);
+        probe.Watch(viewModel);
         probe.Watch(page.Service);
         probe.Watch(life);
         probe.Watch(subscriber);
@@ -69,7 +69,7 @@ public sealed class PageCollectionTests
         window.Window.UpdateLayout();
         page.IsDisposed.Should().BeTrue();
         page.Service.IsDisposed.Should().BeTrue();
-        model.IsDisposed.Should().BeTrue();
+        viewModel.IsDisposed.Should().BeTrue();
         life.IsRemoved.Should().BeTrue();
     }
 

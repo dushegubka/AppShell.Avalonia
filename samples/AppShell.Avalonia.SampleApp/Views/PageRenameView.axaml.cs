@@ -13,7 +13,7 @@ public sealed partial class PageRenameView : ContentPage
 
     private async void ConfirmRename(object? sender, RoutedEventArgs args)
     {
-        if (DataContext is PageRenameEditor editor)
+        if (DataContext is PageRenameViewModel editor)
         {
             await editor.ConfirmAsync();
         }

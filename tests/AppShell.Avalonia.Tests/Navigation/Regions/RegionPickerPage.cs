@@ -6,8 +6,8 @@ using global::AppShell.Avalonia.Navigation.Registration;
 [AppShellPage<RegionPickerViewModel>]
 internal sealed class RegionPickerPage : ContentPage
 {
-    public RegionPickerPage(RegionPickerViewModel model)
+    public RegionPickerPage(RegionPickerViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
     }
 }

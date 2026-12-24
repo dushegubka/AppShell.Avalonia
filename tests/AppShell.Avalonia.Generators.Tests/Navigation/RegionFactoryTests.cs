@@ -34,16 +34,16 @@ public sealed class RegionFactoryTests
                        using AppShell.Avalonia.Navigation.Contracts;
                        using AppShell.Avalonia.Navigation.Pages;
                        using AppShell.Avalonia.Navigation.Regions;
-                       internal class BaseModel { {{inheritedMember}} }
-                       internal sealed class Model : BaseModel
+                       internal class BaseViewModel { {{inheritedMember}} }
+                       internal sealed class TestViewModel : BaseViewModel
                        {
                            {{member}}
-                           public Model(INavigator navigation, PageContext<int> input) { }
+                           public TestViewModel(INavigator navigation, PageContext<int> input) { }
                        }
-                       [AppShellPage<Model>]
+                       [AppShellPage<TestViewModel>]
                        internal sealed class InboxPage : Avalonia.Controls.ContentPage
                        {
-                           public InboxPage(Model model{{viewDependency}}) { }
+                           public InboxPage(TestViewModel viewModel{{viewDependency}}) { }
                        }
                        """;
         var token = TestContext.Current.CancellationToken;
@@ -60,7 +60,7 @@ public sealed class RegionFactoryTests
         updated.GetDiagnostics(token).Where(item => item.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
         var pages = driver.GetRunResult().GeneratedTrees.Single(item =>
             item.FilePath.EndsWith("AppShellPages.g.cs", StringComparison.Ordinal)).ToString();
-        pages.Contains("new global::Model(navigation, data)", StringComparison.Ordinal).Should().Be(direct);
+        pages.Contains("new global::TestViewModel(navigation, data)", StringComparison.Ordinal).Should().Be(direct);
         pages.Should().Contain("MapWithPageScope");
     }
 
@@ -78,14 +78,14 @@ public sealed class RegionFactoryTests
         // Arrange
         var source = $$"""
                        using AppShell.Avalonia.Navigation.Registration;
-                       internal sealed class Model { }
+                       internal sealed class TestViewModel { }
                        internal class BasePage : Avalonia.Controls.ContentPage { {{inherited}} }
-                       [AppShellPage<Model>]
+                       [AppShellPage<TestViewModel>]
                        internal sealed class InboxPage : BasePage
                        {
                            {{member}}
                            {{attribute}}
-                           public InboxPage(Model model) { }
+                           public InboxPage(TestViewModel viewModel) { }
                        }
                        """;
         var token = TestContext.Current.CancellationToken;
@@ -123,14 +123,14 @@ public sealed class RegionFactoryTests
         var source = $$"""
                        using AppShell.Avalonia.Navigation.Registration;
                        using AppShell.Avalonia.Navigation.Contracts;
-                       internal sealed class Model
+                       internal sealed class TestViewModel
                        {
-                           public Model({{contract}} navigation) { }
+                           public TestViewModel({{contract}} navigation) { }
                        }
-                       [AppShellPage<Model>]
+                       [AppShellPage<TestViewModel>]
                        internal sealed class InboxPage : Avalonia.Controls.ContentPage
                        {
-                           public InboxPage(Model model) { }
+                           public InboxPage(TestViewModel viewModel) { }
                        }
                        """;
         var tree = CSharpSyntaxTree.ParseText(source, cancellationToken: token);
@@ -146,6 +146,6 @@ public sealed class RegionFactoryTests
         updated.GetDiagnostics(token).Where(item => item.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
         var pages = driver.GetRunResult().GeneratedTrees.Single(item =>
             item.FilePath.EndsWith("AppShellPages.g.cs", StringComparison.Ordinal));
-        pages.ToString().Should().Contain("new global::Model(navigation)");
+        pages.ToString().Should().Contain("new global::TestViewModel(navigation)");
     }
 }

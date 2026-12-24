@@ -45,10 +45,10 @@ public sealed class SessionSwitchTests
         // Arrange
         var built = false;
         await using var container = new ServiceCollection()
-            .AddAppShellSession(pages => pages.Map<Version, ContentPage>(model =>
+            .AddAppShellSession(pages => pages.Map<Version, ContentPage>(viewModel =>
             {
                 built = true;
-                return new ContentPage { DataContext = model };
+                return new ContentPage { DataContext = viewModel };
             })).BuildServiceProvider(validateScopes: true);
         await using var next = new AppShellSession();
         var provider = new SwitchingProvider(container);

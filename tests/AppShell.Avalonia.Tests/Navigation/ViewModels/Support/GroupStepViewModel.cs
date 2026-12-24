@@ -2,9 +2,9 @@ namespace AppShell.Avalonia.Tests.Navigation.ViewModels.Support;
 
 using global::AppShell.Avalonia.Navigation.Groups;
 
-internal sealed class GroupStep : IDisposable
+internal sealed class GroupStepViewModel : IDisposable
 {
-    public GroupStep(ShellGroupState<SharedDraft> draft)
+    public GroupStepViewModel(ShellGroupState<SharedDraft> draft)
     {
         Draft = draft.Value;
     }

@@ -8,11 +8,12 @@ using State;
 
 internal static class RegionPageFactory
 {
-    internal static ShellPageContent Create<TModel>(NavigationContext session, TModel model, Func<TModel, Page> create,
+    internal static ShellPageContent Create<TViewModel>(NavigationContext session, TViewModel viewModel,
+        Func<TViewModel, Page> create,
         IReplayTarget? target = null, object? context = null)
-        where TModel : class
+        where TViewModel : class
     {
-        var lifetime = model switch
+        var lifetime = viewModel switch
         {
             IAsyncDisposable asyncDisposable => asyncDisposable,
             IDisposable disposable => new SynchronousPageLifetime(disposable),
@@ -20,11 +21,11 @@ internal static class RegionPageFactory
         };
         try
         {
-            var page = create(model);
+            var page = create(viewModel);
             // PageOpening takes ownership of the view only after checking its current host.
             return new ShellPageContent(page, Lifetime: lifetime)
             {
-                Registration = target is null ? null : session.DescribePage(target, context, model)
+                Registration = target is null ? null : session.DescribePage(target, context, viewModel)
             };
         }
         catch

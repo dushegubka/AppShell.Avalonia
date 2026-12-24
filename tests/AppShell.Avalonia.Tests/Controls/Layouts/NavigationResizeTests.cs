@@ -184,7 +184,7 @@ public sealed class NavigationResizeTests
     }
 
     [AvaloniaFact]
-    public async Task ModelSections_ResizeDoesNotRebuildSectionsOrReplaceContent()
+    public async Task ViewModelSections_ResizeDoesNotRebuildSectionsOrReplaceContent()
     {
         // Arrange
         await using var f = new LayoutFixture();

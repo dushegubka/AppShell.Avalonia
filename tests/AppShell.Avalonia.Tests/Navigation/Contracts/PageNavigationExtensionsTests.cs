@@ -8,22 +8,22 @@ using global::AppShell.Avalonia.Navigation.Registration;
 public sealed class PageNavigationExtensionsTests
 {
     [Fact]
-    public async Task MinimalNavigator_WithoutRegistry_UsesPreparedModelAndRejectsUnknownTypes()
+    public async Task MinimalNavigator_WithoutRegistry_UsesPreparedViewModelAndRejectsUnknownTypes()
     {
         // Arrange
         var recorder = new RecordingPageNavigator();
         IPageNavigator nav = recorder;
-        var model = new object();
+        var viewModel = new object();
         var token = TestContext.Current.CancellationToken;
         var timeout = TimeSpan.FromSeconds(5);
 
         // Act
-        var fromModel = nav.PushViewModelAsync(model, token);
+        var fromViewModel = nav.PushViewModelAsync(viewModel, token);
         var unknown = await nav.PushViewModelAsync<object>(token).WaitAsync(timeout, token);
         var cancelled = nav.PushAsync<global::Avalonia.Controls.ContentPage>(new CancellationToken(true));
 
         // Assert
-        fromModel.Should().BeSameAs(recorder.Outcome);
+        fromViewModel.Should().BeSameAs(recorder.Outcome);
         recorder.Calls.Should().ContainSingle().Which.Token.Should().Be(token);
         unknown.Should().Be(NavigationResult.UnknownPage);
         cancelled.IsCanceled.Should().BeTrue();

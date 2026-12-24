@@ -101,12 +101,12 @@ internal static class PageRequestFactory
                 RememberedPage? registration = null;
                 if ((scopedMapping ?? state as AppShellPageMapping) is { Target: IReplayTarget target } mapping)
                 {
-                    if (context is null && target.Persistence?.Model is not null)
+                    if (context is null && target.Persistence?.ViewModelState is not null)
                     {
                         context = services.GetService<NavigationScopeContext>();
                     }
 
-                    registration = session.DescribePage(target, data, context?.GetRestorableModel(mapping));
+                    registration = session.DescribePage(target, data, context?.GetRestorableViewModel(mapping));
                     if (scopedMapping is not null && registration is not null &&
                         services.GetService<IReadOnlyDictionary<Type, AppShellPageMapping>>() is { } mappings)
                     {

@@ -72,7 +72,7 @@ public sealed class AppShellSession : IAsyncDisposable, IOverlayServices
 
     /// <summary>Capture idle sections and named regions. Existing roots are anchors.
     /// Above a root, the first unmarked page ends its branch. Overlays and pending results are excluded.</summary>
-    /// <remarks>Input and captured model state must be detached, immutable values. No storage is accessed.</remarks>
+    /// <remarks>Input and captured ViewModel state must be detached, immutable values. No storage is accessed.</remarks>
     public async Task<NavigationState<TPayload>> CaptureAsync<TPayload>(IStateCodec<TPayload> codec,
         CancellationToken cancellationToken = default)
     {

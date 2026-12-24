@@ -2,11 +2,11 @@ namespace AppShell.Avalonia.SampleApp.ViewModels.Rename;
 
 using global::AppShell.Avalonia.Overlays.Results;
 
-public sealed class DiscardRenamePrompt
+public sealed class DiscardRenameViewModel
 {
     private readonly OverlayContext<string, bool> _context;
 
-    public DiscardRenamePrompt(OverlayContext<string, bool> context)
+    public DiscardRenameViewModel(OverlayContext<string, bool> context)
     {
         _context = context;
     }

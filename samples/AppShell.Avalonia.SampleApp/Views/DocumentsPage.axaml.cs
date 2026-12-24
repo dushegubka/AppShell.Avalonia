@@ -161,7 +161,7 @@ internal sealed partial class DocumentsPage : ContentPage
     private async void RenameOnPage(object? sender, RoutedEventArgs args)
     {
         var result = await _session.Navigation.PushForResultAsync<string, string>(DocumentName.Text!, context =>
-            new ShellPageContent(new PageRenameView { DataContext = new PageRenameEditor(context, _session.Dialogs) }));
+            new ShellPageContent(new PageRenameView { DataContext = new PageRenameViewModel(context, _session.Dialogs) }));
 
         if (result is ShellPageResult<string>.Completed completed)
         {
@@ -198,7 +198,7 @@ internal sealed partial class DocumentsPage : ContentPage
         ApplyRename(
             await _session.Popups.ShowAsync<string, string>(RenameAnchor, DocumentName.Text!, CreateRenameEditor));
 
-    private static RenameEditor CreateRenameEditor(OverlayContext<string, string> context) => new(context);
+    private static RenameViewModel CreateRenameEditor(OverlayContext<string, string> context) => new(context);
 
     private void ApplyRename(OverlayResult<string> result)
     {

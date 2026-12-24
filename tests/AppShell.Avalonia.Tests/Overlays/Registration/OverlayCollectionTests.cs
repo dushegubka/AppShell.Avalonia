@@ -27,13 +27,13 @@ public sealed class OverlayCollectionTests
             .AddScoped<PickerDependency>()
             .AddScoped(provider =>
             {
-                var model = provider.GetRequiredService<NumberPickerModel>();
-                var view = new NumberPickerView(model);
+                var viewModel = provider.GetRequiredService<NumberPickerViewModel>();
+                var view = new NumberPickerView(viewModel);
                 probe.Watch(provider);
                 probe.Watch(view);
-                probe.Watch(model);
-                probe.Watch(model.Dependency);
-                probe.Watch(model.Context);
+                probe.Watch(viewModel);
+                probe.Watch(viewModel.Dependency);
+                probe.Watch(viewModel.Context);
                 return view;
             })
             .AddAppShell()
@@ -68,12 +68,12 @@ public sealed class OverlayCollectionTests
             _ => throw new ArgumentOutOfRangeException(nameof(surface))
         };
         using var limit = new CancellationTokenSource(_timeout);
-        var model = await opened.Opened.Reader.ReadAsync(limit.Token);
+        var viewModel = await opened.Opened.Reader.ReadAsync(limit.Token);
         await fixture.LayoutAsync();
-        model.Dependency.IsDisposed.Should().BeFalse();
-        model.Accept();
+        viewModel.Dependency.IsDisposed.Should().BeFalse();
+        viewModel.Accept();
         (await showing).Should().BeOfType<OverlayResult<string>.Completed>().Which.Value.Should().Be("7");
-        model.Dependency.IsDisposed.Should().BeTrue();
+        viewModel.Dependency.IsDisposed.Should().BeTrue();
         await fixture.LayoutAsync();
     }
 }

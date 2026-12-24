@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Overlays.Popups;
 
 using global::AppShell.Avalonia.Overlays.Popups;
 
-public sealed class FilterAnchors
+public sealed class FilterAnchorsViewModel
 {
     public static PopupAnchorId Search { get; } = new("search");
 

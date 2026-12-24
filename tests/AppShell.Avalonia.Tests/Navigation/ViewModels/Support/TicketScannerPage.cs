@@ -9,8 +9,8 @@ using global::AppShell.Avalonia.Navigation.Registration;
 [AppShellPage<TicketScannerViewModel>]
 internal sealed class TicketScannerPage : ContentPage
 {
-    public TicketScannerPage(TicketScannerViewModel model)
+    public TicketScannerPage(TicketScannerViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
     }
 }

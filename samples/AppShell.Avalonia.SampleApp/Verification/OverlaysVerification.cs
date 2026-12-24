@@ -25,7 +25,7 @@ internal static class OverlaysVerification
         var host = window.OverlayHost;
         var session = window.Session;
         var dialog = session.Dialogs.ShowAsync<string, string>(SampleVerification.DocumentName,
-            static context => new RenameEditor(context));
+            static context => new RenameViewModel(context));
         SampleVerification.WaitUntil(() => host.HasDialog);
         EditAndSave(window);
         SampleVerification.Require(
@@ -34,7 +34,7 @@ internal static class OverlaysVerification
 
         CheckChildForm(window);
         var toast = session.Toasts.ShowAsync<string, string>(SampleVerification.DocumentName,
-            static context => new RenameEditor(context));
+            static context => new RenameViewModel(context));
         SampleVerification.WaitUntil(() => host.Toasts.Count == 1);
         EditAndSave(window);
         SampleVerification.Require(
@@ -45,10 +45,10 @@ internal static class OverlaysVerification
             .Single(control => AppShellOverlayHost.GetPopupAnchor(control) == MainWindow.RenameAnchor);
         VerifyPopupEditor(window, (Button)anchor);
 
-        RenameEditor? popupEditor = null;
+        RenameViewModel? popupEditor = null;
         var lostPopup = session.Popups.ShowAsync<string, string>(MainWindow.RenameAnchor,
             SampleVerification.DocumentName,
-            context => popupEditor = new RenameEditor(context));
+            context => popupEditor = new RenameViewModel(context));
         SampleVerification.WaitUntil(() => popupEditor is not null);
         try
         {
@@ -112,7 +112,7 @@ internal static class OverlaysVerification
     {
         var host = window.OverlayHost;
         var pending = window.Session.Modals.ShowAsync<string, string>(SampleVerification.DocumentName,
-            static context => new RenameEditor(context));
+            static context => new RenameViewModel(context));
         SampleVerification.WaitUntil(() => host.HasDialog, EditorError);
         var original = host.Dialog!.Content;
         var editor = FindPopupEditor(window);
@@ -143,7 +143,7 @@ internal static class OverlaysVerification
         {
             window.UpdateLayout();
             textBox = window.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(control =>
-                control.IsEffectivelyVisible && control.DataContext is RenameEditor);
+                control.IsEffectivelyVisible && control.DataContext is RenameViewModel);
             return textBox is not null;
         });
         return textBox!;
@@ -176,7 +176,7 @@ internal static class OverlaysVerification
         {
             window.UpdateLayout();
             editor = window.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(control =>
-                control.IsEffectivelyVisible && control.DataContext is RenameEditor &&
+                control.IsEffectivelyVisible && control.DataContext is RenameViewModel &&
                 control.Text == SampleVerification.DocumentName);
             return editor is not null;
         });

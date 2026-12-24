@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Panes;
 
 using System.ComponentModel;
 
-public sealed class Mailbox : INotifyPropertyChanged
+public sealed class MailboxViewModel : INotifyPropertyChanged
 {
     public bool CanRead { get; set; } = true;
     public int? SelectedMessage { get; set; }

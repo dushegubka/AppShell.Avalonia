@@ -5,12 +5,12 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Overlays.Registration;
 
 [DeepLink("demo://pick/{number}")]
-[AppShellOverlay<NumberPickerModel>]
+[AppShellOverlay<NumberPickerViewModel>]
 internal sealed class NumberPickerView : UserControl
 {
-    public NumberPickerView(NumberPickerModel model)
+    public NumberPickerView(NumberPickerViewModel viewModel)
     {
-        DataContext = model;
-        Content = new TextBox { Text = model.Input.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        DataContext = viewModel;
+        Content = new TextBox { Text = viewModel.Input.ToString(System.Globalization.CultureInfo.InvariantCulture) };
     }
 }

@@ -143,7 +143,7 @@ public sealed class RegionPresentationTests
     }
 
     [AvaloniaFact]
-    public async Task PaneWidth_ResizeAtBoundary_ShowsPreviousModelsWithoutMutatingHistory()
+    public async Task PaneWidth_ResizeAtBoundary_ShowsPreviousViewModelsWithoutMutatingHistory()
     {
         // Arrange
         await using var f = new RegionFixture();

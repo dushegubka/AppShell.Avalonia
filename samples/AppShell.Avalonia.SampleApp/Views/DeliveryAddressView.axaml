@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:delivery="using:AppShell.Avalonia.SampleApp.ViewModels.Delivery"
              x:Class="AppShell.Avalonia.SampleApp.Views.DeliveryAddressView"
-             x:DataType="delivery:DeliveryAddressForm">
+             x:DataType="delivery:DeliveryAddressViewModel">
   <StackPanel MinWidth="200" Spacing="12">
     <TextBlock Classes="heading" Text="Delivery address" />
     <TextBox Classes="formField" Name="DeliveryAddressInput" AutomationProperties.Name="Delivery address"

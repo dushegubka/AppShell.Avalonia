@@ -4,12 +4,12 @@ using System.Collections.ObjectModel;
 using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.SampleApp.Services.Meetings;
 
-public sealed class MeetingForm
+public sealed class MeetingViewModel
 {
     private readonly OverlayContext<MeetingDraft, MeetingDraft> _context;
     private readonly IMeetingParticipantPicker _participantPicker;
 
-    public MeetingForm(OverlayContext<MeetingDraft, MeetingDraft> context, IMeetingParticipantPicker participantPicker)
+    public MeetingViewModel(OverlayContext<MeetingDraft, MeetingDraft> context, IMeetingParticipantPicker participantPicker)
     {
         _context = context;
         _participantPicker = participantPicker;

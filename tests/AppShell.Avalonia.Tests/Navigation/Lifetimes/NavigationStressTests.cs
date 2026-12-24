@@ -23,7 +23,7 @@ public sealed class NavigationStressTests
         const int Cycles = 125;
         var probe = new CollectionProbe();
         var target = ShellPageTarget.Create(_ => new WindowResource(),
-            model => new ContentPage { DataContext = model });
+            viewModel => new ContentPage { DataContext = viewModel });
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var token = limit.Token;
 
@@ -60,20 +60,20 @@ public sealed class NavigationStressTests
             var result = await navigation.PushAsync(target, token).WaitAsync(token);
             result.Should().Be(NavigationResult.Completed);
             var page = fixture.Section.CurrentPage!;
-            var model = page.DataContext.Should().BeOfType<WindowResource>().Which;
+            var viewModel = page.DataContext.Should().BeOfType<WindowResource>().Which;
             var lifecycle = new ShellLifecycle();
             var subscriber = new object();
             lifecycle.Subscribe<PagePopped>(navigation.NavigationEvents, _ => GC.KeepAlive(subscriber));
             AppShell.SetLifecycle(page, lifecycle);
             probe.Watch(page);
-            probe.Watch(model);
+            probe.Watch(viewModel);
             probe.Watch(lifecycle);
             probe.Watch(subscriber);
 
             (await navigation.GoBackAsync(token).WaitAsync(token)).Should().Be(NavigationResult.Completed);
             await fixture.Session.WhenPagesReleasedAsync().WaitAsync(token);
             fixture.Section.StackDepth.Should().Be(1);
-            model.Disposals.Should().Be(1);
+            viewModel.Disposals.Should().Be(1);
             lifecycle.IsRemoved.Should().BeTrue();
         }
     }

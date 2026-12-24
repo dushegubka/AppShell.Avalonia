@@ -57,7 +57,9 @@ internal sealed class DestinationCatalog
         var identity = Identity(page);
         var key = _session.Pages.GetOptions(page)?.Key ?? (removed ? identity.Key : null);
         var content = (page as ContentPage)?.Content;
-        var model = content is Control control ? page.DataContext ?? control.DataContext : content ?? page.DataContext;
-        return new PageDestination(identity.Id, Id(section), key, model?.GetType(), modal);
+        var viewModel = content is Control control
+            ? page.DataContext ?? control.DataContext
+            : content ?? page.DataContext;
+        return new PageDestination(identity.Id, Id(section), key, viewModel?.GetType(), modal);
     }
 }

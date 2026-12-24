@@ -117,7 +117,7 @@ public sealed class DeepLinkRouterTests
     }
 
     [Fact]
-    public void InvalidModel_AndNullableInput_AreDistinguished()
+    public void InvalidViewModel_AndNullableInput_AreDistinguished()
     {
         var links = new ShellDeepLinks().MapRoute("/search/{id?}",
             new DeepLinkBinding<int?>(values => values.Has("id") ? values.Get<int>("id") : null),

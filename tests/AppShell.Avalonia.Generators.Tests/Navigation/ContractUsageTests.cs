@@ -51,19 +51,19 @@ public sealed class ContractUsageTests
     [InlineData("nav.PushViewModelAsync(target)", "ASHELL022")]
     [InlineData("nav.PushViewModelAsync((object)target)", "ASHELL022")]
     [InlineData("new ShellPageRequest((object)target)", "ASHELL022")]
-    [InlineData("nav.PushViewModelAsync(model)", null)]
-    [InlineData("new ShellPageRequest(model)", null)]
-    [InlineData("nav.ReplaceAsync(ShellPageTarget.ForRegistration<Model>())", "ASHELL023")]
-    [InlineData("nav.PushForResultAsync(ShellPageTarget<int, bool>.ForRegistration<Model>(), 1)", "ASHELL023")]
+    [InlineData("nav.PushViewModelAsync(viewModel)", null)]
+    [InlineData("new ShellPageRequest(viewModel)", null)]
+    [InlineData("nav.ReplaceAsync(ShellPageTarget.ForRegistration<TestViewModel>())", "ASHELL023")]
+    [InlineData("nav.PushForResultAsync(ShellPageTarget<int, bool>.ForRegistration<TestViewModel>(), 1)", "ASHELL023")]
     [InlineData("nav.PushAsync(target, 1)", null)]
     [InlineData("nav.PushAsync(ForRegistration(), 1)", null)]
-    [InlineData("ShellPageTarget<int>.ForRegistration<Model>()", null)]
-    [InlineData("nav.PushAsync(ShellPageTarget<int>.ForRegistration<Model>(), 1)", "ASHELL023")]
+    [InlineData("ShellPageTarget<int>.ForRegistration<TestViewModel>()", null)]
+    [InlineData("nav.PushAsync(ShellPageTarget<int>.ForRegistration<TestViewModel>(), 1)", "ASHELL023")]
     [InlineData("LifecycleOperation.Create(Load).While(s => s.IsCurrent).RestartOn(signal).While(s => !s.IsBackground)",
         "ASHELL024")]
     [InlineData("LifecycleOperation.Create(Load).While(s => s.IsCurrent && !s.IsBackground)", null)]
     [InlineData("LifecycleOperation.WhileCurrent(Load).While(s => !s.IsBackground)", null)]
-    [InlineData("new Model().While().While()", null)]
+    [InlineData("new TestViewModel().While().While()", null)]
     public async Task KnownUsage_ReportsOnlyTheUnsafeCall(string call, string? expected)
     {
         // Arrange
@@ -75,12 +75,12 @@ public sealed class ContractUsageTests
                        using AppShell.Avalonia.Navigation.Pages;
                        using System.Threading;
                        using System.Threading.Tasks;
-                       class Model
+                       class TestViewModel
                        {
-                           public Model While() => this;
+                           public TestViewModel While() => this;
                            static ShellPageTarget<int> ForRegistration() => throw new System.NotSupportedException();
                            Task Load(CancellationToken token) => Task.CompletedTask;
-                           void Use(INavigator nav, ShellPageTarget<int> target, object model, System.IObservable<int> signal)
+                           void Use(INavigator nav, ShellPageTarget<int> target, object viewModel, System.IObservable<int> signal)
                            {
                                {{call}};
                            }
@@ -119,8 +119,8 @@ public sealed class ContractUsageTests
                               using Avalonia.Controls;
                               namespace Orders
                               {
-                                  internal class Model { public Model(PageContext<int> data) { } }
-                                  [AppShellPage<Model>(Name = "OrderDetails"), DeepLink("mail://orders/{id:int}")]
+                                  internal class TestViewModel { public TestViewModel(PageContext<int> data) { } }
+                                  [AppShellPage<TestViewModel>(Name = "OrderDetails"), DeepLink("mail://orders/{id:int}")]
                                   internal sealed class DetailsPage : ContentPage { }
                                   internal class Form { public Form(OverlayContext<int, bool> data) { } }
                                   [AppShellOverlay<Form>(Name = "OrderFilter"), DeepLink("mail://filter/{id:int}")]
@@ -128,8 +128,8 @@ public sealed class ContractUsageTests
                               }
                               namespace Sales
                               {
-                                  internal class Model { }
-                                  [AppShellPage<Model>(Name = "SaleDetails")]
+                                  internal class TestViewModel { }
+                                  [AppShellPage<TestViewModel>(Name = "SaleDetails")]
                                   internal sealed class DetailsPage : ContentPage { }
                                   internal class Form { public Form(OverlayContext<int, bool> data) { } }
                                   [AppShellOverlay<Form>(Name = "SaleFilter")]

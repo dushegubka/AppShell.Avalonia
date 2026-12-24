@@ -54,8 +54,8 @@ public sealed class NavigationApiTests
     [InlineData("pages.PushAsync<global::Avalonia.Controls.ContentPage>(options, token)", true)]
     [InlineData("pages.PushViewModelAsync<object>(options, token)", true)]
     [InlineData("pages.PushViewModelAsync<object>(token)", true)]
-    [InlineData("pages.PushViewModelAsync(model, token)", true)]
-    [InlineData("pages.PushViewModelAsync(model, title: \"draft\")", true)]
+    [InlineData("pages.PushViewModelAsync(viewModel, token)", true)]
+    [InlineData("pages.PushViewModelAsync(viewModel, title: \"draft\")", true)]
     [InlineData("pages.PushAsync(plain, token)", true)]
     [InlineData("pages.PushAsync(target, 42, token)", true)]
     [InlineData("pages.ReplaceAsync(plain, token)", true)]
@@ -85,7 +85,7 @@ public sealed class NavigationApiTests
     [InlineData("n.ReplaceStackAsync(target)", false)]
     [InlineData("n.PushAsync(target, token)", false)]
     [InlineData("n.PushAsync(target, 42)", true)]
-    [InlineData("n.PushViewModelAsync(model, title: \"draft\")", true)]
+    [InlineData("n.PushViewModelAsync(viewModel, title: \"draft\")", true)]
     [InlineData("n.ReplaceAsync(target, 42)", true)]
     [InlineData("n.PushAsync(picker, 7)", true)]
     [InlineData("n.PushForResultAsync(picker, 7)", true)]
@@ -140,8 +140,8 @@ public sealed class NavigationApiTests
         null)]
     [InlineData("n.ReplaceAsync(target, 42, PageOptions.ReuseExisting(42))", "ASHELL021")]
     [InlineData("n.ReplaceStackAsync(target, 42, PageOptions.ReuseExisting(42))", "ASHELL021")]
-    [InlineData("n.ReplaceAsync(new ShellPageRequest(model) { Options = PageOptions.ReuseExisting(42) })", "ASHELL021")]
-    [InlineData("pages.ReplaceStackAsync(new ShellPageRequest(model) { Options = PageOptions.ReuseExisting(42) })",
+    [InlineData("n.ReplaceAsync(new ShellPageRequest(viewModel) { Options = PageOptions.ReuseExisting(42) })", "ASHELL021")]
+    [InlineData("pages.ReplaceStackAsync(new ShellPageRequest(viewModel) { Options = PageOptions.ReuseExisting(42) })",
         "ASHELL021")]
     [InlineData(
         "n.ReplaceAsync(target, 42, new PageOptions { Key = new ShellPageKey(42), Reuse = ShellPageReuse.ReuseCurrent })",
@@ -169,22 +169,22 @@ public sealed class NavigationApiTests
     [InlineData("pages.PushViewModelAsync<object>(new PageOptions { Reuse = ShellPageReuse.ReuseCurrent })",
         "ASHELL018")]
     [InlineData(
-        "pages.PushAsync(new ShellPageRequest(new ShellPageContent(model, Lifetime: new Resource())) { Options = PageOptions.JoinDuplicates(1) })",
+        "pages.PushAsync(new ShellPageRequest(new ShellPageContent(viewModel, Lifetime: new Resource())) { Options = PageOptions.JoinDuplicates(1) })",
         "ASHELL044")]
     [InlineData(
-        "nav.PushAsync(new ShellPageRequest(new ShellPageContent(model, null, new Resource())) { Options = PageOptions.ReuseExisting(1) })",
+        "nav.PushAsync(new ShellPageRequest(new ShellPageContent(viewModel, null, new Resource())) { Options = PageOptions.ReuseExisting(1) })",
         "ASHELL044")]
     [InlineData(
-        "n.PushAsync(new ShellPageRequest(new ShellPageContent(model, Lifetime: new Resource())) { Options = new PageOptions { Key = new ShellPageKey(1), DuplicatePolicy = ShellPageDuplicatePolicy.Join } })",
+        "n.PushAsync(new ShellPageRequest(new ShellPageContent(viewModel, Lifetime: new Resource())) { Options = new PageOptions { Key = new ShellPageKey(1), DuplicatePolicy = ShellPageDuplicatePolicy.Join } })",
         "ASHELL044")]
     [InlineData(
-        "n.PushAsync(new ShellPageRequest(new ShellPageContent(model, Lifetime: null)) { Options = PageOptions.JoinDuplicates(1) })",
+        "n.PushAsync(new ShellPageRequest(new ShellPageContent(viewModel, Lifetime: null)) { Options = PageOptions.JoinDuplicates(1) })",
         null)]
     [InlineData(
-        "n.PushAsync(new ShellPageRequest(new ShellPageContent(model, Lifetime: new Resource())) { Options = PageOptions.JoinDuplicates(1) with { DuplicatePolicy = ShellPageDuplicatePolicy.Ignore } })",
+        "n.PushAsync(new ShellPageRequest(new ShellPageContent(viewModel, Lifetime: new Resource())) { Options = PageOptions.JoinDuplicates(1) with { DuplicatePolicy = ShellPageDuplicatePolicy.Ignore } })",
         null)]
     [InlineData(
-        "n.PushAsync(new ShellPageRequest(_ => System.Threading.Tasks.ValueTask.FromResult(new ShellPageContent(model, Lifetime: new Resource()))) { Options = PageOptions.ReuseExisting(1) })",
+        "n.PushAsync(new ShellPageRequest(_ => System.Threading.Tasks.ValueTask.FromResult(new ShellPageContent(viewModel, Lifetime: new Resource()))) { Options = PageOptions.ReuseExisting(1) })",
         null)]
     [InlineData(
         "n.PushAsync(target, 1, new PageOptions { Key = new ShellPageKey(1), DuplicatePolicy = ShellPageDuplicatePolicy.Join })",
@@ -303,7 +303,7 @@ public sealed class NavigationApiTests
     [InlineData("pages.PushAsync(plain, default)")]
     [InlineData("pages.PushAsync<global::Avalonia.Controls.ContentPage>(default)")]
     [InlineData("pages.PushViewModelAsync<object>(default)")]
-    [InlineData("pages.PushViewModelAsync(model, default)")]
+    [InlineData("pages.PushViewModelAsync(viewModel, default)")]
     [InlineData("nav.PushAsync(target, 42, default)")]
     [InlineData("n.ReplaceAsync(plain, default)")]
     [InlineData("pages.ReplaceAsync(target, 42, default)")]
@@ -346,7 +346,7 @@ public sealed class NavigationApiTests
                        {
                            void Open(NavigationRegion n, INavigator nav, IPageNavigator pages,
                                IPageResultNavigator results, ShellPageTarget plain, ShellPageTarget<int> target,
-                               ShellPageTarget<int, string> picker, object model, PageOptions options, CancellationToken token)
+                               ShellPageTarget<int, string> picker, object viewModel, PageOptions options, CancellationToken token)
                            {
                                {{expression}};
                            }

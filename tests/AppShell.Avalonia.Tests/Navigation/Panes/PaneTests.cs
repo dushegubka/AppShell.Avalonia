@@ -18,10 +18,10 @@ public sealed class PaneTests
     [InlineData(640, true, false)]
     [InlineData(999, true, false)]
     [InlineData(1000, true, true)]
-    public void Xaml_UsesLocalWidth_WithoutLayoutCodeInModel(int width, bool folders, bool reader)
+    public void Xaml_UsesLocalWidth_WithoutLayoutCodeInViewModel(int width, bool folders, bool reader)
     {
         // Arrange
-        var mail = new MailLayout { DataContext = new Mailbox(), Width = width };
+        var mail = new MailLayout { DataContext = new MailboxViewModel(), Width = width };
         var window = Show(mail);
         try
         {
@@ -45,8 +45,8 @@ public sealed class PaneTests
     public async Task Selection_ChangesAndBack_RetainsDraftAndDoesNotReopenOnRefresh()
     {
         // Arrange
-        var model = new Mailbox();
-        var mail = new MailLayout { DataContext = model, Width = 480 };
+        var viewModel = new MailboxViewModel();
+        var mail = new MailLayout { DataContext = viewModel, Width = 480 };
         await using var session = new AppShellSession();
         var shell = new AppShell { Session = session, SelectedIndex = 0 };
         shell.Items.Add(new ShellSection { Id = "inbox", Content = mail });
@@ -56,14 +56,14 @@ public sealed class PaneTests
             // Act
             mail.Body.Bounds.Width.Should().Be(480);
             mail.Reader.IsVisible.Should().BeFalse();
-            model.SelectedMessage = 12;
-            model.Refresh();
+            viewModel.SelectedMessage = 12;
+            viewModel.Refresh();
             mail.Reader.IsVisible.Should().BeTrue();
             mail.Reader.Text = "draft";
             var result = await session.Navigation.GoBackAsync(TestContext.Current.CancellationToken)
                 .WaitAsync(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
             mail.Reader.IsVisible.Should().BeFalse();
-            model.Refresh();
+            viewModel.Refresh();
 
             // Assert
             result.Should().Be(NavigationResult.Completed);
@@ -91,8 +91,8 @@ public sealed class PaneTests
     public void RevokedAccess_ReturnsToPrimary_AndIgnoresNavigationToDisabledPane()
     {
         // Arrange
-        var model = new Mailbox();
-        var mail = new MailLayout { DataContext = model, Width = 460 };
+        var viewModel = new MailboxViewModel();
+        var mail = new MailLayout { DataContext = viewModel, Width = 460 };
         var window = Show(mail);
         try
         {
@@ -101,17 +101,17 @@ public sealed class PaneTests
             mail.Reader.IsVisible.Should().BeTrue();
 
             // Act
-            model.CanRead = false;
-            model.SelectedMessage = 3;
-            model.Refresh();
+            viewModel.CanRead = false;
+            viewModel.SelectedMessage = 3;
+            viewModel.Refresh();
             command.Execute(null);
 
             // Assert
             command.CanExecute(null).Should().BeFalse();
             mail.Messages.IsVisible.Should().BeTrue();
             mail.Reader.IsVisible.Should().BeFalse();
-            model.CanRead = true;
-            model.Refresh();
+            viewModel.CanRead = true;
+            viewModel.Refresh();
             mail.Reader.IsVisible.Should().BeFalse();
         }
         finally
@@ -165,7 +165,7 @@ public sealed class PaneTests
     public void ChangeThreshold_WhileViewingDetail_PreservesSelectionAndRestoresWidth()
     {
         // Arrange
-        var mail = new MailLayout { DataContext = new Mailbox(), Width = 760 };
+        var mail = new MailLayout { DataContext = new MailboxViewModel(), Width = 760 };
         var window = Show(mail);
         try
         {

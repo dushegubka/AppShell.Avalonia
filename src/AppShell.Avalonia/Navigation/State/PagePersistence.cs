@@ -2,7 +2,9 @@ namespace AppShell.Avalonia.Navigation.State;
 
 internal sealed class PagePersistence
 {
-    private const string IncompatibleModelState = "Page model '{0}' must implement '{1}' to restore this state.";
+    private const string IncompatibleViewModelState =
+        "Page ViewModel '{0}' must implement '{1}' to restore this state.";
+
     private const string RestorationAlreadyConfigured = "The page target already has different restoration settings.";
     private const string TargetAlreadyUsed = "Configure restoration before using the page target.";
 
@@ -13,28 +15,28 @@ internal sealed class PagePersistence
         Key = string.Empty;
     }
 
-    internal PagePersistence(string key, int version, IModelState? model = null)
+    internal PagePersistence(string key, int version, IViewModelState? viewModelState = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(version);
         Key = key;
         Version = version;
-        Model = model;
+        ViewModelState = viewModelState;
     }
 
     internal string Key { get; }
     internal int Version { get; }
-    internal IModelState? Model { get; }
+    internal IViewModelState? ViewModelState { get; }
 
-    internal static PagePersistence ForModel<TState>(Type modelType, string key, int version)
+    internal static PagePersistence ForViewModel<TState>(Type viewModelType, string key, int version)
     {
         var contract = typeof(IRestorable<TState>);
-        if (!contract.IsAssignableFrom(modelType))
+        if (!contract.IsAssignableFrom(viewModelType))
         {
-            throw new ArgumentException(string.Format(IncompatibleModelState, modelType, contract));
+            throw new ArgumentException(string.Format(IncompatibleViewModelState, viewModelType, contract));
         }
 
-        return new PagePersistence(key, version, new ModelState<TState>());
+        return new PagePersistence(key, version, new ViewModelState<TState>());
     }
 
     internal static void Configure(ref PagePersistence? slot, PagePersistence settings)
@@ -47,7 +49,7 @@ internal sealed class PagePersistence
 
         if (current is not null &&
             (current.Version != settings.Version || current.Key != settings.Key ||
-             current.Model?.GetType() != settings.Model?.GetType()))
+             current.ViewModelState?.GetType() != settings.ViewModelState?.GetType()))
         {
             throw new InvalidOperationException(RestorationAlreadyConfigured);
         }

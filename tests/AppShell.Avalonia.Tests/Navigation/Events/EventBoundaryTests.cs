@@ -73,7 +73,7 @@ public sealed class EventBoundaryTests
     }
 
     [AvaloniaFact]
-    public async Task Content_UsesTheSuppliedModelOverInheritedDataContext()
+    public async Task Content_UsesTheSuppliedViewModelOverInheritedDataContext()
     {
         // Arrange
         await using var fixture = new PageScopeNavigationFixture();

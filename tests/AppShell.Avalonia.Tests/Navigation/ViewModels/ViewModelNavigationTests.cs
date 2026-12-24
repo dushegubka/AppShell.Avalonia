@@ -65,10 +65,10 @@ public sealed class ViewModelNavigationTests
     [AvaloniaFact]
     public async Task PushViewModel_DisposesTheNewPageWhenNavigationIsRejected()
     {
-        var existing = new SharedEditor();
+        var existing = new SharedEditorViewModel();
         var page = new SharedEditorPage(existing);
         await using var services = new ServiceCollection()
-            .AddAppShellSession(pages => pages.Map<SharedEditor, SharedEditorPage>(fromInstance: _ => page))
+            .AddAppShellSession(pages => pages.Map<SharedEditorViewModel, SharedEditorPage>(fromInstance: _ => page))
             .BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
         await window.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
@@ -87,10 +87,10 @@ public sealed class ViewModelNavigationTests
     {
         // Arrange
         var timeout = TimeSpan.FromSeconds(5);
-        var editor = new SharedEditor();
+        var editor = new SharedEditorViewModel();
         var page = new SharedEditorPage(editor) { Header = "Original" };
         await using var services = new ServiceCollection()
-            .AddAppShellSession(pages => pages.Map<SharedEditor, SharedEditorPage>(fromInstance: _ => page))
+            .AddAppShellSession(pages => pages.Map<SharedEditorViewModel, SharedEditorPage>(fromInstance: _ => page))
             .BuildServiceProvider(validateScopes: true);
         await using var first = new ShellWindow(services);
         await using var second = new ShellWindow(services);
@@ -136,7 +136,7 @@ public sealed class ViewModelNavigationTests
         await using var window = new ShellWindow(services);
         var editor = new EditorViewModel(window.Navigation) { Text = "draft" };
         window.Shell.DataTemplates.Add(
-            new FuncDataTemplate<EditorViewModel>(static (model, _) => new TextBlock { Text = model!.Text }));
+            new FuncDataTemplate<EditorViewModel>(static (viewModel, _) => new TextBlock { Text = viewModel!.Text }));
 
         var opened = await window.Navigation.PushViewModelAsync(editor);
         window.Window.UpdateLayout();
@@ -148,16 +148,16 @@ public sealed class ViewModelNavigationTests
     }
 
     [AvaloniaFact]
-    public async Task Map_PreservesAnExplicitModelRegistration()
+    public async Task Map_PreservesAnExplicitViewModelRegistration()
     {
-        var existing = new SharedEditor();
+        var existing = new SharedEditorViewModel();
         await using var services = new ServiceCollection()
             .AddSingleton(existing)
-            .AddAppShellSession(pages => pages.Map<SharedEditor, SharedEditorPage>())
+            .AddAppShellSession(pages => pages.Map<SharedEditorViewModel, SharedEditorPage>())
             .BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
 
-        var opened = await window.Navigation.PushViewModelAsync<SharedEditor>();
+        var opened = await window.Navigation.PushViewModelAsync<SharedEditorViewModel>();
 
         opened.Should().Be(NavigationResult.Completed);
         var page = window.Section.CurrentPage.Should().BeOfType<SharedEditorPage>().Which;

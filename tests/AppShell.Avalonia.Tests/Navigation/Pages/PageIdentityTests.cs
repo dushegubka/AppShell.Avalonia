@@ -69,7 +69,7 @@ public sealed class PageIdentityTests
     }
 
     [AvaloniaFact]
-    public async Task Join_IndependentFactoriesForSameModel_DoNotSharePendingResult()
+    public async Task Join_IndependentFactoriesForSameViewModel_DoNotSharePendingResult()
     {
         // Arrange
         await using var f = new PageScopeNavigationFixture();

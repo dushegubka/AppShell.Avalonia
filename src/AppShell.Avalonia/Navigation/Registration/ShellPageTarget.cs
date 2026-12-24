@@ -17,7 +17,8 @@ public sealed class ShellPageTarget<TInput> : IPageTarget, IReplayTarget
     }
 
     /// <summary>Create one address for manual registration. Use the same instance for all navigation calls.</summary>
-    public static ShellPageTarget<TInput> ForRegistration<TModel>() where TModel : class => new(typeof(TModel));
+    public static ShellPageTarget<TInput> ForRegistration<TViewModel>() where TViewModel : class =>
+        new(typeof(TViewModel));
 
     PagePersistence? IReplayTarget.Persistence => PagePersistence.Read(ref _persistence);
     void IReplayTarget.FreezePersistence() => PagePersistence.Freeze(ref _persistence);
@@ -27,11 +28,11 @@ public sealed class ShellPageTarget<TInput> : IPageTarget, IReplayTarget
     public ShellPageTarget<TInput> WithRestoration(string key, int version = 1) =>
         ConfigureRestoration(new PagePersistence(key, version));
 
-    /// <summary>Configures restoration of the model's <see cref="IRestorable{TState}"/> state and returns this target.</summary>
-    /// <exception cref="ArgumentException">The declared model type does not implement <see cref="IRestorable{TState}"/>.</exception>
+    /// <summary>Configures restoration of the ViewModel's <see cref="IRestorable{TState}"/> state and returns this target.</summary>
+    /// <exception cref="ArgumentException">The declared ViewModel type does not implement <see cref="IRestorable{TState}"/>.</exception>
     /// <exception cref="InvalidOperationException">The target was used without restoration or has different settings.</exception>
     public ShellPageTarget<TInput> WithRestoration<TState>(string key, int version = 1) =>
-        ConfigureRestoration(PagePersistence.ForModel<TState>(ViewModelType, key, version));
+        ConfigureRestoration(PagePersistence.ForViewModel<TState>(ViewModelType, key, version));
 
     private ShellPageTarget<TInput> ConfigureRestoration(PagePersistence persistence)
     {
@@ -60,18 +61,18 @@ public sealed class ShellPageTarget<TInput> : IPageTarget, IReplayTarget
     }
 
     /// <summary>Creates a typed page target with a compile-time factory for regions without a container.</summary>
-    public static ShellPageTarget<TInput> Create<TModel>(
-        Func<INavigator, PageContext<TInput>, TModel> modelFactory,
-        Func<TModel, Page> pageFactory) where TModel : class
+    public static ShellPageTarget<TInput> Create<TViewModel>(
+        Func<INavigator, PageContext<TInput>, TViewModel> viewModelFactory,
+        Func<TViewModel, Page> pageFactory) where TViewModel : class
     {
-        ArgumentNullException.ThrowIfNull(modelFactory);
+        ArgumentNullException.ThrowIfNull(viewModelFactory);
         ArgumentNullException.ThrowIfNull(pageFactory);
-        return new ShellPageTarget<TInput>(typeof(TModel))
+        return new ShellPageTarget<TInput>(typeof(TViewModel))
         {
             // A keyed stack entry must not keep this factory or its captures alive.
             Identity = new object(),
             Factory = (target, region, input) =>
-                RegionPageFactory.Create(region.Session, modelFactory(region, input), pageFactory, target, input)
+                RegionPageFactory.Create(region.Session, viewModelFactory(region, input), pageFactory, target, input)
         };
     }
 }

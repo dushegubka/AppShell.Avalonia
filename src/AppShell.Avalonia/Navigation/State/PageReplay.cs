@@ -4,7 +4,7 @@ using Groups;
 using Pages;
 
 /// <summary>Only the target and its immutable input context survive Back. Never store a request,
-/// page lifetime, result continuation or model here.</summary>
+/// page lifetime, result continuation or ViewModel here.</summary>
 internal sealed record PageReplay(
     IReplayTarget Target,
     object? Context,

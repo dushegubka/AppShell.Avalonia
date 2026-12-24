@@ -78,10 +78,10 @@ internal static class GeneratorSymbols
         _ => false
     };
 
-    internal static bool IsValidView(INamedTypeSymbol view, ITypeSymbol model, Compilation compilation,
+    internal static bool IsValidView(INamedTypeSymbol view, ITypeSymbol viewModel, Compilation compilation,
         string baseTypeName)
     {
-        if (view.IsAbstract || !IsAccessible(model, compilation))
+        if (view.IsAbstract || !IsAccessible(viewModel, compilation))
         {
             return false;
         }

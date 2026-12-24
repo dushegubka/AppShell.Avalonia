@@ -66,12 +66,12 @@ public sealed class GeneratedDeepLinkTests
         var drafts = new ShellSection { Id = "drafts", Content = new ContentPage(), PageTransition = null };
         window.Shell.Items.Add(drafts);
         var links = window.Navigation.Links;
-        var uri = links.CreateUri<GeneratedEditor>();
+        var uri = links.CreateUri<GeneratedEditorViewModel>();
         links.TryResolve(uri, out var match).Should().BeTrue();
         match!.Input.Should().BeNull();
         (await window.Navigation.OpenAsync(uri)).Should().Be(NavigationResult.Completed);
         window.Shell.SelectedSection.Should().BeSameAs(drafts);
-        var editor = drafts.CurrentPage!.DataContext.Should().BeOfType<GeneratedEditor>().Which;
+        var editor = drafts.CurrentPage!.DataContext.Should().BeOfType<GeneratedEditorViewModel>().Which;
         await window.Session.Navigation.GoBackAsync();
         await window.Session.WhenPagesReleasedAsync();
         editor.IsDisposed.Should().BeTrue();
@@ -123,7 +123,7 @@ public sealed class GeneratedDeepLinkTests
         first.Section.NavigationStack.Should().ContainSingle();
 
         (await first.Navigation.OpenAsync(uri)).Should().Be(NavigationResult.Completed);
-        first.Section.CurrentPage!.DataContext.Should().BeOfType<OrderLinkModel>().Which.Input.Should()
+        first.Section.CurrentPage!.DataContext.Should().BeOfType<OrderLinkViewModel>().Which.Input.Should()
             .BeEquivalentTo(input);
         second.Section.NavigationStack.Should().ContainSingle();
         links.Remove("/stores/{store}/orders/{order_id}/{tab?}").Should().BeTrue();
@@ -140,8 +140,8 @@ public sealed class GeneratedDeepLinkTests
         window.Section.Pushed += (_, _) => pushed.TrySetResult();
         var pending = window.Navigation.Links.OpenForResultAsync<int>(uri);
         await pushed.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        var model = window.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
-        await model.AcceptAsync(81);
+        var viewModel = window.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
+        await viewModel.AcceptAsync(81);
         (await pending.WaitAsync(TimeSpan.FromSeconds(5))).Page.Should().Be(new ShellPageResult<int>.Completed(81));
         var reopened = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Section.Pushed += (_, _) => reopened.TrySetResult();
@@ -162,12 +162,12 @@ public sealed class GeneratedDeepLinkTests
         var uri = links.CreateUri(AppShellOverlays.NumberPicker, 42);
         var pending = links.OpenForResultAsync<string>(uri);
         await fixture.LayoutAsync();
-        var model = await services.GetRequiredService<OverlayProbe>().Opened.Reader.ReadAsync().AsTask()
+        var viewModel = await services.GetRequiredService<OverlayProbe>().Opened.Reader.ReadAsync().AsTask()
             .WaitAsync(TimeSpan.FromSeconds(5));
         fixture.Host.BottomSheet.Should().NotBeNull();
-        model.Input.Should().Be(42);
-        model.Accept();
+        viewModel.Input.Should().Be(42);
+        viewModel.Accept();
         (await pending.WaitAsync(TimeSpan.FromSeconds(5))).Form.Should().Be(new OverlayResult<string>.Completed("42"));
-        model.Dependency.IsDisposed.Should().BeTrue();
+        viewModel.Dependency.IsDisposed.Should().BeTrue();
     }
 }

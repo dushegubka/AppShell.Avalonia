@@ -3,7 +3,7 @@
              xmlns:shell="using:AppShell.Avalonia.Controls"
              xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
              x:Class="AppShell.Avalonia.SampleApp.Views.PageRenameView"
-             x:DataType="rename:PageRenameEditor"
+             x:DataType="rename:PageRenameViewModel"
              Header="Rename document"
              NavigationPage.HasNavigationBar="{Binding #ShowHeader.IsChecked}"
              shell:AppShell.IsHeaderVisible="{Binding #ShowShellHeader.IsChecked}"

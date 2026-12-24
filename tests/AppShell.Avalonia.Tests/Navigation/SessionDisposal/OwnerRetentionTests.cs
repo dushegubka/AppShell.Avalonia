@@ -27,7 +27,7 @@ public sealed class OwnerRetentionTests
         // Assert
         await probe.VerifyReleasedAsync();
         navigator.Links.Should().NotBeNull();
-        (await navigator.PushViewModelAsync<GeneratedEditor>().WaitAsync(PageScopeNavigationFixture.Timeout))
+        (await navigator.PushViewModelAsync<GeneratedEditorViewModel>().WaitAsync(PageScopeNavigationFixture.Timeout))
             .Should().Be(NavigationResult.HostUnavailable);
     }
 

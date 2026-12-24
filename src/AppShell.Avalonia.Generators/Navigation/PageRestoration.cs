@@ -19,7 +19,7 @@ internal static class PageRestoration
         "ASHELL029", "Duplicate restore key", DuplicateKeyMessage, "AppShell",
         DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    internal static string Configure(ViewRegistration entry, AttributeData attribute, ITypeSymbol model,
+    internal static string Configure(ViewRegistration entry, AttributeData attribute, ITypeSymbol viewModel,
         INamedTypeSymbol? contract, Compilation compilation)
     {
         var key = attribute.NamedArguments.FirstOrDefault(pair => pair.Key == "RestoreKey").Value.Value as string;
@@ -31,7 +31,7 @@ internal static class PageRestoration
         }
 
         var restorable = compilation.GetTypeByMetadataName("AppShell.Avalonia.Navigation.State.IRestorable`1");
-        var states = model.AllInterfaces.Where(type =>
+        var states = viewModel.AllInterfaces.Where(type =>
             SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, restorable)).ToArray();
         if (string.IsNullOrWhiteSpace(key) || version <= 0 || contract?.Arity == 2 || states.Length > 1 ||
             states.Length == 1 && !GeneratorSymbols.IsAccessible(states[0].TypeArguments[0], compilation))

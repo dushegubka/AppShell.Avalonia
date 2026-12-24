@@ -143,7 +143,7 @@
     </ControlTheme>
   </UserControl.Resources>
   <UserControl.DataTemplates>
-    <DataTemplate DataType="documents:DocumentEditor" x:DataType="documents:DocumentEditor">
+    <DataTemplate DataType="documents:DocumentEditorViewModel" x:DataType="documents:DocumentEditorViewModel">
       <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Classes="page form">
           <TextBlock Text="Draft" Classes="title" />
@@ -160,7 +160,7 @@
       </ScrollViewer>
     </DataTemplate>
     <local:AppShellViews />
-    <DataTemplate DataType="rename:DiscardRenamePrompt" x:DataType="rename:DiscardRenamePrompt">
+    <DataTemplate DataType="rename:DiscardRenameViewModel" x:DataType="rename:DiscardRenameViewModel">
       <StackPanel Spacing="12">
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         <WrapPanel Classes="actions">
@@ -169,7 +169,7 @@
         </WrapPanel>
       </StackPanel>
     </DataTemplate>
-    <DataTemplate DataType="documents:DocumentFilterEditor" x:DataType="documents:DocumentFilterEditor">
+    <DataTemplate DataType="documents:DocumentFilterViewModel" x:DataType="documents:DocumentFilterViewModel">
       <StackPanel Spacing="12" dismissal:Modal.DismissOn="Back, Escape, Swipe">
         <TextBlock Text="Filters" Classes="heading" />
         <TextBox Text="{Binding Query, Mode=TwoWay}" PlaceholderText="Document name"

@@ -36,9 +36,9 @@ internal sealed class LinkBindingEmitter
 
             fields.Add(new LinkField(input, path.FirstOrDefault()?.Value ?? "value"));
         }
-        else if (input is INamedTypeSymbol model && !model.IsAbstract)
+        else if (input is INamedTypeSymbol inputType && !inputType.IsAbstract)
         {
-            var constructors = model.InstanceConstructors.Where(static c =>
+            var constructors = inputType.InstanceConstructors.Where(static c =>
                 c.DeclaredAccessibility == Accessibility.Public && !c.IsImplicitlyDeclared).ToArray();
             if (constructors.Length != 1 || constructors[0].Parameters.Length == 0 ||
                 !GeneratorSymbols.CanInvokeConstructor(constructors[0]))
@@ -46,7 +46,7 @@ internal sealed class LinkBindingEmitter
                 return Error(LinkDiagnostics.Constructor, typeName);
             }
 
-            var properties = model.GetMembers().OfType<IPropertySymbol>()
+            var properties = inputType.GetMembers().OfType<IPropertySymbol>()
                 .Where(static property => property.GetMethod?.DeclaredAccessibility == Accessibility.Public &&
                                           !property.IsStatic && !property.IsIndexer).ToArray();
             foreach (var parameter in constructors[0].Parameters)

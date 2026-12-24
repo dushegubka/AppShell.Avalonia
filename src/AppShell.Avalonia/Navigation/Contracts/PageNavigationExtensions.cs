@@ -15,12 +15,12 @@ public static class PageNavigationExtensions
         public Task<NavigationResult> PushAsync<TPage>(CancellationToken cancellationToken) where TPage : Page =>
             nav.PushAsync<TPage>(cancellationToken: cancellationToken);
 
-        /// <summary>Push a view model of the given type using the default page options.</summary>
-        public Task<NavigationResult> PushViewModelAsync<TModel>(CancellationToken cancellationToken)
-            where TModel : class =>
-            nav.PushViewModelAsync<TModel>(cancellationToken: cancellationToken);
+        /// <summary>Push a ViewModel of the given type using the default page options.</summary>
+        public Task<NavigationResult> PushViewModelAsync<TViewModel>(CancellationToken cancellationToken)
+            where TViewModel : class =>
+            nav.PushViewModelAsync<TViewModel>(cancellationToken: cancellationToken);
 
-        /// <summary>Display an existing model using the default page options.</summary>
+        /// <summary>Display an existing ViewModel using the default page options.</summary>
         public Task<NavigationResult> PushViewModelAsync(object viewModel, CancellationToken cancellationToken) =>
             nav.PushViewModelAsync(viewModel, cancellationToken: cancellationToken);
 

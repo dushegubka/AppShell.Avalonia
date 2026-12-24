@@ -4,12 +4,12 @@ using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
-[AppShellPage<DocumentEditor>(RestoreKey = "documents.editor")]
+[AppShellPage<DocumentEditorViewModel>(RestoreKey = "documents.editor")]
 internal sealed class RegisteredEditorPage : ContentPage, IAsyncDisposable
 {
     private const string EditorTitle = "Editor from DI";
 
-    public RegisteredEditorPage(DocumentEditor editor)
+    public RegisteredEditorPage(DocumentEditorViewModel editor)
     {
         Header = EditorTitle;
         DataContext = editor;

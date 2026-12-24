@@ -239,7 +239,7 @@ public sealed partial class MainView : UserControl
 
     private void ApplyFilters(object? sender, RoutedEventArgs args)
     {
-        if (sender is Button { DataContext: DocumentFilterEditor editor })
+        if (sender is Button { DataContext: DocumentFilterViewModel editor })
         {
             editor.Apply();
         }
@@ -247,7 +247,7 @@ public sealed partial class MainView : UserControl
 
     private void KeepEditingRename(object? sender, RoutedEventArgs args)
     {
-        if (sender is Button { DataContext: DiscardRenamePrompt prompt })
+        if (sender is Button { DataContext: DiscardRenameViewModel prompt })
         {
             prompt.KeepEditing();
         }
@@ -255,7 +255,7 @@ public sealed partial class MainView : UserControl
 
     private void DiscardRename(object? sender, RoutedEventArgs args)
     {
-        if (sender is Button { DataContext: DiscardRenamePrompt prompt })
+        if (sender is Button { DataContext: DiscardRenameViewModel prompt })
         {
             prompt.Discard();
         }

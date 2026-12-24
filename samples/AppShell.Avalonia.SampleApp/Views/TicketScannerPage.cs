@@ -14,19 +14,19 @@ internal sealed class TicketScannerPage : ContentPage
     private const string AcceptLabel = "Accept sample ticket";
     private const string FormatLabel = "Accepted format: ";
 
-    public TicketScannerPage(TicketScannerViewModel model)
+    public TicketScannerPage(TicketScannerViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
         Header = PageTitle;
         AcceptButton = new Button { Content = AcceptLabel, Classes = { "primary" } };
-        AcceptButton.Click += async (_, _) => await model.AcceptSampleAsync();
+        AcceptButton.Click += async (_, _) => await viewModel.AcceptSampleAsync();
         var panel = new StackPanel
         {
             Classes = { "page", "form" },
             Children =
             {
-                new TextBlock { Text = FormatLabel + model.Format, Classes = { "hint" } },
-                new TextBlock { Text = model.SampleTicket.Value, Classes = { "title" } },
+                new TextBlock { Text = FormatLabel + viewModel.Format, Classes = { "hint" } },
+                new TextBlock { Text = viewModel.SampleTicket.Value, Classes = { "title" } },
                 AcceptButton
             }
         };

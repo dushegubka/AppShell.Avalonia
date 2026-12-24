@@ -9,10 +9,10 @@ public sealed class PositionalCancellationTests
     [Theory]
     [InlineData("nav.PushAsync<ContentPage>(", "IPageNavigator", true, "new()")]
     [InlineData("nav.PushViewModelAsync<object>(", "IPageNavigator", true, "new()")]
-    [InlineData("nav.PushViewModelAsync(model, ", "IPageNavigator", true, "new()")]
+    [InlineData("nav.PushViewModelAsync(viewModel, ", "IPageNavigator", true, "new()")]
     [InlineData("pages.PushAsync<ContentPage>(", "IPageNavigator", true, "new()")]
     [InlineData("pages.PushViewModelAsync<object>(", "IPageNavigator", true, "new()")]
-    [InlineData("pages.PushViewModelAsync(model, ", "IPageNavigator", true, "new()")]
+    [InlineData("pages.PushViewModelAsync(viewModel, ", "IPageNavigator", true, "new()")]
     [InlineData("nav.BottomSheets.ShowAsync(target, 42, ", "IBottomSheetService", true, "new([0.3, 0.6])")]
     [InlineData("context.ShowChildAsync(target, 42, presentation, ", "OverlayContext", false, "new()")]
     [InlineData("toasts.Notify(message, ", "IToastService", true, "new()")]
@@ -35,7 +35,7 @@ public sealed class PositionalCancellationTests
                        class Consumer
                        {
                            void Call(INavigator nav, IPageNavigator pages, IToastService toasts, ShellOverlayTarget<int, int> target,
-                               CancellationToken token, object model, Point point, string message,
+                               CancellationToken token, object viewModel, Point point, string message,
                                OverlayContext<int, int> context, ModalPresentation presentation)
                            {
                                {{call}}token);
@@ -49,7 +49,7 @@ public sealed class PositionalCancellationTests
         var compilation = NavigationApiTests.CompileSource(source);
         var cancellationToken = TestContext.Current.CancellationToken;
         var tree = compilation.SyntaxTrees.Single();
-        var model = compilation.GetSemanticModel(tree);
+        var semanticModel = compilation.GetSemanticModel(tree);
         var invocations = tree.GetRoot(cancellationToken).DescendantNodes().OfType<InvocationExpressionSyntax>()
             .ToArray();
 
@@ -57,11 +57,11 @@ public sealed class PositionalCancellationTests
             .NotContain(item => item.Severity == DiagnosticSeverity.Error);
         invocations.Should().HaveCount(5);
 
-        var positional = (IMethodSymbol)model.GetSymbolInfo(invocations[0], cancellationToken).Symbol!;
+        var positional = (IMethodSymbol)semanticModel.GetSymbolInfo(invocations[0], cancellationToken).Symbol!;
         positional.IsExtensionMethod.Should().BeTrue();
         foreach (var invocation in invocations.Skip(1))
         {
-            var existing = (IMethodSymbol)model.GetSymbolInfo(invocation, cancellationToken).Symbol!;
+            var existing = (IMethodSymbol)semanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol!;
             existing.ContainingType.Name.Should().Be(instanceType);
         }
     }

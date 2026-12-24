@@ -4,14 +4,14 @@ using System.Windows.Input;
 using System.ComponentModel;
 using global::AppShell.Avalonia.Overlays.Results;
 
-public sealed class RenameEditor : INotifyPropertyChanged
+public sealed class RenameViewModel : INotifyPropertyChanged
 {
     private readonly OverlayContext<string, string> _context;
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public bool CanSuggest => _context.Dismissal is not null;
 
-    public RenameEditor(OverlayContext<string, string> context)
+    public RenameViewModel(OverlayContext<string, string> context)
     {
         _context = context;
         Name = context.Input;
@@ -37,7 +37,7 @@ public sealed class RenameEditor : INotifyPropertyChanged
     public async Task SuggestAsync()
     {
         var result = await _context.ShowChildAsync<string, string>(Name,
-            static child => new NameSuggestion(child));
+            static child => new NameSuggestionViewModel(child));
         if (result is OverlayResult<string>.Completed accepted)
         {
             Name = accepted.Value;

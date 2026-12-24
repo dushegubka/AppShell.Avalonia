@@ -3,12 +3,12 @@ namespace AppShell.Avalonia.Tests.Overlays.Registration.Support;
 using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Overlays.Registration;
 
-[AppShellOverlay<NumberPickerModel>(Name = "Alternative")]
+[AppShellOverlay<NumberPickerViewModel>(Name = "Alternative")]
 internal sealed class AlternativePickerView : UserControl
 {
-    public AlternativePickerView(NumberPickerModel model)
+    public AlternativePickerView(NumberPickerViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
         Content = new TextBox();
     }
 }

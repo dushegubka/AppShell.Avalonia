@@ -15,10 +15,11 @@ internal static class ViewFactory
         "ASHELL003", ConstructorTitle, ConstructorMessage, "AppShell", DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol model, out string factory) =>
-        TryBuild(view, model, out factory, out _);
+    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol viewModel, out string factory) =>
+        TryBuild(view, viewModel, out factory, out _);
 
-    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol model, out string factory, out bool needsServices)
+    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol viewModel, out string factory,
+        out bool needsServices)
     {
         var constructors = view.InstanceConstructors
             .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public).ToArray();
@@ -29,10 +30,10 @@ internal static class ViewFactory
             : marked.Length == 0 && constructors.Length == 1
                 ? constructors[0]
                 : null;
-        return TryBuildConstructor(view, model, selected, out factory, out needsServices);
+        return TryBuildConstructor(view, viewModel, selected, out factory, out needsServices);
     }
 
-    internal static bool TryBuildTemplate(INamedTypeSymbol view, ITypeSymbol model, out string factory)
+    internal static bool TryBuildTemplate(INamedTypeSymbol view, ITypeSymbol viewModel, out string factory)
     {
         IMethodSymbol? parameterless = null;
         foreach (var constructor in view.InstanceConstructors)
@@ -47,17 +48,17 @@ internal static class ViewFactory
                 parameterless = constructor;
             }
             else if (constructor.Parameters.Length == 1 &&
-                     SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, model) &&
-                     TryBuildConstructor(view, model, constructor, out factory, out _))
+                     SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, viewModel) &&
+                     TryBuildConstructor(view, viewModel, constructor, out factory, out _))
             {
                 return true;
             }
         }
 
-        return TryBuildConstructor(view, model, parameterless, out factory, out _);
+        return TryBuildConstructor(view, viewModel, parameterless, out factory, out _);
     }
 
-    private static bool TryBuildConstructor(INamedTypeSymbol view, ITypeSymbol model, IMethodSymbol? selected,
+    private static bool TryBuildConstructor(INamedTypeSymbol view, ITypeSymbol viewModel, IMethodSymbol? selected,
         out string factory, out bool needsServices)
     {
         needsServices = false;
@@ -67,7 +68,7 @@ internal static class ViewFactory
             return false;
         }
 
-        var modelParameters = 0;
+        var viewModelParameters = 0;
         var arguments = new List<string>();
         foreach (var parameter in selected.Parameters)
         {
@@ -80,14 +81,14 @@ internal static class ViewFactory
 
             var keyed = parameter.GetAttributes().FirstOrDefault(attribute =>
                 attribute.AttributeClass?.ToDisplayString() == GeneratorSymbols.KeyAttribute);
-            if (SymbolEqualityComparer.Default.Equals(parameter.Type, model))
+            if (SymbolEqualityComparer.Default.Equals(parameter.Type, viewModel))
             {
-                if (++modelParameters > 1 || keyed is not null)
+                if (++viewModelParameters > 1 || keyed is not null)
                 {
                     return false;
                 }
 
-                arguments.Add("model");
+                arguments.Add("viewModel");
             }
             else if (!TryBuildServiceArgument(parameter, keyed, out var argument))
             {
@@ -99,11 +100,11 @@ internal static class ViewFactory
             }
         }
 
-        needsServices = modelParameters != selected.Parameters.Length;
+        needsServices = viewModelParameters != selected.Parameters.Length;
         factory = "new " + GeneratorSymbols.TypeName(view) + "(" + string.Join(", ", arguments) + ")";
-        if (modelParameters == 0)
+        if (viewModelParameters == 0)
         {
-            factory += " { DataContext = model }";
+            factory += " { DataContext = viewModel }";
         }
 
         return true;

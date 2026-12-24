@@ -11,14 +11,14 @@ internal static class ViewTemplateRegistration
     private const string ControlName = "Avalonia.Controls.Control";
 
     private const string InvalidViewMessage = "Cannot map '{0}' to '{1}'. {2}.";
-    private const string InvalidTypes = "Use an accessible Avalonia control and an accessible concrete model";
+    private const string InvalidTypes = "Use an accessible Avalonia control and an accessible concrete ViewModel";
 
     private const string InvalidConstructor =
-        "Provide a public constructor with no parameters or just the model by value. " +
+        "Provide a public constructor with no parameters or just the ViewModel by value. " +
         "Avoid Obsolete(error: true) and service parameters. For required members, initialize them in the constructor and mark it with SetsRequiredMembers";
 
     private const string DuplicateViewMessage =
-        "Both '{1}' and '{2}' map to '{0}'. Keep AppShellView on one view per model in this assembly.";
+        "Both '{1}' and '{2}' map to '{0}'. Keep AppShellView on one view per ViewModel in this assembly.";
 
     private static readonly DiagnosticDescriptor _invalid = new(
         "ASHELL026", "Invalid AppShell view template", InvalidViewMessage, "AppShell",
@@ -51,26 +51,26 @@ internal static class ViewTemplateRegistration
     {
         var view = (INamedTypeSymbol)target.TargetSymbol;
         var attribute = target.Attributes[0];
-        var model = attribute.AttributeClass!.TypeArguments[0];
+        var viewModel = attribute.AttributeClass!.TypeArguments[0];
         var location = attribute.ApplicationSyntaxReference?.GetSyntax(token).GetLocation() ??
                        target.TargetNode.GetLocation();
-        var entry = new ViewRegistration(GeneratorSymbols.TypeName(view), GeneratorSymbols.TypeName(model), null,
+        var entry = new ViewRegistration(GeneratorSymbols.TypeName(view), GeneratorSymbols.TypeName(viewModel), null,
             location);
         if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteInHierarchy(view) ??
-                                     GeneratorSymbols.FindObsoleteInHierarchy(model)))
+                                     GeneratorSymbols.FindObsoleteInHierarchy(viewModel)))
         {
             return entry;
         }
 
-        if (model.TypeKind != TypeKind.Class || model.IsAbstract ||
-            !GeneratorSymbols.IsValidView(view, model, target.SemanticModel.Compilation, ControlName))
+        if (viewModel.TypeKind != TypeKind.Class || viewModel.IsAbstract ||
+            !GeneratorSymbols.IsValidView(view, viewModel, target.SemanticModel.Compilation, ControlName))
         {
-            return entry.Fail(_invalid, entry.Model, entry.View, InvalidTypes);
+            return entry.Fail(_invalid, entry.ViewModel, entry.View, InvalidTypes);
         }
 
-        if (!ViewFactory.TryBuildTemplate(view, model, out var factory))
+        if (!ViewFactory.TryBuildTemplate(view, viewModel, out var factory))
         {
-            return entry.Fail(_invalid, entry.Model, entry.View, InvalidConstructor);
+            return entry.Fail(_invalid, entry.ViewModel, entry.View, InvalidConstructor);
         }
 
         entry.Mapping = factory;
@@ -79,7 +79,7 @@ internal static class ViewTemplateRegistration
 
     private static IEnumerable<Diagnostic> Validate(ImmutableArray<ViewRegistration> entries)
     {
-        foreach (var group in entries.GroupBy(entry => entry.Model, StringComparer.Ordinal))
+        foreach (var group in entries.GroupBy(entry => entry.ViewModel, StringComparer.Ordinal))
         {
             var first = group.FirstOrDefault(entry => entry.Mapping is not null);
             var second = group.FirstOrDefault(entry => entry.Mapping is not null && entry != first);
@@ -89,7 +89,7 @@ internal static class ViewTemplateRegistration
                 {
                     var other = entry == first ? second : first!;
                     yield return Diagnostic.Create(_duplicate, entry.Location, new[] { other.Location },
-                        entry.Model, entry.View, other.View);
+                        entry.ViewModel, entry.View, other.View);
                 }
 
                 foreach (var error in entry.Errors)

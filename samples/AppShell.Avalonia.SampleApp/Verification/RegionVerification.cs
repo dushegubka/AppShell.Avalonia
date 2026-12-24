@@ -65,8 +65,8 @@ internal static class RegionVerification
         OverlaysVerification.Activate(forward!);
         SampleVerification.WaitUntil(() => host.StackDepth == 1 && !forward!.IsEffectivelyEnabled, ForwardError);
         var inbox = (InboxViewModel)host.DataContext!;
-        SampleVerification.Require(host.CurrentPage?.DataContext is MessageViewModel model &&
-                                   model.Message == inbox.Second, ForwardError);
+        SampleVerification.Require(host.CurrentPage?.DataContext is MessageViewModel viewModel &&
+                                   viewModel.Message == inbox.Second, ForwardError);
         SampleVerification.Complete(window.Session.Navigation.GoBackAsync());
         VerifyPendingSelection(host);
     }
@@ -92,7 +92,7 @@ internal static class RegionVerification
 
         SampleVerification.WaitUntil(() => latest.IsCompleted, PendingSelectionError);
         SampleVerification.Require(latest.IsCompletedSuccessfully && host.StackDepth == 1 &&
-                                   host.CurrentPage?.DataContext is MessageViewModel model &&
-                                   model.Message == inbox.Second, PendingSelectionError);
+                                   host.CurrentPage?.DataContext is MessageViewModel viewModel &&
+                                   viewModel.Message == inbox.Second, PendingSelectionError);
     }
 }

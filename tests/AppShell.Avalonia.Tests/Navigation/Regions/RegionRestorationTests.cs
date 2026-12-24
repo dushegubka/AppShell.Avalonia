@@ -76,9 +76,9 @@ public sealed class RegionRestorationTests
         // Assert
         result.Status.Should().Be(NavigationResult.Completed);
         next.Host.StackDepth.Should().Be(1);
-        var model = next.Host.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which;
-        model.Number.Should().Be(42);
-        model.Navigation.Should().BeSameAs(next.Reader);
+        var viewModel = next.Host.CurrentPage!.DataContext.Should().BeOfType<RegionMessageViewModel>().Which;
+        viewModel.Number.Should().Be(42);
+        viewModel.Navigation.Should().BeSameAs(next.Reader);
         next.Window.Section.StackDepth.Should().Be(1);
     }
 }
