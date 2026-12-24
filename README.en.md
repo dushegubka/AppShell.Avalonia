@@ -2,25 +2,18 @@
 
 [Русский](README.md) · **English**　 · 　[Documentation](https://dushegubka.github.io/AppShell.Avalonia/#/en/docs)　 · 　[Course](https://dushegubka.github.io/AppShell.Avalonia/#/en/course)　 · 　[Handbook](https://dushegubka.github.io/AppShell.Avalonia/#/en/handbook)　 · 　[API](https://dushegubka.github.io/AppShell.Avalonia/#/en/api)
 
-[![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml/badge.svg)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?color=245bed)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
+[![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/dushegubka/AppShell.Avalonia?label=Release&color=245bed&cacheSeconds=300)](https://github.com/dushegubka/AppShell.Avalonia/releases/latest) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?label=NuGet&color=245bed&cacheSeconds=300)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
 
-AppShell управляет навигацией в приложениях на Avalonia. У каждого раздела своя история, у каждого окна своя сессия. При изменении ширины окна можно заменить нижнее меню боковой панелью без пересоздания открытой страницы.
+Adaptive menus, navigation and forms for Avalonia. Open pages from a ViewModel and receive typed results.
 
-AppShell manages navigation in Avalonia apps. Each section keeps its own history and each window has its own session. When the window grows, a bottom bar can become a sidebar without recreating the open page.
+- Independent of MVVM frameworks
+- Compatible with CommunityToolkit.Mvvm
+- Dependency injection (DI) support
+- Touch and stylus support
+- Native AOT support
+- Fully customizable appearance through resources, styles and control templates
 
-[Quick start](https://dushegubka.github.io/AppShell.Avalonia/#/en/docs/start) · [SampleApp](https://github.com/dushegubka/AppShell.Avalonia/tree/main/samples/AppShell.Avalonia.SampleApp) · [Source](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia) · [Source generator](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia.Generators) · [Releases](https://github.com/dushegubka/AppShell.Avalonia/releases)
-
-## Features
-
-| Task | AppShell support |
-| --- | --- |
-| Adaptive UI | 15 menu types, custom templates and drawers on all four edges |
-| Navigation | Nested regions, Back and Forward, stack replacement and leave guards |
-| Data exchange | Typed inputs and results for pages and forms |
-| Forms and notifications | Nested dialogs, bottom sheets, anchored popups and actionable toasts |
-| Returning to the app | Deep Links and snapshot restoration for opted-in pages |
-
-Use plain C#, CommunityToolkit.Mvvm or another MVVM framework. DI is optional. The package includes a source generator for Native AOT. Input support covers mouse, keyboard, touch and pen.
+[SampleApp · Windows x64 · JIT / Native AOT](https://github.com/dushegubka/AppShell.Avalonia/releases/latest)
 
 ## Installation
 

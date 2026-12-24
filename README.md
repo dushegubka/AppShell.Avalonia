@@ -2,25 +2,18 @@
 
 **Русский** · [English](https://github.com/dushegubka/AppShell.Avalonia/blob/main/README.en.md)　 · 　[Документация](https://dushegubka.github.io/AppShell.Avalonia/#/ru/docs)　 · 　[Курс](https://dushegubka.github.io/AppShell.Avalonia/#/ru/course)　 · 　[Handbook](https://dushegubka.github.io/AppShell.Avalonia/#/ru/handbook)　 · 　[API](https://dushegubka.github.io/AppShell.Avalonia/#/ru/api)
 
-[![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml/badge.svg)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?color=245bed)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
+[![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/dushegubka/AppShell.Avalonia?label=Release&color=245bed&cacheSeconds=300)](https://github.com/dushegubka/AppShell.Avalonia/releases/latest) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?label=NuGet&color=245bed&cacheSeconds=300)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
 
-AppShell управляет навигацией в приложениях на Avalonia. У каждого раздела своя история, у каждого окна своя сессия. При изменении ширины окна можно заменить нижнее меню боковой панелью без пересоздания открытой страницы.
+Адаптивные меню, навигация и формы для Avalonia. Открывайте страницы из ViewModel и получайте типизированные результаты.
 
-AppShell manages navigation in Avalonia apps. Each section keeps its own history and each window has its own session. When the window grows, a bottom bar can become a sidebar without recreating the open page.
+- Без привязки к MVVM-библиотеке
+- Совместимость с CommunityToolkit.Mvvm
+- Поддержка внедрения зависимостей (DI)
+- Сенсорное управление и поддержка стилуса
+- Поддержка Native AOT
+- Полная настройка внешнего вида через ресурсы, стили и шаблоны контролов
 
-[Быстрый старт](https://dushegubka.github.io/AppShell.Avalonia/#/ru/docs/start) · [SampleApp](https://github.com/dushegubka/AppShell.Avalonia/tree/main/samples/AppShell.Avalonia.SampleApp) · [Исходный код](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia) · [Генератор](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia.Generators) · [Релизы](https://github.com/dushegubka/AppShell.Avalonia/releases)
-
-## Возможности
-
-| Задача | Возможности AppShell |
-| --- | --- |
-| Адаптивный интерфейс | 15 видов меню, собственные шаблоны, панели с четырёх сторон |
-| Навигация | Вложенные области, Back и Forward, замена стека, проверка несохранённых изменений |
-| Обмен данными | Типизированные параметры и результаты страниц и форм |
-| Формы и уведомления | Вложенные диалоги, BottomSheet, Popup и тосты с действиями |
-| Возврат в приложение | Deep Links и восстановление отмеченных страниц из снимка |
-
-Можно использовать обычный C#, CommunityToolkit.Mvvm или другую MVVM-библиотеку. DI необязателен. Пакет включает генератор исходного кода для Native AOT. Поддерживаются мышь, клавиатура, сенсорный ввод и перо.
+[SampleApp · Windows x64 · JIT / Native AOT](https://github.com/dushegubka/AppShell.Avalonia/releases/latest)
 
 ## Установка
 
