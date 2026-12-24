@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Dushegubka.AppShell.Avalonia</PackageId>
-    <Authors>Dushegubka</Authors>
+    <Authors>Tamerlan Appaev</Authors>
     <Description>Adaptive navigation for Avalonia with per-section history, typed page results, nested regions, Deep Links and overlays.</Description>
     <PackageTags>avalonia;navigation;mvvm;appshell;nativeaot</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
