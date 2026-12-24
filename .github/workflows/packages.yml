@@ -1,0 +1,37 @@
+name: GitHub Packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Publish the existing release asset to GitHub Packages
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          file="Dushegubka.AppShell.Avalonia.${TAG#v}.nupkg"
+          gh release download "$TAG" --pattern "$file"
+          dotnet nuget add source "https://nuget.pkg.github.com/$OWNER/index.json" --name github
+          export NuGetPackageSourceCredentials_github="Username=$GITHUB_ACTOR;Password=$GH_TOKEN"
+          dotnet nuget push "$file" --api-key "$GH_TOKEN" --source github --skip-duplicate
