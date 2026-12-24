@@ -28,12 +28,6 @@ AppShell manages navigation in Avalonia apps. Each section keeps its own history
 dotnet add package Dushegubka.AppShell.Avalonia
 ```
 
-До первой публикации соберите локальный пакет из корня репозитория и укажите каталог `artifacts/packages` как источник NuGet.
-
-```sh
-dotnet pack src/AppShell.Avalonia -c Release -o artifacts/packages
-```
-
 ## Меню с двумя разделами
 
 В **App.axaml** добавьте словарь в Application.Resources и тему в Application.Styles.

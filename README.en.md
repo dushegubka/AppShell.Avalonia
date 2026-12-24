@@ -28,12 +28,6 @@ Use plain C#, CommunityToolkit.Mvvm or another MVVM framework. DI is optional. T
 dotnet add package Dushegubka.AppShell.Avalonia
 ```
 
-Before the first release, build the local package from the repository root and add the `artifacts/packages` directory as a NuGet source.
-
-```sh
-dotnet pack src/AppShell.Avalonia -c Release -o artifacts/packages
-```
-
 ## Two-section navigation
 
 In **App.axaml** add the dictionary to Application.Resources and the theme to Application.Styles.
