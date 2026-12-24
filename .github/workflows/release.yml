@@ -62,3 +62,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: gh release create "$TAG" *.nupkg --verify-tag --generate-notes --title "AppShell.Avalonia $TAG"
+
+  samples:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sample.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}

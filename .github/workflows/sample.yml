@@ -1,0 +1,88 @@
+name: SampleApp
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [jit, nativeaot]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag }}
+      RUNTIME: ${{ matrix.runtime }}
+      SAMPLE: samples/AppShell.Avalonia.SampleApp
+    steps:
+      - name: Validate release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'Expected vX.Y.Z' }
+          "ASSET=SampleApp-$env:TAG-win-x64-$env:RUNTIME" >> $env:GITHUB_ENV
+          gh release view "$env:TAG" --json tagName
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Publish and verify Windows
+        run: |
+          $aot = $env:RUNTIME -eq 'nativeaot'
+          dotnet publish $env:SAMPLE -c Release -r win-x64 --self-contained true -p:PublishAot=$aot -p:PublishReadyToRun=false -o out
+          if ($LASTEXITCODE) { exit 1 }
+          $exe = 'out/AppShell.Avalonia.SampleApp.exe'
+          if ((Test-Path out/coreclr.dll) -eq $aot) { throw 'Unexpected Windows runtime' }
+          foreach ($check in '--verify','--verify-shutdown') {
+            $process = Start-Process -FilePath $exe -ArgumentList $check -WindowStyle Hidden -Wait -PassThru
+            if ($process.ExitCode) { throw "Failed $check" }
+          }
+          New-Item -ItemType Directory assets
+          Get-ChildItem out -Exclude *.pdb | Compress-Archive -DestinationPath "assets/$env:ASSET.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-${{ matrix.runtime }}
+          path: assets/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sample-*
+          merge-multiple: true
+      - name: Attach both Windows builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          existing=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for runtime in jit nativeaot; do
+            file="SampleApp-$TAG-win-x64-$runtime.zip"
+            if ! grep -Fxq "$file" <<< "$existing"; then
+              gh release upload "$TAG" "$file"
+            fi
+          done
