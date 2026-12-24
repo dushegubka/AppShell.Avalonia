@@ -1,0 +1,40 @@
+'use strict';
+const paths = {
+  search: 'M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z',
+  globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',
+  moon: 'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
+  down: 'm6 9 6 6 6-6',
+  book: 'M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v15',
+  copy: 'M8 10a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2Zm8-6q0-2-2-2H5q-3 0-3 3v9q0 2 2 2',
+  check: 'm4 12 5 5L20 6',
+  code: 'm7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
+  close: 'M5 5l14 14M5 19 19 5',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  panels: 'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2Zm-2 5h20M9 8v13',
+  layers: 'm2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5',
+  flow: 'M7 3H3v4h4V3Zm14 14h-4v4h4v-4ZM10 5h6q6 0 6 3.5T16 12H8q-6 0-6 3.5T8 19h6',
+  windows: 'M3 16H2V3h15v2M7 8h15v13H7zM7 12h15',
+  cube: 'm3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5',
+  blocks: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 14v7M14 17.5h7',
+  keyboard: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M7 14h10',
+  route: 'M8 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8 5h10a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 0 0 7h10',
+  stack: 'M3 4h13v13H3zM8 21h13V9M3 8h13',
+  terminal: 'm4 5 7 7-7 7m9-1h7',
+  brackets: 'M9 3Q6 3 6 6v3q0 3-4 3 4 0 4 3v3q0 3 3 3M15 3q3 0 3 3v3q0 3 4 3-4 0-4 3v3q0 3-3 3',
+  docs: 'M6 3h8l5 5v13H6V3Zm8 0v6h5m-10 4h7m-7 4h5',
+  star: 'm12 2 2.8 6.5 7.2.7-5.5 4.9 1.8 7L12 17.5 5.7 21l1.8-7L2 9.2l7.2-.7L12 2Z',
+  mail: 'M2 5h20v14H2zM2 6l10 7L22 6',
+  bell: 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4l-2 4ZM10 20q2 3 4 0',
+  phone: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2Zm4 17h2',
+  desktop: 'M2 3h20v14H2zM12 17v4m-5 0h10',
+  life: 'M2 12h5l3-9 4 18 3-9h5',
+  link: 'M10 14l4-4M7 12l-3 3a4 4 0 0 0 6 6l4-4m-4-10 4-4a4 4 0 0 1 6 6l-3 3',
+  palette: 'M12 2a10 10 0 1 0 0 20c4 0-1-6 4-6q6 0 6-5a10 10 0 0 0-10-9ZM6 11h.2M9 7h.2m4.8 0h.2m3 4h.2',
+  settings: 'M2 7h4m4 0h12M2 17h11m4 0h5M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0Zm7 10a2 2 0 1 0-4 0 2 2 0 1 0 4 0Z',
+  guide: 'M6 3h13v18H6q-3 0-3-3V6q0-3 3-3Zm-3 15q0-3 3-3h13M8 3v12m4-8h4',
+  shield: 'M12 2q4 3 9 3v6q0 7-9 11-9-4-9-11V5q5 0 9-3Zm-4 9 3 3 5-5'
+};
+function icon(key, size = 20) {
+  return '<svg class="icon" aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+}
