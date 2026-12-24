@@ -1,10 +1,14 @@
-# AppShell.Avalonia
+[![AppShell.Avalonia](https://raw.githubusercontent.com/dushegubka/AppShell.Avalonia/main/.github/banner.svg)](https://dushegubka.github.io/AppShell.Avalonia/#/en/)
 
-[Русский](README.md) · **English**　 | 　**Avalonia 12** · **.NET 11** · [MIT](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
+[Русский](README.md) · **English**　 · 　[Documentation](https://dushegubka.github.io/AppShell.Avalonia/#/en/docs)　 · 　[Course](https://dushegubka.github.io/AppShell.Avalonia/#/en/course)　 · 　[Handbook](https://dushegubka.github.io/AppShell.Avalonia/#/en/handbook)　 · 　[API](https://dushegubka.github.io/AppShell.Avalonia/#/en/api)
+
+[![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml/badge.svg)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?color=245bed)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
+
+AppShell управляет навигацией в приложениях на Avalonia. У каждого раздела своя история, у каждого окна своя сессия. При изменении ширины окна можно заменить нижнее меню боковой панелью без пересоздания открытой страницы.
 
 AppShell manages navigation in Avalonia apps. Each section keeps its own history and each window has its own session. When the window grows, a bottom bar can become a sidebar without recreating the open page.
 
-[SampleApp](https://github.com/dushegubka/AppShell.Avalonia/tree/main/samples/AppShell.Avalonia.SampleApp) · [Source](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia) · [Source generator](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia.Generators)
+[Quick start](https://dushegubka.github.io/AppShell.Avalonia/#/en/docs/start) · [SampleApp](https://github.com/dushegubka/AppShell.Avalonia/tree/main/samples/AppShell.Avalonia.SampleApp) · [Source](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia) · [Source generator](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia.Generators) · [Releases](https://github.com/dushegubka/AppShell.Avalonia/releases)
 
 ## Features
 
@@ -73,3 +77,5 @@ Choose Settings and widen the window to 800 DIP. The menu moves to the left and 
 dotnet run --project samples/AppShell.Avalonia.SampleApp
 dotnet test AppShell.Avalonia.slnx -c Release
 ```
+
+The [CI report](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) shows results by project in each run summary. Download the `test-results` artifact for detailed TRX reports.

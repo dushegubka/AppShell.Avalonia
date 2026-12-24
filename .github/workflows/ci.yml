@@ -47,7 +47,30 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore AppShell.Avalonia.slnx
       - run: dotnet build AppShell.Avalonia.slnx -c Release --no-restore
-      - run: dotnet test AppShell.Avalonia.slnx -c Release --no-build
+      - name: Run tests
+        id: tests
+        run: dotnet test AppShell.Avalonia.slnx -c Release --no-build --logger "trx;LogFileName=tests.trx"
+      - name: Test summary
+        if: always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
+        run: |
+          $projects = Get-ChildItem tests/*.Tests -Directory
+          $reports = @(Get-ChildItem tests/*.Tests/TestResults/tests.trx)
+          if (!$reports -or $reports.Count -ne $projects.Count) { throw 'Missing test reports' }
+          '## Tests' >> $env:GITHUB_STEP_SUMMARY
+          '| Project | Passed | Failed | Skipped | Total |' >> $env:GITHUB_STEP_SUMMARY
+          '| --- | ---: | ---: | ---: | ---: |' >> $env:GITHUB_STEP_SUMMARY
+          foreach ($file in $reports) {
+            $run = ([xml](Get-Content $file.FullName -Raw)).TestRun
+            $project = [IO.Path]::GetFileNameWithoutExtension(@($run.TestDefinitions.UnitTest)[0].storage)
+            $c = $run.ResultSummary.Counters
+            "| $project | $($c.passed) | $($c.failed) | $($c.notExecuted) | $($c.total) |" >> $env:GITHUB_STEP_SUMMARY
+          }
+      - uses: actions/upload-artifact@v4
+        if: always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
+        with:
+          name: test-results
+          path: tests/*.Tests/TestResults/tests.trx
+          retention-days: 14
       - run: dotnet pack AppShell.Avalonia.slnx -c Release --no-build -o artifacts/packages -p:RepositoryUrl=${{ github.server_url }}/${{ github.repository }}
       - name: Verify package
         run: |

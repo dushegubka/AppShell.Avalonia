@@ -1,10 +1,14 @@
-# AppShell.Avalonia
+[![AppShell.Avalonia](https://raw.githubusercontent.com/dushegubka/AppShell.Avalonia/main/.github/banner.svg)](https://dushegubka.github.io/AppShell.Avalonia/#/ru/)
 
-**Русский** · [English](https://github.com/dushegubka/AppShell.Avalonia/blob/main/README.en.md)　 | 　**Avalonia 12** · **.NET 11** · [MIT](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
+**Русский** · [English](https://github.com/dushegubka/AppShell.Avalonia/blob/main/README.en.md)　 · 　[Документация](https://dushegubka.github.io/AppShell.Avalonia/#/ru/docs)　 · 　[Курс](https://dushegubka.github.io/AppShell.Avalonia/#/ru/course)　 · 　[Handbook](https://dushegubka.github.io/AppShell.Avalonia/#/ru/handbook)　 · 　[API](https://dushegubka.github.io/AppShell.Avalonia/#/ru/api)
+
+[![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml/badge.svg)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/release.yml) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?color=245bed)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
 
 AppShell управляет навигацией в приложениях на Avalonia. У каждого раздела своя история, у каждого окна своя сессия. При изменении ширины окна можно заменить нижнее меню боковой панелью без пересоздания открытой страницы.
 
-[SampleApp](https://github.com/dushegubka/AppShell.Avalonia/tree/main/samples/AppShell.Avalonia.SampleApp) · [Исходный код](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia) · [Генератор](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia.Generators)
+AppShell manages navigation in Avalonia apps. Each section keeps its own history and each window has its own session. When the window grows, a bottom bar can become a sidebar without recreating the open page.
+
+[Быстрый старт](https://dushegubka.github.io/AppShell.Avalonia/#/ru/docs/start) · [SampleApp](https://github.com/dushegubka/AppShell.Avalonia/tree/main/samples/AppShell.Avalonia.SampleApp) · [Исходный код](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia) · [Генератор](https://github.com/dushegubka/AppShell.Avalonia/tree/main/src/AppShell.Avalonia.Generators) · [Релизы](https://github.com/dushegubka/AppShell.Avalonia/releases)
 
 ## Возможности
 
@@ -73,3 +77,5 @@ dotnet pack src/AppShell.Avalonia -c Release -o artifacts/packages
 dotnet run --project samples/AppShell.Avalonia.SampleApp
 dotnet test AppShell.Avalonia.slnx -c Release
 ```
+
+В [отчёте CI](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) откройте нужный запуск. В Summary указаны результаты по каждому тестовому проекту. Подробные отчёты TRX доступны в артефакте `test-results`.
