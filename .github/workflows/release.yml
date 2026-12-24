@@ -1,5 +1,7 @@
 name: Release
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -9,14 +11,14 @@ on:
 
 permissions:
   contents: read
-concurrency: release-${{ inputs.tag }}
+concurrency: release-${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: (github.event_name == 'push' && !github.event.deleted) || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     uses: ./.github/workflows/ci.yml
     with:
-      tag: ${{ inputs.tag }}
+      tag: ${{ inputs.tag || github.ref_name }}
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -27,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
           path: source
       - name: Verify tag after approval
@@ -58,5 +60,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: gh release create "$TAG" *.nupkg --verify-tag --generate-notes --title "AppShell.Avalonia $TAG"
