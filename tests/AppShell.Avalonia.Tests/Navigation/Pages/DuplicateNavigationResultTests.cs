@@ -50,8 +50,8 @@ public sealed class DuplicateNavigationResultTests
         }
 
         // Assert
-        var model = window.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
-        (await model.AcceptAsync(81)).Should().Be(NavigationResult.Completed);
+        var viewModel = window.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
+        (await viewModel.AcceptAsync(81)).Should().Be(NavigationResult.Completed);
         var answer = await first.WaitAsync(PageScopeNavigationFixture.Timeout);
         answer.Should().Be(new ShellPageResult<int>.Completed(81));
         if (policy == ShellPageDuplicatePolicy.Join)

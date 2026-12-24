@@ -48,34 +48,35 @@ internal static class PageRegistration
     {
         var page = (INamedTypeSymbol)target.TargetSymbol;
         var attribute = target.Attributes[0];
-        var model = attribute.AttributeClass!.TypeArguments[0];
+        var viewModel = attribute.AttributeClass!.TypeArguments[0];
         var compilation = target.SemanticModel.Compilation;
         var location = attribute.ApplicationSyntaxReference?.GetSyntax(token).GetLocation() ??
                        target.TargetNode.GetLocation();
         var viewType = GeneratorSymbols.TypeName(page);
-        var modelType = GeneratorSymbols.TypeName(model);
+        var viewModelType = GeneratorSymbols.TypeName(viewModel);
         var name = GeneratedSource.TargetName(page, compilation, PageAttribute, "Page");
-        var entry = new ViewRegistration(viewType, modelType, name, location);
+        var entry = new ViewRegistration(viewType, viewModelType, name, location);
 
         if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteInHierarchy(page) ??
-                                     GeneratorSymbols.FindObsoleteInHierarchy(model)))
+                                     GeneratorSymbols.FindObsoleteInHierarchy(viewModel)))
         {
             return entry;
         }
 
-        if (!GeneratorSymbols.IsValidView(page, model, compilation, PageType))
+        if (!GeneratorSymbols.IsValidView(page, viewModel, compilation, PageType))
         {
             return entry.Fail(_invalidPage, viewType);
         }
 
-        if (!ViewFactory.TryBuild(page, model, out var factory, out var needsServices))
+        if (!ViewFactory.TryBuild(page, viewModel, out var factory, out var needsServices))
         {
             return entry.Fail(ViewFactory.InvalidConstructor, viewType);
         }
 
-        if (!ViewModelDataContract.TryGet(model, compilation, InputContextType, ResultContextType, out var contract))
+        if (!ViewModelDataContract.TryGet(viewModel, compilation, InputContextType, ResultContextType,
+                out var contract))
         {
-            return entry.Fail(_invalidDataContract, modelType);
+            return entry.Fail(_invalidDataContract, viewModelType);
         }
 
         if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteType(contract)))
@@ -91,12 +92,12 @@ internal static class PageRegistration
         var dataTypes = contract is null ? null : GeneratedSource.TypeArguments(contract);
         var targetType = dataTypes is null ? TargetType : TargetType + "<" + dataTypes + ">";
         var initializer =
-            RegionFactory.Target(model, compilation, contract, targetType, needsServices ? null : factory);
-        initializer += PageRestoration.Configure(entry, attribute, model, contract, compilation);
+            RegionFactory.Target(viewModel, compilation, contract, targetType, needsServices ? null : factory);
+        initializer += PageRestoration.Configure(entry, attribute, viewModel, contract, compilation);
         var data = dataTypes is null ? string.Empty : ", " + dataTypes;
         entry.Target = $"internal static {targetType} {name} {{ get; }} = {initializer};";
-        entry.Mapping = $"pages.{MapMethodName}<{modelType}, {viewType}{data}>({TargetsTypeName}.{name}, " +
-                        $"static (services, model) => {factory});";
+        entry.Mapping = $"pages.{MapMethodName}<{viewModelType}, {viewType}{data}>({TargetsTypeName}.{name}, " +
+                        $"static (services, viewModel) => {factory});";
         TargetExports.Read(entry, attribute, contract, targetType);
         LinkRegistration.Read(entry, page, contract, false, token);
         return entry;

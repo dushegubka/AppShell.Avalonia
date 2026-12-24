@@ -5,15 +5,15 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 using global::AppShell.Avalonia.Navigation.Pages;
 using global::AppShell.Avalonia.Navigation.Registration;
 
-[AppShellPage<OrderLinkModel>]
+[AppShellPage<OrderLinkViewModel>]
 [DeepLink("/catalog/{store}/{order_id}/{page?}/{tab?}", Name = "catalog",
     DuplicatePolicy = ShellPageDuplicatePolicy.Join)]
 [DeepLink("shop://stores/{store:guid}/orders/{order_id:int}/{tab?}", Name = "app")]
 [DeepLink("/stores/{store}/orders/{order_id}/{tab?}", Name = "relative")]
 internal sealed class OrderLinkPage : ContentPage
 {
-    public OrderLinkPage(OrderLinkModel model)
+    public OrderLinkPage(OrderLinkViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
     }
 }

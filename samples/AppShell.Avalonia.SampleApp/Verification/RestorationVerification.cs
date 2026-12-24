@@ -25,7 +25,7 @@ internal static class RestorationVerification
             documents.PageTransition = null;
             var navigation = before.Window.Session.Navigation;
             SampleVerification.Complete(navigation.PushAsync(AppShellPages.RegisteredEditor));
-            var editor = (DocumentEditor)documents.CurrentPage!.DataContext!;
+            var editor = (DocumentEditorViewModel)documents.CurrentPage!.DataContext!;
             editor.Text = Draft;
             SampleVerification.Complete(navigation.SelectSectionAsync(new ShellSectionId("inbox")));
             before.Window.UpdateLayout();
@@ -45,7 +45,7 @@ internal static class RestorationVerification
             SampleVerification.Complete(
                 after.Window.Session.Navigation.SelectSectionAsync(new ShellSectionId("documents")));
             SampleVerification.Require(
-                shell.SelectedSection!.CurrentPage!.DataContext is DocumentEditor { Text: Draft },
+                shell.SelectedSection!.CurrentPage!.DataContext is DocumentEditorViewModel { Text: Draft },
                 Failure);
         }
         finally

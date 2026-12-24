@@ -8,13 +8,13 @@ public sealed class RegistrationPipelineTests
 {
     [Theory]
     [InlineData("AppShellPage", "PageContext<int>", "ContentPage", "view", true)]
-    [InlineData("AppShellPage", "PageContext<int>", "ContentPage", "model", true)]
+    [InlineData("AppShellPage", "PageContext<int>", "ContentPage", "viewModel", true)]
     [InlineData("AppShellPage", "PageContext<int>", "ContentPage", "base", true)]
     [InlineData("AppShellOverlay", "OverlayContext<int, bool>", "UserControl", "view", true)]
-    [InlineData("AppShellOverlay", "OverlayContext<int, bool>", "UserControl", "model", true)]
+    [InlineData("AppShellOverlay", "OverlayContext<int, bool>", "UserControl", "viewModel", true)]
     [InlineData("AppShellOverlay", "OverlayContext<int, bool>", "UserControl", "base", true)]
     [InlineData("AppShellView", "PageContext<int>", "UserControl", "view", true)]
-    [InlineData("AppShellView", "PageContext<int>", "UserControl", "model", true)]
+    [InlineData("AppShellView", "PageContext<int>", "UserControl", "viewModel", true)]
     [InlineData("AppShellView", "PageContext<int>", "UserControl", "base", true)]
     [InlineData("AppShellPage", "PageContext<int>", "ContentPage", "view", false)]
     [InlineData("AppShellOverlay", "OverlayContext<int, bool>", "UserControl", "view", false)]
@@ -30,12 +30,12 @@ public sealed class RegistrationPipelineTests
                                                              using AppShell.Avalonia.Overlays.Results;
                                                              using Avalonia.Controls;
 
-                                                             {{(obsoleteType == "model" ? obsolete : "")}}
-                                                             internal sealed class Model { public Model({{context}} data) { } }
+                                                             {{(obsoleteType == "viewModel" ? obsolete : "")}}
+                                                             internal sealed class TestViewModel { public TestViewModel({{context}} data) { } }
                                                              {{(obsoleteType == "base" ? obsolete : "")}}
                                                              internal class BaseView : {{baseType}} { }
                                                              {{(obsoleteType == "view" ? obsolete : "")}}
-                                                             [{{marker}}<Model>]
+                                                             [{{marker}}<TestViewModel>]
                                                              internal sealed class OldView : BaseView { }
                                                              """);
         var token = TestContext.Current.CancellationToken;
@@ -53,7 +53,7 @@ public sealed class RegistrationPipelineTests
             diagnostic.Id.Should().Be("ASHELL030");
             diagnostic.Location.SourceTree.Should().BeSameAs(compilation.SyntaxTrees.Single());
             diagnostic.Location.SourceTree!.GetText(token).ToString(diagnostic.Location.SourceSpan)
-                .Should().Be(marker + "<Model>");
+                .Should().Be(marker + "<TestViewModel>");
             generated.Should().NotContain(source => source.Contains("global::OldView", StringComparison.Ordinal));
         }
         else
@@ -76,12 +76,12 @@ public sealed class RegistrationPipelineTests
                                                              using AppShell.Avalonia.Overlays.Results;
                                                              using AppShell.Avalonia.Navigation.DeepLinks;
                                                              using Avalonia.Controls;
-                                                             public class Model { public Model({{context}} data) { } }
-                                                             [{{marker}}<Model>, DeepLink("mail://items/{id:int}")]
+                                                             public class TestViewModel { public TestViewModel({{context}} data) { } }
+                                                             [{{marker}}<TestViewModel>, DeepLink("mail://items/{id:int}")]
                                                              public sealed class InvalidView : {{view}}
                                                              {
                                                                  public InvalidView() { }
-                                                                 public InvalidView(Model model) { }
+                                                                 public InvalidView(TestViewModel viewModel) { }
                                                              }
                                                              """);
         var token = TestContext.Current.CancellationToken;
@@ -106,8 +106,8 @@ public sealed class RegistrationPipelineTests
                                                            using AppShell.Avalonia.Overlays.Results;
                                                            using AppShell.Avalonia.Navigation.DeepLinks;
                                                            using Avalonia.Controls;
-                                                           public class Model { public Model(PageContext<int> data) { } }
-                                                           [AppShellPage<Model>, DeepLink("mail://items/{id:int}")]
+                                                           public class TestViewModel { public TestViewModel(PageContext<int> data) { } }
+                                                           [AppShellPage<TestViewModel>, DeepLink("mail://items/{id:int}")]
                                                            public sealed class ItemPage : ContentPage { }
                                                            public class Picker { public Picker(OverlayContext<int, bool> data) { } }
                                                            [AppShellOverlay<Picker>, DeepLink("mail://select/{id:int}")]

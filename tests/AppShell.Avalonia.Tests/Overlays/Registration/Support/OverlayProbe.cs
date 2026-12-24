@@ -4,5 +4,5 @@ using System.Threading.Channels;
 
 internal sealed class OverlayProbe
 {
-    public Channel<NumberPickerModel> Opened { get; } = Channel.CreateUnbounded<NumberPickerModel>();
+    public Channel<NumberPickerViewModel> Opened { get; } = Channel.CreateUnbounded<NumberPickerViewModel>();
 }

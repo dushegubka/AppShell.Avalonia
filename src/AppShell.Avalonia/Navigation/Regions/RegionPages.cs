@@ -11,8 +11,8 @@ using State;
 /// <summary>Resolves the target at opening time, once the owning window is known.</summary>
 internal sealed class RegionPages
 {
-    private const string ExternalModelCannotReplay =
-        "AppShell cannot save or reopen a page opened with an existing '{ModelType}' instance. Open it through its page target or ViewModel type.";
+    private const string ExternalViewModelCannotReplay =
+        "AppShell cannot save or reopen a page opened with an existing '{ViewModelType}' instance. Open it through its page target or ViewModel type.";
 
     private readonly NavigationRegion _region;
     private Lazy<IReadOnlyDictionary<Type, AppShellPageMapping>?> _registrations;
@@ -108,7 +108,8 @@ internal sealed class RegionPages
         return await PageOpening.OpenAsync(Context, request, token, source: PageSource.Di).ConfigureAwait(false);
     }
 
-    internal async Task<NavigationResult> OpenModelAsync(Type model, PageOptions? options, CancellationToken token)
+    internal async Task<NavigationResult> OpenViewModelAsync(Type viewModelType, PageOptions? options,
+        CancellationToken token)
     {
         options?.Validate();
         var admission = await _region.WaitForHostAsync(token).ConfigureAwait(false);
@@ -117,7 +118,7 @@ internal sealed class RegionPages
             return admission;
         }
 
-        if (Find(model) is not { } mapping)
+        if (Find(viewModelType) is not { } mapping)
         {
             return Context.Reject(NavigationResult.UnknownPage);
         }
@@ -142,8 +143,8 @@ internal sealed class RegionPages
             return admission;
         }
 
-        var modelType = viewModel.GetType();
-        var mapping = Find(modelType);
+        var viewModelType = viewModel.GetType();
+        var mapping = Find(viewModelType);
         if (mapping?.RequiresResultContext == true)
         {
             return Context.Reject(NavigationResult.InputRequired);
@@ -151,7 +152,8 @@ internal sealed class RegionPages
 
         if (mapping?.Target is IReplayTarget { Persistence: not null })
         {
-            Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(_region, ExternalModelCannotReplay, modelType);
+            Logger.TryGet(LogEventLevel.Warning, LogArea.Control)
+                ?.Log(_region, ExternalViewModelCannotReplay, viewModelType);
         }
 
         ShellPageRequest request;
@@ -174,7 +176,7 @@ internal sealed class RegionPages
         {
             source = PageSource.Request;
             request = new ShellPageRequest(new ShellPageContent(viewModel, title, CanLeaveAsync: canLeave))
-                { Options = options, Destination = modelType };
+                { Options = options, Destination = viewModelType };
         }
 
         return await PageOpening.OpenAsync(Context, request, token, source: source).ConfigureAwait(false);

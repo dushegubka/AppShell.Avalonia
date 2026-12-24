@@ -3,11 +3,11 @@ namespace AppShell.Avalonia.Tests.Navigation.Registration.Support;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::Avalonia.Controls;
 
-[AppShellPage<RestorableEditor>(RestoreKey = "editor")]
+[AppShellPage<RestorableEditorViewModel>(RestoreKey = "editor")]
 internal sealed class RestorableEditorPage : ContentPage
 {
-    public RestorableEditorPage(RestorableEditor model)
+    public RestorableEditorPage(RestorableEditorViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
     }
 }

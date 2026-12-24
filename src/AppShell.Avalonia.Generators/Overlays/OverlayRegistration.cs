@@ -38,29 +38,29 @@ internal static class OverlayRegistration
     {
         var view = (INamedTypeSymbol)target.TargetSymbol;
         var attribute = target.Attributes[0];
-        var model = attribute.AttributeClass!.TypeArguments[0];
+        var viewModel = attribute.AttributeClass!.TypeArguments[0];
         var compilation = target.SemanticModel.Compilation;
         var location = attribute.ApplicationSyntaxReference?.GetSyntax(token).GetLocation() ??
                        target.TargetNode.GetLocation();
         var viewType = GeneratorSymbols.TypeName(view);
-        var modelType = GeneratorSymbols.TypeName(model);
+        var viewModelType = GeneratorSymbols.TypeName(viewModel);
         var name = GeneratedSource.TargetName(view, compilation, OverlayAttribute, "View");
-        var entry = new ViewRegistration(viewType, modelType, name, location);
+        var entry = new ViewRegistration(viewType, viewModelType, name, location);
         if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteInHierarchy(view) ??
-                                     GeneratorSymbols.FindObsoleteInHierarchy(model)))
+                                     GeneratorSymbols.FindObsoleteInHierarchy(viewModel)))
         {
             return entry;
         }
 
-        if (!GeneratorSymbols.IsValidView(view, model, compilation, OverlayViewType))
+        if (!GeneratorSymbols.IsValidView(view, viewModel, compilation, OverlayViewType))
         {
             return entry.Fail(_invalidOverlay, viewType);
         }
 
-        if (!ViewModelDataContract.TryGet(model, compilation, null, OverlayContextType, out var contract) ||
+        if (!ViewModelDataContract.TryGet(viewModel, compilation, null, OverlayContextType, out var contract) ||
             contract is null)
         {
-            return entry.Fail(_invalidOverlayContract, modelType);
+            return entry.Fail(_invalidOverlayContract, viewModelType);
         }
 
         if (entry.RejectObsoleteType(GeneratorSymbols.FindObsoleteType(contract)))
@@ -68,7 +68,7 @@ internal static class OverlayRegistration
             return entry;
         }
 
-        if (!ViewFactory.TryBuild(view, model, out var factory))
+        if (!ViewFactory.TryBuild(view, viewModel, out var factory))
         {
             return entry.Fail(ViewFactory.InvalidConstructor, viewType);
         }
@@ -81,7 +81,7 @@ internal static class OverlayRegistration
         var dataTypes = GeneratedSource.TypeArguments(contract);
         var targetType = $"{OverlayTargetType}<{dataTypes}>";
         entry.Mapping = "global::AppShell.Avalonia.Overlays.Registration.AppShellOverlayServiceCollectionExtensions." +
-                        $"{OverlayMapMethod}<{modelType}, {viewType}, {dataTypes}>(collection, static (services, model) => {factory});";
+                        $"{OverlayMapMethod}<{viewModelType}, {viewType}, {dataTypes}>(collection, static (services, viewModel) => {factory});";
         entry.Target = $"internal static {targetType} {name} {{ get; }} = new(typeof({viewType}));";
         TargetExports.Read(entry, attribute, contract, targetType);
         LinkRegistration.Read(entry, view, contract, true, token);

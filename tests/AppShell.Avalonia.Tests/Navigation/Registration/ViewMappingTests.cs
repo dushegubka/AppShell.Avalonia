@@ -23,18 +23,18 @@ public sealed class ViewMappingTests
     {
         // Arrange
         var template = ReadTemplate();
-        var model = new TemplateModel { Caption = "first" };
+        var viewModel = new TemplateViewModel { Caption = "first" };
 
         // Act
-        var first = template.Build(model);
-        var second = template.Build(model);
+        var first = template.Build(viewModel);
+        var second = template.Build(viewModel);
 
         // Assert
         template.Match(null).Should().BeFalse();
         template.Match(new object()).Should().BeFalse();
         template.Build(new object()).Should().BeNull();
-        template.Match(model).Should().BeTrue();
-        first.Should().BeOfType<TemplateView>().Which.DataContext.Should().BeSameAs(model);
+        template.Match(viewModel).Should().BeTrue();
+        first.Should().BeOfType<TemplateView>().Which.DataContext.Should().BeSameAs(viewModel);
         second.Should().NotBeSameAs(first);
     }
 
@@ -51,7 +51,7 @@ public sealed class ViewMappingTests
         host.DataTemplates.Add(ReadTemplate());
         f.Window.Content = host;
         f.Resize(800);
-        var page = new TemplateModel { Caption = "page" };
+        var page = new TemplateViewModel { Caption = "page" };
         var pushed = await f.Session.Navigation.PushAsync(new ShellPageRequest(page)).WaitAsync(_timeout);
         await Dispatcher.UIThread.InvokeAsync(f.Window.UpdateLayout, DispatcherPriority.Background);
         pushed.Should().Be(NavigationResult.Completed);
@@ -67,12 +67,12 @@ public sealed class ViewMappingTests
         var parentContext = await ready.Task.WaitAsync(_timeout);
         await Dispatcher.UIThread.InvokeAsync(f.Window.UpdateLayout, DispatcherPriority.Background);
         var context =
-            new TaskCompletionSource<OverlayContext<TemplateModel, bool>>(TaskCreationOptions
+            new TaskCompletionSource<OverlayContext<TemplateViewModel, bool>>(TaskCreationOptions
                 .RunContinuationsAsynchronously);
-        var childModel = new TemplateModel { Caption = "details" };
+        var childViewModel = new TemplateViewModel { Caption = "details" };
 
         // Act
-        var child = parentContext.ShowChildAsync<TemplateModel, bool>(childModel, editor =>
+        var child = parentContext.ShowChildAsync<TemplateViewModel, bool>(childViewModel, editor =>
         {
             context.SetResult(editor);
             return editor.Input;
@@ -80,7 +80,7 @@ public sealed class ViewMappingTests
         var opened = await context.Task.WaitAsync(_timeout);
         await Dispatcher.UIThread.InvokeAsync(f.Window.UpdateLayout, DispatcherPriority.Background);
         var view = f.Window.GetVisualDescendants().OfType<TemplateView>()
-            .Single(current => ReferenceEquals(current.DataContext, childModel));
+            .Single(current => ReferenceEquals(current.DataContext, childViewModel));
         opened.Complete(true);
         var result = await child.WaitAsync(_timeout);
         await Dispatcher.UIThread.InvokeAsync(f.Window.UpdateLayout, DispatcherPriority.Background);

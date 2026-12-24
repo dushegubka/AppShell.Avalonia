@@ -39,9 +39,9 @@ public sealed class GeneratedOverlayTests
             _ => fixture.Session.Toasts.ShowAtAsync(new Point(14, 18), AppShellOverlays.NumberPicker, 42)
         };
 
-        var model = await WaitForModelAsync(probe, shown);
-        Assert.Equal(42, model.Input);
-        Assert.False(model.Dependency.IsDisposed);
+        var viewModel = await WaitForViewModelAsync(probe, shown);
+        Assert.Equal(42, viewModel.Input);
+        Assert.False(viewModel.Dependency.IsDisposed);
         bool? detachedWithLiveScope = null;
         if (surface is GeneratedOverlaySurface.Dialog or GeneratedOverlaySurface.BottomSheet)
         {
@@ -49,17 +49,17 @@ public sealed class GeneratedOverlayTests
                 ? fixture.Host.Dialog
                 : fixture.Host.BottomSheet;
             var view = Assert.IsType<NumberPickerView>(presentation!.Content);
-            Assert.Same(model, view.DataContext);
+            Assert.Same(viewModel, view.DataContext);
             await fixture.LayoutAsync();
             Assert.True(view.IsAttachedToVisualTree());
-            view.DetachedFromVisualTree += (_, _) => detachedWithLiveScope = !model.Dependency.IsDisposed;
+            view.DetachedFromVisualTree += (_, _) => detachedWithLiveScope = !viewModel.Dependency.IsDisposed;
         }
 
-        model.Accept();
+        viewModel.Accept();
 
         Assert.Equal("42", Assert.IsType<OverlayResult<string>.Completed>(
             await shown.WaitAsync(TimeSpan.FromSeconds(5))).Value);
-        Assert.True(model.Dependency.IsDisposed);
+        Assert.True(viewModel.Dependency.IsDisposed);
         if (surface is GeneratedOverlaySurface.Dialog or GeneratedOverlaySurface.BottomSheet)
         {
             Assert.True(detachedWithLiveScope);
@@ -79,7 +79,7 @@ public sealed class GeneratedOverlayTests
         await fixture.LayoutAsync();
         var mode = new ModalPresentation.AnchoredAdaptive(fixture.Anchor, 650, ModalPlacement.BottomSheet);
         var shown = fixture.Session.Modals.ShowAsync(AppShellOverlays.NumberPicker, 42, mode);
-        var model = await WaitForModelAsync(services.GetRequiredService<OverlayProbe>(), shown);
+        var viewModel = await WaitForViewModelAsync(services.GetRequiredService<OverlayProbe>(), shown);
         await fixture.LayoutAsync();
         var view = Assert.Single(fixture.Window.GetVisualDescendants().OfType<NumberPickerView>());
 
@@ -87,15 +87,15 @@ public sealed class GeneratedOverlayTests
         await fixture.LayoutAsync();
 
         Assert.Same(view, fixture.Host.BottomSheet!.Content);
-        Assert.Same(model, view.DataContext);
+        Assert.Same(viewModel, view.DataContext);
         Assert.True(view.IsAttachedToVisualTree());
-        Assert.False(model.Dependency.IsDisposed);
-        model.Accept();
+        Assert.False(viewModel.Dependency.IsDisposed);
+        viewModel.Accept();
 
         var completed = Assert.IsType<OverlayResult<string>.Completed>(await shown.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Equal("42", completed.Value);
         Assert.False(view.IsAttachedToVisualTree());
-        Assert.True(model.Dependency.IsDisposed);
+        Assert.True(viewModel.Dependency.IsDisposed);
     }
 
     [AvaloniaFact]
@@ -110,29 +110,29 @@ public sealed class GeneratedOverlayTests
         await using var second = new GeneratedOverlayFixture(services, withNavigation: true);
         var probe = services.GetRequiredService<OverlayProbe>();
         var one = first.Session.Dialogs.ShowAsync(AppShellOverlays.NumberPicker, 1);
-        var firstModel = await WaitForModelAsync(probe, one);
+        var firstViewModel = await WaitForViewModelAsync(probe, one);
         var two = second.Session.Dialogs.ShowAsync(AppShellOverlays.NumberPicker, 2);
-        var secondModel = await WaitForModelAsync(probe, two);
-        Assert.Same(firstModel, Assert.IsType<NumberPickerView>(first.Host.Dialog!.Content).DataContext);
-        Assert.Same(secondModel, Assert.IsType<NumberPickerView>(second.Host.Dialog!.Content).DataContext);
+        var secondViewModel = await WaitForViewModelAsync(probe, two);
+        Assert.Same(firstViewModel, Assert.IsType<NumberPickerView>(first.Host.Dialog!.Content).DataContext);
+        Assert.Same(secondViewModel, Assert.IsType<NumberPickerView>(second.Host.Dialog!.Content).DataContext);
 
-        Assert.NotSame(firstModel.Dependency, secondModel.Dependency);
-        Assert.Equal(NavigationResult.Completed, await firstModel.Navigation.PushViewModelAsync("First window page"));
+        Assert.NotSame(firstViewModel.Dependency, secondViewModel.Dependency);
+        Assert.Equal(NavigationResult.Completed, await firstViewModel.Navigation.PushViewModelAsync("First window page"));
         Assert.Equal("First window page", first.Session.Navigation.Current.CurrentContent);
         Assert.NotEqual(first.Session.Navigation.Current.CurrentContent,
             second.Session.Navigation.Current.CurrentContent);
-        firstModel.Accept();
+        firstViewModel.Accept();
 
         Assert.Equal("1",
             Assert.IsType<OverlayResult<string>.Completed>(await one.WaitAsync(TimeSpan.FromSeconds(5))).Value);
-        Assert.True(firstModel.Dependency.IsDisposed);
-        Assert.False(secondModel.Dependency.IsDisposed);
+        Assert.True(firstViewModel.Dependency.IsDisposed);
+        Assert.False(secondViewModel.Dependency.IsDisposed);
         Assert.False(two.IsCompleted);
 
         second.Host.Dialog!.DismissCommand.Execute(null);
         Assert.Equal(OverlayDismissal.Dismissed,
             Assert.IsType<OverlayResult<string>.Closed>(await two.WaitAsync(TimeSpan.FromSeconds(5))).Reason);
-        Assert.True(secondModel.Dependency.IsDisposed);
+        Assert.True(secondViewModel.Dependency.IsDisposed);
     }
 
     [AvaloniaTheory]
@@ -151,7 +151,7 @@ public sealed class GeneratedOverlayTests
         var gate = services.GetRequiredService<PickerReleaseGate>();
         var shown = fixture.Session.Modals.ShowAsync(AppShellOverlays.NumberPicker, 42,
             bottomSheet ? ModalPresentation.BottomSheet : ModalPresentation.Dialog);
-        var model = await WaitForModelAsync(probe, shown);
+        var viewModel = await WaitForViewModelAsync(probe, shown);
         if (bottomSheet)
         {
             await fixture.LayoutAsync();
@@ -172,7 +172,7 @@ public sealed class GeneratedOverlayTests
         {
             await gate.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(closing.IsCompleted);
-            Assert.False(model.Dependency.IsDisposed);
+            Assert.False(viewModel.Dependency.IsDisposed);
         }
         finally
         {
@@ -181,7 +181,7 @@ public sealed class GeneratedOverlayTests
 
         await closing.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(OverlayDismissal.HostClosed, Assert.IsType<OverlayResult<string>.Closed>(await shown).Reason);
-        Assert.True(model.Dependency.IsDisposed);
+        Assert.True(viewModel.Dependency.IsDisposed);
     }
 
     [AvaloniaFact]
@@ -192,7 +192,7 @@ public sealed class GeneratedOverlayTests
             .AddScoped<PickerDependency>()
             .AddScoped<NumberPickerView>(static provider =>
             {
-                _ = provider.GetRequiredService<NumberPickerModel>();
+                _ = provider.GetRequiredService<NumberPickerViewModel>();
                 throw new InvalidOperationException();
             })
             .AddAppShell()
@@ -203,12 +203,12 @@ public sealed class GeneratedOverlayTests
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await fixture.Session.Dialogs.ShowAsync(AppShellOverlays.NumberPicker, 5));
 
-        Assert.True(probe.Opened.Reader.TryRead(out var model));
-        Assert.True(model.Dependency.IsDisposed);
+        Assert.True(probe.Opened.Reader.TryRead(out var viewModel));
+        Assert.True(viewModel.Dependency.IsDisposed);
         Assert.Null(fixture.Host.Dialog);
     }
 
-    private static async Task<NumberPickerModel> WaitForModelAsync(OverlayProbe probe,
+    private static async Task<NumberPickerViewModel> WaitForViewModelAsync(OverlayProbe probe,
         Task<OverlayResult<string>> result)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));

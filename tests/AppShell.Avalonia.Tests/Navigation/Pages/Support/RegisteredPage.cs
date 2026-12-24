@@ -4,8 +4,8 @@ using global::Avalonia.Controls;
 
 internal sealed class RegisteredPage : ContentPage
 {
-    public RegisteredPage(object model)
+    public RegisteredPage(object viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
     }
 }

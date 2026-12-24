@@ -6,14 +6,14 @@ using global::AppShell.Avalonia.Navigation.Guards;
 using global::AppShell.Avalonia.Overlays.Dialogs;
 using global::AppShell.Avalonia.Overlays.Results;
 
-public sealed class PageRenameEditor
+public sealed class PageRenameViewModel
 {
     private const string DiscardPrompt = "Leave without saving the new name?";
     private readonly PageContext<string, string> _context;
     private readonly IDialogService _dialogs;
     private bool _confirming;
 
-    public PageRenameEditor(PageContext<string, string> context, IDialogService dialogs)
+    public PageRenameViewModel(PageContext<string, string> context, IDialogService dialogs)
     {
         _context = context;
         _dialogs = dialogs;
@@ -52,7 +52,7 @@ public sealed class PageRenameEditor
 
         using var deferral = request.GetDeferral();
         var result = await _dialogs.ShowAsync<string, bool>(DiscardPrompt,
-            static context => new DiscardRenamePrompt(context), request.CancellationToken);
+            static context => new DiscardRenameViewModel(context), request.CancellationToken);
 
         if (result is OverlayResult<bool>.Completed { Value: true })
         {

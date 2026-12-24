@@ -14,7 +14,7 @@ public sealed class HistoryRetentionTests
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
 
     [AvaloniaFact]
-    public async Task ExternalSource_DoesNotKeepRemovedModelsAlive()
+    public async Task ExternalSource_DoesNotKeepRemovedViewModelsAlive()
     {
         // Arrange
         await using var f = new RegionFixture();
@@ -23,7 +23,7 @@ public sealed class HistoryRetentionTests
         RegionHistory.SetSource(items, f.Reader);
         f.Layout.Children.Add(items);
         var probe = new CollectionProbe();
-        await OpenModelAsync(f.Reader, probe).WaitAsync(_timeout);
+        await OpenViewModelAsync(f.Reader, probe).WaitAsync(_timeout);
         f.Layout.Arrange(new Rect(0, 0, 420, 300));
         items.ItemCount.Should().Be(1);
 
@@ -40,11 +40,11 @@ public sealed class HistoryRetentionTests
         items.ItemCount.Should().Be(0);
     }
 
-    private static async Task OpenModelAsync(NavigationRegion reader, CollectionProbe probe)
+    private static async Task OpenViewModelAsync(NavigationRegion reader, CollectionProbe probe)
     {
-        var model = new object();
-        probe.Watch(model);
-        await reader.PushAsync(new ShellPageRequest(model));
+        var viewModel = new object();
+        probe.Watch(viewModel);
+        await reader.PushAsync(new ShellPageRequest(viewModel));
         await reader.PushAsync(new ShellPageRequest("current"));
     }
 }

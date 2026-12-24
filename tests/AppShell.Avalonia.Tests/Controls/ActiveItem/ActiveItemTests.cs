@@ -21,13 +21,13 @@ public sealed class ActiveItemTests
     [AvaloniaFact]
     public void CustomNavigationButton_TracksSectionAvailabilityAndSourceMembership()
     {
-        var documents = new ActiveItemModel("documents");
-        var settings = new ActiveItemModel("settings");
-        var items = new ObservableCollection<ActiveItemModel> { documents, settings };
+        var documents = new ActiveItemViewModel("documents");
+        var settings = new ActiveItemViewModel("settings");
+        var items = new ObservableCollection<ActiveItemViewModel> { documents, settings };
         var shell = new AppShell
         {
             ItemsSource = items,
-            SectionTemplate = new FuncDataTemplate<ActiveItemModel>((item, _) =>
+            SectionTemplate = new FuncDataTemplate<ActiveItemViewModel>((item, _) =>
                 new ShellSection { Id = item!.Id, Content = new ContentPage() })
         };
         var button = new Button { Command = shell.SelectItemCommand, CommandParameter = settings };

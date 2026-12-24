@@ -34,15 +34,15 @@ public sealed class DeepLinkDiagnosticTests
                                                                         using AppShell.Avalonia.Navigation.Registration;
                                                                         using AppShell.Avalonia.Navigation.Pages;
                                                                         {{input}}
-                                                                        internal sealed class Model
+                                                                        internal sealed class TestViewModel
                                                                         {
-                                                                            public Model(PageContext<Input> input) { }
+                                                                            public TestViewModel(PageContext<Input> input) { }
                                                                         }
-                                                                        [AppShellPage<Model>]
+                                                                        [AppShellPage<TestViewModel>]
                                                                         [DeepLink("/orders/{id:int}")]
                                                                         internal sealed class OrderPage : Avalonia.Controls.ContentPage
                                                                         {
-                                                                            public OrderPage(Model model) { }
+                                                                            public OrderPage(TestViewModel viewModel) { }
                                                                         }
                                                                         """);
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
@@ -88,15 +88,15 @@ public sealed class DeepLinkDiagnosticTests
                        using AppShell.Avalonia.Navigation.Contracts;
                        using AppShell.Avalonia.Navigation.Pages;
                        {{input}}
-                       internal sealed class Model
+                       internal sealed class TestViewModel
                        {
-                           public Model(PageContext<Input> input) { }
+                           public TestViewModel(PageContext<Input> input) { }
                        }
-                       [AppShellPage<Model>]
+                       [AppShellPage<TestViewModel>]
                        {{attributes}}
                        internal sealed class OrderPage : Avalonia.Controls.ContentPage
                        {
-                           public OrderPage(Model model) { }
+                           public OrderPage(TestViewModel viewModel) { }
                        }
                        """;
         var syntax = CSharpSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken);

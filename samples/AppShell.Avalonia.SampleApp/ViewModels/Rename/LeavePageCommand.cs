@@ -5,9 +5,9 @@ using global::AppShell.Avalonia.Navigation.Guards;
 
 internal sealed class LeavePageCommand : ICommand
 {
-    private readonly PageRenameEditor _editor;
+    private readonly PageRenameViewModel _editor;
 
-    public LeavePageCommand(PageRenameEditor editor)
+    public LeavePageCommand(PageRenameViewModel editor)
     {
         _editor = editor;
     }

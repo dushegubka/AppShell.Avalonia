@@ -6,7 +6,7 @@ using global::Avalonia.Data;
 using global::Avalonia.Logging;
 using global::Avalonia.VisualTree;
 
-/// <summary>Projects models only. Native pages and their scopes always stay with the stack.</summary>
+/// <summary>Projects ViewModels only. Native pages and their scopes always stay with the stack.</summary>
 internal sealed class RegionHistoryBinding
 {
     private const string SourceConflict =
@@ -18,7 +18,7 @@ internal sealed class RegionHistoryBinding
     private readonly ItemsControl _items;
     private readonly NavigationRegion _region;
     private Visual? _parent;
-    private object[] _models = [];
+    private object[] _viewModels = [];
     private IDisposable? _projection;
 
     private RegionHistoryBinding(ItemsControl items, NavigationRegion region)
@@ -93,7 +93,7 @@ internal sealed class RegionHistoryBinding
     {
         var previous = _projection;
         _projection = null;
-        _models = [];
+        _viewModels = [];
         previous?.Dispose();
     }
 
@@ -110,11 +110,11 @@ internal sealed class RegionHistoryBinding
     private void Refresh()
     {
         // A later application binding owns its value, including null. Do not replace or clear it.
-        if (!ReferenceEquals(_items.ItemsSource, _models) &&
+        if (!ReferenceEquals(_items.ItemsSource, _viewModels) &&
             (_items.IsSet(ItemsControl.ItemsSourceProperty) || _items.Items.Count != 0))
         {
             // Avalonia can retain the displaced style value until the local source is cleared.
-            var hidden = _models;
+            var hidden = _viewModels;
             ReleaseProjection();
             Array.Clear(hidden);
             return;
@@ -127,43 +127,43 @@ internal sealed class RegionHistoryBinding
         var end = (stack?.Count ?? 0) - 1;
         var count = Math.Max(0, Math.Min(end, available - 1));
         var start = end - count;
-        var models = _models;
+        var viewModels = _viewModels;
         var index = 0;
         for (var entry = start; entry < end; entry++)
         {
             var page = stack![entry];
-            var model = page is ContentPage { Content: { } content } && content is not Control
+            var viewModel = page is ContentPage { Content: { } content } && content is not Control
                 ? content
                 : page.DataContext;
-            if (model is null or Control)
+            if (viewModel is null or Control)
             {
                 continue;
             }
 
-            if (index >= models.Length || !ReferenceEquals(models[index], model))
+            if (index >= viewModels.Length || !ReferenceEquals(viewModels[index], viewModel))
             {
-                if (ReferenceEquals(models, _models))
+                if (ReferenceEquals(viewModels, _viewModels))
                 {
-                    models = new object[count];
-                    Array.Copy(_models, models, index);
+                    viewModels = new object[count];
+                    Array.Copy(_viewModels, viewModels, index);
                 }
 
-                models[index] = model;
+                viewModels[index] = viewModel;
             }
 
             index++;
         }
 
-        if (models.Length != index)
+        if (viewModels.Length != index)
         {
-            Array.Resize(ref models, index);
+            Array.Resize(ref viewModels, index);
         }
 
-        if (!ReferenceEquals(models, _models))
+        if (!ReferenceEquals(viewModels, _viewModels))
         {
-            _models = models;
+            _viewModels = viewModels;
             var previous = _projection;
-            _projection = _items.SetValue(ItemsControl.ItemsSourceProperty, models, BindingPriority.Style);
+            _projection = _items.SetValue(ItemsControl.ItemsSourceProperty, viewModels, BindingPriority.Style);
             previous?.Dispose();
         }
     }

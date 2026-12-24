@@ -46,7 +46,7 @@ internal static class StateCapture
                 break;
             }
 
-            var state = persistence?.Model?.Capture(context.Memory!.GetModel(page));
+            var state = persistence?.ViewModelState?.Capture(context.Memory!.GetViewModel(page));
             var children = ReadRegions(context, page, depth, token);
             images.Add(new PageImage(persistence is null ? null : replay, state, children));
         }

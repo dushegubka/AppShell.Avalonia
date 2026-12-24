@@ -32,7 +32,7 @@ public sealed class NavigatorInputTests
         await f.Reader.PushAsync(new ShellPageRequest("two"));
         var original = f.Host.NavigationStack;
         var request = new ShellPageRequest(_ => ValueTask.FromResult(
-            new ShellPageContent(new ShellPageContent("not a model"))));
+            new ShellPageContent(new ShellPageContent("not a viewModel"))));
         var navigator = f.Reader;
 
         // Act

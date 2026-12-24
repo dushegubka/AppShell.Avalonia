@@ -145,7 +145,7 @@ public sealed class RegionBoundaryTests
     }
 
     [AvaloniaFact]
-    public async Task History_ControlOnlyPages_OmitsMissingModelsWithoutLeavingStaleColumns()
+    public async Task History_ControlOnlyPages_OmitsMissingViewModelsWithoutLeavingStaleColumns()
     {
         // Arrange
         await using var f = new RegionFixture();

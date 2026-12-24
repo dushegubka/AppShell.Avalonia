@@ -58,12 +58,12 @@ public sealed class PopupDismissalTests
         }
 
         var editor = fixture.Editor;
-        fixture.Host.DataTemplates.Add(new FuncDataTemplate<EditorModel>((_, _) =>
+        fixture.Host.DataTemplates.Add(new FuncDataTemplate<EditorViewModel>((_, _) =>
         {
             Modal.SetDismissOn(editor, ModalDismissal.None);
             return editor;
         }));
-        var shown = fixture.Session.Popups.ShowAsync<int, string>(anchor, 1, static _ => new EditorModel());
+        var shown = fixture.Session.Popups.ShowAsync<int, string>(anchor, 1, static _ => new EditorViewModel());
         await fixture.LayoutAsync();
 
         // Act

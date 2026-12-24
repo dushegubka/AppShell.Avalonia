@@ -24,7 +24,7 @@ public sealed class SingleOwnerTests
         var token = timeout.Token;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var page = new SharedEditorPage(new SharedEditor());
+        var page = new SharedEditorPage(new SharedEditorViewModel());
         var target = ShellPageTarget.Create(_ => new object(), _ => page);
         var guard = new ShellPageContent("draft", CanLeaveAsync: async ct =>
         {
@@ -152,17 +152,17 @@ public sealed class SingleOwnerTests
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task DirectFactory_OwnedPage_ReleasesOnlyNewModel(bool sameWindow)
+    public async Task DirectFactory_OwnedPage_ReleasesOnlyNewViewModel(bool sameWindow)
     {
         // Arrange
         await using var first = new PageScopeNavigationFixture();
         await using var second = new PageScopeNavigationFixture();
         var owner = first.Session.Navigation;
         var other = sameWindow ? first.Session : second.Session;
-        var page = new SharedEditorPage(new SharedEditor());
-        var model = new WindowResource();
+        var page = new SharedEditorPage(new SharedEditorViewModel());
+        var viewModel = new WindowResource();
         var target = ShellPageTarget.Create(_ => new object(), _ => page);
-        var retry = ShellPageTarget<int>.Create((_, _) => model, _ => page);
+        var retry = ShellPageTarget<int>.Create((_, _) => viewModel, _ => page);
         (await owner.PushAsync(target).WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
 
         // Act
@@ -173,7 +173,7 @@ public sealed class SingleOwnerTests
         status.Should().Be(NavigationResult.Rejected);
         first.Section.CurrentPage.Should().BeSameAs(page);
         page.IsDisposed.Should().BeFalse();
-        model.Disposals.Should().Be(1);
+        viewModel.Disposals.Should().Be(1);
         await owner.GoBackAsync().WaitAsync(_timeout);
         await first.Session.WhenPagesReleasedAsync().WaitAsync(_timeout);
         page.IsDisposed.Should().BeTrue();

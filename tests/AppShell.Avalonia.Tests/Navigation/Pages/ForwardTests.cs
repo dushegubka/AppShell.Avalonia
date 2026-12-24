@@ -87,10 +87,10 @@ public sealed class ForwardTests
 
         // Assert
         result.Should().Be(NavigationResult.Completed);
-        var model = window.Section.CurrentPage!.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;
-        model.Should().NotBeSameAs(original);
-        model.FlightNumber.Should().Be(422);
-        model.IsDisposed.Should().BeFalse();
+        var viewModel = window.Section.CurrentPage!.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;
+        viewModel.Should().NotBeSameAs(original);
+        viewModel.FlightNumber.Should().Be(422);
+        viewModel.IsDisposed.Should().BeFalse();
         nav.CanGoForward.Should().BeFalse();
     }
 

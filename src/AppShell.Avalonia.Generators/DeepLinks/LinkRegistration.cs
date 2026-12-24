@@ -84,7 +84,7 @@ internal static class LinkRegistration
             if (contract is null)
             {
                 entry.Links.Add((pattern, location,
-                    $"DeepLinkTargets.MapViewModel<{entry.Model}>({args}{options ?? "null"}{suffix});"));
+                    $"DeepLinkTargets.MapViewModel<{entry.ViewModel}>({args}{options ?? "null"}{suffix});"));
                 continue;
             }
 

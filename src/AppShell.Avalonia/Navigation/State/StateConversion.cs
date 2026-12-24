@@ -32,7 +32,8 @@ internal static class StateConversion
                 var replay = page.Replay;
                 var definition = replay?.Target.Persistence;
                 entries[index] = new PageState<T>(definition?.Key, definition?.Version ?? 1,
-                    replay?.Target.EncodeInput(replay.Context, codec), definition?.Model?.Encode(page.State, codec),
+                    replay?.Target.EncodeInput(replay.Context, codec),
+                    definition?.ViewModelState?.Encode(page.State, codec),
                     page.Regions is null ? null : Encode(page.Regions, codec, token), replay?.Group?.Id);
             }
 
@@ -70,7 +71,7 @@ internal static class StateConversion
                 outcome.Locate(depth == 0 ? new ShellSectionId(key) : outcome.FailedSection,
                     depth == 0 ? null : key, page.RestoreKey);
                 PageReplay? replay = null;
-                object? model = null;
+                object? decodedState = null;
                 if (page.RestoreKey is { } id)
                 {
                     if (!targets.TryGetValue(id, out var registration) ||
@@ -85,7 +86,7 @@ internal static class StateConversion
                         return null;
                     }
 
-                    if ((definition.Model is null) == page.State.HasValue)
+                    if ((definition.ViewModelState is null) == page.State.HasValue)
                     {
                         throw new InvalidDataException(InvalidSnapshot);
                     }
@@ -109,7 +110,7 @@ internal static class StateConversion
                     replay = new PageReplay(target, input, options, group);
                     if (page.State is { } state)
                     {
-                        model = definition.Model!.Decode(state, codec);
+                        decodedState = definition.ViewModelState!.Decode(state, codec);
                     }
                 }
                 else if (index != 0 || page.GroupId.HasValue || page.Input.HasValue || page.State.HasValue ||
@@ -128,7 +129,7 @@ internal static class StateConversion
                     }
                 }
 
-                entries[index] = new PageImage(replay, model, children);
+                entries[index] = new PageImage(replay, decodedState, children);
             }
 
             result.Add(key, entries);

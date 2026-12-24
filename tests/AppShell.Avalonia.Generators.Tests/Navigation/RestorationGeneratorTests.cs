@@ -40,11 +40,11 @@ public sealed class RestorationGeneratorTests
                                                              using AppShell.Avalonia.Navigation.Registration;
                                                              using AppShell.Avalonia.Navigation.Pages;
                                                              using Avalonia.Controls;
-                                                             class Model
+                                                             class TestViewModel
                                                              {
-                                                                 public Model({{context}} input) { }
+                                                                 public TestViewModel({{context}} input) { }
                                                              }
-                                                             [AppShellPage<Model>(RestoreKey = "entry", RestoreVersion = {{version}})]
+                                                             [AppShellPage<TestViewModel>(RestoreKey = "entry", RestoreVersion = {{version}})]
                                                              class DraftPage : ContentPage { }
                                                              """);
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
@@ -66,13 +66,13 @@ public sealed class RestorationGeneratorTests
                                                            using AppShell.Avalonia.Navigation.State;
                                                            using AppShell.Avalonia.Navigation.Pages;
                                                            using Avalonia.Controls;
-                                                           class Model : IRestorable<string>
+                                                           class TestViewModel : IRestorable<string>
                                                            {
-                                                               public Model(PageContext<int> input) { }
+                                                               public TestViewModel(PageContext<int> input) { }
                                                                public string Capture() => "text";
                                                                public void Restore(string state) { }
                                                            }
-                                                           [AppShellPage<Model>(RestoreKey = "draft.v1")]
+                                                           [AppShellPage<TestViewModel>(RestoreKey = "draft.v1")]
                                                            class RegisterRestorablePagesPage : ContentPage { }
                                                            """);
         var token = TestContext.Current.CancellationToken;

@@ -19,18 +19,18 @@ public sealed class FormPresentationTests
         var probe = new OverlayProbe();
         await using var container = new ServiceCollection().AddSingleton(probe).AddScoped<PickerDependency>()
             .AddAppShell()
-            .AddAppShellOverlay<NumberPickerModel, UserControl, int, string>((_, model) => new NumberPickerView(model))
+            .AddAppShellOverlay<NumberPickerViewModel, UserControl, int, string>((_, viewModel) => new NumberPickerView(viewModel))
             .BuildServiceProvider(validateScopes: true);
         await using var f = new GeneratedOverlayFixture(container);
         var parent = new ShellOverlayTarget<int, string>(typeof(UserControl));
         var target = AppShellOverlays.Alternative;
         f.Session.Forms.Present(parent, target, ModalPresentation.BottomSheet);
         var root = f.Session.Dialogs.ShowAsync(parent, 11);
-        var model = await probe.Opened.Reader.ReadAsync().AsTask().WaitAsync(NestedModalFixture.Timeout);
+        var viewModel = await probe.Opened.Reader.ReadAsync().AsTask().WaitAsync(NestedModalFixture.Timeout);
         await f.LayoutAsync();
 
         // Act
-        var child = model.Context.ShowChildAsync(target, 42);
+        var child = viewModel.Context.ShowChildAsync(target, 42);
         var sheet = await probe.Opened.Reader.ReadAsync().AsTask().WaitAsync(NestedModalFixture.Timeout);
         await f.LayoutAsync();
 
@@ -38,7 +38,7 @@ public sealed class FormPresentationTests
         f.Host.BottomSheet.Should().NotBeNull();
         sheet.Accept();
         await child.WaitAsync(NestedModalFixture.Timeout);
-        model.Accept();
+        viewModel.Accept();
         await root.WaitAsync(NestedModalFixture.Timeout);
     }
 
@@ -52,17 +52,17 @@ public sealed class FormPresentationTests
         f.Session.Forms.Present(parent, parent, ModalPresentation.Dialog, ParentModalVisibility.KeepVisible);
         f.Session.Forms.Present(parent, alternate, ModalPresentation.BottomSheet);
         var root = f.Session.Dialogs.ShowAsync(parent, 11);
-        var model = await f.ReadPickerAsync();
+        var viewModel = await f.ReadPickerAsync();
         await f.LayoutAsync();
 
         // Act
-        var first = model.Context.ShowChildAsync(parent, 21);
+        var first = viewModel.Context.ShowChildAsync(parent, 21);
         var dialog = await f.ReadPickerAsync();
         await f.LayoutAsync();
         f.Host.ParentDialog.Should().NotBeNull();
         dialog.Accept();
         var one = await first.WaitAsync(NestedModalFixture.Timeout);
-        var second = model.Context.ShowChildAsync(alternate, 41);
+        var second = viewModel.Context.ShowChildAsync(alternate, 41);
         var sheet = await f.ReadPickerAsync();
         await f.LayoutAsync();
 
@@ -73,7 +73,7 @@ public sealed class FormPresentationTests
         var two = await second.WaitAsync(NestedModalFixture.Timeout);
         one.Should().Be(new OverlayResult<string>.Completed("21"));
         two.Should().Be(new OverlayResult<string>.Completed("41"));
-        model.Accept();
+        viewModel.Accept();
         (await root.WaitAsync(NestedModalFixture.Timeout)).Should().Be(new OverlayResult<string>.Completed("11"));
     }
 
@@ -90,13 +90,13 @@ public sealed class FormPresentationTests
         f.Session.Forms.Present(parent, child, ModalPresentation.BottomSheet);
         var selected = explicitChoice ? f : other;
         var shown = selected.Session.Dialogs.ShowAsync(parent, 11);
-        var model = await selected.ReadPickerAsync();
+        var viewModel = await selected.ReadPickerAsync();
         await selected.LayoutAsync();
 
         // Act
         var pending = explicitChoice
-            ? model.Context.ShowChildAsync(child, 42, ModalPresentation.Dialog)
-            : model.Context.ShowChildAsync(child, 42);
+            ? viewModel.Context.ShowChildAsync(child, 42, ModalPresentation.Dialog)
+            : viewModel.Context.ShowChildAsync(child, 42);
         var picker = await selected.ReadPickerAsync();
         await selected.LayoutAsync();
 
@@ -105,7 +105,7 @@ public sealed class FormPresentationTests
         selected.Host.BottomSheet.Should().BeNull();
         picker.Accept();
         await pending.WaitAsync(NestedModalFixture.Timeout);
-        model.Accept();
+        viewModel.Accept();
         await shown.WaitAsync(NestedModalFixture.Timeout);
     }
 }

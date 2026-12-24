@@ -21,7 +21,7 @@ public sealed class ViewTemplateTests
                                                            [AppShellView<Composer>]
                                                            public sealed class ComposerView : UserControl
                                                            {
-                                                               public ComposerView(Composer model) { DataContext = model; }
+                                                               public ComposerView(Composer viewModel) { DataContext = viewModel; }
                                                            }
                                                            public static class UseIt
                                                            {
@@ -40,12 +40,12 @@ public sealed class ViewTemplateTests
         var template = driver.GetRunResult().GeneratedTrees
             .Single(t => t.FilePath.EndsWith("AppShellViews.g.cs", StringComparison.Ordinal));
         var code = template.GetText(token).ToString();
-        code.Should().Contain("new global::ComposerView(model)").And.Contain("new global::CardView()")
-            .And.Contain("DataContext = model").And.NotContain("IServiceProvider").And.NotContain("Activator.");
+        code.Should().Contain("new global::ComposerView(viewModel)").And.Contain("new global::CardView()")
+            .And.Contain("DataContext = viewModel").And.NotContain("IServiceProvider").And.NotContain("Activator.");
     }
 
     [Fact]
-    public void Constructors_IgnoreServiceOverloadsAndPreferTheExactModel()
+    public void Constructors_IgnoreServiceOverloadsAndPreferTheExactViewModel()
     {
         // Arrange
         var compilation = NavigationApiTests.CompileSource("""
@@ -77,7 +77,7 @@ public sealed class ViewTemplateTests
         output.GetDiagnostics(token).Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
         var tree = driver.GetRunResult().GeneratedTrees
             .Single(t => t.FilePath.EndsWith("AppShellViews.g.cs", StringComparison.Ordinal));
-        tree.GetText(token).ToString().Should().Contain("new global::EditorView(model)").And
+        tree.GetText(token).ToString().Should().Contain("new global::EditorView(viewModel)").And
             .Contain("new global::CardView()");
     }
 

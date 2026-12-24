@@ -2,11 +2,11 @@ namespace AppShell.Avalonia.SampleApp.ViewModels.Documents;
 
 using global::AppShell.Avalonia.Overlays.Results;
 
-public sealed class DocumentFilterEditor
+public sealed class DocumentFilterViewModel
 {
     private readonly OverlayContext<DocumentFilters, DocumentFilters> _context;
 
-    public DocumentFilterEditor(OverlayContext<DocumentFilters, DocumentFilters> context)
+    public DocumentFilterViewModel(OverlayContext<DocumentFilters, DocumentFilters> context)
     {
         _context = context;
         Query = context.Input.Query;

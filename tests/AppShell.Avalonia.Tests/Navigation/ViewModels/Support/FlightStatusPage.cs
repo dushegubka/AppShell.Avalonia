@@ -10,8 +10,8 @@ using global::AppShell.Avalonia.Navigation.Registration;
 [AppShellPage<FlightStatusViewModel>(RestoreKey = "flight")]
 internal sealed class FlightStatusPage : ContentPage
 {
-    public FlightStatusPage(FlightStatusViewModel model)
+    public FlightStatusPage(FlightStatusViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
     }
 }

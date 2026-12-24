@@ -19,15 +19,15 @@ public sealed class GeneratedRegistrationTests
             .AddAppShell()
             .BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
-        var existing = new GeneratedEditor();
+        var existing = new GeneratedEditorViewModel();
 
         var opened = createEditor
-            ? await window.Navigation.PushViewModelAsync<GeneratedEditor>()
+            ? await window.Navigation.PushViewModelAsync<GeneratedEditorViewModel>()
             : await window.Navigation.PushViewModelAsync(existing);
 
         opened.Should().Be(NavigationResult.Completed);
         var page = window.Section.CurrentPage.Should().BeOfType<GeneratedEditorPage>().Which;
-        var editor = page.DataContext.Should().BeOfType<GeneratedEditor>().Which;
+        var editor = page.DataContext.Should().BeOfType<GeneratedEditorViewModel>().Which;
         if (createEditor)
         {
             editor.Should().NotBeSameAs(existing);
@@ -51,7 +51,7 @@ public sealed class GeneratedRegistrationTests
     }
 
     [AvaloniaFact]
-    public async Task GeneratedRegistration_RejectedExistingModelReleasesThePageScope()
+    public async Task GeneratedRegistration_RejectedExistingViewModelReleasesThePageScope()
     {
         GeneratedEditorService? dependency = null;
         await using var services = new ServiceCollection()
@@ -61,7 +61,7 @@ public sealed class GeneratedRegistrationTests
         await using var window = new ShellWindow(services);
         await window.Session.Navigation.PushAsync(new ShellPageRequest(_ => ValueTask.FromResult(
             new ShellPageContent("guarded", CanLeaveAsync: static _ => ValueTask.FromResult(false)))));
-        var existing = new GeneratedEditor();
+        var existing = new GeneratedEditorViewModel();
 
         var opened = await window.Navigation.PushViewModelAsync(existing);
         await window.Session.WhenPagesReleasedAsync();

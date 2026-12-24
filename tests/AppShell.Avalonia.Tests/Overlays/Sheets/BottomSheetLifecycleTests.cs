@@ -25,8 +25,8 @@ public sealed class BottomSheetLifecycleTests
         var input = new Filters("notes", false);
         var selected = new Filters("draft", true);
         OverlayContext<Filters, Filters>? editorContext = null;
-        fixture.Host.DataTemplates.Add(new FuncDataTemplate<Filters>(static model => model is not null,
-            static (model, _) => new TextBox { Text = model!.Query }));
+        fixture.Host.DataTemplates.Add(new FuncDataTemplate<Filters>(static viewModel => viewModel is not null,
+            static (viewModel, _) => new TextBox { Text = viewModel!.Query }));
 
         // Act
         var sheet = fixture.Session.BottomSheets.ShowAsync<Filters, Filters>(input, context =>

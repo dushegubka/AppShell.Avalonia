@@ -21,8 +21,8 @@ public sealed class AdaptiveDialogTests
         var wanted = new Filters("final", true);
         OverlayContext<Filters, Filters>? context = null;
         var creations = 0;
-        fixture.Host.DataTemplates.Add(new FuncDataTemplate<Filters>(static model => model is not null,
-            static (model, _) => new TextBox { Text = model!.Query }));
+        fixture.Host.DataTemplates.Add(new FuncDataTemplate<Filters>(static viewModel => viewModel is not null,
+            static (viewModel, _) => new TextBox { Text = viewModel!.Query }));
         var result = fixture.Session.Modals.ShowAsync<Filters, Filters>(input, request =>
         {
             creations++;

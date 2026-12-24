@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Tests.Controls.Drawers;
 using System.ComponentModel;
 using global::AppShell.Avalonia.Controls;
 
-public sealed class ResizePreferences : INotifyPropertyChanged
+public sealed class ResizePreferencesViewModel : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 

@@ -41,21 +41,21 @@ public sealed class ContractSafetyTests
     }
 
     [Theory]
-    [InlineData("ShellPageTarget.ForRegistration<Model>().WithRestoration<int>(\"editor\")", true)]
-    [InlineData("ShellPageTarget<int>.ForRegistration<Model>().WithRestoration<int>(\"editor\")", true)]
-    [InlineData("ShellPageTarget.Create(_ => new Model(), _ => new ContentPage()).WithRestoration<int>(\"editor\")",
+    [InlineData("ShellPageTarget.ForRegistration<TestViewModel>().WithRestoration<int>(\"editor\")", true)]
+    [InlineData("ShellPageTarget<int>.ForRegistration<TestViewModel>().WithRestoration<int>(\"editor\")", true)]
+    [InlineData("ShellPageTarget.Create(_ => new TestViewModel(), _ => new ContentPage()).WithRestoration<int>(\"editor\")",
         true)]
     [InlineData(
-        "ShellPageTarget<int>.ForRegistration<Model>().WithRestoration(\"editor\").WithRestoration<int>(\"editor\")",
+        "ShellPageTarget<int>.ForRegistration<TestViewModel>().WithRestoration(\"editor\").WithRestoration<int>(\"editor\")",
         true)]
     [InlineData("ShellPageTarget.ForRegistration<NoState>().WithRestoration<int>(\"editor\")", true)]
-    [InlineData("ShellPageTarget.ForRegistration<Model>().WithRestoration<string>(\"editor\")", false)]
+    [InlineData("ShellPageTarget.ForRegistration<TestViewModel>().WithRestoration<string>(\"editor\")", false)]
     [InlineData("ShellPageTarget.ForRegistration<IRestorable<string>>().WithRestoration<string>(\"editor\")", false)]
-    [InlineData("ShellPageTarget.ForRegistration<Model>().WithRestoration(\"editor\")", false)]
+    [InlineData("ShellPageTarget.ForRegistration<TestViewModel>().WithRestoration(\"editor\")", false)]
     [InlineData("ShellPageTarget.ForRegistration<Base>().WithRestoration<int>(\"editor\")", true)]
-    [InlineData("ShellPageTarget.ForRegistration<GenericModel<int>>().WithRestoration<string>(\"editor\")", true)]
-    [InlineData("ShellPageTarget.ForRegistration<GenericModel<string>>().WithRestoration<string>(\"editor\")", false)]
-    [InlineData("ShellPageTarget.ForRegistration<GenericModel<T>>().WithRestoration<string>(\"editor\")", false)]
+    [InlineData("ShellPageTarget.ForRegistration<GenericViewModel<int>>().WithRestoration<string>(\"editor\")", true)]
+    [InlineData("ShellPageTarget.ForRegistration<GenericViewModel<string>>().WithRestoration<string>(\"editor\")", false)]
+    [InlineData("ShellPageTarget.ForRegistration<GenericViewModel<T>>().WithRestoration<string>(\"editor\")", false)]
     [InlineData("unknown.WithRestoration<int>(\"editor\")", false)]
     [InlineData("new Consumer().WithRestoration<int>(\"editor\")", false)]
     public async Task Restoration_DiagnosesOnlyKnownIncompatibleState(string expression, bool expected)
@@ -64,13 +64,13 @@ public sealed class ContractSafetyTests
                        using AppShell.Avalonia.Navigation.Registration;
                        using AppShell.Avalonia.Navigation.State;
                        using Avalonia.Controls;
-                       sealed class Model : Base, IRestorable<string>
+                       sealed class TestViewModel : Base, IRestorable<string>
                        {
                            public string Capture() => "";
                            public void Restore(string state) { }
                        }
                        class Base { }
-                       class GenericModel<T> : IRestorable<T>
+                       class GenericViewModel<T> : IRestorable<T>
                        {
                            public T Capture() => default!;
                            public void Restore(T state) { }

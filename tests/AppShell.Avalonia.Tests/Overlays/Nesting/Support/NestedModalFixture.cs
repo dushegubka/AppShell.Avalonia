@@ -59,7 +59,7 @@ internal sealed class NestedModalFixture : IAsyncDisposable
         return new Parent(await opened.Task.WaitAsync(Timeout), editor, pending);
     }
 
-    public Task<NumberPickerModel> ReadPickerAsync() => Probe.Opened.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
+    public Task<NumberPickerViewModel> ReadPickerAsync() => Probe.Opened.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
 
     public async Task LayoutAsync() =>
         await Dispatcher.UIThread.InvokeAsync(_window.UpdateLayout, DispatcherPriority.Background);

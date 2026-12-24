@@ -34,7 +34,7 @@ internal static class NavigationVerification
     private const string DiScopeError = "Each scope must inject its own window session and navigation service.";
 
     private const string RegisteredPageError =
-        "Typed navigation must open the registered page with its injected view model.";
+        "Typed navigation must open the registered page with its injected ViewModel.";
 
     private const string RegisteredPageLifetimeError = "The registered page must be disposed after Back closes it.";
 
@@ -179,7 +179,7 @@ internal static class NavigationVerification
                 OverlaysVerification.Activate(VisibleButton(first.Window, "Open DI editor"));
                 SampleVerification.WaitUntil(() => section.CurrentPage is RegisteredEditorPage);
                 var page = (RegisteredEditorPage)section.CurrentPage!;
-                SampleVerification.Require(page is { DataContext: DocumentEditor, IsDisposed: false },
+                SampleVerification.Require(page is { DataContext: DocumentEditorViewModel, IsDisposed: false },
                     RegisteredPageError);
                 SampleVerification.Require(
                     SampleVerification.Complete(first.Window.Session.Navigation.GoBackAsync()) ==
@@ -198,7 +198,7 @@ internal static class NavigationVerification
                 CompactLayoutVerification.Run(first.Window);
                 OverlaysVerification.Activate(VisibleButton(first.Window, "Open document"));
                 SampleVerification.WaitUntil(() =>
-                    first.Window.Session.Navigation.Current.CurrentContent is DocumentEditor);
+                    first.Window.Session.Navigation.Current.CurrentContent is DocumentEditorViewModel);
                 SampleVerification.Require(second.Window.Session.Navigation.Current.Section == settings &&
                                            !second.Window.Session.Navigation.CanGoBack, DiScopeError);
             }
@@ -302,11 +302,11 @@ internal static class NavigationVerification
         OverlaysVerification.Activate(scan);
         SampleVerification.WaitUntil(() => travel.CurrentPage is TicketScannerPage);
         var scanner = (TicketScannerPage)travel.CurrentPage!;
-        var model = (TicketScannerViewModel)scanner.DataContext!;
-        SampleVerification.Require(model.Format == TicketFormat.Qr, GeneratedDataError);
+        var viewModel = (TicketScannerViewModel)scanner.DataContext!;
+        SampleVerification.Require(viewModel.Format == TicketFormat.Qr, GeneratedDataError);
         OverlaysVerification.Activate(scanner.AcceptButton);
         SampleVerification.WaitUntil(() =>
-            window.TicketScanStatus?.Contains(model.SampleTicket.Value, StringComparison.Ordinal) == true);
+            window.TicketScanStatus?.Contains(viewModel.SampleTicket.Value, StringComparison.Ordinal) == true);
         var accepted = window.TicketScanStatus;
 
         OverlaysVerification.Activate(scan);
@@ -334,7 +334,7 @@ internal static class NavigationVerification
                    view.IsAttachedToVisualTree() && view.Bounds.Height > 0;
         }, DeliveryLinkError);
         var delivery = (DeliveryAddressView)window.OverlayHost.BottomSheet!.Content;
-        SampleVerification.Require(delivery.DataContext is DeliveryAddressForm { Address: "42 Market Street" },
+        SampleVerification.Require(delivery.DataContext is DeliveryAddressViewModel { Address: "42 Market Street" },
             GeneratedDataError);
         // Headless verifies the form and its lifetime independently of the animation clock.
         var pane = delivery.GetVisualAncestors().OfType<Panel>()
@@ -344,7 +344,7 @@ internal static class NavigationVerification
         var hostWidth = window.OverlayHost.Bounds.Width;
         SampleVerification.Require(Math.Abs(pane.Bounds.Width - Math.Min(hostWidth, 640)) < 1 &&
                                    Math.Abs(pane.Bounds.Center.X - hostWidth / 2) < 1, SheetWidthError);
-        ((DeliveryAddressForm)delivery.DataContext!).Cancel();
+        ((DeliveryAddressViewModel)delivery.DataContext!).Cancel();
         SampleVerification.WaitUntil(() =>
         {
             window.UpdateLayout();
@@ -382,7 +382,7 @@ internal static class NavigationVerification
         OverlaysVerification.Activate(opener);
         SampleVerification.WaitUntil(() => section.CurrentPage is RegisteredEditorPage);
         var page = (RegisteredEditorPage)section.CurrentPage!;
-        var draft = (DocumentEditor)page.DataContext!;
+        var draft = (DocumentEditorViewModel)page.DataContext!;
         draft.Text = DraftText;
         SampleVerification.Require(
             SampleVerification.Complete(window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed,

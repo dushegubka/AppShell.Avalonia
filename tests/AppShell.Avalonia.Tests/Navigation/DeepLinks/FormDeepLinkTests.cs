@@ -165,12 +165,12 @@ public sealed class FormDeepLinkTests
         }
 
         var opening = links.OpenForResultAsync<string>(_picker);
-        var model = await services.GetRequiredService<OverlayProbe>().Opened.Reader.ReadAsync().AsTask()
+        var viewModel = await services.GetRequiredService<OverlayProbe>().Opened.Reader.ReadAsync().AsTask()
             .WaitAsync(TimeSpan.FromSeconds(5));
         await fixture.LayoutAsync();
         other.Host.HasModal.Should().BeFalse();
-        model.Navigation.Links.Should().BeSameAs(links);
-        model.Input.Should().Be(27);
+        viewModel.Navigation.Links.Should().BeSameAs(links);
+        viewModel.Input.Should().Be(27);
         if (surface == GeneratedOverlaySurface.Dialog)
         {
             fixture.Host.Dialog.Should().NotBeNull();
@@ -184,7 +184,7 @@ public sealed class FormDeepLinkTests
         var closed = await opening.WaitAsync(TimeSpan.FromSeconds(5));
         closed.Opening.Should().Be(new DeepLinkResult(DeepLinkStatus.Opened, NavigationResult.Completed));
         closed.Form.Should().BeOfType<OverlayResult<string>.Closed>();
-        model.Dependency.IsDisposed.Should().BeTrue();
+        viewModel.Dependency.IsDisposed.Should().BeTrue();
     }
 
     [AvaloniaFact]

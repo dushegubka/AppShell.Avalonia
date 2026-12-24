@@ -198,9 +198,9 @@ public sealed class NavigationRegion : INavigator
         CancellationToken cancellationToken = default)
         where TPage : Page => Pages.OpenPageAsync(typeof(TPage), options, cancellationToken);
 
-    public Task<NavigationResult> PushViewModelAsync<TModel>(PageOptions? options = null,
-        CancellationToken cancellationToken = default) where TModel : class =>
-        Pages.OpenModelAsync(typeof(TModel), options, cancellationToken);
+    public Task<NavigationResult> PushViewModelAsync<TViewModel>(PageOptions? options = null,
+        CancellationToken cancellationToken = default) where TViewModel : class =>
+        Pages.OpenViewModelAsync(typeof(TViewModel), options, cancellationToken);
 
     public Task<NavigationResult> PushViewModelAsync(object viewModel, PageOptions? options = null,
         string? title = null, Func<CancellationToken, ValueTask<bool>>? canLeave = null,

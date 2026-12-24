@@ -3,8 +3,8 @@
             xmlns:host="using:AppShell.Avalonia.Overlays.Hosting"
             xmlns:local="using:AppShell.Avalonia.Tests.Overlays.Popups"
             x:Class="AppShell.Avalonia.Tests.Overlays.Popups.AnchorView"
-            x:DataType="local:FilterAnchors">
+            x:DataType="local:FilterAnchorsViewModel">
   <Button Name="Literal" host:AppShellOverlayHost.PopupAnchor="filters" />
-  <Button Name="Shared" host:AppShellOverlayHost.PopupAnchor="{x:Static local:FilterAnchors.Search}" />
+  <Button Name="Shared" host:AppShellOverlayHost.PopupAnchor="{x:Static local:FilterAnchorsViewModel.Search}" />
   <Button Name="Bound" host:AppShellOverlayHost.PopupAnchor="{Binding Current}" />
 </StackPanel>

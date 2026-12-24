@@ -16,14 +16,14 @@ internal static class ViewTemplateSource
         var cases = new StringBuilder();
         var matches = new List<string>();
         foreach (var entry in entries.Where(item => item.Mapping is not null)
-                     .OrderBy(item => item.Model, StringComparer.Ordinal))
+                     .OrderBy(item => item.ViewModel, StringComparer.Ordinal))
         {
-            var condition = $"type == typeof({entry.Model})";
+            var condition = $"type == typeof({entry.ViewModel})";
             matches.Add($"if ({condition}) return true;");
             cases.AppendLine($$"""
                                if ({{condition}})
                                {
-                                   var model = ({{entry.Model}})data;
+                                   var viewModel = ({{entry.ViewModel}})data;
                                    return {{entry.Mapping}};
                                }
                                """);

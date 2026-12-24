@@ -6,8 +6,8 @@ using global::AppShell.Avalonia.Navigation.Registration;
 [AppShellPage<RegionMessageViewModel>(RestoreKey = "mail")]
 internal sealed class RegionMessagePage : ContentPage
 {
-    public RegionMessagePage(RegionMessageViewModel model)
+    public RegionMessagePage(RegionMessageViewModel viewModel)
     {
-        DataContext = model;
+        DataContext = viewModel;
     }
 }

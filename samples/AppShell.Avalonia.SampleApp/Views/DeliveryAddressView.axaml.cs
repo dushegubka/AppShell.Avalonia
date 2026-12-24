@@ -8,7 +8,7 @@ using global::AppShell.Avalonia.Overlays.Registration;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Delivery;
 
 [DeepLink("shop://delivery/{address}")]
-[AppShellOverlay<DeliveryAddressForm>]
+[AppShellOverlay<DeliveryAddressViewModel>]
 public sealed partial class DeliveryAddressView : UserControl
 {
     public DeliveryAddressView()
@@ -17,14 +17,14 @@ public sealed partial class DeliveryAddressView : UserControl
     }
 
     [ActivatorUtilitiesConstructor]
-    public DeliveryAddressView(DeliveryAddressForm form) : this()
+    public DeliveryAddressView(DeliveryAddressViewModel form) : this()
     {
         DataContext = form;
     }
 
     private void SaveAddress(object? sender, RoutedEventArgs args)
     {
-        if (DataContext is DeliveryAddressForm form)
+        if (DataContext is DeliveryAddressViewModel form)
         {
             form.Save();
         }
@@ -32,7 +32,7 @@ public sealed partial class DeliveryAddressView : UserControl
 
     private void CancelAddress(object? sender, RoutedEventArgs args)
     {
-        if (DataContext is DeliveryAddressForm form)
+        if (DataContext is DeliveryAddressViewModel form)
         {
             form.Cancel();
         }

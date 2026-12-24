@@ -1,8 +1,8 @@
 namespace AppShell.Avalonia.SampleApp.ViewModels.Meetings;
 
-public sealed class ParticipantChoice
+public sealed class ParticipantChoiceViewModel
 {
-    public ParticipantChoice(Participant participant, bool isSelected)
+    public ParticipantChoiceViewModel(Participant participant, bool isSelected)
     {
         Participant = participant;
         IsSelected = isSelected;

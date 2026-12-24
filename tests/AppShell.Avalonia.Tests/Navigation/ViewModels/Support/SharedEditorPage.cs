@@ -4,7 +4,7 @@ using global::Avalonia.Controls;
 
 internal sealed class SharedEditorPage : ContentPage, IDisposable
 {
-    public SharedEditorPage(SharedEditor editor)
+    public SharedEditorPage(SharedEditorViewModel editor)
     {
         DataContext = editor;
     }

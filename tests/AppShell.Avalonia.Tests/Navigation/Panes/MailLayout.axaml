@@ -4,7 +4,7 @@
              xmlns:panes="using:AppShell.Avalonia.Navigation.Panes"
              xmlns:tests="using:AppShell.Avalonia.Tests.Navigation.Panes"
              x:Class="AppShell.Avalonia.Tests.Navigation.Panes.MailLayout"
-             x:DataType="tests:Mailbox"
+             x:DataType="tests:MailboxViewModel"
              NavigationPage.HasNavigationBar="False"
              shell:AppShell.BackHandler="{Binding #Body.(panes:Pane.Group).BackCommand}">
   <Grid RowDefinitions="*,Auto">

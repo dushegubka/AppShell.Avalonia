@@ -24,7 +24,7 @@ public sealed class AppShellPageRegistration
 
     /// <summary>Maps the types and adds scoped DI registrations for types not yet registered.</summary>
     /// <param name="fromInstance">
-    /// Optional factory for an existing ViewModel. The caller owns that model, and AppShell disposes the fresh page.
+    /// Optional factory for an existing ViewModel. The caller owns that ViewModel, and AppShell disposes the fresh page.
     /// Avalonia uses its data templates if the factory is omitted.
     /// </param>
     public void Map<
@@ -36,7 +36,7 @@ public sealed class AppShellPageRegistration
         where TViewModel : class
         where TPage : Page
     {
-        Func<object, Page>? factory = fromInstance is null ? null : model => fromInstance((TViewModel)model);
+        Func<object, Page>? factory = fromInstance is null ? null : viewModel => fromInstance((TViewModel)viewModel);
         var pageService = ServiceDescriptor.Scoped<TPage, TPage>();
         AddMapping(new AppShellPageMapping(typeof(TViewModel), pageService, factory));
         _services.TryAddScoped<TViewModel>();
@@ -58,7 +58,7 @@ public sealed class AppShellPageRegistration
         RegisterScopedPage(createPage, target: null);
     }
 
-    /// <summary>Registers the exact generated address, so custom factories for the same model remain independent.</summary>
+    /// <summary>Registers the exact generated address, so custom factories for the same ViewModel remain independent.</summary>
     public void MapWithPageScope<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
         TViewModel, TPage>(
@@ -124,20 +124,20 @@ public sealed class AppShellPageRegistration
                 createPage(services, services.GetRequiredService<TViewModel>()));
         var mapping = new AppShellPageMapping(typeof(TViewModel), pageService, fromInstance: null)
         {
-            FromScopedInstance = (services, model) => createPage(services, (TViewModel)model),
+            FromScopedInstance = (services, viewModel) => createPage(services, (TViewModel)viewModel),
             Target = target,
             RequiresResultContext = requiresResultContext
         };
         AddMapping(mapping);
         _services.TryAddScoped<TViewModel>();
-        // One view type may be shared by different models. Keep DI ownership per mapping.
+        // One view type may be shared by different ViewModels. Keep DI ownership per mapping.
         _services.AddKeyedScoped<TPage>(mapping, (services, _) =>
         {
-            var model = services.GetRequiredService<TViewModel>();
-            var page = createPage(services, model);
-            if (target is IReplayTarget { Persistence.Model: not null })
+            var viewModel = services.GetRequiredService<TViewModel>();
+            var page = createPage(services, viewModel);
+            if (target is IReplayTarget { Persistence.ViewModelState: not null })
             {
-                services.GetRequiredService<NavigationScopeContext>().RememberRestorableModel(mapping, model);
+                services.GetRequiredService<NavigationScopeContext>().RememberRestorableViewModel(mapping, viewModel);
             }
 
             return page;

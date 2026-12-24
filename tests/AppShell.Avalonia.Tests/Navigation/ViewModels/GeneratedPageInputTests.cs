@@ -21,15 +21,15 @@ public sealed class GeneratedPageInputTests
 
         opened.Should().Be(NavigationResult.Completed);
         var page = window.Section.CurrentPage.Should().BeOfType<FlightStatusPage>().Which;
-        var model = page.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;
-        model.FlightNumber.Should().Be(422);
-        model.Navigation.Should().BeSameAs(window.Navigation);
-        model.IsDisposed.Should().BeFalse();
+        var viewModel = page.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;
+        viewModel.FlightNumber.Should().Be(422);
+        viewModel.Navigation.Should().BeSameAs(window.Navigation);
+        viewModel.IsDisposed.Should().BeFalse();
 
         (await window.Session.Navigation.GoBackAsync()).Should().Be(NavigationResult.Completed);
         await window.Session.WhenPagesReleasedAsync();
 
-        model.IsDisposed.Should().BeTrue();
+        viewModel.IsDisposed.Should().BeTrue();
     }
 
     [AvaloniaFact]
@@ -48,11 +48,11 @@ public sealed class GeneratedPageInputTests
         var secondResult = second.Navigation.PushForResultAsync(AppShellPages.TicketScanner, "EAN");
         await Task.WhenAll(firstOpening.Task, secondOpening.Task).WaitAsync(TimeSpan.FromSeconds(5));
 
-        var firstModel = first.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
-        var secondModel = second.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
-        firstModel.Format.Should().Be("QR");
-        secondModel.Format.Should().Be("EAN");
-        (await firstModel.AcceptAsync(123)).Should().Be(NavigationResult.Completed);
+        var firstViewModel = first.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
+        var secondViewModel = second.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
+        firstViewModel.Format.Should().Be("QR");
+        secondViewModel.Format.Should().Be("EAN");
+        (await firstViewModel.AcceptAsync(123)).Should().Be(NavigationResult.Completed);
         (await firstResult).Should().Be(new ShellPageResult<int>.Completed(123));
         secondResult.IsCompleted.Should().BeFalse();
 
@@ -70,12 +70,12 @@ public sealed class GeneratedPageInputTests
         var opened = await window.Navigation.PushAsync(AppShellPages.TicketScanner, "QR");
 
         opened.Should().Be(NavigationResult.Completed);
-        var model = window.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
-        model.Format.Should().Be("QR");
-        (await model.AcceptAsync(42)).Should().Be(NavigationResult.Completed);
+        var viewModel = window.Section.CurrentPage!.DataContext.Should().BeOfType<TicketScannerViewModel>().Which;
+        viewModel.Format.Should().Be("QR");
+        (await viewModel.AcceptAsync(42)).Should().Be(NavigationResult.Completed);
         window.Section.NavigationStack.Should().ContainSingle();
 
-        var reopened = await window.Navigation.PushViewModelAsync(model);
+        var reopened = await window.Navigation.PushViewModelAsync(viewModel);
         reopened.Should().Be(NavigationResult.InputRequired);
         window.Section.NavigationStack.Should().ContainSingle();
     }

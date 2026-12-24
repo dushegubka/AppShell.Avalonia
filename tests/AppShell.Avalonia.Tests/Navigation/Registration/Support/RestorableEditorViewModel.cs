@@ -2,7 +2,7 @@ namespace AppShell.Avalonia.Tests.Navigation.Registration.Support;
 
 using global::AppShell.Avalonia.Navigation.State;
 
-internal sealed class RestorableEditor : IRestorable<string>, IDisposable
+internal sealed class RestorableEditorViewModel : IRestorable<string>, IDisposable
 {
     public string Draft { get; set; } = string.Empty;
     public bool IsDisposed { get; private set; }

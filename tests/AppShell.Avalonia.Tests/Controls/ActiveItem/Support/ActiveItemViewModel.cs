@@ -1,8 +1,8 @@
 namespace AppShell.Avalonia.Tests.Controls.ActiveItem.Support;
 
-internal sealed class ActiveItemModel
+internal sealed class ActiveItemViewModel
 {
-    public ActiveItemModel(string id)
+    public ActiveItemViewModel(string id)
     {
         Id = id;
     }

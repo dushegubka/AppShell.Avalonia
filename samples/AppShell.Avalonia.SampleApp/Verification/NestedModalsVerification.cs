@@ -43,7 +43,7 @@ internal static class NestedModalsVerification
         SampleVerification.WaitUntil(() => host.Dialog?.Content is MeetingView view && view.IsAttachedToVisualTree(),
             NestedMeetingError);
         var parent = (MeetingView)host.Dialog!.Content;
-        var model = (MeetingForm)parent.DataContext!;
+        var viewModel = (MeetingViewModel)parent.DataContext!;
         var title = parent.GetVisualDescendants().OfType<TextBox>()
             .Single(control => control.Name == "MeetingTitleInput");
         OverlaysVerification.EnterName(title, NestedMeetingTitle);
@@ -54,7 +54,7 @@ internal static class NestedModalsVerification
             SampleVerification.Complete(window.Session.Navigation.GoBackAsync()) == NavigationResult.Completed,
             NestedBackError);
         WaitForParent();
-        SampleVerification.Require(model.Participants.Count == 0, NestedBackError);
+        SampleVerification.Require(viewModel.Participants.Count == 0, NestedBackError);
 
         var keepParent = parent.GetVisualDescendants().OfType<CheckBox>()
             .Single(control => control.Name == "KeepMeetingVisible");
@@ -71,7 +71,7 @@ internal static class NestedModalsVerification
 
         WaitForParent();
         SampleVerification.WaitUntil(
-            () => model.Participants.Count == 1 && model.Participants[0].Name == ParticipantName, NestedApplyError);
+            () => viewModel.Participants.Count == 1 && viewModel.Participants[0].Name == ParticipantName, NestedApplyError);
 
         var save = NavigationVerification.VisibleButton(window, "Save meeting");
         SampleVerification.Require(save.Command is not null, MeetingSaveBindingError);
@@ -102,7 +102,7 @@ internal static class NestedModalsVerification
                 window.UpdateLayout();
                 return ReferenceEquals(host.Dialog?.Content, parent) && title.IsAttachedToVisualTree();
             }, NestedMeetingError);
-            SampleVerification.Require(title.Text == NestedMeetingTitle && model.Title == NestedMeetingTitle,
+            SampleVerification.Require(title.Text == NestedMeetingTitle && viewModel.Title == NestedMeetingTitle,
                 NestedMeetingError);
         }
     }
@@ -113,10 +113,10 @@ internal static class NestedModalsVerification
         var selected = new Participant(2, "Ivan Petrov");
         var picker = new TestMeetingParticipantPicker(selected);
         var draft = new MeetingDraft(NestedMeetingTitle, "18 December, 14:00", [existing]);
-        MeetingForm? form = null;
+        MeetingViewModel? form = null;
         var result = session.Modals.ShowAsync<MeetingDraft, MeetingDraft>(draft, context =>
         {
-            form = new MeetingForm(context, picker);
+            form = new MeetingViewModel(context, picker);
             return new TextBlock();
         }, ModalPresentation.Dialog);
 

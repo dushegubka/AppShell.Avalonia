@@ -241,10 +241,10 @@ public sealed class ForwardIsolationTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task Back_WhenPageOrModelUsedAsKey_DoesNotKeepItAlive(bool composite, bool useModel)
+    public async Task Back_WhenPageOrViewModelUsedAsKey_DoesNotKeepItAlive(bool composite, bool useViewModel)
     {
         await VerifyKeyDoesNotRetainReferencesAsync(
-            key => composite ? PageOptions.ReuseExisting((key, 1)) : PageOptions.ReuseExisting(key), useModel);
+            key => composite ? PageOptions.ReuseExisting((key, 1)) : PageOptions.ReuseExisting(key), useViewModel);
     }
 
     [AvaloniaFact]
@@ -255,11 +255,11 @@ public sealed class ForwardIsolationTests
             var options = PageOptions.ReuseExisting((7, 42));
             var key = options.Key!.Value;
             return options with { Key = key with { Value = page } };
-        }, useModel: false);
+        }, useViewModel: false);
     }
 
     private static async Task VerifyKeyDoesNotRetainReferencesAsync(Func<object, PageOptions> createOptions,
-        bool useModel)
+        bool useViewModel)
     {
         // Arrange
         await using var f = new PageScopeNavigationFixture();
@@ -267,7 +267,7 @@ public sealed class ForwardIsolationTests
         var probe = new CollectionProbe();
 
         // Act
-        await PopWithKeyAsync(f, probe, createOptions, useModel).WaitAsync(_timeout);
+        await PopWithKeyAsync(f, probe, createOptions, useViewModel).WaitAsync(_timeout);
 
         // Assert
         await probe.VerifyReleasedAsync();
@@ -275,15 +275,15 @@ public sealed class ForwardIsolationTests
     }
 
     private static async Task PopWithKeyAsync(PageScopeNavigationFixture f, CollectionProbe probe,
-        Func<object, PageOptions> createOptions, bool useModel)
+        Func<object, PageOptions> createOptions, bool useViewModel)
     {
         var nav = f.Session.Navigation;
         await nav.PushAsync(AppShellPages.RegionMessage, 1);
         var page = f.Section.CurrentPage!;
         probe.Watch(page);
-        var model = page.DataContext!;
-        probe.Watch(model);
-        await nav.PushAsync(AppShellPages.RegionMessage, 2, createOptions(useModel ? model : page)).WaitAsync(_timeout);
+        var viewModel = page.DataContext!;
+        probe.Watch(viewModel);
+        await nav.PushAsync(AppShellPages.RegionMessage, 2, createOptions(useViewModel ? viewModel : page)).WaitAsync(_timeout);
         await nav.GoBackAsync().WaitAsync(_timeout);
         await nav.GoBackAsync().WaitAsync(_timeout);
         await f.Session.WhenPagesReleasedAsync().WaitAsync(_timeout);

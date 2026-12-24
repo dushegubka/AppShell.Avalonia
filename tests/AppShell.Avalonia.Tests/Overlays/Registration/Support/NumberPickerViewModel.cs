@@ -3,11 +3,11 @@ namespace AppShell.Avalonia.Tests.Overlays.Registration.Support;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Overlays.Results;
 
-internal sealed class NumberPickerModel
+internal sealed class NumberPickerViewModel
 {
     private readonly OverlayContext<int, string> _context;
 
-    public NumberPickerModel(OverlayContext<int, string> context, PickerDependency dependency, OverlayProbe probe,
+    public NumberPickerViewModel(OverlayContext<int, string> context, PickerDependency dependency, OverlayProbe probe,
         INavigator navigation)
     {
         _context = context;

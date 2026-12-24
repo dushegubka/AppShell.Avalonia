@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:rename="using:AppShell.Avalonia.SampleApp.ViewModels.Rename"
              x:Class="AppShell.Avalonia.SampleApp.Views.Rename.RenameForm"
-             x:DataType="rename:RenameEditor">
+             x:DataType="rename:RenameViewModel">
   <StackPanel MinWidth="200" Spacing="12">
     <TextBlock Classes="heading" Text="Document name" />
     <TextBox Classes="formField" Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Document name" />

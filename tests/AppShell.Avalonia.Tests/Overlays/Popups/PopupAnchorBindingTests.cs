@@ -73,7 +73,7 @@ public sealed class PopupAnchorBindingTests
         var view = new AnchorView();
 
         // Act
-        view.DataContext = new FilterAnchors { Current = default(PopupAnchorId) };
+        view.DataContext = new FilterAnchorsViewModel { Current = default(PopupAnchorId) };
 
         // Assert
         AppShellOverlayHost.GetPopupAnchor(view.Children.Single(button => button.Name == "Bound")).Should().BeNull();
@@ -84,7 +84,7 @@ public sealed class PopupAnchorBindingTests
     {
         // Arrange
         var view = new AnchorView();
-        var anchors = new FilterAnchors { Current = new PopupAnchorId("sort") };
+        var anchors = new FilterAnchorsViewModel { Current = new PopupAnchorId("sort") };
 
         // Act
         view.DataContext = anchors;
@@ -92,10 +92,10 @@ public sealed class PopupAnchorBindingTests
 
         // Assert
         view.Children.Select(button => button.GetValue(property)).Should()
-            .Equal(new PopupAnchorId("filters"), FilterAnchors.Search, anchors.Current);
+            .Equal(new PopupAnchorId("filters"), FilterAnchorsViewModel.Search, anchors.Current);
         view.DataContext = null;
         view.Children.Select(AppShellOverlayHost.GetPopupAnchor).Should()
-            .Equal(new PopupAnchorId("filters"), FilterAnchors.Search, null);
+            .Equal(new PopupAnchorId("filters"), FilterAnchorsViewModel.Search, null);
     }
 
     [AvaloniaFact]
@@ -108,7 +108,7 @@ public sealed class PopupAnchorBindingTests
         var anchor = AppShellOverlayHost.GetPopupAnchor(view.Children.Single(button => button.Name == "Shared"));
 
         // Assert
-        anchor.Should().Be(FilterAnchors.Search);
+        anchor.Should().Be(FilterAnchorsViewModel.Search);
         anchor.Should().NotBe(new PopupAnchorId("Search"));
     }
 
@@ -129,11 +129,11 @@ public sealed class PopupAnchorBindingTests
         try
         {
             // Act
-            var open = session.Popups.ShowAsync<int, bool>(FilterAnchors.Search, 42, static _ => new TextBox());
+            var open = session.Popups.ShowAsync<int, bool>(FilterAnchorsViewModel.Search, 42, static _ => new TextBox());
             Dispatcher.UIThread.RunJobs();
             open.IsCompleted.Should().BeFalse();
             var shared =
-                view.Children.Single(button => AppShellOverlayHost.GetPopupAnchor(button) == FilterAnchors.Search);
+                view.Children.Single(button => AppShellOverlayHost.GetPopupAnchor(button) == FilterAnchorsViewModel.Search);
             AppShellOverlayHost.SetPopupAnchor(shared, null);
 
             // Assert

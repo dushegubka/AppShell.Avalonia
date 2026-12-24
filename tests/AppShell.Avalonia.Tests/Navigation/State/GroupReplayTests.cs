@@ -27,7 +27,7 @@ public sealed class GroupReplayTests
         var options = new PageOptions { Group = new ShellPageGroup() };
         await source.Navigation.PushAsync(AppShellPages.GroupStep, options).WaitAsync(_timeout);
         await source.Navigation.PushAsync(AppShellPages.GroupStep, options).WaitAsync(_timeout);
-        var original = ((GroupStep)source.Section.CurrentPage!.DataContext!).Draft;
+        var original = ((GroupStepViewModel)source.Section.CurrentPage!.DataContext!).Draft;
         var codec = new IdentityCodec();
         var state = await source.Session.CaptureAsync(codec).WaitAsync(_timeout);
         await source.Navigation.GoBackAsync().WaitAsync(_timeout);
@@ -49,8 +49,8 @@ public sealed class GroupReplayTests
         // Assert
         var entries = (useForward ? source : next).Section.NavigationStack;
         entries.Should().HaveCount(3);
-        var first = entries[1].DataContext.Should().BeOfType<GroupStep>().Which;
-        var second = entries[2].DataContext.Should().BeOfType<GroupStep>().Which;
+        var first = entries[1].DataContext.Should().BeOfType<GroupStepViewModel>().Which;
+        var second = entries[2].DataContext.Should().BeOfType<GroupStepViewModel>().Which;
         first.Draft.Should().BeSameAs(second.Draft);
         first.Draft.Should().NotBeSameAs(original);
     }

@@ -36,7 +36,7 @@ internal sealed class RegistrationCatalog
         var duplicates = forms
             ? null
             : new HashSet<string>(entries.Where(item => item.Mapping is not null)
-                .GroupBy(item => item.Model, StringComparer.Ordinal).Where(group => group.Count() > 1)
+                .GroupBy(item => item.ViewModel, StringComparer.Ordinal).Where(group => group.Count() > 1)
                 .Select(group => group.Key), StringComparer.Ordinal);
         var targetsType = forms ? OverlayRegistration.OverlayTargetsType : PageRegistration.TargetsTypeName;
         var names = new HashSet<string>(StringComparer.Ordinal) { targetsType };
@@ -48,9 +48,9 @@ internal sealed class RegistrationCatalog
                 continue;
             }
 
-            if (duplicates?.Contains(item.Model) == true)
+            if (duplicates?.Contains(item.ViewModel) == true)
             {
-                Errors.Add(Diagnostic.Create(PageRegistration.DuplicateMapping, item.Location, item.Model));
+                Errors.Add(Diagnostic.Create(PageRegistration.DuplicateMapping, item.Location, item.ViewModel));
                 continue;
             }
 

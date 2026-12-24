@@ -9,7 +9,7 @@ internal sealed class DocumentWorkflow
     private const string DraftText = "Existing project draft";
     private readonly INavigator _navigation;
     private readonly IDialogService _dialogs;
-    private readonly DocumentEditor _draft = new() { Text = DraftText };
+    private readonly DocumentEditorViewModel _draft = new() { Text = DraftText };
 
     public DocumentWorkflow(INavigator navigation, IDialogService dialogs)
     {
@@ -18,18 +18,18 @@ internal sealed class DocumentWorkflow
     }
 
     public Task<NavigationResult> OpenNewEditorAsync() =>
-        _navigation.PushViewModelAsync<DocumentEditor>();
+        _navigation.PushViewModelAsync<DocumentEditorViewModel>();
 
     public Task<NavigationResult> OpenDraftAsync() =>
         _navigation.PushViewModelAsync(_draft);
 
     public Task<NavigationResult> OpenAsync(string title)
     {
-        var editor = new DocumentEditor();
+        var editor = new DocumentEditorViewModel();
         return _navigation.PushViewModelAsync(editor, title: title,
             canLeave: token => new ValueTask<bool>(CanLeaveAsync(editor, token)));
     }
 
-    private async Task<bool> CanLeaveAsync(DocumentEditor editor, CancellationToken token) =>
+    private async Task<bool> CanLeaveAsync(DocumentEditorViewModel editor, CancellationToken token) =>
         !editor.IsDirty || await _dialogs.ConfirmAsync(DiscardPrompt, token);
 }

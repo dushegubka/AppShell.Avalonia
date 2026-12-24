@@ -15,16 +15,16 @@ internal sealed class ViewRegistration
         "ASHELL030", ObsoleteTypeTitle, ObsoleteTypeMessage, "AppShell", DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    internal ViewRegistration(string view, string model, string? name, Location location)
+    internal ViewRegistration(string view, string viewModel, string? name, Location location)
     {
         View = view;
-        Model = model;
+        ViewModel = viewModel;
         Name = name;
         Location = location;
     }
 
     internal string View { get; }
-    internal string Model { get; }
+    internal string ViewModel { get; }
     internal string? Name { get; }
     internal Location Location { get; }
     internal string? RestoreKey { get; set; }

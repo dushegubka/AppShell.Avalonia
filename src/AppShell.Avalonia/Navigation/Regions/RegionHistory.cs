@@ -3,7 +3,7 @@ namespace AppShell.Avalonia.Navigation.Regions;
 using global::Avalonia;
 using global::Avalonia.Controls;
 
-/// <summary>Projects preceding page models into an ItemsControl. Leave ItemsSource free for this projection.</summary>
+/// <summary>Projects preceding page ViewModels into an ItemsControl. Leave ItemsSource free for this projection.</summary>
 public sealed class RegionHistory : AvaloniaObject
 {
     private RegionHistory()

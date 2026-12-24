@@ -4,7 +4,7 @@ using global::Avalonia.Controls;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.SampleApp.ViewModels.Rename;
 
-[AppShellView<NameSuggestion>]
+[AppShellView<NameSuggestionViewModel>]
 public sealed partial class NameSuggestionView : UserControl
 {
     public NameSuggestionView() => InitializeComponent();

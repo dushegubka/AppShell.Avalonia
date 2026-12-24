@@ -125,7 +125,7 @@ internal sealed class SectionSelection
             _acceptingSelection = false;
         }
 
-        // SelectedItem normally notified us synchronously. Equal-valued models can
+        // SelectedItem normally notified us synchronously. Equal-valued items can
         // change the selected instance without raising that property notification.
         if (!_sections.Comparer.Equals(CommittedItem, _shell.SelectedItem))
         {

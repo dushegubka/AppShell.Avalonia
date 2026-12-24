@@ -13,10 +13,10 @@ public sealed class ContractSafetyAnalyzer : DiagnosticAnalyzer
     private const string AsyncVoidMessage =
         "Use the Task-returning Subscribe handler with two parameters and specify concurrency and execution";
 
-    private const string IncompatibleStateTitle = "The page model does not support the requested restoration state";
+    private const string IncompatibleStateTitle = "The page ViewModel does not support the requested restoration state";
 
     private const string IncompatibleStateMessage =
-        "Page model '{0}' must implement '{1}' to use this restoration state type";
+        "Page ViewModel '{0}' must implement '{1}' to use this restoration state type";
 
     private const string InvalidToastPolicyTitle = "Invalid toast stack policy";
 
@@ -154,18 +154,18 @@ public sealed class ContractSafetyAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var model = factory.TypeArguments[0];
+        var viewModel = factory.TypeArguments[0];
         var state = method.TypeArguments[0];
-        if (!IsKnownType(model) || !IsKnownType(state))
+        if (!IsKnownType(viewModel) || !IsKnownType(state))
         {
             return;
         }
 
         var expected = restorable.Construct(state);
-        if (!comparer.Equals(model, expected) && !model.AllInterfaces.Contains(expected, comparer))
+        if (!comparer.Equals(viewModel, expected) && !viewModel.AllInterfaces.Contains(expected, comparer))
         {
             context.ReportDiagnostic(Diagnostic.Create(_incompatibleState, call.Syntax.GetLocation(),
-                model.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                viewModel.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 expected.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
         }
     }

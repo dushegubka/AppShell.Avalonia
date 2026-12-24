@@ -21,7 +21,7 @@ public sealed class PageAddressTests
     [InlineData(true)]
     [InlineData(false)]
     [InlineData(null)]
-    public async Task Push_PageTypeModelTypeOrAddress_PreservesRestoreKeyDraftAndForward(bool? byPageType)
+    public async Task Push_PageTypeViewModelTypeOrAddress_PreservesRestoreKeyDraftAndForward(bool? byPageType)
     {
         await using var services = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(services);
@@ -31,13 +31,13 @@ public sealed class PageAddressTests
         var opened = byPageType switch
         {
             true => await window.Navigation.PushAsync<RestorableEditorPage>().WaitAsync(_timeout),
-            false => await window.Navigation.PushViewModelAsync<RestorableEditor>().WaitAsync(_timeout),
+            false => await window.Navigation.PushViewModelAsync<RestorableEditorViewModel>().WaitAsync(_timeout),
             null => await window.Navigation.PushAsync(AppShellPages.RestorableEditor).WaitAsync(_timeout)
         };
 
         opened.Should().Be(NavigationResult.Completed);
-        var model = (RestorableEditor)window.Section.CurrentPage!.DataContext!;
-        model.Draft = "notes";
+        var viewModel = (RestorableEditorViewModel)window.Section.CurrentPage!.DataContext!;
+        viewModel.Draft = "notes";
         var saved = await window.Session.CaptureAsync(codec).WaitAsync(_timeout);
         saved.Sections["main"].Should().HaveCount(2);
         var page = saved.Sections["main"][1];
@@ -47,31 +47,31 @@ public sealed class PageAddressTests
         (await window.Navigation.GoBackAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
         window.Navigation.CanGoForward.Should().BeTrue();
         (await window.Navigation.GoForwardAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
-        window.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditor>().And.NotBeSameAs(model);
+        window.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditorViewModel>().And.NotBeSameAs(viewModel);
 
         await using var restored = new ShellWindow(services);
         (await restored.Session.RestoreAsync(saved, codec).WaitAsync(_timeout)).Status.Should()
             .Be(NavigationResult.Completed);
-        restored.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditor>().Which.Draft.Should()
+        restored.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditorViewModel>().Which.Draft.Should()
             .Be("notes");
     }
 
     [AvaloniaFact]
-    public async Task Push_ExistingModel_PreservesExternalOwnershipAndCannotReplay()
+    public async Task Push_ExistingViewModel_PreservesExternalOwnershipAndCannotReplay()
     {
         await using var services = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
         await using var window = new ShellWindow(services);
         window.Section.ForwardLimit = 1;
-        using var model = new RestorableEditor { Draft = "notes" };
+        using var viewModel = new RestorableEditorViewModel { Draft = "notes" };
 
-        (await window.Navigation.PushViewModelAsync(model).WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
+        (await window.Navigation.PushViewModelAsync(viewModel).WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
 
-        window.Section.CurrentPage!.DataContext.Should().BeSameAs(model);
+        window.Section.CurrentPage!.DataContext.Should().BeSameAs(viewModel);
         var saved = await window.Session.CaptureAsync(new IdentityCodec()).WaitAsync(_timeout);
         saved.Sections["main"].Should().ContainSingle();
         (await window.Navigation.GoBackAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
         await window.Session.WhenPagesReleasedAsync().WaitAsync(_timeout);
-        model.IsDisposed.Should().BeFalse();
+        viewModel.IsDisposed.Should().BeFalse();
         (await window.Navigation.GoForwardAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.NoHistory);
     }
 
@@ -85,7 +85,7 @@ public sealed class PageAddressTests
         RestorableEditorPage? customPage = null;
         var target = generated
             ? AppShellPages.RestorableEditor
-            : ShellPageTarget.ForRegistration<RestorableEditor>().WithRestoration<string>("editor");
+            : ShellPageTarget.ForRegistration<RestorableEditorViewModel>().WithRestoration<string>("editor");
         var registrations = new ServiceCollection();
         if (registerFirst)
         {
@@ -99,8 +99,8 @@ public sealed class PageAddressTests
         else
         {
             registrations.AddAppShellSession(mapping =>
-                mapping.MapWithPageScope<RestorableEditor, RestorableEditorPage>(target,
-                    (_, model) => new RestorableEditorPage(model)));
+                mapping.MapWithPageScope<RestorableEditorViewModel, RestorableEditorPage>(target,
+                    (_, viewModel) => new RestorableEditorPage(viewModel)));
         }
 
         if (!registerFirst)
@@ -129,7 +129,7 @@ public sealed class PageAddressTests
         saved.Sections["main"][1].RestoreKey.Should().Be("editor");
 
         void RegisterCustomPage() =>
-            registrations.AddScoped(_ => customPage = new RestorableEditorPage(new RestorableEditor()));
+            registrations.AddScoped(_ => customPage = new RestorableEditorPage(new RestorableEditorViewModel()));
     }
 
     [AvaloniaTheory]
@@ -137,7 +137,7 @@ public sealed class PageAddressTests
     [InlineData(false)]
     public async Task Push_CustomSession_UsesTheActualPageProvider(bool usePageScopeFactory)
     {
-        var customPage = new RestorableEditorPage(new RestorableEditor());
+        var customPage = new RestorableEditorPage(new RestorableEditorViewModel());
         await using var pageServices = new ServiceCollection()
             .AddSingleton(customPage)
             .BuildServiceProvider(true);
@@ -176,7 +176,7 @@ public sealed class PageAddressTests
         (await navigation.PushAsync<RestorableEditorPage>().WaitAsync(_timeout)).Should()
             .Be(NavigationResult.Completed);
         var page = fixture.Section.CurrentPage!;
-        var original = (RestorableEditor)page.DataContext!;
+        var original = (RestorableEditorViewModel)page.DataContext!;
         original.Draft = "notes";
         page.DataContext = null;
         var saved = await fixture.Session.CaptureAsync(codec).WaitAsync(_timeout);
@@ -193,7 +193,7 @@ public sealed class PageAddressTests
         var result = await restored.Session.RestoreAsync(saved, codec).WaitAsync(_timeout);
 
         result.Status.Should().Be(NavigationResult.Completed);
-        restored.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditor>().Which.Draft.Should()
+        restored.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditorViewModel>().Which.Draft.Should()
             .Be("notes");
     }
 
@@ -208,13 +208,13 @@ public sealed class PageAddressTests
             .AddScoped(provider =>
             {
                 lifetimes.Add(provider.GetRequiredService<PageScopeNavigationTrackingLifetime>());
-                return new RestorableEditor();
+                return new RestorableEditorViewModel();
             })
             .AddAppShell();
         if (customRegistration)
         {
             registrations.AddScoped(provider =>
-                new RestorableEditorPage(provider.GetRequiredService<RestorableEditor>()));
+                new RestorableEditorPage(provider.GetRequiredService<RestorableEditorViewModel>()));
         }
 
         await using var services = registrations.BuildServiceProvider(true);
@@ -227,7 +227,7 @@ public sealed class PageAddressTests
         opened.Should().Be(NavigationResult.Completed);
         factory.CreatedCount.Should().Be(1);
         var page = fixture.Section.CurrentPage!;
-        var original = (RestorableEditor)page.DataContext!;
+        var original = (RestorableEditorViewModel)page.DataContext!;
         original.Draft = "notes";
         page.DataContext = null;
         var state = await fixture.Session.CaptureAsync(new IdentityCodec()).WaitAsync(_timeout);
@@ -247,7 +247,7 @@ public sealed class PageAddressTests
         state.Sections["main"][1].RestoreKey.Should().Be("editor");
         state.Sections["main"][1].State!.Value.Value.Should().Be("notes");
         (await navigation.GoForwardAsync().WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
-        fixture.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditor>().And.NotBeSameAs(original);
+        fixture.Section.CurrentPage!.DataContext.Should().BeOfType<RestorableEditorViewModel>().And.NotBeSameAs(original);
         factory.CreatedCount.Should().Be(2);
         lifetimes.Should().HaveCount(2);
         lifetimes[1].Released.Should().BeFalse();
@@ -259,19 +259,19 @@ public sealed class PageAddressTests
     public async Task Push_PageTypeWithMultipleMappings_RequiresAnExplicitAddress(bool delegateScopes)
     {
         var creations = 0;
-        var editor = ShellPageTarget.ForRegistration<RestorableEditor>();
+        var editor = ShellPageTarget.ForRegistration<RestorableEditorViewModel>();
         var other = ShellPageTarget.ForRegistration<object>();
         await using var services = new ServiceCollection().AddAppShellSession(registration =>
         {
-            registration.MapWithPageScope<RestorableEditor, ContentPage>(editor, (_, model) =>
+            registration.MapWithPageScope<RestorableEditorViewModel, ContentPage>(editor, (_, viewModel) =>
             {
                 creations++;
-                return new ContentPage { DataContext = model };
+                return new ContentPage { DataContext = viewModel };
             });
-            registration.MapWithPageScope<object, ContentPage>(other, (_, model) =>
+            registration.MapWithPageScope<object, ContentPage>(other, (_, viewModel) =>
             {
                 creations++;
-                return new ContentPage { DataContext = model };
+                return new ContentPage { DataContext = viewModel };
             });
         }).BuildServiceProvider(true);
         var factory = services.GetRequiredService<IServiceScopeFactory>();
@@ -292,7 +292,7 @@ public sealed class PageAddressTests
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Push_PageTypeWithRequiredInput_RejectsBeforeResolvingModel(bool delegateScopes)
+    public async Task Push_PageTypeWithRequiredInput_RejectsBeforeResolvingViewModel(bool delegateScopes)
     {
         var resolutions = 0;
         await using var services = new ServiceCollection().AddScoped(provider =>
@@ -322,16 +322,16 @@ public sealed class PageAddressTests
     public async Task WithRestoration_UsesOriginalAddressForNavigationAndCapture(bool useContainer)
     {
         var address = useContainer
-            ? ShellPageTarget.ForRegistration<RestorableEditor>()
-            : ShellPageTarget.Create(_ => new RestorableEditor(), model => new RestorableEditorPage(model));
+            ? ShellPageTarget.ForRegistration<RestorableEditorViewModel>()
+            : ShellPageTarget.Create(_ => new RestorableEditorViewModel(), viewModel => new RestorableEditorPage(viewModel));
         var registered = address.WithRestoration<string>("manual-editor");
         var registrations = new ServiceCollection();
         registrations.AddAppShellSession(mapping =>
         {
             if (useContainer)
             {
-                mapping.MapWithPageScope<RestorableEditor, RestorableEditorPage>(registered,
-                    (_, model) => new RestorableEditorPage(model));
+                mapping.MapWithPageScope<RestorableEditorViewModel, RestorableEditorPage>(registered,
+                    (_, viewModel) => new RestorableEditorPage(viewModel));
             }
         });
         await using var services = registrations.BuildServiceProvider(true);
@@ -339,7 +339,7 @@ public sealed class PageAddressTests
         window.Session.RegisterForRestore(registered);
 
         (await window.Navigation.PushAsync(address).WaitAsync(_timeout)).Should().Be(NavigationResult.Completed);
-        ((RestorableEditor)window.Section.CurrentPage!.DataContext!).Draft = "draft";
+        ((RestorableEditorViewModel)window.Section.CurrentPage!.DataContext!).Draft = "draft";
         var saved = await window.Session.CaptureAsync(new IdentityCodec()).WaitAsync(_timeout);
 
         registered.Should().BeSameAs(address);
@@ -349,11 +349,11 @@ public sealed class PageAddressTests
     }
 
     [Fact]
-    public void WithRestoration_RejectsWrongModelStateAtConfiguration()
+    public void WithRestoration_RejectsWrongViewModelStateAtConfiguration()
     {
-        var registered = ShellPageTarget.ForRegistration<RestorableEditor>();
-        var direct = ShellPageTarget<int>.Create((_, _) => new RestorableEditor(),
-            model => new RestorableEditorPage(model));
+        var registered = ShellPageTarget.ForRegistration<RestorableEditorViewModel>();
+        var direct = ShellPageTarget<int>.Create((_, _) => new RestorableEditorViewModel(),
+            viewModel => new RestorableEditorPage(viewModel));
 
         Action configureRegistered = () => registered.WithRestoration<int>("editor");
         Action configureDirect = () => direct.WithRestoration<int>("editor");
@@ -365,7 +365,7 @@ public sealed class PageAddressTests
     [Fact]
     public void WithRestoration_RejectsReplacingConfiguredMetadata()
     {
-        var address = ShellPageTarget.ForRegistration<RestorableEditor>();
+        var address = ShellPageTarget.ForRegistration<RestorableEditorViewModel>();
         address.WithRestoration<string>("editor", version: 2);
 
         Action change = () => address.WithRestoration<string>("editor", version: 3);
@@ -380,14 +380,14 @@ public sealed class PageAddressTests
     public async Task WithRestoration_RejectsChangingAnAddressAfterItsFirstOpening(bool useContainer)
     {
         var address = useContainer
-            ? ShellPageTarget.ForRegistration<RestorableEditor>()
-            : ShellPageTarget.Create(_ => new RestorableEditor(), model => new RestorableEditorPage(model));
+            ? ShellPageTarget.ForRegistration<RestorableEditorViewModel>()
+            : ShellPageTarget.Create(_ => new RestorableEditorViewModel(), viewModel => new RestorableEditorPage(viewModel));
         await using var services = new ServiceCollection().AddAppShellSession(mapping =>
         {
             if (useContainer)
             {
-                mapping.MapWithPageScope<RestorableEditor, RestorableEditorPage>(address,
-                    (_, model) => new RestorableEditorPage(model));
+                mapping.MapWithPageScope<RestorableEditorViewModel, RestorableEditorPage>(address,
+                    (_, viewModel) => new RestorableEditorPage(viewModel));
             }
         }).BuildServiceProvider(true);
         await using var window = new ShellWindow(services);

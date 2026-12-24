@@ -13,8 +13,8 @@ public sealed class PageProviderTests
     public async Task RegisteredPage_OpensTheExactInstanceFromTheWindowProviderOnTheUiThread()
     {
         // Arrange
-        var model = new object();
-        var page = new RegisteredPage(model);
+        var viewModel = new object();
+        var page = new RegisteredPage(viewModel);
         var services = new PageProvider(page);
         await using var fixture = new PageScopeNavigationFixture(services);
 
@@ -25,7 +25,7 @@ public sealed class PageProviderTests
         // Assert
         result.Should().Be(NavigationResult.Completed);
         fixture.Section.CurrentPage.Should().BeSameAs(page);
-        page.DataContext.Should().BeSameAs(model);
+        page.DataContext.Should().BeSameAs(viewModel);
         services.RequestedTypes.Should().Equal(typeof(RegisteredPage));
         services.ResolvedOnUiThread.Should().BeTrue();
     }

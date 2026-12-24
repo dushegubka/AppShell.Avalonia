@@ -16,7 +16,7 @@ public sealed class PageDestinationTests
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task SharedPageType_UsesTheFactoryOfTheSelectedModel(bool byAddress)
+    public async Task SharedPageType_UsesTheFactoryOfTheSelectedViewModel(bool byAddress)
     {
         // Arrange
         var first = ShellPageTarget.ForRegistration<Version>();
@@ -28,8 +28,8 @@ public sealed class PageDestinationTests
             .AddAppShellSession(pages =>
             {
                 pages.MapWithPageScope<Version, ContentPage>(first,
-                    (_, model) => new ContentPage { DataContext = model });
-                pages.MapWithPageScope<Uri, ContentPage>(second, (_, model) => new ContentPage { DataContext = model });
+                    (_, viewModel) => new ContentPage { DataContext = viewModel });
+                pages.MapWithPageScope<Uri, ContentPage>(second, (_, viewModel) => new ContentPage { DataContext = viewModel });
             }).BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(services);
 
@@ -44,7 +44,7 @@ public sealed class PageDestinationTests
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Reuse_SameViewTypeWithDifferentModelFactories_DistinguishesMappings(bool scoped)
+    public async Task Reuse_SameViewTypeWithDifferentViewModelFactories_DistinguishesMappings(bool scoped)
     {
         // Arrange
         var services = new ServiceCollection().AddAppShellSession(pages =>
@@ -52,14 +52,14 @@ public sealed class PageDestinationTests
             if (scoped)
             {
                 pages.MapWithPageScope<Version, ContentPage>(ShellPageTarget.ForRegistration<Version>(),
-                    (_, model) => new ContentPage { DataContext = model });
+                    (_, viewModel) => new ContentPage { DataContext = viewModel });
                 pages.MapWithPageScope<Uri, ContentPage>(ShellPageTarget.ForRegistration<Uri>(),
-                    (_, model) => new ContentPage { DataContext = model });
+                    (_, viewModel) => new ContentPage { DataContext = viewModel });
                 return;
             }
 
-            pages.Map<Version, ContentPage>(model => new ContentPage { DataContext = model });
-            pages.Map<Uri, ContentPage>(model => new ContentPage { DataContext = model });
+            pages.Map<Version, ContentPage>(viewModel => new ContentPage { DataContext = viewModel });
+            pages.Map<Uri, ContentPage>(viewModel => new ContentPage { DataContext = viewModel });
         });
         await using var container = services.BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(container);
@@ -125,11 +125,11 @@ public sealed class PageDestinationTests
     }
 
     [AvaloniaFact]
-    public async Task Reuse_ModelInstanceAndType_UseOneScopedRegistration()
+    public async Task Reuse_ViewModelInstanceAndType_UseOneScopedRegistration()
     {
         // Arrange
         var services = new ServiceCollection().AddAppShellSession(pages =>
-            pages.MapWithPageScope<Version, ContentPage>((_, model) => new ContentPage { DataContext = model }));
+            pages.MapWithPageScope<Version, ContentPage>((_, viewModel) => new ContentPage { DataContext = viewModel }));
         await using var container = services.BuildServiceProvider(validateScopes: true);
         await using var window = new ShellWindow(container);
         var options = PageOptions.ReuseExisting(1);

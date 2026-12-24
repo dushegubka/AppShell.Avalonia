@@ -82,7 +82,7 @@ public sealed record PageOptions
     public bool ReturnToPreviousSectionOnBack { get; init; }
 
     /// <summary>Scoped to the stack and page group. Mapped targets match by registration, direct targets
-    /// by address instance and direct page or templated model openings by their requested type.
+    /// by address instance and direct page or templated ViewModel openings by their requested type.
     /// For raw ShellPageRequest content, include the destination in the application key.</summary>
     public ShellPageKey? Key { get; init; }
 

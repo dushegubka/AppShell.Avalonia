@@ -26,18 +26,18 @@ public sealed class PageGroupTests
         var options = new PageOptions { Group = group };
 
         // Act
-        (await window.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Completed);
-        var first = window.Section.CurrentPage!.DataContext.Should().BeOfType<GroupStep>().Which;
-        (await window.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Completed);
-        var second = window.Section.CurrentPage!.DataContext.Should().BeOfType<GroupStep>().Which;
+        (await window.Navigation.PushViewModelAsync<GroupStepViewModel>(options)).Should().Be(NavigationResult.Completed);
+        var first = window.Section.CurrentPage!.DataContext.Should().BeOfType<GroupStepViewModel>().Which;
+        (await window.Navigation.PushViewModelAsync<GroupStepViewModel>(options)).Should().Be(NavigationResult.Completed);
+        var second = window.Section.CurrentPage!.DataContext.Should().BeOfType<GroupStepViewModel>().Which;
 
         // Assert
         first.Should().NotBeSameAs(second);
         first.Draft.Should().BeSameAs(second.Draft);
-        (await other.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Rejected);
+        (await other.Navigation.PushViewModelAsync<GroupStepViewModel>(options)).Should().Be(NavigationResult.Rejected);
         var independent = new PageOptions { Group = new ShellPageGroup() };
-        (await other.Navigation.PushViewModelAsync<GroupStep>(independent)).Should().Be(NavigationResult.Completed);
-        var separate = other.Section.CurrentPage!.DataContext.Should().BeOfType<GroupStep>().Which;
+        (await other.Navigation.PushViewModelAsync<GroupStepViewModel>(independent)).Should().Be(NavigationResult.Completed);
+        var separate = other.Section.CurrentPage!.DataContext.Should().BeOfType<GroupStepViewModel>().Which;
         separate.Draft.Should().NotBeSameAs(first.Draft);
         await window.Session.Navigation.GoBackAsync();
         await window.Session.WhenPagesReleasedAsync();
@@ -49,7 +49,7 @@ public sealed class PageGroupTests
         first.Disposed.Should().BeTrue();
         first.Draft.DisposeCount.Should().Be(1);
         separate.Draft.DisposeCount.Should().Be(0);
-        (await window.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Rejected);
+        (await window.Navigation.PushViewModelAsync<GroupStepViewModel>(options)).Should().Be(NavigationResult.Rejected);
     }
 
     [AvaloniaFact]
@@ -63,7 +63,7 @@ public sealed class PageGroupTests
         var group = new ShellPageGroup();
 
         // Act
-        var denied = await first.Navigation.PushViewModelAsync<GroupStep>(new PageOptions
+        var denied = await first.Navigation.PushViewModelAsync<GroupStepViewModel>(new PageOptions
         {
             Section = new ShellSectionId("missing"),
             Group = group
@@ -71,7 +71,7 @@ public sealed class PageGroupTests
 
         // Assert
         denied.Should().Be(NavigationResult.UnknownSection);
-        (await second.Navigation.PushViewModelAsync<GroupStep>(new PageOptions { Group = group }))
+        (await second.Navigation.PushViewModelAsync<GroupStepViewModel>(new PageOptions { Group = group }))
             .Should().Be(NavigationResult.Completed);
     }
 
@@ -97,8 +97,8 @@ public sealed class PageGroupTests
         window.Shell.Items.Add(lazy);
         var navigation = window.Session.Navigation;
         (await navigation.SelectSectionAsync(id)).Should().Be(NavigationResult.Completed);
-        (await window.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Completed);
-        var draft = lazy.CurrentPage!.DataContext.Should().BeOfType<GroupStep>().Which.Draft;
+        (await window.Navigation.PushViewModelAsync<GroupStepViewModel>(options)).Should().Be(NavigationResult.Completed);
+        var draft = lazy.CurrentPage!.DataContext.Should().BeOfType<GroupStepViewModel>().Which.Draft;
 
         // Act
         await navigation.SelectSectionAsync(new ShellSectionId("main"));
@@ -111,8 +111,8 @@ public sealed class PageGroupTests
         draft.DisposeCount.Should().Be(1);
         reopened.Should().Be(NavigationResult.Completed);
         lazy.NavigationStack.Should().ContainSingle();
-        (await window.Navigation.PushViewModelAsync<GroupStep>(options)).Should().Be(NavigationResult.Completed);
-        lazy.CurrentPage!.DataContext.Should().BeOfType<GroupStep>().Which.Draft.Should().NotBeSameAs(draft);
+        (await window.Navigation.PushViewModelAsync<GroupStepViewModel>(options)).Should().Be(NavigationResult.Completed);
+        lazy.CurrentPage!.DataContext.Should().BeOfType<GroupStepViewModel>().Which.Draft.Should().NotBeSameAs(draft);
     }
 
     [AvaloniaFact]
@@ -137,10 +137,10 @@ public sealed class PageGroupTests
         };
 
         // Act
-        var denied = await window.Navigation.PushViewModelAsync<GroupStep>(options);
+        var denied = await window.Navigation.PushViewModelAsync<GroupStepViewModel>(options);
         await window.Session.WhenPagesReleasedAsync();
         reject = false;
-        var retry = await window.Navigation.PushViewModelAsync<GroupStep>(options);
+        var retry = await window.Navigation.PushViewModelAsync<GroupStepViewModel>(options);
 
         // Assert
         denied.Should().Be(NavigationResult.Rejected);

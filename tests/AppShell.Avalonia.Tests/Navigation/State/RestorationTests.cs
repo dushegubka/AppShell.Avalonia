@@ -88,8 +88,8 @@ public sealed class RestorationTests
         await using (var first = new ShellWindow(services))
         {
             await first.Navigation.PushAsync(AppShellPages.FlightStatus, 422, token).WaitAsync(_timeout);
-            var model = first.Section.CurrentPage!.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;
-            model.Draft = "notes";
+            var viewModel = first.Section.CurrentPage!.DataContext.Should().BeOfType<FlightStatusViewModel>().Which;
+            viewModel.Draft = "notes";
             await first.Navigation.PushAsync(new ShellPageRequest("private"), token).WaitAsync(_timeout);
             await first.Navigation.PushAsync(AppShellPages.FlightStatus, 777, token).WaitAsync(_timeout);
             saved = await first.Session.CaptureAsync(codec, token).WaitAsync(_timeout);

@@ -33,9 +33,9 @@ internal sealed class DocumentFilterDemo
     {
         var result = await (resizable
             ? _bottomSheets.ShowAsync<DocumentFilters, DocumentFilters>(
-                _current, static context => new DocumentFilterEditor(context), _detents)
+                _current, static context => new DocumentFilterViewModel(context), _detents)
             : _bottomSheets.ShowAsync<DocumentFilters, DocumentFilters>(
-                _current, static context => new DocumentFilterEditor(context)));
+                _current, static context => new DocumentFilterViewModel(context)));
 
         if (result is OverlayResult<DocumentFilters>.Completed applied)
         {
