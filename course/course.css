@@ -1,11 +1,9 @@
 .pocket-book .slinks a{line-height:1.45;padding-block:8px}
 .pocket-book .slinks b{line-height:1.45}
-.course-outcomes{list-style:none;padding:0;margin:0;color:var(--text)}
-.course-outcomes li{padding:14px 0;border-bottom:1px solid var(--line)}
-.course-outcomes li:last-child{border-bottom:0}
-.course-outcomes a{display:inline-block;font-weight:600;margin-bottom:4px}
-.course-outcomes a:hover{text-decoration:underline;text-underline-offset:3px}
-.course-outcomes span{display:block}
+.book-start{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;margin:20px 0}
+.book-start .text-link{padding-block:10px}
+.pocket-book .codebox figcaption span{overflow-wrap:anywhere;min-width:0}
+.pocket-book .codebox .copy{flex:none}
 .pocket-book .book-cover{display:grid;align-items:center;gap:12px;grid-template-columns:3fr 1fr;margin:24px 0}
 .pocket-book .book-cover img,.book-figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
 .pocket-book .book-figure{max-width:100%;margin:24px auto;text-align:center}

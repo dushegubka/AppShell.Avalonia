@@ -303,16 +303,34 @@ public sealed class LedgerStore
         {
             if (_current is not null) return;
             Directory.CreateDirectory(Folder);
-            if (File.Exists(PathToBook))
+            string data;
+            try
             {
-                var data = await File.ReadAllTextAsync(PathToBook);
-                _current = JsonSerializer.Deserialize(data, BookJson.Default.Book)
-                    ?? throw new JsonException("Invalid book");
+                data = await File.ReadAllTextAsync(PathToBook);
             }
-            else
+            catch (FileNotFoundException)
             {
                 _current = Book.Example(DateOnly.FromDateTime(DateTime.Today));
+                return;
             }
+
+            var book = JsonSerializer.Deserialize(data, BookJson.Default.Book);
+            if (book is not { Limit: > 0, Entries.Length: > 0 })
+            {
+                throw new JsonException("Invalid book");
+            }
+
+            var ids = new HashSet<int>();
+            foreach (var entry in book.Entries)
+            {
+                if (entry is not { Id: > 0, Note: not null } ||
+                    entry.Id >= book.NextId || !ids.Add(entry.Id))
+                {
+                    throw new JsonException("Invalid receipt");
+                }
+            }
+
+            _current = book;
         }
         finally
         {
@@ -897,7 +915,7 @@ ${content}
               ${action('Sam','ReviewSam')}
             </WrapPanel>
             <Border CornerRadius="16" Background="White" ClipToBounds="True">
-              <NavigationPage Height="230" shell:AppShell.Region="{Binding Reader}"
+              <NavigationPage Height="280" shell:AppShell.Region="{Binding Reader}"
                               shell:AppShell.ClearRootOnBack="True" />
             </Border>`:''}`)}
         </ContentPage>
@@ -994,15 +1012,7 @@ ${content}
                       <TextBlock Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center"
                                  FontWeight="SemiBold" Text="{Binding ${prefix}Value}" />
                     </Grid>`;
-    put('Views/MainView.axaml',`<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:shell="using:AppShell.Avalonia.Controls"
-             xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
-             xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
-             xmlns:m="using:PocketLedger.Models"
-             xmlns:vm="using:PocketLedger.ViewModels"
-             x:Class="PocketLedger.Views.MainView" x:DataType="vm:HomeViewModel">${templates}
-  <hosting:AppShellOverlayHost x:Name="Layers" MaxVisibleToasts="2"
+    const shell=`  <hosting:AppShellOverlayHost x:Name="Layers" MaxVisibleToasts="2"
           ShowBottomSheetHandle="True" BottomSheetScrollMode="HandleOnly"
           MaxBottomSheetWidth="480" BottomSheetHorizontalAlignment="Center">
     <shell:AppShell x:Name="Shell" Background="{StaticResource Paper}">
@@ -1065,7 +1075,25 @@ ${n>=10?`            <Button x:Name="DesktopBack" Content="←" Command="{Bindin
         </ContentPage>
       </sections:ShellSection>${budget}
     </shell:AppShell>
-  </hosting:AppShellOverlayHost>
+  </hosting:AppShellOverlayHost>`;
+    put('Views/MainView.axaml',`<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:AppShell.Avalonia.Controls"
+             xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
+             xmlns:hosting="using:AppShell.Avalonia.Overlays.Hosting"
+             xmlns:m="using:PocketLedger.Models"
+             xmlns:vm="using:PocketLedger.ViewModels"
+             x:Class="PocketLedger.Views.MainView" x:DataType="vm:HomeViewModel">${templates}
+  <Grid>
+${shell.replace(/^  /gm,'    ')}
+    <StackPanel x:Name="LoadFailure" IsVisible="False" VerticalAlignment="Center"
+                HorizontalAlignment="Center" Margin="24" Spacing="12" MaxWidth="420">
+      <TextBlock Classes="heading" Text="Could not load the ledger" TextWrapping="Wrap" />
+      <TextBlock Text="Check access to book.json or restore a valid copy, then try again."
+                 TextWrapping="Wrap" />
+      <Button x:Name="RetryLoad" Content="Retry" Classes="primary" />
+    </StackPanel>
+  </Grid>
 </UserControl>`)
 }
 
@@ -1128,25 +1156,42 @@ ${di?`
 
     private ${n>=2?'async ':''}void Start(object? sender, RoutedEventArgs args)
     {
-        if (_closed || sender is not MainView view) return;
+        if (_closed || _view is not { } view) return;
         view.Loaded -= Start;${n>=2?`
+        view.RetryLoad.Click -= Start;
         view.IsEnabled = false;
+        var store = ${di?'_scope.ServiceProvider.GetRequiredService<LedgerStore>()':'_store'};
         try
         {
-            var store = ${di?'_scope.ServiceProvider.GetRequiredService<LedgerStore>()':'_store'};
             await store.LoadAsync();
-            if (_closed) return;
-            view.DataContext = ${di?'_scope.ServiceProvider.GetRequiredService<HomeViewModel>()':'_home = new HomeViewModel(_session, store)'};${n>=12?`
-            await BookmarkStore.RestoreAsync(view.Session, store, _startup.Token);`:''}
         }
         catch (Exception ex)
         {
-            if (!_closed) view.Session.Toasts.Notify(ex.Message);
+            if (_closed) return;
+            System.Diagnostics.Trace.TraceError(ex.ToString());
+            view.Layers.IsVisible = false;
+            view.LoadFailure.IsVisible = true;
+            view.RetryLoad.Click += Start;
+            view.IsEnabled = true;
+            view.RetryLoad.Focus();
+            return;
         }
-        finally
+
+        if (_closed) return;
+        view.LoadFailure.IsVisible = false;
+        view.Layers.IsVisible = true;
+        view.DataContext = ${di?'_scope.ServiceProvider.GetRequiredService<HomeViewModel>()':'_home = new HomeViewModel(_session, store)'};${n>=12?`
+        try
         {
-            if (!_closed) view.IsEnabled = true;
-        }`:`
+            await BookmarkStore.RestoreAsync(view.Session, store, _startup.Token);
+        }
+        catch (Exception ex)
+        {
+            if (_closed) return;
+            System.Diagnostics.Trace.TraceError(ex.ToString());
+            view.Session.Toasts.Notify("Could not restore the saved page.");
+        }`:''}
+        if (!_closed) view.IsEnabled = true;`:`
         view.DataContext = ${di?'_scope.ServiceProvider.GetRequiredService<HomeViewModel>()':'_home = new HomeViewModel(_session)'};`}
     }
 
@@ -1154,7 +1199,11 @@ ${di?`
     {
         if (_closed) return;
         _closed = true;
-        if (_view is not null) _view.Loaded -= Start;${n>=12?`
+        if (_view is not null)
+        {
+            _view.Loaded -= Start;
+            _view.RetryLoad.Click -= Start;
+        }${n>=12?`
         _startup.Cancel();
         _startup.Dispose();`:''}${di?`
         await _scope.DisposeAsync();`:`

@@ -38,71 +38,92 @@ function coursePage(current,body,outline){
 
 function courseHome(){
     const routes=[
-        ['shell','Открыть журнал из сводки|Open Journal from Home','SelectSectionAsync'],
-        ['resize','Перенести нижнюю панель вбок|Move the bar to the side','NavigationLayouts'],
-        ['receipt','Показать детали операции|Show a transaction receipt','PushAsync'],
-        ['result','Получить сумму из редактора|Get an amount back from an editor','PushForResultAsync'],
-        ['guard','Защитить несохранённый ввод|Protect unsaved input','CanLeaveCommand'],
-        ['reader','Сменить чек в соседней области|Switch the receipt in another pane','ReplaceStackAsync'],
-        ['stack','Вернуться к конкретному чеку|Return to a specific receipt','PopToAsync'],
-        ['sheet','Открыть панель изменения лимита|Open a bottom sheet to edit the spending limit','BottomSheets.ShowAsync'],
-        ['windows','Открыть второе окно|Open a second window','OpenShellWindowAsync']
-    ];
-    const outcomes=[
-        ['resize','Адаптивное меню|Adaptive menus','Настроите нижнее меню на телефоне и боковую панель на компьютере. При изменении ширины окна открытая страница останется на месте.|Set up a bottom bar on a phone and a sidebar on desktop. Keep the current page open as the window changes size.'],
-        ['stack','История переходов|Navigation history','Настроите отдельную историю для каждого раздела. Разберётесь, куда ведёт кнопка «Назад» и как запросить подтверждение, если на странице остались несохранённые изменения.|Give each section its own history and make Back return to the right page while protecting unsaved changes.','guard','Кнопка «Назад»|Back and leave guards'],
-        ['result','Обмен данными между страницами|Passing data between pages','Откроете редактор из ViewModel, передадите ему данные и отличите подтверждённый результат от отмены.|Open an editor from a ViewModel, pass it data and distinguish a confirmed result from a cancellation.'],
-        ['reader','Список и детали|List and detail','Покажете карточку рядом со списком на широком экране и разберётесь, как заменить её без лишних шагов в истории.|Show details beside a list on a wide screen and replace them without adding extra steps to the history.'],
-        ['sheet','BottomSheet','Выберете, когда открыть нижнюю панель, привязать Popup к кнопке или показать уведомление.|Decide when to use a bottom sheet, anchor a popup to a button or show a toast.','popup','Popup и уведомления|Popups and toasts'],
-        ['links','Deep Links','Откроете нужную страницу по URI и научитесь восстанавливать её после перезапуска приложения.|Navigate directly to a page by URI and learn how to restore it after the app restarts.','bookmark','Восстановление состояния|State restoration'],
-        ['windows','Несколько окон|Multiple windows','Выделите каждому окну свою сессию и подпишетесь на события навигации конкретного окна.|Give each window its own session and subscribe to navigation events for that window.']
+        ['shell','Переключить раздел и сохранить его историю|Switch sections and keep their history','SelectSectionAsync'],
+        ['context','Получить навигатор текущего окна|Get the window navigator','AppShellSession.Navigation'],
+        ['receipt','Открыть страницу по выбранной записи|Open details for a selected item','PushAsync'],
+        ['stack','Вернуться к конкретному экземпляру страницы|Return to a specific page instance','PopToAsync'],
+        ['result','Получить новую операцию из редактора|Get a new entry from the editor','PushForResultAsync'],
+        ['guard','Подтвердить выход с несохранёнными изменениями|Confirm leaving with unsaved edits','CanLeaveCommand'],
+        ['reader','Заменить историю вложенной области|Replace a nested region’s history','ReplaceStackAsync'],
+        ['resize','Переместить меню при изменении ширины|Move the menu when width changes','NavigationLayouts'],
+        ['finish','Изменить вид меню для одной раскладки|Customize one menu layout','MenuTemplate'],
+        ['sheet','Получить число из нижней панели|Return a number from a bottom sheet','BottomSheets.ShowAsync'],
+        ['popup','Открыть выбор у кнопки|Show choices next to a button','Popups.ShowAsync'],
+        ['search','Выполнять поиск, пока страница активна|Search while the page is current','LifecycleOperation.WhileCurrent'],
+        ['links','Открыть страницу по URI в другом разделе|Open a page in another section by URI','Links.OpenDetailedAsync'],
+        ['bookmark','Восстановить страницы после перезапуска|Restore pages on restart','CaptureAsync / RestoreAsync'],
+        ['windows','Отслеживать переходы в отдельном окне|Observe navigation in a specific window','NavigationEvents']
     ];
     const outline=[
         ['outcomes',T('Чему вы научитесь','What you’ll learn')],
         ['project',T('Учебный проект','Example project')],
         ['routes',T('Выбор API','Choosing an API')],
-        ['sources',T('Исходники','Source code')],
+        ['sources',T('Варианты проекта','Project variants')],
         ['run',T('Запуск','Run the app')]
     ];
+    const chapterLink=id=>go('course/'+id,esc(t(course.chapters.find(ch=>ch.id===id).title)),'text-link');
     const body=`<h1>${t(course.title)}</h1>
-        <p class="lead">${T('Этот курс поможет вам спроектировать навигацию в приложении для Windows и Android. Вы разберётесь, когда переключать раздел, когда открывать новую страницу и как вернуть пользователя туда, где он остановился.','This course teaches you how to design navigation for a Windows and Android app. Learn when to switch sections, when to open a new page and how to bring people back to where they left off.')}</p>
-        <p>${T('Для старта достаточно знать основы C# и XAML. Начните с главы ','You only need basic C# and XAML. Start with ')}${go('course/shell',T('«Разделы, страницы и меню»','Sections, pages and menus'),'text-link')}${T('. Главы про Microsoft DI и CommunityToolkit.Mvvm можно пропустить, если вы не используете эти библиотеки.','. You can skip the Microsoft DI and CommunityToolkit.Mvvm chapters if you don’t use those libraries.')}</p>
+        <p class="lead">${T('Курс для разработчиков, которые знакомы с C# и XAML и хотят организовать навигацию в приложении для Windows и Android. Вы научитесь выбирать стек для перехода, передавать данные между страницами и управлять возвратом.','This course is for developers familiar with C# and XAML who are building navigation for Windows and Android. You’ll learn which stack a page belongs to, how to pass data between pages and how to control Back.')}</p>
         <section id="outcomes"><h2>${outline[0][1]}</h2>
-          <ul class="course-outcomes">${outcomes.map(([id,label,description,related,relatedLabel])=>
-              `<li>${go('course/'+id,t(label),'text-link')}${related?' · '+go('course/'+related,t(relatedLabel),'text-link'):''}<span>${t(description)}</span></li>`).join('')}</ul>
+          <p>${T('В первых трёх главах вы разберёте один переход целиком. Сначала объявите разделы в XAML, затем получите навигатор окна во ViewModel и откроете страницу из списка. Проследите, что останется в истории после переключения разделов и куда приведёт Back.','The first three chapters follow one complete navigation flow. Declare sections in XAML, obtain the window navigator in a ViewModel and open a detail page from a list. See what stays in each stack when you switch sections and where Back takes you.')}</p>
+          <p>${T('Дальше вы научитесь возвращать результат из редактора, защищать несохранённые данные и вести отдельную историю внутри страницы. Затем настроите меню для разной ширины окна, формы, Deep Links и восстановление страниц.','Next, return a result from an editor, guard unsaved changes and manage a separate stack inside a page. Later chapters cover responsive menus, overlays, Deep Links and restoring pages.')}</p>
+          <p>${T('Начните с главы «','Start with “')}${chapterLink('shell')}${T('». Основной путь использует обычный C#. В конце — две независимые главы для проектов с Microsoft DI и CommunityToolkit.Mvvm.','”. The main path uses plain C#. The last two chapters cover Microsoft DI and CommunityToolkit.Mvvm independently.')}</p>
         </section>
         <section id="project"><h2>${outline[1][1]}</h2>
-          <p>${T('В примерах курса мы используем PocketLedger — приложение для учёта личных расходов. Один и тот же чек можно открыть из журнала, из сводки или по ссылке. От этого зависит, куда вернёт кнопка «Назад».','Every chapter uses PocketLedger, a personal expense tracker. You can open the same receipt from the journal, the summary or a link. Where you start determines which pages appear in the history and where Back takes you.')}</p>
+          <p>${T('PocketLedger — готовый проект, на котором показаны все переходы. Один и тот же чек можно открыть из сводки, из журнала или по ссылке. Вы увидите, почему в каждом случае Back может вести на другую страницу.','PocketLedger is the complete sample used throughout the course. The same receipt opens from a dashboard, a journal or a link. You’ll see why Back can lead to a different page in each case.')}</p>
           <figure class="book-cover"><img src="assets/course/home2.png" alt="PocketLedger · Windows"><img src="assets/course/android-home.png" alt="PocketLedger · Android"></figure>
-          <p>${T('В каждой главе указаны файлы и строки готового проекта. Чтобы найти конкретный вызов, выберите задачу в таблице.','Each chapter points to files and line numbers in the full project. To find a specific API call, choose a task in the table.')}</p>
+          <p>${T('Чтобы повторить примеры, скачайте один архив. У выдержек из архива указаны вариант проекта, файл и строки. Сокращённая разметка и альтернативы для вашего приложения подписаны отдельно.','Download one archive to follow along. Excerpts from the archive include the variant, file and line numbers. Simplified markup and alternatives for your app are labeled separately.')}</p>
+          <div class="book-start"><button type="button" class="button primary" data-course-zip="plain">${T('Скачать проект на C#','Download C# project')} · ZIP</button>
+          ${go('course/overview/run',T('Как запустить','Run instructions'),'text-link')}
+          ${go('course/overview/sources',T('Другие варианты','Other variants'),'text-link')}</div>
         </section>
         <section id="routes"><h2>${outline[2][1]}</h2>
           <div class="table-wrap"><table><thead><tr><th>${T('Задача','Goal')}</th><th>AppShell</th></tr></thead><tbody>${routes.map(([id,label,api])=>'<tr><td>'+go('course/'+id,t(label),'text-link')+'</td><td><code>'+api+'</code></td></tr>').join('')}</tbody></table></div></section>
         <section id="sources"><h2>${outline[3][1]}</h2>
-          <p>${T('Во всех архивах одна и та же программа для обеих платформ. В базовом варианте C# объекты создаются вручную, а команды привязываются к методам ViewModel средствами Avalonia.','Each archive contains the same app for both platforms. In the base C# version, you create dependencies by hand and use Avalonia to bind commands to ViewModel methods.')}</p>
+          <p>${T('Во всех четырёх вариантах одинаковые экраны и переходы. В варианте C# приложение само создаёт зависимости, а кнопки привязаны к публичным методам.','All four variants use the same screens and navigation. In the C# variant the app creates dependencies directly and buttons bind to public methods.')}</p>
+          <p>${chapterLink('di')}${T(' — создание и освобождение зависимостей каждого окна.',' covers window-scoped dependencies and disposal.')} ${chapterLink('toolkit')}${T(' — генерация команд и наблюдаемых свойств. Если нужны обе возможности, выберите DI + CommunityToolkit.Mvvm.',' covers generated commands and observable properties. Choose DI + CommunityToolkit.Mvvm to use both.')}</p>
           ${courseDownloads()}
-          <p>${go('course/di','Microsoft DI','text-link')} ${T('управляет созданием и освобождением объектов.','manages object creation and disposal.')} ${go('course/toolkit','CommunityToolkit.Mvvm','text-link')} ${T('генерирует свойства и команды. Пакеты можно использовать независимо.','generates properties and commands. The packages are independent.')}</p>
         </section>
         <section id="run"><h2>${outline[4][1]}</h2>
-          <p>${T('Откройте PocketLedger.slnx в папке архива. Нужен .NET 11 SDK. Если пакет Dushegubka.AppShell.Avalonia 1.0.0 недоступен в вашем источнике NuGet, положите актуальный .nupkg в папку packages рядом с решением. Первая команда создаёт отдельный кеш, чтобы не подхватить старую сборку с тем же номером.','Open PocketLedger.slnx from the archive using the .NET 11 SDK. If Dushegubka.AppShell.Avalonia 1.0.0 is unavailable on your feed, place the current .nupkg in a packages folder beside the solution. The first command isolates the package cache from older builds with the same version.')}</p>
-          ${block('$env:NUGET_PACKAGES = Join-Path $PWD ".packages"\ndotnet run --project PocketLedger.Desktop','PowerShell · Windows')}
-          <p>${T('Для Android нужны workload android и Android SDK. Подключите одно устройство или эмулятор с Android 14 и выше. Команды выполняются из папки с решением.','Android needs the android workload and Android SDK. Connect a single device or emulator running Android 14 or later. Run from the solution directory.')}</p>
-          ${block('adb devices\ndotnet build PocketLedger.Android -t:Run -f net11.0-android','Terminal · Android')}
-          <p>${T('Все версии на одном устройстве используют одну локальную книгу. Пример хранит вымышленные данные без шифрования и синхронизации с банком.','All variants on a device share a local ledger. This sample stores fictional data without encryption or bank synchronization.')}</p>
+          <p>${T('Установите .NET 11 SDK и распакуйте ZIP. Откройте терминал в папке с PocketLedger.slnx. При первом запуске .NET загрузит зависимости из NuGet.org, включая Dushegubka.AppShell.Avalonia 1.0.0.','Install the .NET 11 SDK and extract the ZIP. Open a terminal in the folder containing PocketLedger.slnx. On first run, .NET restores dependencies from NuGet.org, including Dushegubka.AppShell.Avalonia 1.0.0.')}</p>
+          ${block('dotnet run --project PocketLedger.Desktop','PowerShell · Windows')}
+          <p>${T('Для Android нужны Android SDK, JDK и рабочая нагрузка android. Выполните первую команду один раз, если она ещё не установлена. Подключите одно устройство или эмулятор с Android 14 или новее. В выводе adb devices его статус должен быть device.','Android requires the Android SDK, JDK and android workload. Run the first command once if the workload is missing. Connect one device or emulator running Android 14 or later. Its status in adb devices should be device.')}</p>
+          ${block('dotnet workload install android\nadb devices\ndotnet build PocketLedger.Android -t:Run -f net11.0-android','Terminal · Android')}
+          <p>${T('Откройте Home → Open journal → Groceries. Если приложение сразу показало другой экран, проверьте сохранённую закладку. Варианты проекта используют общие файлы на одном устройстве. Закройте предыдущий экземпляр перед сменой варианта. Используйте только тестовые данные. Пример хранит их без шифрования.','Open Home → Open journal → Groceries. If the app starts on a different screen, check for a saved bookmark. Variants on the same device share files. Close the previous instance before switching variants. Use sample data only. The files are unencrypted.')} ${go('course/bookmark/part-3',T('Как вернуться к исходному состоянию','Restoring the original sample data'),'text-link')}</p>
         </section>
-        <div class="also">${go('course/shell',T('Разделы, страницы и меню →','Sections, pages and menus →'))}</div>`;
+        <div class="also">${chapterLink('shell')}</div>`;
     return coursePage('',body,outline);
 }
 
+function courseFigure(shot,label){
+    const platform=shot.startsWith('android-')?'Android':'Windows';
+    const src='assets/course/'+shot+'.png';
+    return `<figure class="book-figure ${platform==='Android'?'phone':''}">
+        <a target="_blank" rel="noopener" href="${src}"><img src="${src}" alt="${esc(t(label))}"></a>
+        <figcaption>PocketLedger · ${platform}</figcaption></figure>`;
+}
+
 function courseExample(part,variants){
+    if(part.image)return courseFigure(part.image,part.alt);
     if(part.table)return table(part.table[0],part.table.slice(1));
-    if(part.place)return placedCode(part.code,part.place);
+    if(part.place){
+        const label=part.outline?T('Сокращённая разметка','Simplified markup'):T('Вариант для своего проекта','Alternative for your app');
+        return block(part.code,label+' · '+part.place);
+    }
     const option=courseSources[part.variant];
     const files=variants[part.variant]??=courseProject(15,option);
-    const lines=files[part.file].split('\n').slice(part.from-1,part.to);
+    const file=files[part.file];
+    const lines=file.split('\n').slice(part.from-1,part.to);
     const indent=Math.min(...lines.filter(line=>line.trim()).map(line=>line.search(/\S/)));
     const source=lines.map(line=>line.slice(indent)).join('\n');
-    return placedCode(source,part.file+' · '+part.from+'–'+part.to+' · '+option.label);
+    const range=part.from===part.to?part.from:part.from+'–'+part.to;
+    const label=option.label+' · '+part.file+' · '+range;
+    const xaml=part.file.endsWith('.axaml');
+    const imports=xaml
+        ? [...file.matchAll(/xmlns:(\w+)="[^"]+"/g)].filter(m=>source.includes(m[1]+':')&&!source.includes(m[0])).map(m=>m[0])
+        : file.split('\n').filter(line=>line.startsWith('using ')&&!source.includes(line));
+    const help=imports.length?`<details class="snippet-help"><summary>${xaml?T('Префиксы этого файла','Prefixes in this file'):T('Директивы using этого файла','Using directives in this file')}</summary><pre>${esc(imports.join('\n'))}</pre></details>`:'';
+    return block(source,label,help);
 }
 
 function courseArticle(chapter){
@@ -110,20 +131,20 @@ function courseArticle(chapter){
     const sections=chapter.sections.map(([title,body,...examples],i)=>[
         'part-'+i,t(title),paragraphs(body)+examples.map(p=>courseExample(p,versions)).join('')
     ]);
-    const shot=chapter.image;
-    const platform=shot?.startsWith('android-')?'Android':'Windows';
-    const image=shot?`<figure class="book-figure ${platform==='Android'?'phone':''}">
-        <a target="_blank" rel="noopener" href="assets/course/${shot}.png"><img src="assets/course/${shot}.png" alt="${esc(t(chapter.title))}"></a>
-        <figcaption>PocketLedger · ${platform}</figcaption></figure>`:'';
-    const links=chapter.guides.map(id=>go('docs/'+id,esc(t(guides.find(x=>x.id===id).title))))
-        .concat(chapter.examples.map(id=>go('handbook/'+id,'Handbook · '+esc(t(recipes.find(x=>x.id===id).title)))));
+    const image=chapter.image?courseFigure(chapter.image,chapter.title):'';
     const list=course.chapters;
+    const links=(chapter.seeAlso||[]).map(id=>go('course/'+id,T('Курс','Course')+' · '+esc(t(list.find(x=>x.id===id).title))))
+        .concat(chapter.guides.map(id=>go('docs/'+id,T('Руководство','Guide')+' · '+esc(t(guides.find(x=>x.id===id).title)))))
+        .concat(chapter.examples.map(id=>go('handbook/'+id,'Handbook · '+esc(t(recipes.find(x=>x.id===id).title)))));
     const index=list.indexOf(chapter);
     const neighbor=(item,label)=>go(item?'course/'+item.id:'course','<small>'+label+'</small>'+esc(item?t(item.title):T('Обзор курса','Course overview')));
     const body=`<h1>${esc(t(chapter.title))}</h1>
-        <p class="lead">${rich(chapter.story)}</p>${courseDiagram(chapter.id)}${image}
+        <p class="lead">${rich(chapter.goal)}</p>
+        ${paragraphs(chapter.story)}${courseDiagram(chapter.id)}${image}
         ${sections.map(([key,title,html])=>`<section id="${key}"><h2>${esc(title)}</h2>${html}</section>`).join('')}
-        <section id="sources"><h2>${T('Исходники','Source code')}</h2>${courseDownloads()}</section>
+        <section id="sources"><h2>${T('Исходники','Source code')}</h2>
+        <p>${T('Название архива указано над выдержкой из файла.','The file header identifies the source archive.')} ${go('course/overview/run',T('Запуск на Windows и Android','Run on Windows and Android'),'text-link')}</p>
+        ${courseDownloads()}</section>
         <div class="also">${links.join('')}</div>
         <nav class="chapter-nav">${neighbor(list[index-1],T('Назад','Previous'))}${neighbor(list[index+1],T('Далее','Next'))}</nav>`;
     return coursePage(chapter.id,body,[...sections,['sources',T('Исходники','Source code')]]);

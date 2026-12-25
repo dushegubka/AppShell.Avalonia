@@ -283,21 +283,97 @@ function courseDiagram(id){
     return draw('course-'+id,title,rows);
 }
 const coursePictures={
-    shell:[stackPicture,'Три раздела PocketLedger|PocketLedger sections',[['Home','Balance'],['Journal','List','Groceries'],['Family','Budget']]],
-    context:[ownerPicture,'Одна книга для двух окон|One book for two windows',['App · LedgerStore',['MainScope','AppShellSession','HomeViewModel'],['BoardWindow','BoardShell','Members']]],
-    di:[ownerPicture,'Границы DI в PocketLedger|PocketLedger DI scopes',['App · root provider','LedgerStore · Singleton',['MainScope','AppShellSession A','HomeViewModel','MainView'],['OpenShellWindowAsync','AppShellSession B','BoardWindow']]],
-    toolkit:[processPicture,'Нажатие Open journal|Pressing Open journal',[['Button.Command','JournalCommand'],['RelayCommand','HomeViewModel.Journal()'],['INavigator','SelectSectionAsync("journal")']]],
-    resize:[interfacePicture,'Ширина PocketLedger в DIP|PocketLedger width in DIP',[['bar phone','420','Bar'],['rail','720','Rail'],['left','1080','Sidebar']]],
-    finish:[ownerPicture,'Что меняет MenuTemplate|What MenuTemplate changes',['AppShell',['Sidebar','WORKSPACE','NavigationItemsPresenter'],['Content','Journal','Receipt']]],
-    receipt:[dialogPicture,'Открытие Groceries|Opening Groceries',[['EntryRowViewModel','AppShell'],['out','PushAsync · Entry #3'],['in','NavigationResult.Completed']]],
-    stack:[stackPicture,'Возврат к одному чеку|Back to a specific receipt',[['Explain','Journal','Receipt','Account'],['Compare','Journal','Receipt','Account','Member'],['PopTo','Journal','Receipt']]],
-    result:[dialogPicture,'Данные между страницами|Data across the page boundary',[['HomeViewModel','ComposeViewModel'],['out','ComposeRequest · Expense'],['in','Completed → Entry'],['in','Back → Closed']]],
-    guard:[decisionPicture,'Можно ли закрыть редактор?|Can the editor close?',[['Save → _accepting','Allow'],['Пусто|Empty','Allow'],['Правки|Edits','ConfirmAsync → true / false']]],
-    reader:[stackPicture,'Смена покупки в Family|Changing the purchase in Family',[['Journal','List','Receipt #1'],['Reader · Alex','Groceries','Account'],['Reader · Sam','Metro pass']]],
-    sheet:[interfacePicture,'Панель изменения лимита|Monthly limit sheet',[['sheet-low phone','48%','Limit'],['sheet-high phone','80%','Limit'],['bounded','Windows','≤ 480 DIP']]],
-    popup:[interfacePicture,'Выбор участника|Member filter',[['popup phone','Everyone','Filter'],['plain phone','Sam','Metro pass']]],
-    search:[lifetimePicture,'Поиск заметки|Filtering notes',[['0 ms','100 ms','350 ms','Receipt'],['Query','M','Me','Me','~Me'],['Search','~Wait','~Reset','Run','!Off']]],
-    links:[processPicture,'Из Home в Journal и обратно|From Home to Journal and back',[['/entry/3','Groceries'],['Journal','Receipt #3'],['Back 1','Journal'],['Back 2','Home']]],
-    bookmark:[routePicture,'Какие данные восстанавливаются|What is restored',['workspace.json + book.json',['entry','RestoreKey'],['3','Entry.Id'],['ReceiptViewModel','Groceries']]],
-    windows:[ownerPicture,'Какие данные обновляет каждый источник|What each source updates',['PocketLedger',['LedgerStore.Changed','HomeViewModel.Total','BoardWindow.Remaining'],['Session A · PagePushed','HomeViewModel.Opened']]]
+    shell:[processPicture,'Как Journal сохраняет открытый чек|How Journal keeps a receipt open',[
+        ['Home → Open journal','SelectSectionAsync выбирает Journal. Виден список.|SelectSectionAsync selects Journal and shows the list.'],
+        ['Journal → Groceries','PushAsync открывает чек поверх списка.|PushAsync opens the receipt above the list.'],
+        ['Home','Видна сводка. Чек остаётся в стеке Journal.|The dashboard returns. The receipt stays on the Journal stack.'],
+        ['Open journal','SelectSectionAsync снова показывает тот же чек.|SelectSectionAsync shows the same receipt again.']
+    ]],
+    context:[processPicture,'Как команда получает навигатор окна|How a command gets the window navigator',[
+        ['App → MainScope','Для окна создаётся своя AppShellSession.|Each window gets its own AppShellSession.'],
+        ['MainView','Shell.Session и Layers.Session получают одну сессию.|Shell.Session and Layers.Session share that session.'],
+        ['Loaded → HomeViewModel','MainScope задаёт DataContext. Модель получает INavigator из session.Navigation.|MainScope sets the DataContext. The model gets its INavigator from session.Navigation.'],
+        ['Journal()','SelectSectionAsync меняет раздел только в этом окне.|SelectSectionAsync switches sections in this window only.']
+    ]],
+    di:[ownerPicture,'AddAppShell() и область каждого окна|AddAppShell() and per-window scopes',[
+        'Корневой контейнер|Root provider','LedgerStore · Singleton',
+        ['MainScope','AppShellSession A','MainView','HomeViewModel'],
+        ['OpenShellWindowAsync','AppShellSession B','BoardWindow']
+    ]],
+    toolkit:[decisionPicture,'Две привязки кнопки Open journal|Two bindings for Open journal',[
+        ['C# · Journal','Avalonia вызывает метод Journal().|Avalonia calls Journal().'],
+        ['Toolkit · JournalCommand','Команда вызывает тот же метод Journal().|The generated command calls the same Journal() method.'],
+        ['Journal()','INavigator.SelectSectionAsync выбирает раздел journal.|INavigator.SelectSectionAsync selects the journal section.']
+    ]],
+    resize:[interfacePicture,'NavigationLayouts · ширина W в DIP|NavigationLayouts · width W in DIP',[
+        ['bar phone','W < 650','Bar'],
+        ['rail','650 ≤ W < 960','Rail · Overlay · 76 → 210 DIP'],
+        ['left','W ≥ 960','Sidebar · 202 DIP']
+    ]],
+    finish:[ownerPicture,'Как MenuTemplate сохраняет выбор разделов|How MenuTemplate keeps section selection working',[
+        'Sidebar · MenuTemplate','WORKSPACE',
+        ['NavigationItemsPresenter','Home','Journal','Family']
+    ]],
+    receipt:[processPicture,'Как PushAsync открывает чек в Journal|How PushAsync opens a receipt in Journal',[
+        ['[AppShellPage<ReceiptViewModel>]','Генератор создаёт AppShellPages.Receipt с типом входа Entry.|The generator creates AppShellPages.Receipt with Entry as its input type.'],
+        ['EntryRowViewModel.Open','PushAsync передаёт выбранную операцию в AppShellPages.Receipt.|PushAsync passes the selected entry to AppShellPages.Receipt.'],
+        ['PageContext<Entry>.Input','ReceiptViewModel получает операцию. Чек открывается поверх списка.|ReceiptViewModel receives the entry. The receipt opens above the list.'],
+        ['NavigationResult.Completed','Переход завершён. Чек остаётся открытым.|Navigation has finished. The receipt stays open.']
+    ]],
+    stack:[processPicture,'Стек Journal после каждой команды, вершина справа|Journal stack after each command, top on the right',[
+        ['GetCurrentPageScopeAsync','Journal → Receipt · запоминаем этот экземпляр чека|Journal → Receipt · capture this receipt instance'],
+        ['Explain amount · PushAsync','Journal → Receipt → Impact'],
+        ['Compare · PushAsync','Journal → Receipt → Impact → Member'],
+        ['Switch view · ReplaceAsync','Journal → Receipt → Impact → Account impact'],
+        ['Return to receipt · PopToAsync','Journal → Receipt']
+    ]],
+    result:[decisionPicture,'Чем завершается PushForResultAsync|How PushForResultAsync resolves',[
+        ['Completed','CompleteAsync возвращает Entry. Вызывающая команда сохраняет запись.|CompleteAsync returns an Entry to the caller for saving.'],
+        ['Closed','Редактор закрыт без результата. Книга не меняется.|The editor closed without a result. The ledger stays unchanged.'],
+        ['NotOpened','Редактор не открылся. Причина доступна в Reason.|The editor did not open. Check Reason for the cause.']
+    ]],
+    guard:[decisionPicture,'Как CanLeaveCommand отвечает на запрос ухода|How CanLeaveCommand handles a leave request',[
+        ['_accepting = true','Сохранение → request.Allow()|Saving → request.Allow()'],
+        ['Сумма и заметка пусты|Amount and note both empty','request.Allow()'],
+        ['Есть сумма или заметка|Amount or note entered','request.DecideAsync ждёт ответа ConfirmAsync. Отказ оставляет редактор открытым.|request.DecideAsync awaits ConfirmAsync. Declining keeps the editor open.']
+    ]],
+    reader:[processPicture,'Как меняется стек региона Reader внутри Family|How the Reader stack changes within Family',[
+        ['Alex · ReplaceStackAsync','Чек Алекса становится корнем региона.|Alex’s receipt becomes the region root.'],
+        ['Explain amount · PushAsync','Groceries → Impact'],
+        ['Sam · ReplaceStackAsync','Весь стек заменяется одним чеком Metro pass.|The Metro pass receipt replaces the entire stack.'],
+        ['Back · ClearRootOnBack','Регион пуст. Сводка Family остаётся на экране.|The region is empty. The Family summary stays visible.']
+    ]],
+    sheet:[decisionPicture,'BottomSheets.ShowAsync<decimal, decimal> · результат панели|BottomSheets.ShowAsync<decimal, decimal> · sheet result',[
+        ['Открытие|Open','context.Input содержит текущий лимит.|context.Input holds the current limit.'],
+        ['Apply · Complete(limit)','Completed → SetLimitAsync сохраняет новый лимит.|Completed → SetLimitAsync saves the new limit.'],
+        ['Закрытие без Apply|Dismiss without Apply','Лимит остаётся прежним.|The previous limit stays in effect.']
+    ]],
+    popup:[processPicture,'Как Popups.ShowAsync меняет фильтр Journal|How Popups.ShowAsync changes the Journal filter',[
+        ['MemberAnchor','Popup открывается у рамки кнопки Everyone.|The popup opens at the border around the Everyone button.'],
+        ['Sam','Complete("Sam") возвращает выбранное имя.|Complete("Sam") returns the selected name.'],
+        ['Member = "Sam"','Кнопка теперь показывает Sam.|The button label changes to Sam.'],
+        ['Notify(nameof(JournalRows))','В списке остаются операции Сэма.|Only Sam’s entries remain in the list.']
+    ]],
+    search:[lifetimePicture,'WhileCurrent · поиск после паузы в 250 мс|WhileCurrent · search after a 250 ms pause',[
+        ['0 мс|0 ms','100 мс|100 ms','350 мс|350 ms','Receipt'],
+        ['Query','M','Me','Me','Me'],
+        ['Journal','Активен|Current','Активен|Current','Активен|Current','!Скрыт|Hidden'],
+        ['Debounce','~Пауза|Wait','~Сброс|Reset','Поиск|Search','-']
+    ]],
+    links:[decisionPicture,'Путь Back после /entry/3 с Home при ReturnToPreviousSectionOnBack = true|Back path after opening /entry/3 from Home with ReturnToPreviousSectionOnBack = true',[
+        ['До ссылки в Journal только список|Journal started with only the list','Чек № 3 → список → Home|Receipt #3 → list → Home'],
+        ['В Journal уже открыт чек № 2|Journal already showed receipt #2','Чек № 3 → чек № 2 → список → Home|Receipt #3 → receipt #2 → list → Home']
+    ]],
+    bookmark:[processPicture,'Как восстановить чек № 3 после перезапуска|How to restore receipt #3 after restart',[
+        ['Journal → Groceries → Tools → Bookmark','CaptureAsync сохраняет маршрут и номер операции в workspace.json.|CaptureAsync captures the route and entry ID for workspace.json.'],
+        ['Workspace saved → Home','Перейдите на Home, не создавая новую закладку.|Go to Home without saving another bookmark.'],
+        ['Повторный запуск|Restart','MainScope загружает book.json до вызова RestoreAsync.|MainScope loads book.json before calling RestoreAsync.'],
+        ['RestoreKey = "entry"','Кодек находит Entry по номеру 3. Journal снова показывает этот чек.|The codec looks up Entry by ID 3. Journal shows that receipt again.']
+    ]],
+    windows:[decisionPicture,'Какие события видит главное окно|Which events the main window receives',[
+        ['LedgerStore.Changed','Оба окна обновляют суммы.|Both windows update their totals.'],
+        ['PagePushed','В Tools значение Pages opened here увеличивается на один.|Pages opened here in Tools increases by one.'],
+        ['SectionChanged','Выбор раздела не меняет счётчик.|Selecting a section leaves the counter unchanged.'],
+        ['RegionNavigationEvent','Переход в Reader не увеличивает счётчик главного окна.|Navigating in Reader leaves the main window counter unchanged.']
+    ]]
 };
