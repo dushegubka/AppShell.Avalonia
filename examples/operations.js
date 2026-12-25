@@ -13,7 +13,7 @@ scenario('policies','Выберите событие и сравните три 
 Lifecycle.WhileActive(StreamPricesAsync);
 Lifecycle.Add(LifecycleOperation.Create(PreviewAsync)
     .While(s => s.IsActive && s.IsWindowActive && !s.HasModalOverlay));`,
-            reason:t(['Все три условия разрешают запуск.|All three conditions allow execution.',
+            reason:t(['Все три задачи продолжают работу, пока страница активна и окно в фокусе.|All three tasks keep running while the page is active and the window has focus.',
               'Превью останавливается по дополнительному условию. Цены под диалогом продолжают обновляться.|The custom condition stops preview. Quotes still update beneath the dialog.',
               'Окно остаётся на переднем плане. Только превью проверяет IsWindowActive.|The app is still in the foreground. Only the preview checks IsWindowActive.',
               'Фон выключает IsActive. `Once` у уже начатой загрузки не зависит от фона.|Backgrounding clears IsActive. A running `Once` is independent of foreground state.',
@@ -36,7 +36,7 @@ scenario('restarts','Отмените ожидание и посмотрите, 
             start:['await Search.WaitAsync(waitToken);','Поиск уже идёт. Код клиента ждёт его завершения.|Search is running and the caller is awaiting completion.'],
             wait:['waitSource.Cancel();\n// WaitAsync(waitSource.Token) → OperationCanceledException','Отменили токен ожидания. Сам поиск всё ещё выполняется.|The wait token was cancelled. Search is still running.'],
             cancel:['Search.Cancel();','Обработчик завершился по токену. Автозапуск на паузе, пока вы не перезапустите операцию.|The handler honored cancellation. Automatic runs are paused until restart.'],
-            fail:['// Search.State == LifecycleOperationState.Failed\nvar error = Search.Error;', 'Ошибка сохранилась в Error. При открытой политике снова доступна команда повтора.|The failure is stored in Error. Retry is available while eligible.'],
+            fail:['// Search.State == LifecycleOperationState.Failed\nvar error = Search.Error;', 'Сведения о сбое доступны в Error. Если политика разрешает запуск, нажмите Retry.|Error holds the failure details. Choose Retry while the policy allows the operation to run.'],
             retry:['await Search.RetryAsync();','Для неудачной операции запрошена новая попытка.|A new attempt was requested after failure.'],
             restart:['await Search.RestartAsync();','Предыдущая попытка завершилась. Новая использует текущие параметры.|The previous attempt exited. The next one reads current input.'],
             success:['// Search.IsCompleted == true','Операция завершена. Для обновления данных нужен новый запуск.|The operation completed. Restart for fresh data.']
@@ -62,10 +62,10 @@ var uri = nav.Links.CreateUri(AppShellPages.Order, order, "details");`:
     ShowInputError();
 }`,
           reason:t(ok?'Путь содержит номер и необязательную вкладку. Метки передаются повторяющимся ключом, фрагмент указывает на итог.|The path has an ID and optional tab. Tags use a repeated query key. The fragment points to the total.':
-            'В этом примере приложение принимает только цифры в диапазоне положительных Int32 и ноль. Создание URI остановлено.|This example accepts only digits representing a nonnegative Int32. URI creation stopped.')};
+            'Введите целое число от 0 до 2147483647, используя только цифры. Без номера заказа URI создать нельзя.|Enter a whole number from 0 to 2147483647 using digits only. A valid order number is required to build the URI.')};
     });
-choices('dispatch','Каким будет результат одной ссылки на документ при разных условиях?|How does the same document link behave under different conditions?',[
-    ['Есть доступ|Authorized',['Allow','Completed','Opened'],'nav.Links.Intercept = (match, token) =>\n    ValueTask.FromResult(DeepLinkDecision.Allow);','Разрешение получено. В этом сценарии навигатор успешно открыл страницу.|Access granted. Navigation succeeded in this scenario.'],
+choices('dispatch','Меняйте условия открытия одной и той же ссылки на документ и сравнивайте результаты.|Change the conditions for opening the same document link and compare the results.',[
+    ['Есть доступ|Authorized',['Allow','Completed','Opened'],'nav.Links.Intercept = (match, token) =>\n    ValueTask.FromResult(DeepLinkDecision.Allow);','Навигатор открыл документ.|The navigator opened the document.'],
     ['Нет прав|Forbidden',['Reject','Rejected'],'nav.Links.Intercept = (match, token) =>\n    ValueTask.FromResult(DeepLinkDecision.Reject);','Обработчик документа не вызван. Предложите выбрать доступный документ.|The document handler never ran. Offer an accessible document.'],
     ['Нужен вход|Sign in',['Redirect','/login','Opened'],`nav.Links.Intercept = (match, token) =>
     ValueTask.FromResult(match.Pattern == "/login"

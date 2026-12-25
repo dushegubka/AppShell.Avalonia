@@ -12,6 +12,7 @@
 .experiment .task{margin:8px 0 16px;font-size:1rem;line-height:1.55}
 .trial-stage,.trial-field,.trial-card,.mail-lab>div:not([hidden]){display:grid;gap:12px;min-width:0}
 .trial-stage{grid-template-columns:minmax(0,1fr)}
+.trial-heading + .trial-stage{margin-top:16px}
 .trial-field{gap:5px;color:var(--text);font-size:.92rem}
 .trial-field input{display:block;width:100%;font-size:1rem;background:var(--surface);padding:10px 12px;border-radius:9px;border:1px solid var(--line);color:var(--ink)}
 .trial-card,.mail-lab,.page-lab,.demo-windows,.rail-lab,.position-lab,.popup-lab,.sheet-lab{border:1px solid var(--line);background:var(--surface);border-radius:12px;overflow:hidden;padding:15px}

@@ -128,7 +128,7 @@ scenario('menu-design',
         const note={
             Bar:'До 600 DIP меню внизу. Подпись есть у выбранного раздела, место распределяется поровну.|Below 600 DIP the bottom bar gives each item the same space. Only the current section has a label.',
             Rail:'От 600 до 899 DIP активен Rail. При раскрытии меню появится поверх содержимого.|From 600 to under 900 DIP the rail expands over content.',
-            Sidebar:'От 900 DIP панель занимает 226 DIP и получает шаблон строки ProjectRow.|At 900 DIP and above the 226 DIP sidebar uses the ProjectRow template.'
+            Sidebar:'При ширине окна от 900 DIP боковая панель занимает 226 DIP. Её строки используют шаблон ProjectRow.|At 900 DIP and above the 226 DIP sidebar uses the ProjectRow template.'
         };
         return {html:row(...[420,680,920].map(w=>button(w,w+' DIP',w===s.width)))+
             menuThemeButtons(s.theme)+menuPreview(`menu-adaptive-${s.theme.toLowerCase()}-${s.width}`,`${kind} · ${s.width} DIP`)+code.html,
@@ -151,7 +151,7 @@ scenario('surface-styles grip',
   <Setter Property="CornerRadius" Value="4" />
   <Setter Property="Margin" Value="0,0,0,12" />
 </ControlTheme>`,
-              reason:t('Линия изменилась, область жеста сохранила высоту 48 DIP. Пунктир есть только в этой схеме.|The line changed while the grip stayed 48 DIP high. The dashed outline is only a diagram aid.')};
+              reason:t('При любой толщине ручки высота области захвата равна 48 DIP. Пунктир виден только на схеме.|The grip area stays 48 DIP high at either handle thickness. Only the diagram shows the dashed outline.')};
     });
 
 scenario('custom-menu',
@@ -173,10 +173,10 @@ scenario('custom-menu',
             desk:['Overview','Audit','Audit + Services']
         }[layout];
         const description={
-            custom:'Пульт находится в том же Grid, что и страница. Подсветка зависит от подтверждённого SelectedSection.|The dock shares a Grid with the page. Its highlight follows the committed SelectedSection.',
+            custom:'Пульт и страница находятся в одном Grid. После подтверждения выбора `SelectedSection` определяет, какой пункт подсветить.|The dock shares a Grid with the page. Its highlight follows the committed SelectedSection.',
             steps:'Цвет номера показывает текущий раздел. Выбор любого этапа разрешён. Правила прохождения задаёт приложение.|A numbered circle highlights the current section. Every step is reachable. The app supplies any validation rules.',
             launcher:'Сетка — отдельный начальный раздел. Кнопка All rooms выбирает его снова и возвращает к плиткам.|The grid is a dedicated home section. All rooms selects it again to reveal the tiles.',
-            desk:'Audit открывает инспектор. Слева можно переключить раздел, сохранив открытый инспектор. Внизу виден режим верхнего меню.|Audit opens the inspector. Switching sections on the left keeps it open. The footer shows the top selector’s mode.'
+            desk:'Нажмите Audit, затем смените раздел слева. Инспектор останется открытым.|Select Audit, then switch sections on the left. The inspector stays open.'
         };
         const file=customWindow(layout,s.theme);
         const title=customCases.find(([key])=>layout===key)[1];

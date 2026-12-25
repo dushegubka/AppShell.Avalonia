@@ -69,15 +69,15 @@ function homeHighlights() {
         ['overlays','windows','Адаптивные формы|Adaptive forms',
             'Покажите фильтры в нижней панели на телефоне и в диалоге на компьютере. При смене ширины выбранные значения сохранятся.|Show filters in a bottom sheet on a phone and a dialog on desktop. Selections survive the switch when the window resizes.'],
         ['lifecycle','life','Управление загрузкой данных|Data loading and lifecycle',
-            'Обновляйте график, пока страница видна, и перезапускайте запрос при смене периода. Для каждой операции можно задать свои условия.|Keep a chart up to date while its page is visible and restart the request when the date range changes. Each operation can have its own rules.']
+            'Обновляйте график, пока страница видна, и перезапускайте запрос при смене периода. Для каждой операции задайте условия запуска и отмены.|Keep a chart up to date while its page is visible and restart the request when the date range changes. Choose when each operation starts and stops.']
     ];
     return `<section class="highlights" aria-labelledby="highlights-title">
         <h2 id="highlights-title">${T('Основные функции AppShell','Core AppShell features')}</h2>
         <div class="highlight-grid">
           <div class="highlight-layout">
             <h3>${T('Адаптивное меню навигации','Adaptive navigation menu')}</h3>
-            <p>${T('Задайте в XAML, при какой ширине нижнее меню сменится боковым. AppShell перестроит навигацию без пересоздания открытой страницы.','Set the width at which a bottom bar becomes a sidebar in XAML. AppShell rearranges navigation without recreating the open page.')}</p>
-            <div class="highlight-links">${link('layouts',T('15 видов меню','15 menu styles'))}${link('themes',T('Свои стили и шаблоны','Custom styles and templates'))}</div>
+            <p>${T('Задайте в XAML, при какой ширине нижнее меню сменится боковым. AppShell перестроит навигацию без пересоздания открытой страницы.','In XAML, set the window width at which the bottom bar switches to a sidebar. AppShell rearranges navigation without recreating the open page.')}</p>
+            <div class="highlight-links">${link('layouts',T('15 видов меню','15 menu types'))}${link('themes',T('Свои стили и шаблоны','Custom styles and templates'))}</div>
             ${layoutPreview()}
           </div>
           <div class="highlight-result">
@@ -173,10 +173,10 @@ function home() {
       ${widget('layouts')}</section>
       <section class="compare"><h2>${T('Что AppShell добавляет к Avalonia','What AppShell adds to Avalonia')}</h2>
       ${table(['Задача|Task','Основа Avalonia|Avalonia foundation','Основные функции AppShell|Handled by AppShell'],[
-        ['Переходы|Navigation','TabControl · NavigationPage','Стек на раздел, единый Back, проверка ухода и возврат результата.|Per-section stacks, coordinated Back, leave guards and typed results.'],
+        ['Переходы|Navigation','TabControl · NavigationPage','У каждого раздела свой стек. AppShell обрабатывает Back, проверяет, можно ли покинуть страницу, и возвращает результат.|Per-section stacks, coordinated Back, leave guards and typed results.'],
         ['Изменение ширины|Resizing','SplitView · DrawerPage','Правила для меню и панелей по ширине окна. Сохранение открытых страниц.|Width rules for menus and panels while preserving open pages.'],
-        ['Выбор представления|View resolution','IDataTemplate · ContentControl','Генерация пар ViewModel и View, DI по выбору, проверка регистраций при компиляции.|Generated ViewModel-to-View mappings, optional DI and compile-time registration diagnostics.'],
-        ['Окна и формы|Windows and forms','Window · ContentPage','Своя сессия окна, очереди, дочерние формы и освобождение ресурсов.|Window-scoped sessions, queues, nested forms and resource cleanup.']
+        ['Выбор представления|View resolution','IDataTemplate · ContentControl','Генератор связывает ViewModel с View и проверяет регистрации при компиляции. DI можно подключить отдельно.|Generated ViewModel-to-View mappings, optional DI and compile-time registration diagnostics.'],
+        ['Окна и формы|Windows and forms','Window · ContentPage','У каждого окна своя сессия и очередь форм. AppShell открывает дочерние формы и освобождает ресурсы.|Each window has its own session and form queue. AppShell manages nested forms and releases resources.']
       ])}</section>
       <section class="home-recipes"><div class="row"><h2>Handbook</h2>${go('handbook',T('Все рецепты','All recipes')+' ('+recipes.length+')','text-link')}</div>
       ${advancedLink()}${recipeGrid(fieldCases.filter(r=>['window-drafts','cold-link','autosave-back'].includes(r.id)))}</section></div>`;
@@ -239,7 +239,7 @@ function advancedHandbook(){
         <div><small>0${i+1}</small><h2>${esc(t(w.title))}</h2><p>${rich(w.task)}</p><p>${rich(w.note)}</p></div>
         <div><ol>${w.ids.map((id,j)=>{
             const r=recipes.find(x=>x.id===id);
-            return '<li>'+go('handbook/'+id,'<strong>'+(j+1)+'. '+esc(t(r.title))+'</strong><span>'+rich(r.desc)+'</span>')+'</li>';
+            return '<li>'+go('handbook/'+id,'<strong>'+(j+1)+'. '+esc(t(r.title))+'</strong><span>'+rich(r.desc??r.behavior)+'</span>')+'</li>';
         }).join('')}</ol>${w.code?placedCode(w.code,w.place):''}
         <div class="verify"><b>${T('Проверка','Check')}</b><p>${rich(w.check)}</p></div></div>
       </section>`).join('')}</div>`;
@@ -249,12 +249,12 @@ function handbook() {
       ${advancedLink()}
       <div class="also">${fieldCases.map(r=>go('handbook/'+r.id,esc(t(r.title)))).join('')}</div>
       <h2>${T('Все рецепты','All recipes')} · ${recipes.length}</h2>
-      ${inputBox('recipequery',T('Найти задачу, например «черновик» или Back','Find a task, such as a draft or Back'))}
+      ${inputBox('recipequery',T('Найти задачу по слову «черновик» или Back','Search tasks for “draft” or “Back”'))}
       <div class="row filters">${[T('Все','All'),...learningTracks.map(x=>t(x.title))].map((n,i)=>`<button data-group="${i-1}" aria-pressed="${i===0}">${n}</button>`).join('')}</div>
       <div id="recipes">${recipeGrid(recipes)}</div></section>`;
 }
 function matchingRecipes(query,track) {
-    return recipes.filter(r=>(!track||track.ids.includes(r.guide))&&matches([r.title,r.desc,r.scenario,r.steps,r.guide,r.troubleshooting].join(' '),query));
+    return recipes.filter(r=>(!track||track.ids.includes(r.guide))&&matches([r.title,r.desc??r.behavior,r.scenario,r.steps,r.guide,r.troubleshooting].join(' '),query));
 }
 function filterRecipes() {
     const track=learningTracks[Number($('[data-group][aria-pressed=true]').dataset.group)];
@@ -299,9 +299,9 @@ function quickStartSections(item) {
 function articleSections(item) {
     if(item.id==='start')return quickStartSections(item);
     const recipe=!!item.guide;
-    const sections=[
-        ['how', t(item.behaviorTitle||'Как это работает|How it works'),(recipe?paragraphs(item.desc):'')+(item.behavior?paragraphs(item.behavior):'')+'<div id="purpose">'+paragraphs(item.purpose)+'</div>']
-    ];
+    const explanation=[recipe && item.desc,item.behavior].filter(Boolean).map(paragraphs).join('');
+    const purpose=item.purpose?`<div id="purpose">${paragraphs(item.purpose)}</div>`:'';
+    const sections=[['how',t(item.behaviorTitle||'Как это работает|How it works'),explanation+purpose]];
     if(['layouts','themes','resources','menu-styles','custom-menu','performance','menu-design','rail'].includes(item.id))
         sections.push(['container-query',T('Область действия стилей','Style scope'),queryWarning(item.id)]);
     function addReference(){
@@ -407,7 +407,7 @@ function apiHome() {
     <div class="api-start">${[
         ['AppShell','Разместить оболочку|Host the shell'],['INavigator','Открыть страницу|Open a page'],
         ['NavigationLayout','Выбрать меню|Choose a menu'],['AppShellSession','Управлять окном|Manage a window'],
-        ['AppShellOverlayHost','Показать форму|Present a form'],['NavigationItemsPresenter','Настроить переполнение|Customize overflow']
+        ['AppShellOverlayHost','Показать форму|Present a form'],['NavigationItemsPresenter','Настроить кнопку «Ещё»|Customize the More button']
     ].map(([name,label])=>go(typeLink(topics.find(a=>nameOf(a)===name)),t(label)+'<code>'+name+'</code>')).join('')}</div>
     <h2>${T('Все типы','All types')} · ${topics.length}</h2>
     ${apiFilter()}<div id="types" class="api-grid">${apiList()}</div></div>`;
@@ -467,18 +467,20 @@ function apiType(a) {
     const names=apiNames(a);
     const example=referenceExample(topic);
     const subject=recipes.find(r=>r.id===example)||guides.find(g=>g.id===example);
-    const route=guide?lessons[guide.id]:null;
+    const exampleLabel=example==='events'
+        ? T('Пример подписки на события окна','Example: subscribing to window events')
+        : T('Как работает','How it works')+' · '+t(subject.title);
     return `<div class="wrap reading api-reading"><aside class="side"><button class="sideBtn" aria-expanded="false">${icon('menu',17)}API ${icon('down',16)}</button><div class="slinks">${go('api',T('Все типы','All types'),'all')}${apiFilter()}<div id="types">${apiList('',true)}</div></div></aside>
       <article><div class="crumb">${go('api','API')}<span>/</span>${topic.system?'CompiledAvaloniaXaml':'AppShell.Avalonia.'+topic.ns}</div>
       <h1>${esc(nameOf(a))}</h1><p class="lead">${rich(topic.desc)}</p>
-      ${route?go('docs/'+guide.id,icon('book',17)+esc(t(route.question)),'api-guide'):''}
+      ${guide?go('docs/'+guide.id,icon('book',17)+T('Руководство','Guide')+' · '+esc(t(guide.title)),'api-guide'):''}
       <div class="signature-tools"><label><input id="compact" type="checkbox" checked> ${T('Краткие имена','Short names')}</label></div>
       <div id="signature">${block(names.signature,'C# · '+a.kind)}</div>
       ${names.imports?`<details class="example imports"><summary>${T('Директивы using для типа и его членов','Using directives for this type and its members')}</summary>${block(names.imports,'C# · using')}</details>`:''}
       ${apiDiagram(a,names)}
       ${relatedApi(a)}
       ${related.length?`<div class="also">${related.slice(0,2).map(r=>go('handbook/'+r.id,icon('guide',18)+t(r.title))).join('')}</div>`:''}
-      <details class="example topic-demo"><summary>${T('Как работает','How it works')} · ${esc(t(subject.title))}</summary>
+      <details class="example topic-demo"><summary>${esc(exampleLabel)}</summary>
       <div class="explained">${subject.behavior?paragraphs(subject.behavior):paragraphs(subject.desc)}
       <h2>${esc(t(subject.exampleTitle))}</h2>${paragraphs(subject.scenario)}${experiment(example)}
       ${go((subject.guide?'handbook/':'docs/')+example,T('Пошаговое объяснение и код','Walkthrough and code'),'text-link')}</div></details>
@@ -640,7 +642,7 @@ function doSearch(){
             }
         }
     }
-    $('#results').innerHTML=results.sort((a,b)=>b.score-a.score).slice(0,40).map(({path,title,subtitle})=>go(path,`<span>${esc(title)}</span><small>${esc(subtitle)}</small>`)).join('') || `<p>${T('Ничего не найдено. Попробуйте Back или Toast.','No matches. Try Back or Toast.')}</p>`;
+    $('#results').innerHTML=results.sort((a,b)=>b.score-a.score).slice(0,40).map(({path,title,subtitle})=>go(path,`<span>${esc(title)}</span><small>${esc(subtitle)}</small>`)).join('') || `<p>${T('Совпадений нет. Сократите запрос или попробуйте другое слово.','No matches. Shorten your query or try a different term.')}</p>`;
     $('#results a')?.classList.add('selected');
     $('#results').scrollTop=0;
 }

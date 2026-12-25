@@ -38,7 +38,7 @@ const featureGroups = [
         ['handbook/section-stacks','Отдельная история каждого раздела|Independent section histories'],
         ['handbook/return-origin','Возврат к экземпляру страницы|Pop to a specific page instance','PopToAsync'],
         ['handbook/checkout','Замена стека за один переход|Replace a stack in one transition','ReplaceStackAsync'],
-        ['handbook/forward','Переход вперёд после Back|Go forward after Back','GoForwardAsync'],
+        ['handbook/forward','Переход вперёд после Back|Reopen a page with Forward','GoForwardAsync'],
         ['handbook/forward-branch','Сброс ветки Forward|When forward history is cleared'],
         ['handbook/signup','Общее состояние шагов мастера|Shared state across wizard steps','ShellPageGroup'],
         ['handbook/skip-step','Пропуск необязательного шага|Skip an optional step']
@@ -55,7 +55,7 @@ const featureGroups = [
     ]],
     ['blocks','Вложенная навигация|Nested navigation',[
         ['docs/regions','Регионы со своими стеками|Regions with their own stacks','NavigationRegion'],
-        ['docs/panes','Адаптивный список и детали|Adaptive list and detail','NavigationPane'],
+        ['docs/panes','Список и детали на узком и широком экране|Adaptive list and detail','NavigationPane'],
         ['handbook/split','Две панели через SplitView|Two panes with SplitView'],
         ['handbook/mail','Открытие в соседней области|Open in an adjacent region'],
         ['handbook/two-regions','Два документа рядом|Side-by-side documents'],
@@ -146,7 +146,7 @@ const featureGroups = [
         ['api/Overlays.Toasts.ToastSwipeDirection','Смахивание тоста|Swipe to dismiss']
     ]],
     ['brackets','ViewModel и генератор|ViewModels and generation',[
-        ['docs/generator','Генерация страниц и форм|Generated page and form targets','AppShellPages AppShellPage'],
+        ['docs/generator','Генерация адресов страниц и форм|Generated page and form targets','AppShellPages AppShellPage'],
         ['handbook/view','Связь ViewModel и View без DI|Map ViewModels to views without DI','PushViewModelAsync AppShellView'],
         ['docs/toolkit','CommunityToolkit.Mvvm','RelayCommand ObservableProperty'],
         ['docs/results','Типизированный результат страницы|Typed page results','PushForResultAsync ShellPageResult PageContext CompleteAsync'],
@@ -159,7 +159,7 @@ const featureGroups = [
         ['docs/shell','Оболочка и сессия|Shell and session'],
         ['handbook/minimal','Запуск без контейнера DI|Start without a DI container'],
         ['docs/di','Внедрение зависимостей|Dependency injection'],
-        ['handbook/page-scope','Отдельный DI scope на страницу|DI scope per page','MapWithPageScope'],
+        ['handbook/page-scope','Своя область действия DI для каждой страницы|DI scope per page','MapWithPageScope'],
         ['handbook/scope','Время жизни операций страницы|Page-bound operation lifetimes','GetCurrentPageScopeAsync'],
         ['docs/overlays','Хост и сервисы оверлеев|Overlay host and services'],
         ['handbook/service','Передача сервисов в форму|Inject services into forms'],

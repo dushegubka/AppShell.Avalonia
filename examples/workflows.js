@@ -1,7 +1,7 @@
 'use strict';
 
 scenario('links route',
-    'Введите адрес товара. Попробуйте поменять 42 на abc, затем запретите доступ к товару.|Enter a product link. Replace 42 with abc, then deny access to the product.',
+    'Замените 42 на abc в адресе товара. Затем верните 42 и запретите доступ к товару.|Replace 42 with abc in the product link. Restore 42, then deny access to the product.',
     ()=>({url:'/products/42',allow:true}),
     (s,k,v)=>{if(k==='url')s.url=v;else s.allow=!s.allow;},
     s=>{
@@ -16,14 +16,14 @@ scenario('links route',
         const found=parts.length===2&&parts[0]==='products'&&parts[1];
         const valid=!malformed&&found&&/^[+-]?\d+$/.test(parts[1])&&+parts[1]>=-2147483648&&+parts[1]<=2147483647;
         const route=valid?(s.allow?'Opened':'Rejected'):(malformed||found?'InvalidParameters':'NotFound');
-        return {html:textField('url','Путь без query и фрагмента|Path without query or fragment',s.url)+row(button('access',s.allow?'Доступ разрешён|Access allowed':'Доступ запрещён|Access denied',s.allow))+timeline(['URI',valid?'id = '+Number(parts[1]):'/{id:int}',route]),
+        return {html:textField('url','Путь без параметров запроса и фрагмента|Path without query or fragment',s.url)+row(button('access',s.allow?'Доступ разрешён|Access allowed':'Доступ запрещён|Access denied',s.allow))+timeline(['URI',valid?'id = '+Number(parts[1]):'/{id:int}',route]),
             code:`links.MapRoute<int>("/products/{id:int}", OpenProductAsync);
 links.Intercept = (match, ct) =>
     ValueTask.FromResult(DeepLinkDecision.${s.allow?'Allow':'Reject'});
 var uri = new Uri(${quote(s.url)}, UriKind.Relative);
 var result = await links.OpenDetailedAsync(uri, ct);`,
             reason:!valid?t('Для этого маршрута нужен путь /products/ и целое число в диапазоне Int32. До проверки прав дело не дошло.|This route needs /products/ and an Int32 value. The access check never runs.'):
-                s.allow?t('После разбора числа и проверки доступа вызывается OpenProductAsync. Здесь обработчик успешно открыл страницу.|The router parsed an integer, checked access and called OpenProductAsync. The handler in this example succeeded.'):
+                s.allow?t('OpenProductAsync открыл страницу товара после проверки доступа.|OpenProductAsync opened the product page after the access check.'):
                     t('Число распознано, но Intercept отклонил запрос. Обработчик страницы не запускается.|The integer parsed, but Intercept rejected the request. The page handler does not run.')};
     });
 scenario('state restore',
@@ -65,7 +65,7 @@ scenario('lifecycle',
             code:`var load = LifecycleOperation.${s.mode}(LoadAsync);\nLifecycle.Add(load);`,
             reason:s.event==='removed'?t('Удаление завершает все политики. Операция получает отмену и должна выйти, прежде чем освободятся зависимости.|Removal ends every policy. The operation must honor cancellation before its dependencies are released.'):
             s.event==='modal'?t('Диалог не меняет текущую страницу. Для остановки под диалогом задайте `.While(s => s.IsActive && !s.HasModalOverlay)`.|A dialog leaves the page current. Use `.While(s => s.IsActive && !s.HasModalOverlay)` to pause underneath it.'):
-            running?t('Начатая операция продолжает работу. Здесь каждый вариант начинается с открытой страницы и ещё не завершившегося запроса.|The running operation continues. Each case starts with the page open and a request still running.'):
+            running?t('При выбранной политике загрузка продолжается. Каждый вариант начинается с незавершённого запроса на открытой странице.|The selected policy lets the load continue. Each case starts with a pending request on the current page.'):
             t('Условие больше не выполнено. AppShell сигнализирует отмену. Вызовите API загрузки с переданным токеном.|The policy no longer holds. AppShell signals cancellation. Pass the supplied token to your loader.')};
     });
 scenario('debounce','Введите слово в несколько приёмов. Сделайте паузу на 300 мс и посмотрите, какой запрос ушёл в поиск.|Type a word in several bursts. Pause for 300 ms and see which query reaches the search service.',
@@ -91,32 +91,32 @@ scenario('results',
     },
     s=>{
         const success=s.result==='Completed';
-        return {html:`<div class="lab-history">${t('В проекте|Project owner')} · ${s.committed}</div>`+
+        return {html:`<div class="lab-history">${t('Ответственный за проект|Project owner')} · ${s.committed}</div>`+
             (s.result?demoCard(success?'Completed':`Closed · ${s.result}`,row(button('open','Выбрать снова|Choose again'))):
                 demoCard('Назначить ответственного|Assign owner',row(...['Olivia','Kai','Amir'].map(k=>button(k,k,s.person===k)))+row(button('ok','Применить|Apply'),button('cancel','Отмена|Cancel'),button('back','Back')))),
             code:success?`await context.CompleteAsync("${s.person}");`:
             s.result==='Dismissed'?'await nav.GoBackAsync(ct);':s.result?'await context.CancelAsync();':
             'var result = await nav.PushForResultAsync(\n    AppShellPages.Picker, teamId, ct);',
-            reason:s.result?(success?t('Родитель получил Completed и записал Value. Следующий выбор начнётся с нового имени.|The caller received Completed and committed Value. Next time it will start from the new name.'):
-                t('Родитель получил Closed. Причина показывает, как закрыли экран. Значение в проекте осталось прежним.|The caller received Closed. Its reason tells how the picker closed. The project still has the previous name.')):
+            reason:s.result?(success?t('В проекте отображается имя из `Completed.Value`. При следующем открытии списка это имя уже выбрано.|The project displays the name from `Completed.Value`. The picker preselects it next time.'):
+                t('Ответственный остался прежним. Причина в `Closed` показывает, нажали ли вы «Отмена» или Back.|The project owner stayed the same. The `Closed` reason distinguishes Cancel from Back.')):
                 t('Выбор пока локален для страницы. Вызывающая команда ждёт результат, поэтому имя в проекте ещё не поменялось.|The choice is local to the page. The caller is awaiting a result, so the project has not changed yet.')};
     });
 scenario('windows reports',
-    'Откройте второе окно и создайте в нём отчёт. Закройте окно и проверьте историю первого.|Open another window, view its report, then close it and check the first window’s history.',
+    'Откройте отчёт во втором окне. Закройте это окно и проверьте историю первого.|Open another window, view its report, then close it and check the first window’s history.',
     ()=>({other:false,detail:false,step:'start'}),
     (s,k)=>{s.step=k;s.other=k!=='close';s.detail=k==='push';},
     s=>({html:`<div class="demo-windows">${demoCard('MainWindow',timeline(['Home','Note 42']))}${s.other?demoCard('ReportsWindow',timeline(s.detail?['Reports','Q2']:['Reports'])):''}</div>`+
         row(...(s.other?[button('push','Открыть отчёт|Open report',undefined,s.detail),button('close','Закрыть окно|Close window')]:[button('open','Новое окно|New window',undefined,false,'windows')])),
         code:{start:'services.AddAppShell(shell => shell.ForWindow<ReportsWindow>(\n    w => w.MaxPendingNavigations = 10));',open:'var reports = await provider.OpenShellWindowAsync<ReportsWindow>();',push:'await reportNav.PushAsync(new ShellPageRequest("Q2"), ct);',close:'await reports.WhenShellWindowClosedAsync();'}[s.step],
         reason:t(s.other?'У ReportsWindow собственный навигатор. Переходы этого окна не меняют историю MainWindow.|ReportsWindow has its own navigator. Its transitions do not modify MainWindow history.':
-            s.step==='close'?'Область отчётов освобождена. Первое окно осталось на Note 42.|The report scope is disposed. The first window remains on Note 42.':'В первом окне уже открыта заметка. Для следующего окна подготовлен отдельный лимит очереди.|A note is open in the first window. The next window has a separate queue limit.')}));
+            s.step==='close'?'После закрытия ReportsWindow AppShell освободил его область DI. В MainWindow по-прежнему открыта Note 42.|The report scope is disposed. The first window remains on Note 42.':'В первом окне уже открыта заметка. Для следующего окна подготовлен отдельный лимит очереди.|A note is open in the first window. The next window has a separate queue limit.')}));
 
 choices('di service',
     'Сравните, когда освободится сервис, если получить его в конструкторе страницы, формы или окна.|Compare when a service is disposed if a page, a form or a window requests it.',
     [
         ['Страница|Page',['OrderPage','Back','DisposeAsync'],`services.AddScoped<IOrderStore, OrderStore>();
 services.AddAppShell();
-await nav.PushAsync<OrderPage>(ct);`,'Страница получила зависимость из своей области. После удаления страницы AppShell освободит область. Повторное открытие получит новый экземпляр.|The page resolves its dependency from a page scope. Removal releases the scope. A fresh opening gets a new instance.'],
+await nav.PushAsync<OrderPage>(ct);`,'AppShell освобождает область DI страницы при её удалении. Если снова открыть страницу, она получит новый экземпляр сервиса.|AppShell releases the page scope when it removes the page. Reopening the page creates a new service instance.'],
         ['Группа|Group',['Step 1','Step 2','Last page removed','DisposeAsync'],`services.AddAppShell(b => b.AddGroupState<Cart>());
 var options = new PageOptions { Group = new ShellPageGroup() };
 await nav.PushViewModelAsync<CartViewModel>(options, ct);
@@ -124,16 +124,16 @@ await nav.PushViewModelAsync<ReviewViewModel>(options, ct);`,'Обе ViewModel �
         ['Форма|Form',['ShowAsync','Complete','View detached','DisposeAsync'],`services.AddScoped<IDirectory, DirectoryService>();
 services.AddAppShell();
 var answer = await nav.Dialogs.ShowAsync(
-    AppShellOverlays.People, teamId, ct);`,'В сгенерированной форме можно запросить IDirectory. Её scope освободится после отсоединения представления. Владелец окна продолжает работу.|The generated form can request IDirectory. Its scope ends after the view detaches. The owning window stays alive.'],
+    AppShellOverlays.People, teamId, ct);`,'В сгенерированной форме можно запросить IDirectory. AppShell освободит область DI формы после отсоединения представления.|The generated form can request IDirectory. AppShell releases the form’s scope when the view detaches.'],
         ['Окно|Window',['OpenShellWindowAsync','Closed','DisposeAsync'],`var window = await provider.OpenShellWindowAsync<ReportsWindow>();
-await window.WhenShellWindowClosedAsync();`,'Сервисы, разрешённые в области окна, живут до закрытия. Отмена закрытия оставляет область активной.|Services resolved in the window scope live until closure. Vetoing closure keeps the scope alive.']
+await window.WhenShellWindowClosedAsync();`,'Сервисы из области DI окна доступны до его закрытия. Если закрытие отменить, область останется активной.|Services resolved in the window scope live until closure. Vetoing closure keeps the scope alive.']
     ]);
 choices('generator view',
-    'Выберите, с чем вы начинаете переход. От этого зависит, кто создаёт ViewModel и как находится View.|Choose the starting point for navigation. It determines who creates the ViewModel and how the view is found.',
+    'Выберите номер товара или готовую ViewModel. Сравните, кто создаёт ViewModel и как навигатор находит View.|Choose a product ID or an existing ViewModel. Compare who creates the ViewModel and how the navigator finds the view.',
     [
         ['Типизированный вход|Typed input',['42','PageContext<int>','ProductViewModel','ProductPage'],`await nav.PushAsync(AppShellPages.Product, 42, ct);`,'Конструктор ProductViewModel принимает PageContext<int>. Генератор узнаёт тип по нему. Если передать строку вместо 42, вызов не скомпилируется.|ProductViewModel takes PageContext<int>. The generator infers the type from that constructor. Passing a string instead of 42 fails at compile time.'],
         ['Готовая ViewModel|Existing ViewModel',['ReceiptViewModel','AppShellViews','ReceiptView'],`await nav.PushViewModelAsync(receipt, ct);`,'Без DI подключите AppShellViews в DataTemplates. По точному типу объекта шаблон создаёт ReceiptView. За срок жизни ViewModel отвечает вызывающий код.|Without DI, install AppShellViews in DataTemplates. The template creates ReceiptView from the exact object type. The caller owns the ViewModel.'],
-        ['Тип страницы|Page type',['SettingsPage','DI','SettingsViewModel'],`await nav.PushAsync<SettingsPage>(ct);`,'Контейнер создаёт страницу по зарегистрированному типу и заполняет её конструктор. Для страницы с обязательным входом выберите типизированный адрес.|DI resolves the registered page and its constructor arguments. For required input use a typed target instead.']
+        ['Тип страницы|Page type',['SettingsPage','DI','SettingsViewModel'],`await nav.PushAsync<SettingsPage>(ct);`,'Контейнер создаёт зарегистрированную страницу и передаёт зависимости в конструктор. Если нужны обязательные входные данные, используйте типизированный адрес.|DI resolves the registered page and its constructor arguments. For required input use a typed target instead.']
     ]);
 choices('aot aot-check',
     'Выберите симптом, чтобы посмотреть, на каком этапе его искать. Команды запускаются в терминале проекта.|Pick a symptom to see which step to inspect. Run the commands in your project terminal.',

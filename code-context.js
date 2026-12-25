@@ -104,13 +104,13 @@ function snippetHelp(code,place){
             panes:'AppShell.Avalonia.Navigation.Panes',vm:'OrderDesk.ViewModels',views:'OrderDesk.Views',
             local:'OrderDesk',converters:'Avalonia.Data.Converters'};
         const used=Object.keys(aliases).filter(a=>code.includes(a+':'));
-        if(used.length)hints.push(T('На корневом элементе XAML объявите префиксы. Замените OrderDesk именем своего проекта.','Declare prefixes on the XAML root. Replace OrderDesk with your project namespace.')+
+        if(used.length)hints.push(T('Объявите используемые префиксы на корневом элементе XAML. Если в примере указан OrderDesk, подставьте пространство имён вашего проекта.','Declare the prefixes on the XAML root. If the example refers to OrderDesk, substitute your project namespace.')+
             '<pre>'+used.map(a=>esc('xmlns:'+a+'="using:'+aliases[a]+'"')).join('\n')+'</pre>');
-        if(code.includes('Binding '))hints.push(T('Задайте DataContext во View. Для compiled bindings укажите x:DataType в соответствующей области данных.','Set DataContext in the view. Provide x:DataType for the corresponding compiled binding scope.')+' '+link('toolkit','CommunityToolkit.Mvvm'));
+        if(code.includes('Binding '))hints.push(T('Задайте DataContext в представлении. Для компилируемых привязок укажите x:DataType там, где задаёте контекст данных.','Set DataContext in the view. Provide x:DataType for the corresponding compiled binding scope.')+' '+link('toolkit','CommunityToolkit.Mvvm'));
     }else if(!code.trim().startsWith('<')&&!code.startsWith('xmlns:')){
         const imports=snippetImports(code);
         if(imports.length)hints.push(T('В начале файла C#','At the top of the C# file')+'<pre>'+esc(imports.join('\n'))+'</pre>');
-        if(/\bawait\b/.test(code)&&!code.includes('async Task'))hints.push(T('Вызовите в асинхронном методе, возвращающем Task. Директивы using остаются в начале файла.','Run inside an async method returning Task. Keep using directives at file scope.'));
+        if(/\bawait\b/.test(code)&&!code.includes('async Task'))hints.push(T('Поместите вызов в асинхронный метод, который возвращает Task.','Put the call in an async method that returns Task.'));
         if(/\b(_store|_api|_catalog|store|repository|codec|_directory|_market)\b/.test(code))hints.push(T('Хранилище, кодек и клиенты данных в примерах предоставляет приложение. Передайте нужную зависимость через конструктор.','The app supplies storage, codecs and data clients. Pass the required service through the constructor.'));
         if(code.includes('context.Complete')||code.includes('context.ShowChildAsync')||code.includes('context.Dismissal'))hints.push(T('Контекст передаёт AppShell при создании ViewModel. Используйте PageContext для страницы и OverlayContext для формы.','AppShell supplies the context when constructing the ViewModel. Use PageContext for pages and OverlayContext for forms.'));
     }
@@ -123,7 +123,7 @@ function snippetHelp(code,place){
             if(/\bhost\b/.test(code))hints.push(code.includes('host.CurrentPage')?'host → NavigationPage':T('host — AppShellOverlayHost этого окна. Задайте x:Name="host" и передайте ту же сессию, что и AppShell.','host is this window’s AppShellOverlayHost. Set x:Name="host" and use the same session as AppShell.')+' '+link('overlays','AppShellOverlayHost'));
         }
     }
-    if(/\bct\b/.test(code))hints.push(T('ct — параметр CancellationToken асинхронного метода. В RelayCommand его передаёт Toolkit.','ct is the async method’s CancellationToken parameter. In a RelayCommand the Toolkit passes it in.'));
+    if(/\bct\b/.test(code))hints.push(T('ct — токен отмены типа CancellationToken. Для асинхронной команды с параметром CancellationToken его передаёт CommunityToolkit.Mvvm.','ct is a CancellationToken. CommunityToolkit.Mvvm passes it to async commands that accept a cancellation token.'));
     if(code.includes('AppShellPages.')||code.includes('AppShellOverlays.'))hints.push(T('AppShellPages и AppShellOverlays генерируются в корневом пространстве имён проекта. Отметьте свою страницу или форму атрибутом AppShellPage или AppShellOverlay.','AppShellPages and AppShellOverlays are generated in your project’s root namespace. Annotate your page or form with AppShellPage or AppShellOverlay.')+' '+link('generator',T('Регистрация','Registration')));
     if(/\b(Lifecycle|lifecycle)\./.test(code))hints.push(T('В ViewModel создайте ShellLifecycle и привяжите его к AppShell.Lifecycle на странице.','Create a ShellLifecycle on the ViewModel and bind it to AppShell.Lifecycle on the page.')+' '+link('lifecycle','Lifecycle'));
     if(/\bservices\./.test(code))hints.push('services → IServiceCollection · '+link('di','Microsoft.Extensions.DependencyInjection'));

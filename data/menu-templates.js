@@ -416,7 +416,7 @@ ${indentXaml(pages.join('\n'),4)}
 }
 
 window.menuKeyGroups=[
-    {title:'Кисти и размер нажатия|Brushes and hit size',rows:[
+    {title:'Кисти и размер области нажатия|Brushes and hit target size',rows:[
         ['Shell.Accent','Активная подпись, линия Tabs и контур фокуса. Значки используют эту кисть, если вы назначили её для Stroke или Fill.|Selected label, Tabs underline and focus outline. Icons use it if assigned to Stroke or Fill.'],
         ['Shell.Selected','Фон выделенного пункта. В стандартных Tabs фон прозрачный, видна нижняя линия.|Selection fill. Standard Tabs keep a transparent background and show an underline.'],
         ['Shell.Hover','Фон при наведении мыши или пера.|Pointer-over fill for mouse or pen.'],
@@ -424,7 +424,7 @@ window.menuKeyGroups=[
         ['Shell.Control','Подложка штатной панели.|Standard navigation surface.'],
         ['Shell.Surface','Фон штатного плавающего меню.|Default floating menu background.'],
         ['Shell.Edge','Граница плавающей панели.|Floating surface border.'],
-        ['Shell.Muted','Общая кисть для второстепенного текста. Подключите её явно в своей строке.|Shared secondary text brush. Apply it explicitly in your item template.'],
+        ['Shell.Muted','Кисть второстепенного текста. Задайте её явно в шаблоне пункта.|Shared secondary text brush. Apply it explicitly in your item template.'],
         ['Shell.TouchTargetSize','Минимальный размер интерактивных элементов. Этот ключ используется и за пределами меню.|Minimum control hit size. This key is shared outside navigation too.'],
         ['SystemControlForegroundAccentBrush','Акцент «Ещё», когда выбран один из скрытых пунктов. Это отдельная кисть.|Accent on More when the active item is hidden. This is a separate brush.']
     ]},
@@ -433,7 +433,7 @@ window.menuKeyGroups=[
         ['AppShell.RailWidth','Ширина узкого Rail, когда Width не задан в правиле.|Compact rail width unless overridden by Width.'],
         ['AppShell.SidebarWidth','Ширина Sidebar и запасное значение для ExpandedWidth раскрытого Rail.|Sidebar width and the default for an expanded rail without ExpandedWidth.'],
         ['AppShell.NavigationScrimBrush','Затемнение под раскрытым Rail в Overlay и меню Drawer.|Backdrop for an expanded overlay rail and a menu drawer.'],
-        ['AppShell.NavigationOverflowLabel','Текст кнопки переполнения горизонтального меню.|Horizontal menu overflow button text.'],
+        ['AppShell.NavigationOverflowLabel','Текст кнопки «Ещё» в горизонтальном меню.|Label for the More button in the horizontal menu.'],
         ['AppShell.NavigationMenuLabel','Доступное имя кнопки открытия Drawer.|Accessible name of the button that opens the drawer.'],
         ['AppShell.ExpandRailLabel','Доступное имя кнопки раскрытия Rail.|Accessible rail expansion label.'],
         ['AppShell.CollapseRailLabel','Доступное имя кнопки сворачивания Rail.|Accessible rail collapse label.'],
@@ -443,7 +443,7 @@ window.menuKeyGroups=[
         ['AppShell.RailToggleTheme','Динамическая тема кнопки раскрытия. Сохраните доступное имя и состояния фокуса.|Dynamic rail toggle theme. Preserve the accessible name and focus states.'],
         ['AppShell.DefaultMenuHeader','Шаблон значка, названия и бейджа. Назначайте свой через NavigationItemTemplate или ItemTemplate правила.|Icon, label and badge template. Supply NavigationItemTemplate or the rule’s ItemTemplate.'],
         ['AppShell.NavigationTabTheme','Базовая тема TabItem. Укажите её в BasedOn у собственного ItemContainerTheme.|Base TabItem theme. Reference it in BasedOn for your own ItemContainerTheme.'],
-        ['AppShell.SelectorTabTheme','Тема пункта дополнительного ShellNavigationView. Назначайте его ItemContainerTheme.|Secondary ShellNavigationView item. Set ItemContainerTheme on that control.'],
+        ['AppShell.SelectorTabTheme','Тема пункта дополнительного меню. Назначьте её свойству ItemContainerTheme у ShellNavigationView.|Theme for a secondary menu item. Assign it to ItemContainerTheme on ShellNavigationView.'],
         ['AppShell.NavigationOverflowPanelTemplate','Панель с «Ещё». Задайте через ItemsPanel, если сохраняете штатную логику горизонтального меню.|The panel with More. Assign it via ItemsPanel to retain the built-in horizontal layout.'],
         ['AppShell.NavigationTemplate','Штатный шаблон для TabControl. Для своего дерева назначьте отдельную тему типа AppShell.|Built-in template targeting TabControl. For a new visual tree supply a separate theme targeting AppShell.']
     ]},

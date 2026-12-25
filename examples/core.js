@@ -37,11 +37,11 @@ function experiment(key){
     return `<section class="experiment" data-lab="${key}" aria-label="${T('Интерактивный пример','Interactive example')}">
       <div class="trial-heading"><strong>${icon('terminal',17)}${T('Попробуйте','Try it')}</strong>
       <button type="button" data-reset>${T('Сбросить','Reset')}</button></div>
-      <p class="task">${esc(t(sample.task))}</p>
+      ${sample.task?`<p class="task">${esc(t(sample.task))}</p>`:''}
       <div class="trial-stage"></div>
       <div class="trial-output" aria-live="polite" aria-atomic="true"></div>
       ${key==='custom-menu'?`<details class="design-code"><summary>${T('Показать XAML','Show XAML')}</summary><div class="trial-code"></div></details>`:'<div class="trial-code"></div>'}
-      <small class="trial-caption">${key==='custom-menu'?T('Снимки работающих шаблонов в Avalonia Headless. В браузере кнопки показывают состояния, полученные после нажатий в приложении.','Captured from working Avalonia Headless templates. The controls show states recorded after actual clicks.'):['menu-design','menu-styles'].includes(key)?T('Снимки из Avalonia Headless. Нажмите на снимок, чтобы открыть его в полном размере. После запуска примера раскройте Rail или Drawer кнопкой меню.','Captured with Avalonia Headless. Select a screenshot to see it full size. In the running app, expand Rail or Drawer using the menu button.'):['start','toolkit'].includes(key)?T('Снимки OrderDesk на Windows в светлой теме. Кнопки переключают шаги демонстрации.','Captured in OrderDesk on Windows using the light theme. The buttons step through the demo.'):T('Браузер моделирует поведение AppShell. Код выполняется в вашем проекте Avalonia.','This browser demo simulates AppShell behavior. Run the code in your Avalonia project.')}</small></section>`;
+      <small class="trial-caption">${key==='custom-menu'?T('Кнопки переключают снимки, сделанные в Avalonia Headless после каждого действия.','The buttons switch between screenshots captured in Avalonia Headless after each action.'):['menu-design','menu-styles'].includes(key)?T('Снимки из Avalonia Headless. Нажмите на снимок, чтобы открыть его в полном размере. После запуска примера раскройте Rail или Drawer кнопкой меню.','Captured with Avalonia Headless. Select a screenshot to see it full size. In the running app, expand Rail or Drawer using the menu button.'):['start','toolkit'].includes(key)?T('Снимки OrderDesk на Windows в светлой теме.','Captured in OrderDesk on Windows using the light theme.'):T('В браузере показана имитация. Запускайте код примера в проекте Avalonia.','Browser simulation. Run the C# example in an Avalonia project.')}</small></section>`;
 }
 function attachLab(root){
     const model=labs[root.dataset.lab];

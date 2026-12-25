@@ -75,7 +75,7 @@ ${variants.join('\n')}
 }
 window.menuExamples=[
     {id:'even',menu:'Bar',title:'На всю ширину|Full width',palette:'mint',
-        note:'Каждый раздел получает одинаковое место. Уберите Stretch и панель сможет сузиться до своего содержимого. На тесном экране проверьте кнопку «Ещё».|Each destination gets an equal slot. Omitting Stretch lets the bar shrink to its content. Check the overflow button on narrow screens.',
+        note:'Все пункты одинаковой ширины. Без Stretch панель может сузиться до ширины содержимого. В узком окне проверьте кнопку «Ещё».|Each item has the same width. Without Stretch, the bar can shrink to fit its contents. Check the More button in a narrow window.',
         layout:`<shell:NavigationLayout Menu="Bar" Placement="Bottom"
     HorizontalAlignment="Stretch" Distribution="Equal"
     Labels="Always" Padding="8" Spacing="6" />`},
@@ -95,7 +95,7 @@ window.menuExamples=[
     HorizontalAlignment="Center" Distribution="Compact"
     Spacing="6" Margin="12" Padding="5" CornerRadius="26" />`},
     {id:'compact',menu:'Rail',title:'Слева, со сдвигом|Left, inline',palette:'mint',
-        note:'Раскройте Rail. Ширина меняется с 76 до 208 DIP и рабочая область сужается. Подписи появляются при раскрытии.|Expand the rail. Its width changes from 76 to 208 DIP, making the content narrower. Labels appear on expansion.',
+        note:'При раскрытии Rail расширяется с 76 до 208 DIP. Появляются подписи, а рабочая область сужается.|Expanding the rail from 76 to 208 DIP reveals labels and narrows the content area.',
         layout:`<shell:NavigationLayout Menu="Rail" Placement="Left"
     Width="76" ExpandedWidth="208" Labels="Never"
     ShowExpandButton="True" ExpansionMode="Inline" Spacing="6" />`},
@@ -115,7 +115,7 @@ window.menuExamples=[
     Theme="{StaticResource InsetPanel}" ItemTemplate="{StaticResource ProjectRow}"
     Width="226" Margin="10" Padding="8" Spacing="4" />`},
     {id:'plain',menu:'Drawer',title:'Слева, с подписями|Left, with labels',palette:'mint',
-        note:'Кнопка меню показывает список слева. Страница остаётся под ним. Нажатие Back закрывает меню и сохраняет текущую страницу.|The menu button reveals a list on the left. The page stays underneath. Back closes the menu and keeps the current page.',
+        note:'Кнопка открывает меню слева поверх страницы. Back закрывает меню, оставляя пользователя на той же странице.|The menu button opens a drawer over the left side of the page. Back closes it without changing pages.',
         layout:`<shell:NavigationLayout Menu="Drawer" Placement="Left"
     Width="228" Labels="Always" Padding="12" Spacing="6" />`},
     {id:'outline',menu:'Drawer',title:'Справа, с рамкой|Right, outlined',palette:'violet',container:outlined,badges:true,

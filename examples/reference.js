@@ -39,7 +39,7 @@ scenario('selection','Выберите файлы и нажмите «Назад
           demoCard('Проект|Project',row(...['Plan.pdf','Model.dwg','Notes.txt'].map((f,i)=>button(i,f,s.ids.has(String(i)),false,s.ids.has(String(i))?'check':'docs')))+
           row(button('back','Назад|Back'),`<span>${t('Выбрано|Selected')} · ${s.ids.size}</span>`));
         return {html:html+timeline(out?['Папки|Folders']:['Папки|Folders','Проект|Project']),code,
-            reason:out?t('Команда недоступна. AppShell снял страницу проекта со стека и вернул список папок.|The command was unavailable. AppShell popped the project page to reveal the folders.'):
+            reason:out?t('Команда снятия выделения недоступна, поэтому AppShell вернул вас к списку папок.|The clear-selection command was unavailable, so AppShell returned to the folder list.'):
             s.ids.size?t('`CanExecute` возвращает true. Кнопка «Назад» снимет выделение, а текущая папка останется открытой.|`CanExecute` returns true. Back will clear the selection and leave the folder open.'):
             t('Файлы не выделены. `CanExecute` возвращает false, поэтому теперь «Назад» вернёт к списку папок.|No files selected. `CanExecute` is false, so Back will return to the folder list.')};
     });
@@ -84,7 +84,7 @@ scenario('picker','Выберите дату, затем нажмите Back и�
             (done?row(button('open','Открыть календарь|Open calendar')):row(...[8,9,10,11].map(day=>button(day,String(day),day===s.selected)))+row(button('apply','Применить|Apply'),button('back','Back'))),
             code:done?s.action==='apply'?'await _context.CompleteAsync(Selected);':'await nav.GoBackAsync(ct);':
                 `Selected = new DateOnly(2027, 7, ${s.selected});`,
-            reason:done?s.action==='apply'?t('Ветка `Completed` обновила дату. Следующий показ начнётся с неё.|The `Completed` branch updated the booking. It’s the next starting date.'):t('Вызывающий получил `Closed`. Дата не поменялась.|The caller received `Closed`. The date stayed the same.'):
+            reason:done?s.action==='apply'?t('Ветка `Completed` обновила дату. Следующий показ начнётся с неё.|The `Completed` branch updated the booking. It’s the next starting date.'):t('Календарь вернул `Closed`. Дата брони осталась прежней.|The caller received `Closed`. The date stayed the same.'):
             t('В календаре своя копия даты. ViewModel брони ждёт результата.|The calendar edits its own copy. The booking awaits the result.')};
     });
 scenario('split','Выберите заказ, сверните список и снова разверните его.|Select an order, hide the list and bring it back.',

@@ -1,7 +1,7 @@
 'use strict';
 
 scenario('mail',
-    'Откройте вложение в первом письме. Затем выберите второе письмо и нажмите Back. Попробуйте тот же сценарий с ReplaceAsync.|Open the first attachment. Pick the other message and press Back. Then repeat with ReplaceAsync.',
+    'Откройте вложение в первом письме. Затем выберите второе письмо и нажмите Back. Попробуйте тот же сценарий с ReplaceAsync.|Open the attachment in the first message. Select the second message and press Back. Repeat with ReplaceAsync.',
     ()=>({stack:['A'],mode:'ReplaceStack',last:'open',guard:false}),
     (s,action)=>{
         if(action==='switch'){
@@ -38,18 +38,18 @@ scenario('mail',
         }
         if(s.last==='back'){
             code=back;
-            reason=top?T('Снята одна страница. Под ней сохранилось письмо из предыдущего выбора.','One page was popped. The message underneath is visible again.'):
+            reason=top?T('Back закрыл верхнюю страницу. Снова видно письмо, которое вы открыли перед ней.','One page was popped. The message underneath is visible again.'):
                 T('Область чтения пуста. Список и основной стек окна остались на месте. Следующий Back сможет обработать родитель.','The reader is empty. The list and the window stack are intact. The parent can handle the next Back.');
         }
         if(s.last==='lock'){
             code=`AppShell.SetCanLeaveCommand(attachmentPage,\n    ${s.guard?'blockLeaveCommand':'null'});`;
-            reason=s.guard?T('Команда запрещает уход. Теперь выберите другое письмо или нажмите Back.','The command vetoes leaving. Try another message or press Back.'):T('Проверку сняли. Переход снова разрешён.','The guard was removed. Navigation can proceed.');
+            reason=s.guard?T('Теперь с экрана вложения нельзя уйти. Выберите другое письмо или нажмите Back.','You can no longer leave the attachment. Select another message or press Back.'):T('Проверку сняли. Переход снова разрешён.','The guard was removed. Navigation can proceed.');
         }
         if(s.last==='veto'){
             code=(s.requested==='back'?back:open(s.requested,s.mode))+'\n// NavigationResult.Rejected';
-            reason=T('Страница вложения отклонила уход. Стек не изменился. Снимите запрет и повторите действие.','The attachment vetoed navigation. The stack is unchanged. Remove the guard and retry.');
+            reason=T('Вложение осталось открытым, история переходов не изменилась. Разрешите переход и попробуйте снова.','The attachment is still open and the history is unchanged. Allow navigation and try again.');
         }
-        const body=top==='pdf'?`${icon('docs',23)}<strong>Tickets.pdf</strong>${button('lock',s.guard?'Разрешить уход|Allow leaving':'Запретить уход|Block leaving',s.guard)}`:
+        const body=top==='pdf'?`${icon('docs',23)}<strong>Tickets.pdf</strong>${button('lock',s.guard?'Разрешить переход|Allow navigation':'Запретить переход|Block navigation',s.guard)}`:
         top?`<strong>${t(names[top])}</strong><span>${top==='A'?T('Билеты на утренний рейс во вложении.','Your tickets for the morning flight are attached.'):T('Вылет перенесли в терминал B.','Departure has moved to terminal B.')}</span>${top==='A'?button('pdf','Tickets.pdf',undefined,false,'docs'):''}`:
         `<span>${t('Выберите письмо слева|Select a message')}</span>`;
         return {html:`<div class="lab-toolbar">${button('switch',s.mode+'Async',s.mode==='ReplaceStack')} ${button('back','Back',undefined,!top)}</div>
@@ -87,7 +87,7 @@ scenario('toolkit',
     });
 
 scenario('start',
-    'Сравните своё окно со снимками. Синяя кнопка под снимком переводит к следующему шагу.|Compare your window with each screenshot. The blue button below the image advances to the next step.',
+    'Сравнивайте своё окно со снимками на каждом шаге.|Compare your window with each screenshot.',
     ()=>({step:0}),
     (state,action)=>{state.step+=action==='next'?1:-1;},
     ({step})=>{
@@ -131,7 +131,7 @@ scenario('minimal shell',
             s.last==='back'?'await nav.GoBackAsync(ct);':`await nav.SelectSectionAsync(\n    new ShellSectionId("${s.area?'settings':'orders'}"), ct);`;
         const reason=s.area?
             T('У настроек свой корень. Переключение раздела не удаляет страницы заказов.','Settings has its own root. Switching sections keeps the order stack intact.'):
-            s.detail?T('Заказ № 42 находится над списком. Back снимет этот экран, даже если перед этим вы заходили в настройки.','Order 42 sits above the list. Back will pop it even if you visited Settings in between.'):
+            s.detail?T('Back вернёт вас из заказа № 42 к списку, даже если вы открывали настройки.','Back returns you from order 42 to the list even after a visit to Settings.'):
             T('Список — корень раздела. В этом примере нет предыдущей страницы или отдельного правила возврата.','The list is the section root. There is no previous page or section return rule in this example.');
         return {html:row(button(0,'Заказы|Orders',!s.area),button(1,'Настройки|Settings',!!s.area))+
             demoCard(s.area?'Настройки|Settings':s.detail?'Заказ № 42|Order 42':'Заказы|Orders',s.area?t('Язык приложения|Application language'):s.detail?button('back','Back'):button('open','Открыть № 42|Open #42'))+
@@ -155,11 +155,11 @@ scenario('navigation forward',
     s=>{
         const label=n=>'Note '+n;
         const reason={
-            Push:'Новая заметка добавлена поверх прежней. После нового перехода прежняя ветвь Forward очищается.|The new note is on top. A new push clears the old Forward branch.',
+            Push:'Новая заметка открылась поверх предыдущей. Push очистил историю Forward.|The new note is on top. Push cleared the Forward history.',
             Replace:'Заменили последнюю заметку. Back пропустит заменённый экран.|Only the last note was replaced. Back skips the replaced entry.',
             ReplaceStack:'Новая заметка стала корнем. При отказе любой страницы осталась бы прежняя история.|The new note is the root. A veto from any old page would have preserved the original history.',
-            Back:'Страницу сняли. В этом примере ForwardLimit равен 8, поэтому остались данные для нового открытия.|This page was removed. ForwardLimit is 8 here, so its input can be replayed.',
-            Forward:'С тем же входом создана новая страница. Экземпляр снятой страницы не хранится.|A new page is created from the original input. The removed instance is not retained.'
+            Back:'Forward может заново открыть закрытую заметку. `ForwardLimit` позволяет хранить данные для восьми таких переходов.|Forward can reopen the note. With `ForwardLimit` set to 8, the history holds data for up to eight forward steps.',
+            Forward:'Forward создал страницу заново с теми же входными данными. Прежний экземпляр страницы не хранится.|A new page is created from the original input. The removed instance is not retained.'
         };
         return {html:timeline(s.pages.map(label))+row(...['Push','Replace','ReplaceStack','Back','Forward'].map(k=>button(k,k,undefined,k==='Back'?s.pages.length===1:k==='Forward'?!s.history.length:k==='Push'&&s.pages.length>=6)))+
             `<div class="lab-history">Forward · ${s.history.length?s.history.map(label).reverse().join(' · '):'—'}</div>`,
@@ -167,7 +167,7 @@ scenario('navigation forward',
     });
 
 scenario('layouts rail',
-    'Выберите ширину и раскройте Rail. В режиме Inline страница сужается, в Overlay меню ложится поверх неё.|Choose a width and expand the rail. Inline narrows the page. Overlay covers part of it.',
+    'Выберите ширину и раскройте Rail. В режиме Inline страница сужается, в Overlay меню перекрывает её часть.|Choose a width and expand the rail. Inline narrows the page. Overlay covers part of it.',
     ()=>({open:false,inline:false}),
     (s,key)=>{if(key==='expand')s.open=!s.open;else s.inline=key==='wide';},
     s=>({html:row(button('small','800 DIP',!s.inline),button('wide','1100 DIP',s.inline),button('expand',s.open?'Свернуть|Collapse':'Раскрыть|Expand'))+
@@ -175,7 +175,7 @@ scenario('layouts rail',
         code:`<shell:NavigationLayout MinWidth="${s.inline?960:0}" Menu="Rail"\n    Placement="Left" ShowExpandButton="True"\n    Width="68" ExpandedWidth="224"\n    ExpansionMode="${s.inline?'Inline':'Overlay'}" />`,
         reason:s.open?(s.inline?t('Меню заняло 224 DIP. Страница получила меньше места, её стек сохранился.|The menu takes 224 DIP. The page has less room but its stack is intact.'):t('Для меню по-прежнему зарезервировано 68 DIP. Остальная часть закрывает страницу до сворачивания.|Only 68 DIP are reserved. The rest of the menu covers the page until it collapses.')):t('Узкая полоса занимает 68 DIP. Порог 960 DIP выбран для этого примера.|The collapsed rail occupies 68 DIP. This example switches modes at 960 DIP.')}));
 scenario('drawers search',
-    'Выберите край, включите Split и снова откройте панель. Сравните положение центральной линии страницы.|Pick an edge, enable Split and reopen the drawer. Watch the page center line.',
+    'Выберите край и сравните положение центра страницы в режимах Overlay и Split.|Choose an edge and compare the center of the page in Overlay and Split modes.',
     ()=>({edge:'Top',split:false,open:true}),
     (s,key)=>{if(key==='toggle')s.open=!s.open;else if(key==='mode')s.split=!s.split;else s.edge=key;},
     s=>{
@@ -185,11 +185,11 @@ scenario('drawers search',
           row(button('mode','Split',s.split),button('toggle',s.open?'Закрыть|Close':'Открыть|Open')),
           code:`<DrawerPage DrawerPlacement="${s.edge}" DrawerLength="220"\n    DrawerLayoutBehavior="${mode}" IsOpen="${s.open?'True':'False'}"\n    DrawerBreakpointLength="0">\n  <shell:Drawer.Transition>\n    <shell:DrawerSlide Duration="0:0:0.22" />\n  </shell:Drawer.Transition>\n  <DrawerPage.Drawer><TextBlock Text="Tools" /></DrawerPage.Drawer>\n</DrawerPage>`,
           reason:!s.open?t('Панель закрыта. В обоих режимах страница занимает доступную область.|The drawer is closed. In either mode the page has all available space.'):
-          s.split?t('Split вычел длину панели из доступного размера. Центральная линия сместилась вместе со страницей.|Split subtracts the drawer length from the available size. The center line moved with the page.'):
+          s.split?t('В режиме Split панель занимает часть окна, поэтому центр страницы смещается.|In Split mode, the drawer takes up part of the window, shifting the center of the page.'):
           t('Overlay оставил размеры страницы прежними. DrawerLength задаёт высоту сверху и снизу, ширину по бокам.|Overlay preserves the page bounds. DrawerLength is height at the top and bottom, width at the sides.')};
     });
 scenario('panes',
-    'Выберите билет и сузьте окно. Вернитесь к списку, затем снова расширьте окно.|Select a ticket and narrow the window. Go back to the list, then widen the window again.',
+    'Выберите рейс и сузьте окно. Вернитесь к списку, затем снова расширьте окно.|Select a flight and narrow the window. Go back to the list, then widen the window again.',
     ()=>({wide:true,chosen:false,index:0,last:'wide'}),
     (s,key)=>{s.last=key;if(key==='wide'||key==='small')s.wide=key==='wide';else if(key==='back')s.chosen=false;else{s.chosen=true;s.index=Number(key);}},
     s=>{
@@ -199,10 +199,10 @@ scenario('panes',
           <div ${!s.wide&&!s.chosen?'hidden':''}><strong>${t(items[s.index])}</strong><span>${t('Рейс|Flight')} ${['BA 12','KE 51','IB 20'][s.index]}</span></div></div>`,
           code:s.last==='back'?'group.BackCommand.Execute(null);':s.last==='wide'||s.last==='small'?`// var details = group.Add(700);\ngroup.Resize(${s.wide?960:480});`:`Selected = flights[${s.index}];\ndetails.Select();`,
           reason:s.wide?t('При ширине от 700 DIP видны обе панели. Выбор изменяет данные, не создавая страницу в истории.|At 700 DIP and above both panes are visible. Selection changes data without adding history.'):
-          s.chosen?t('Выбраны детали. Back передаёт управление основной панели списка.|Detail is selected. Back selects the primary list pane.'):t('Список снова доступен. Последний выбранный билет остался в ViewModel.|The list is visible. The previously selected ticket is still in the ViewModel.')};
+          s.chosen?t('Открыты сведения о рейсе. Нажмите Back, чтобы вернуться к списку.|Flight details are open. Press Back to return to the list.'):t('В узком окне виден список. ViewModel хранит текущий выбор.|The narrow window shows the list. The ViewModel keeps the current selection.')};
     });
 scenario('back',
-    'Снимите выделение кнопкой Back. Измените заголовок и нажмите Back ещё раз. Решите, что делать с правками.|Use Back to clear selection. Edit the title, then press Back again and decide whether to discard the changes.',
+    'Нажмите Back, чтобы снять выделение. Измените название проекта и нажмите Back ещё раз.|Press Back to clear the selection. Change the project name and press Back again.',
     ()=>({selected:true,text:'Apollo',prompt:false,closed:false,last:'init'}),
     (s,key,value)=>{
         if(key==='text'){s.text=value;s.last='edit';return;}
@@ -213,24 +213,24 @@ scenario('back',
     s=>{
         const steps={
             init:['AppShell.SetBackHandler(page, ClearSelectionCommand);','Пока выделена строка, CanExecute возвращает true. Back сначала вызовет команду страницы.|With a selected row, CanExecute returns true. Back calls the page command first.'],
-            clean:['AppShell.SetCanLeaveCommand(page, LeaveCommand);','Заголовок не изменён. Отредактируйте его, чтобы проверить подтверждение при уходе.|Edit the unchanged title to try the leave confirmation.'],
+            clean:['AppShell.SetCanLeaveCommand(page, LeaveCommand);','Измените название проекта и нажмите Back, чтобы увидеть запрос подтверждения.|Change the project name and press Back to see the confirmation prompt.'],
             clear:['Selected.Clear();\nClearSelectionCommand.RaiseCanExecuteChanged();','Выделение снято. Команда становится недоступной. Следующий Back попытается закрыть страницу.|Selection is cleared and the command is disabled. The next Back tries to close this page.'],
             edit:[`Title = ${quote(s.text)};\nIsDirty = Title != "Apollo";`,s.selected?'Выделение всё ещё активно. Сначала снимите его кнопкой Back.|Selection is still active. Clear it with Back first.':s.text==='Apollo'?'Заголовок совпадает с исходным. Уход разрешён.|The title matches its initial value. You can leave.':'Заголовок изменился. При уходе CanLeaveCommand запросит подтверждение.|The title has changed. CanLeaveCommand will ask before leaving.'],
-            ask:['await request.DecideAsync(ct =>\n    dialogs.ConfirmAsync("Discard changes?", ct));','Переход ждёт ответа. Страница и введённый текст остаются в стеке.|Navigation waits for a decision. The page and edited title are still on the stack.'],
-            stay:['// ConfirmAsync → false\n// NavigationResult.Rejected','Проверка отклонила уход. Можно продолжать редактирование.|The guard vetoed navigation. Continue editing the same draft.'],
+            ask:['await request.DecideAsync(ct =>\n    dialogs.ConfirmAsync("Discard changes?", ct));','Пока вы решаете, выйти ли из редактора, страница остаётся в стеке, а правки видны в поле.|The editor stays on the stack while you decide whether to leave. Your edits are still in the draft.'],
+            stay:['// ConfirmAsync → false\n// NavigationResult.Rejected','Вы остались в редакторе. Можно продолжить правки.|You stayed in the editor and can keep editing.'],
             leave:['// ConfirmAsync → true\n// NavigationResult.Completed','Редактор закрыт. Пример не записывает изменения в хранилище.|The editor closed. This example does not persist edits.'],
             back:['request.Allow();','Несохранённых изменений нет. Страница закрылась без запроса.|No unsaved changes. The page closed without a prompt.']
         };
         const [code,msg]=steps[s.last];
         const body=s.closed?demoCard('Проекты|Projects',t('Редактор закрыт|Editor closed')):s.prompt?
-            demoCard('Удалить изменения?|Discard changes?',row(button('stay','Остаться|Stay'),button('leave','Выйти|Leave'))):
+            demoCard('Отменить правки?|Discard changes?',row(button('stay','Остаться|Stay'),button('leave','Выйти|Leave'))):
             textField('text','Название проекта|Project name',s.text)+row(button('back','Back'),`<span>${t(s.selected?'Выделена 1 строка|1 row selected':'Нет выделения|Nothing selected')}</span>`);
         return {html:body,code,reason:t(msg)};
     });
 
 labs.guard={...labs.back,create:()=>({...labs.back.create(),selected:false,last:'clean'}),
-    task:'Измените название, нажмите Back и сначала откажитесь от выхода. Повторите и подтвердите выход.|Edit the title, press Back and stay first. Then try again and discard the edit.'};
-choices('sections lazy','Выберите, что сделать с разделом отчётов. Сравните первый вход и повторное нажатие.|Choose how to enter Reports. Compare first activation with tapping the selected section.',
+    task:'Измените название, нажмите Back и останьтесь в редакторе. Снова нажмите Back и подтвердите выход.|Edit the title, press Back and choose to stay in the editor. Press Back again and discard your changes.'};
+choices('sections lazy','Откройте раздел отчётов и выберите его ещё раз. Сравните, что происходит при первом и повторном выборе.|Open Reports, then select it again. Compare what happens on the first and second selections.',
 [
 ['Открыть впервые|First visit',['Home','Reports','CreateRootAsync'],`var reports = new ShellSection
 {
@@ -238,10 +238,10 @@ choices('sections lazy','Выберите, что сделать с раздел
     RootPageRequest = new ShellPageRequest(CreateRootAsync)
 };`,'Пока раздел пуст, первый выбор вызывает фабрику. Следующий вход использует созданный корень.|The first selection runs the factory for the empty section. Subsequent visits reuse the root.'],
 ['Раскрыть группу|Expand group',['Office','Reports','Sales'],`var office = new SectionGroup { Header = "Office" };
-reports.Group = office;`,'Группа объединяет пункты. При раскрытии она не добавляет страницу, поэтому Back не получает новую запись.|Expanding a group reveals items without pushing a page. Back has no extra entry.'],
+reports.Group = office;`,'Раскрытие группы показывает пункты меню и не меняет историю Back.|Expanding the group reveals its items without adding a Back entry.'],
 ['Повторный выбор|Reselect',['Reports','Details','Reports'],`reports.ResetOnReselect = true;`,'Коснитесь заголовка активного раздела, когда открыты детали. Если проверка ухода разрешает возврат, стек сократится до корня.|Tap the selected section while viewing details. If leave checks allow it, the stack returns to its root.']
 ]);
-choices('secondary','Переключайте проекты в шапке. При переключении следите за последней открытой страницей.|Switch projects in the header and watch the active page.',
+choices('secondary','Смените проект в шапке и проверьте, остался ли календарь открытым.|Switch projects in the header and watch the active page.',
 ['Atlas','Apollo','Gemini'].map(name=>[name,[name,'Documents','Note 42'],`<shell:ShellNavigationView Menu="Tabs"
     ItemsSource="{Binding Workspaces}"
     SelectedItem="{Binding Workspace, Mode=TwoWay}" />
@@ -262,7 +262,7 @@ choices('options double',
     'Два раза нажали «Открыть», пока шёл один запрос. Что получит второй вызов при совпадении ключей?|The user clicked Open twice while the first request was pending. What does the second call get with the same key?',
     [
         ['Allow',['#1','Queue','#2'], 'Второе открытие встаёт в очередь. Без переиспользования могут появиться два экрана одного товара.|The second request queues. Without reuse you can get two screens for the same product.'],
-        ['Join',['#1 + #2','1 Task','1 Page'],'Повторный вызов ждёт первого и получает его исход, даже если это отказ. Вторая фабрика не вызывается.|The duplicate waits for the first outcome, even a rejection. Its own factory never runs.'],
+        ['Join',['#1 + #2','1 Task','1 Page'],'Повторный вызов дождётся результата первого, включая отказ. Вторая фабрика не вызывается.|The duplicate waits for the first outcome, even a rejection. Its own factory never runs.'],
         ['Ignore',['#1','#2','Ignored'],'Второй вызов сразу вернёт Ignored. Первый всё ещё выполняется и может завершиться ошибкой.|The second call returns Ignored immediately. The first is still pending and may fail.'],
         ['Reject',['#1','#2','Rejected'],'Повтор отклонён. Используйте этот вариант, когда клиенту нужно обработать отказ явно.|The duplicate is rejected. Choose this when the caller must handle a rejection explicitly.']
     ].map(([label,trace,why])=>[label,trace,`var options = new PageOptions
@@ -275,7 +275,7 @@ choices('events telemetry',
     'Событие A ещё обрабатывается. Пришли B и C. Выберите, что делать с новыми событиями.|A is still running when B and C arrive. Choose how to handle these events.',
     [
         ['Sequential',['A','B','C'],'Оба события ждут своей очереди. В обработчик передаются по порядку, пока в очереди есть место.|Both events wait for a turn. They run in order while the queue has room.'],
-        ['Latest',['A ×','B ×','C'],'Запрашивается отмена A. Если B ещё не стартовало, вместо него останется C. Обработчик должен соблюдать токен.|A receives a cancellation request. If B has not started yet, C supersedes it. The handler must honor cancellation.'],
+        ['Latest',['A ×','B ×','C'],'AppShell запрашивает отмену A. Если обработка B ещё не началась, C заменит B. Обработчик должен учитывать токен отмены.|A receives a cancellation request. If B has not started yet, C supersedes it. The handler must honor cancellation.'],
         ['Parallel',['A + B','C'],'При лимите 2 одновременно работают A и B. C начнётся после освобождения любого места.|With a limit of 2, A and B run concurrently. C starts when either slot opens.'],
         ['SkipWhileBusy',['A','DroppedCount +2'],'B и C пропускаются. Подходит для обновления данных, если одного уже запущенного запроса достаточно.|B and C are dropped. Use this for refreshes when one running request is enough.']
     ].map(([mode,trace,reason])=>[mode,trace,`var subscription = session.NavigationEvents.Subscribe<PagePushed>(

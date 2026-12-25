@@ -45,7 +45,7 @@ function courseHome(){
         ['guard','Защитить несохранённый ввод|Protect unsaved input','CanLeaveCommand'],
         ['reader','Сменить чек в соседней области|Switch the receipt in another pane','ReplaceStackAsync'],
         ['stack','Вернуться к конкретному чеку|Return to a specific receipt','PopToAsync'],
-        ['sheet','Показать лимит поверх бюджета|Show a cap over the budget','BottomSheets.ShowAsync'],
+        ['sheet','Открыть панель изменения лимита|Open a bottom sheet to edit the spending limit','BottomSheets.ShowAsync'],
         ['windows','Открыть второе окно|Open a second window','OpenShellWindowAsync']
     ];
     const outcomes=[
@@ -72,14 +72,14 @@ function courseHome(){
               `<li>${go('course/'+id,t(label),'text-link')}${related?' · '+go('course/'+related,t(relatedLabel),'text-link'):''}<span>${t(description)}</span></li>`).join('')}</ul>
         </section>
         <section id="project"><h2>${outline[1][1]}</h2>
-          <p>${T('Все главы связаны одним примером — PocketLedger, приложением для учёта личных расходов. Один и тот же чек можно открыть из журнала, из сводки или по ссылке. На этом примере вы увидите, как точка входа влияет на историю переходов и поведение кнопки «Назад».','Every chapter uses PocketLedger, a personal expense tracker. You can open the same receipt from the journal, the summary or a link. The example shows how the entry point changes navigation history and what Back does.')}</p>
+          <p>${T('В примерах курса мы используем PocketLedger — приложение для учёта личных расходов. Один и тот же чек можно открыть из журнала, из сводки или по ссылке. От этого зависит, куда вернёт кнопка «Назад».','Every chapter uses PocketLedger, a personal expense tracker. You can open the same receipt from the journal, the summary or a link. Where you start determines which pages appear in the history and where Back takes you.')}</p>
           <figure class="book-cover"><img src="assets/course/home2.png" alt="PocketLedger · Windows"><img src="assets/course/android-home.png" alt="PocketLedger · Android"></figure>
           <p>${T('В каждой главе указаны файлы и строки готового проекта. Чтобы найти конкретный вызов, выберите задачу в таблице.','Each chapter points to files and line numbers in the full project. To find a specific API call, choose a task in the table.')}</p>
         </section>
         <section id="routes"><h2>${outline[2][1]}</h2>
           <div class="table-wrap"><table><thead><tr><th>${T('Задача','Goal')}</th><th>AppShell</th></tr></thead><tbody>${routes.map(([id,label,api])=>'<tr><td>'+go('course/'+id,t(label),'text-link')+'</td><td><code>'+api+'</code></td></tr>').join('')}</tbody></table></div></section>
         <section id="sources"><h2>${outline[3][1]}</h2>
-          <p>${T('В каждом архиве одна и та же программа для двух платформ. Вариант C# использует привязку к методам Avalonia и ручное создание зависимостей.','All archives contain the same app for both platforms. C# uses Avalonia method binding and manual composition.')}</p>
+          <p>${T('Во всех архивах одна и та же программа для обеих платформ. В базовом варианте C# объекты создаются вручную, а команды привязываются к методам ViewModel средствами Avalonia.','Each archive contains the same app for both platforms. In the base C# version, you create dependencies by hand and use Avalonia to bind commands to ViewModel methods.')}</p>
           ${courseDownloads()}
           <p>${go('course/di','Microsoft DI','text-link')} ${T('управляет созданием и освобождением объектов.','manages object creation and disposal.')} ${go('course/toolkit','CommunityToolkit.Mvvm','text-link')} ${T('генерирует свойства и команды. Пакеты можно использовать независимо.','generates properties and commands. The packages are independent.')}</p>
         </section>

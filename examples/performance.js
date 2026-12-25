@@ -11,5 +11,5 @@ choices('performance',
     ['Шапка|Header',['Grid.Styles','SearchBar','TextBlock.caption'],localSearchBar,
         'Стиль действует только в поддереве шапки. Список находится за его пределами, даже если в нём встречаются элементы с классом caption.|The style is scoped to the header. The list sits outside it, even if a list item has the caption class.'],
     ['Класс|Class',['SizeChanged','compact','TextBlock.caption'],resizeHandler,
-        'Обработчик получает изменение ширины. Класс добавляется и снимается при переходе через порог. Разметка приведена ниже.|The handler receives width changes. Crossing the threshold adds or removes the class. The matching XAML is shown below.']
+        'Когда ширина пересекает порог, обработчик SizeChanged добавляет или снимает класс compact.|The SizeChanged handler adds or removes the compact class when the width crosses the threshold.']
 ]);
