@@ -8,12 +8,14 @@ function widget(name){
     if(name==='layouts')return `<div class="sim" data-sim>
       <div class="sandbox"><div class="picks">${modes.map(([from,mode],i)=>`<button data-size="${[390,600,760,940,1200][i]}">${mode}</button>`).join('')}</div>
       <div class="view"><div class="window"></div></div>
-      <div class="size"><label>${T('Ширина','Width')}<input type="range" min="320" max="1400" step="10" value="940"></label><output>940 DIP</output></div></div>
+      <div class="size"><label>${T('Ширина','Width')}<input type="range" min="320" max="1400" step="10" value="940" list="layout-thresholds"></label><output>940 DIP</output></div>
+      <datalist id="layout-thresholds">${modes.slice(1).map(([from,mode])=>`<option value="${from}" label="${mode}"></option>`).join('')}</datalist></div>
       <div class="sampleCode">${placedCode(menuCode,'MainWindow.axaml · AppShell')}</div></div>`;
 }
 function initWidgets(){
     for(const root of $$('[data-sim]')){
         const box=root.querySelector('.window'), slider=root.querySelector('input');
+        const values=root.querySelectorAll('.sampleCode pre code .str');
         const items=[['docs',T('Файлы','Files')],['star',T('Избранное','Starred')],['settings',T('Настройки','Settings')]];
         let selected=0,expanded=false;
         function draw() {
@@ -21,7 +23,9 @@ function initWidgets(){
             root.querySelector('output').value=w+' DIP';
             root.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',b.textContent===mode));
             box.className='window '+mode+(expanded?' expanded':'');
-            box.style.width=Math.max(54,w/14)+'%';
+            const progress=(w-Number(slider.min))/(Number(slider.max)-Number(slider.min));
+            box.style.setProperty('--progress',progress);
+            values.forEach(value=>value.classList.toggle('active-menu',value.textContent===`"${mode}"`));
             const title=items[selected][1];
             box.innerHTML=`<div class="mocktop"><i></i><i></i><i></i><b>${mode}</b>${mode==='Drawer'?`<button aria-expanded="${expanded}" aria-label="${T('Меню','Menu')}" data-draw>${icon('menu',16)}</button>`:''}</div>
             <div class="mockbody"><div class="mocknav">${items.map(([ico,label],i)=>`<button data-item="${i}" title="${label}" aria-label="${label}" aria-pressed="${i===selected}">${icon(ico,17)}<span>${label}</span></button>`).join('')}</div>

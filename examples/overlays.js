@@ -91,8 +91,11 @@ scenario('sheets filters',
     new BottomSheetDetents([0.45, 0.85]), ct);`,
             reason:t(status[s.step]||'Позиции 0 и 1 соответствуют 45% и 85% доступной высоты. Фильтр на странице изменится только после подтверждения.|Stops 0 and 1 map to 45% and 85% of the available height. Only confirmation updates the page filter.')};
     });
-scenario('popups anchor',
-    'Измените ширину окна. Отключите «Якорь», чтобы скрыть кнопку «Цвет». Когда вместо всплывающей формы появится нижняя панель?|Switch window widths and turn off Anchor to hide the Color button. When does the bottom sheet replace the popup?',
+for(const key of ['popups','anchor']){
+    const palette=key==='anchor';
+    scenario(key,palette
+        ?'Для сравнения включён AnchoredAdaptive. Скройте кнопку «Цвет» и сравните закрытие с переходом в нижнюю панель. В коде ниже обычный Popup не меняет способ показа.|This demo uses AnchoredAdaptive. Hide Color to compare dismissal with a bottom sheet fallback. The plain popup in the code below does not switch presentations.'
+        :'Измените ширину окна и скройте кнопку Filters. Сравните результат при включённом и выключенном FallbackOnAnchorLoss.|Resize the window and hide Filters. Compare what happens with FallbackOnAnchorLoss on and off.',
     ()=>({wide:true,anchor:true,fallback:true,lost:false}),
     (s,k)=>{
         s[k]=!s[k];
@@ -101,27 +104,30 @@ scenario('popups anchor',
     s=>{
         const pop=s.wide&&!s.lost,closed=s.lost&&!s.fallback;
         return {html:row(button('wide',s.wide?'960 DIP':'420 DIP',undefined,closed),button('anchor','Якорь|Anchor',s.anchor,closed),button('fallback','FallbackOnAnchorLoss',s.fallback,s.lost))+
-            `<div class="popup-lab">${s.anchor?`<span>${t('Цвет|Color')}</span>`:''}<b class="${pop?'pop':closed?'lost':'sheet'}">${pop?'Popup':closed?'AnchorUnavailable':'BottomSheet'}</b></div>`,
+            `<div class="popup-lab">${s.anchor?`<span>${palette?t('Цвет|Color'):'Filters'}</span>`:''}<b class="${pop?'pop':closed?'lost':'sheet'}">${pop?'Popup':closed?'AnchorUnavailable':'BottomSheet'}</b></div>`,
             reason:t(pop?'Кнопка видна и ширина достигла 720 DIP. Форма открыта рядом с якорем.|The button is visible and the width is at least 720 DIP. The form opens next to its anchor.':closed?'Якорь потерян. Вызов завершился без ответа. Сбросьте пример для повторного открытия.|The anchor was lost. This call ended without an answer. Reset to reopen.':s.lost?'После потери якоря форма останется в панели до закрытия, даже если кнопка вернётся. Сбросьте пример для нового показа.|After anchor loss this form stays in a sheet even if the button returns. Reset to open again.':'Форма открыта в нижней панели. При смене режима она сохраняет свой контекст.|The form opens in a bottom sheet and keeps its context when the layout changes.'),
             code:`var presentation = new ModalPresentation.AnchoredAdaptive(
-    Anchors.Color, 720, ModalPlacement.BottomSheet,
+    Anchors.${palette?'Color':'Filter'}, 720, ModalPlacement.BottomSheet,
     FallbackOnAnchorLoss: ${s.fallback});`};
     });
+}
 scenario('toasts progress',
     'Запустите выгрузку и нажмите «+25%». Закройте тост до завершения выгрузки и нажмите «+25%» ещё раз.|Start an export and select +25%. Dismiss the toast before the export finishes, then select +25% again.',
     ()=>({progress:0,started:false,closed:false,last:''}),
     (s,k)=>{
         s.last=k;
         if(k==='start'){s.started=true;s.closed=false;s.progress=0;}
-        if(k==='next'&&!s.closed)s.progress+=25;
+        if(k==='next'&&s.started&&s.progress<100)s.progress+=25;
         if(k==='dismiss')s.closed=true;
     },
     s=>{
         const done=s.progress===100;
-        return {html:(s.started&&!s.closed?demoCard(done?'Готово|Done':`Export · ${s.progress}%`,`<progress max="100" value="${s.progress}"></progress>`):timeline([s.closed?'Dismissed':'ToastKey("export")']))+
+        const display=s.closed?timeline(['Dismissed',t('Выгрузка|Export')+' · '+s.progress+'%']):
+            s.started?demoCard(done?'Готово|Done':`Export · ${s.progress}%`,`<progress max="100" value="${s.progress}"></progress>`):timeline(['ToastKey("export")']);
+        return {html:display+
             row(button('start',s.started?'Заново|Restart':'Запустить|Start'),button('next','+25%',undefined,!s.started||done),button('dismiss','Закрыть|Dismiss',undefined,!s.started||s.closed)),
-            code:!s.started?'var key = new ToastKey("export");':s.last==='start'?'var closed = nav.Toasts.ShowAsync(key, "Export", TimeSpan.FromMinutes(2), ct);':s.last==='dismiss'?'var reason = await closed;':done?'await nav.Toasts.UpdateAsync(key, "Done", TimeSpan.FromSeconds(3));':`bool updated = await nav.Toasts.UpdateAsync(
-    key, "Export", progress: ${(s.progress+(s.closed?25:0))/100}, cancellationToken: ct);`,
+            code:!s.started?'var key = new ToastKey("export");':s.last==='start'?'var closed = nav.Toasts.ShowAsync(key, "Export", TimeSpan.FromMinutes(2), ct);':s.last==='dismiss'?'var reason = await closed;':done&&!s.closed?'await nav.Toasts.UpdateAsync(key, "Done", TimeSpan.FromSeconds(3));':`bool updated = await nav.Toasts.UpdateAsync(
+    key, "Export", progress: ${s.progress/100}, cancellationToken: ct);`,
             reason:t(s.closed?(s.last==='next'?'UpdateAsync вернул false. Для нового показа нужен ShowAsync.|UpdateAsync returned false. Call ShowAsync to show another toast.':'Задача показа завершилась. Ключ свободен.|The display task completed. The key is available.'):
                 done?'После завершения выгрузки таймер запускается заново. В приложении тост остаётся видимым ещё три секунды.|When the export finishes, the timer resets. The toast disappears after three seconds on screen.':
                 'ShowAsync ждёт закрытия. Сохраните задачу и обновляйте тост по ключу, пока идёт выгрузка.|ShowAsync waits for dismissal. Keep the task and update the toast by key while exporting.')};

@@ -78,12 +78,14 @@ scenario('toolkit',
             'CompleteAsync вернул Courier.|CompleteAsync returned Courier.',
             'CompleteAsync вернул Pickup.|CompleteAsync returned Pickup.'
         ][s.page];
-        const code=s.page===0?'private bool CanChooseDelivery() =>\n    !string.IsNullOrWhiteSpace(Number);':
-            s.page===1?'<Button Command="{Binding ChooseDeliveryCommand}" />':
-            s.page===2?'await _context.CompleteAsync(method);':
-            'if (result is ShellPageResult<string>.Completed accepted)\n{\n    Status = $"Order {number} · {accepted.Value}";\n}';
+        const [code,label]=s.back?
+            ['var number = Number.Trim();\nvar result = await _nav.PushForResultAsync(\n    AppShellPages.Shipping, number, ct);\n\nif (result is ShellPageResult<string>.Completed accepted)\n{\n    Status = $"Order {number} · {accepted.Value}";\n}', 'ViewModels/OrdersViewModel.cs · ChooseDeliveryAsync']:
+            s.page===0?['private bool CanChooseDelivery() =>\n    !string.IsNullOrWhiteSpace(Number);','ViewModels/OrdersViewModel.cs · CanChooseDelivery']:
+            s.page===1?['<Button Command="{Binding ChooseDeliveryCommand}" />','MainWindow.axaml']:
+            s.page===2?['public string Title => $"Order {_context.Input}";','ViewModels/ShippingViewModel.cs · Title']:
+            ['await _context.CompleteAsync(method);','ViewModels/ShippingViewModel.cs · SelectAsync'];
         return {html:`<img class="order-shot" src="assets/screens/${name}.png" width="640" height="420" alt="${esc(t(alt))}">${controls}`,
-            code,reason:t(reason),label:s.page===1?'MainWindow.axaml':s.page===2?'ViewModels/ShippingViewModel.cs · SelectAsync':'ViewModels/OrdersViewModel.cs · '+(s.page?'ChooseDeliveryAsync':'CanChooseDelivery')};
+            code,reason:t(reason),label};
     });
 
 scenario('start',
@@ -242,7 +244,7 @@ reports.Group = office;`,'Раскрытие группы показывает �
 ['Повторный выбор|Reselect',['Reports','Details','Reports'],`reports.ResetOnReselect = true;`,'Коснитесь заголовка активного раздела, когда открыты детали. Если проверка ухода разрешает возврат, стек сократится до корня.|Tap the selected section while viewing details. If leave checks allow it, the stack returns to its root.']
 ]);
 choices('secondary','Смените проект в шапке и проверьте, остался ли календарь открытым.|Switch projects in the header and watch the active page.',
-['Atlas','Apollo','Gemini'].map(name=>[name,[name,'Documents','Note 42'],`<shell:ShellNavigationView Menu="Tabs"
+['Atlas','Apollo','Gemini'].map(name=>[name,[name,'Календарь|Calendar','12 июля|July 12'],`<shell:ShellNavigationView Menu="Tabs"
     ItemsSource="{Binding Workspaces}"
     SelectedItem="{Binding Workspace, Mode=TwoWay}" />
 <!-- Workspace.Name = ${name} -->`,'Вы изменили Workspace. ShellNavigationView меняет выбор в ViewModel. Сбросить стек или перечитать данные для этого проекта может сама ViewModel.|Workspace changed. ShellNavigationView updates the bound selection. The ViewModel decides whether to reset history or reload this project.']));

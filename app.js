@@ -417,6 +417,7 @@ function apiHome() {
     ${apiFilter()}<div id="types" class="api-grid">${apiList()}</div></div>`;
 }
 function memberName(s) {
+    if(s.includes(' this['))return 'this';
     const declaration=s.replace(/^\[OverloadResolutionPriority\(-?\d+\)\]\s*/,'').split(/[({=]/)[0].trim();
     return declaration.replace(/<[^<>]*>$/,'').split(/\s+/).pop();
 }
@@ -442,6 +443,7 @@ function relatedApi(a){
     return types.length?`<div class="chips">${types.map(t=>go(typeLink(t),esc(nameOf(t)))).join('')}</div>`:'';
 }
 function rank(s){
+    if(s.includes(' this['))return 1;
     if(s.startsWith('protected'))return 4;
     if(/\bevent\s/.test(s))return 5;
     if(Object.hasOwn(notes,memberName(s)))return 0;

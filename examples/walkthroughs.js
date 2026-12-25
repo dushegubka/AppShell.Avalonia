@@ -111,7 +111,6 @@ const walkthroughs = [
         purpose: "В почте наверху стека остаётся письмо, а в настройках — профиль.|The message stays at the top of the Inbox stack and the profile stays at the top of the Settings stack.",
         steps: "Объявите inbox и settings в оболочке. Из открытого письма выберите настройки, откройте профиль и вернитесь к почте.|Declare inbox and settings in the shell. From a message select settings, open a profile and return to mail.",
         troubleshooting: "Проверьте, что при отказе выбрать настройки команда не открывает профиль в почте.|Verify that a rejected settings switch never pushes the profile into Inbox.",
-        photo: "message",
         code: ["var selected = await session.Navigation.SelectSectionAsync(\n    new ShellSectionId(\"settings\"), ct);\nif (selected != NavigationResult.Completed) return;\n\nawait session.Navigation.PushAsync(new ShellPageRequest(profile), ct);\n// Return command\nawait session.Navigation.SelectSectionAsync(new ShellSectionId(\"inbox\"), ct);"],
         cases: [["Почта|Inbox",["Inbox","Message"],"При возврате снова видно письмо.|Selecting Inbox reveals the message."],["Настройки|Settings",["Settings","Profile"],"Повторный выбор настроек показывает профиль.|Selecting Settings again shows the profile."]]
     },
@@ -144,7 +143,6 @@ const walkthroughs = [
         purpose: "Меню реагирует и на изменение ширины колонки при неизменном размере окна.|The menu adapts even when only its column changes width.",
         steps: "Начните с Drawer без порога. Добавьте три границы в NavigationLayouts. Проверяйте каждую границу с обеих сторон.|Start with a threshold-free Drawer. Add three breakpoints to NavigationLayouts and test both sides of each.",
         troubleshooting: "Проверьте ширину самой оболочки внутри колонок и отключите принудительный выбор меню.|Measure the shell inside its column and clear any pinned menu selection.",
-        photo: "rail,wide",
         code: ["<shell:AppShell.NavigationLayouts>\n  <shell:NavigationLayout Menu=\"Drawer\" Placement=\"Left\" />\n  <shell:NavigationLayout MinWidth=\"480\" Menu=\"Bar\" Placement=\"Bottom\" />\n  <shell:NavigationLayout MinWidth=\"760\" Menu=\"Rail\" Placement=\"Left\" Width=\"72\" />\n  <shell:NavigationLayout MinWidth=\"1080\" Menu=\"Sidebar\" Placement=\"Left\" Width=\"220\" />\n</shell:AppShell.NavigationLayouts>"],
         cases: [["Узкая область|Narrow host",["479","Drawer","480 → Bar"],"При ширине 480 DIP боковое меню сменяется нижней панелью.|At 480 DIP destinations move to the bottom."],["Широкая область|Wide host",["760 → Rail","1079 → Rail","1080 → Sidebar"],"При ширине 1080 DIP вместо узкой полосы значков появляется боковое меню с подписями.|At 1080 DIP the icon rail gives way to a sidebar with labels."]]
     },
@@ -193,7 +191,6 @@ const walkthroughs = [
         purpose: "Команды могут открывать разные инструменты без подмены общего содержимого.|Commands open different tools without replacing shared content.",
         steps: "Объявите панели в Drawers. Команды панели инструментов должны изменять только соответствующее свойство ViewModel.|Declare the drawers together. Have each toolbar command change only its corresponding ViewModel property.",
         troubleshooting: "Задайте DataTemplate для ViewModel содержимого и проверьте обратную запись IsOpen при закрытии.|Provide content ViewModel templates and check IsOpen updates on close.",
-        photo: "search",
         code: ["<shell:AppShell.Drawers>\n  <DrawerPage DrawerPlacement=\"Left\" IsOpen=\"{Binding ShortcutsOpen, Mode=TwoWay}\" Drawer=\"{Binding Shortcuts}\" />\n  <DrawerPage DrawerPlacement=\"Top\" IsOpen=\"{Binding SearchOpen, Mode=TwoWay}\" Drawer=\"{Binding Search}\" />\n  <DrawerPage DrawerPlacement=\"Right\" IsOpen=\"{Binding PropertiesOpen, Mode=TwoWay}\" Drawer=\"{Binding Properties}\" />\n  <DrawerPage DrawerPlacement=\"Bottom\" IsOpen=\"{Binding NotesOpen, Mode=TwoWay}\" Drawer=\"{Binding Notes}\" />\n</shell:AppShell.Drawers>"],
         cases: [["Найти|Find",["SearchOpen","Top","Search"],"Поле поиска появляется над рабочей областью.|Search appears above the workspace."],["Сделать запись|Take notes",["NotesOpen","Bottom","Notes"],"Внизу доступен отдельный редактор.|A separate editor appears at the bottom."]]
     },
@@ -226,7 +223,7 @@ const walkthroughs = [
         steps: "Внутри MenuTemplate оставьте презентер и оформите его рамку. Ограничьте доступную ширину родительской сеткой.|Keep the presenter inside MenuTemplate and style the surrounding border. Constrain available width with the parent grid.",
         troubleshooting: "Проверьте, что внешний ScrollViewer не даёт меню неограниченную ширину.|Make sure an outer ScrollViewer is not offering unlimited width.",
         code: ["<ControlTheme x:Key=\"MoreButton\" TargetType=\"Button\"\n              BasedOn=\"{StaticResource {x:Type Button}}\">\n  <Setter Property=\"MinHeight\" Value=\"48\" />\n  <Setter Property=\"CornerRadius\" Value=\"24\" />\n</ControlTheme>","<shell:NavigationLayout Menu=\"Bar\" Placement=\"Bottom\">\n  <shell:NavigationLayout.MenuTemplate>\n    <DataTemplate x:DataType=\"shell:AppShell\">\n      <Border CornerRadius=\"24\" Padding=\"6\">\n        <shell:NavigationItemsPresenter OverflowButtonTheme=\"{StaticResource MoreButton}\"\n          Spacing=\"4\" Distribution=\"SpaceAround\" />\n      </Border>\n    </DataTemplate>\n  </shell:NavigationLayout.MenuTemplate>\n</shell:NavigationLayout>"],
-        cases: [["Достаточно места|Enough space",["Bar","3 items","Select"],"При достаточной ширине раздел выбирается напрямую.|With enough room each destination is directly selectable."],["Переполнение|Overflow",["Bar","More","9"],"Девятый пункт не помещается на панели. Он доступен в меню «Ещё».|The ninth item no longer fits on the bar. It’s available under More."]]
+        demo: moreMenuDemo
     },
     {
         id: "section-tree",
@@ -241,7 +238,6 @@ const walkthroughs = [
         purpose: "Структуру меню можно менять без переименования конечных разделов.|The menu hierarchy can change without renaming destinations.",
         steps: "Объявите родителя до дочерней группы. Назначьте группу разделу Sales и выберите Tree в боковой раскладке.|Declare the parent before the child. Assign Sales to the child and choose Tree in the side layout.",
         troubleshooting: "Проверьте область видимости StaticResource и уникальность идентификаторов разделов.|Check StaticResource scope and unique section IDs.",
-        photo: "expanded",
         code: ["<UserControl.Resources>\n  <sections:SectionGroup x:Key=\"Office\" Header=\"Office\" />\n  <sections:SectionGroup x:Key=\"Reports\" Header=\"Reports\"\n                         Parent=\"{StaticResource Office}\" />\n</UserControl.Resources>\n<shell:AppShell IsAdaptive=\"False\" NavigationMenu=\"Tree\" TabStripPlacement=\"Left\">\n  <sections:ShellSection Id=\"sales\" Header=\"Sales\"\n                         Group=\"{StaticResource Reports}\">\n    <ContentPage />\n  </sections:ShellSection>\n</shell:AppShell>"],
         cases: [["Раскрыть|Expand",["Office","Reports","Sales"],"Раскрытие группы показывает вложенные пункты, а текущий раздел остаётся открытым.|Expanding a group shows its children and keeps the current section open."],["Перейти по Id|Select by ID",["sales","Sales"],"Для перехода используйте Id листа, а не заголовок родителя.|Use the leaf ID to navigate instead of a parent label."]]
     },
@@ -273,7 +269,6 @@ const walkthroughs = [
         purpose: "Если IsSaving равен true, пользователь не сможет закрыть форму клавишей Escape.|While IsSaving is true, pressing Escape leaves the form open.",
         steps: "В конструкторе ViewModel формы назначьте проверку один раз. Читайте текущее IsSaving внутри делегата и сбрасывайте флаг в finally.|Install the guard once in the form ViewModel constructor. Read the current IsSaving inside the delegate and reset it in finally.",
         troubleshooting: "Не назначайте проверку после показа. Для тостов Dismissal недоступен.|Do not install the guard after presentation. Toasts expose no dismissal guard.",
-        photo: "dialog",
         code: ["if (context.Dismissal is { } guard)\n{\n    guard.CanDismissAsync = _ => ValueTask.FromResult(!IsSaving);\n}"],
         cases: [["Запись|Saving",["Escape","false","Dialog"],"Пока идёт запись, Escape не закрывает форму.|Escape cannot close the dialog while saving is in progress."],["Готово|Idle",["Escape","true","Closed"],"Если Escape разрешён, форма закрывается.|The dialog closes if Escape is enabled."]]
     },
@@ -290,7 +285,6 @@ const walkthroughs = [
         purpose: "При чтении без правок лишний вопрос не появляется.|Read-only visits avoid an unnecessary prompt.",
         steps: "В фабрике содержимого свяжите проверку с IsDirty. Вызывайте ConfirmAsync у самого запроса, чтобы не ждать места за текущим диалогом.|In the content factory check IsDirty. Call ConfirmAsync on the request itself to avoid waiting behind the current modal.",
         troubleshooting: "Кнопка, напрямую вызывающая Complete, не проходит эту проверку. Согласуйте с ней отдельную команду отмены.|A button calling Complete bypasses the guard. Coordinate your own cancel command accordingly.",
-        photo: "dialog",
         code: ["if (context.Dismissal is { } guard)\n{\n    guard.CanDismissAsync = async request =>\n        !IsDirty || await request.ConfirmAsync(\"Discard changes?\");\n}"],
         cases: [["Продолжить|Keep editing",["Dirty","Confirm → false","Editor"],"Форма остаётся открытой со всеми правками.|The draft remains editable."],["Отбросить|Discard",["Dirty","Confirm → true","Closed"],"После подтверждения форма закрывается без сохранения правок.|Once you confirm, the form closes and discards the edits."]]
     },
@@ -307,7 +301,6 @@ const walkthroughs = [
         purpose: "Справочник выделяет нового поставщика. В заявку он попадёт после подтверждения.|The directory selects the new supplier. The operator then confirms the choice for the request.",
         steps: "Зарегистрируйте Directory и Supplier как цели с результатом int. В справочнике после создания выберите запись, а подтвердите её отдельным действием.|Register Directory and Supplier with int results. Select a newly created supplier in the directory and confirm it separately.",
         troubleshooting: "Не передавайте контекст заявки редактору в обход справочника. Дочернюю форму открывает верхний уровень.|Do not skip the directory by using the request context. The topmost level opens its child.",
-        photo: "meeting,participants",
         code: ["var selected = await requestContext.ShowChildAsync(\n    AppShellOverlays.Directory, companyId, ModalPresentation.Dialog, ct);","var created = await directoryContext.ShowChildAsync(\n    AppShellOverlays.Supplier, companyId, ModalPresentation.Dialog, ct);\nif (created is OverlayResult<int>.Completed saved)\n{\n    SelectedId = saved.Value;\n}"],
         cases: [["Создать|Create",["Request","Directory","Supplier → Directory"],"После сохранения ещё можно выбрать другую запись.|Saving still allows a different selection."],["Назад|Back",["Supplier","Directory","Request"],"Закрывайте уровни от верхнего к нижнему.|Close levels from the top down."]]
     },
@@ -340,7 +333,6 @@ const walkthroughs = [
         purpose: "При изменении высоты панели список сохраняет своё состояние.|The list keeps its state when the sheet height changes.",
         steps: "Задайте возрастающие позиции и передайте их при показе. Включите ручку панели и задайте в хосте HandleOnly, чтобы при прокрутке списка панель оставалась на месте.|Pass increasing stops when showing the sheet. Enable the handle and set HandleOnly on the host so scrolling the list leaves the sheet in place.",
         troubleshooting: "Если тело двигает панель, проверьте BottomSheetScrollMode и наличие прокручиваемого содержимого.|If the body moves the sheet, check BottomSheetScrollMode and scrollable content.",
-        photo: "sheet",
         code: ["var stops = new BottomSheetDetents([0.25, 0.55, 0.9]);\nvar result = await session.BottomSheets.ShowAsync<RouteInfo, int>(\n    route, context => new StopsViewModel(context), stops, ct);"],
         cases: [["Поднять|Raise",["25%","55%","90%"],"На высоте 55 % виден список остановок, на 90 % — почти весь маршрут.|At 55% height the sheet shows the stops. At 90% it shows nearly the whole route."],["Опустить|Lower",["90%","55%","25%"],"При высоте 25 % снова виден адрес. Выбранная остановка сохраняется.|At 25% height the sheet shows the address again and keeps the selected stop."]]
     },
@@ -357,7 +349,6 @@ const walkthroughs = [
         purpose: "Ограничение действует на все панели хоста без копирования стиля в каждую форму.|The cap covers sheets in the host without repeating styles.",
         steps: "Настройте существующий хост окна. Оставьте внутренней форме возможность сужаться.|Configure the existing window host. Let the inner form shrink.",
         troubleshooting: "Проверьте MinWidth полей и убедитесь, что меняете хост сессии, в которой открыта форма.|Check field MinWidth and target the host belonging to the presenting session.",
-        photo: "narrow,sheet",
         code: ["<hosting:AppShellOverlayHost Session=\"{Binding Session}\"\n    MaxBottomSheetWidth=\"640\" BottomSheetHorizontalAlignment=\"Center\">\n  <!-- AppShell -->\n</hosting:AppShellOverlayHost>"],
         cases: [["420 DIP|420 DIP",["420","≤ 420 DIP"],"При ширине окна 420 DIP панель занимает не более 420 DIP. Ограничение в 640 DIP задаёт только максимум.|On a 420 DIP host the sheet fits within 420 DIP. The 640 DIP setting is an upper limit."],["1200 DIP|1200 DIP",["1200","Center","≤ 640 DIP"],"Свободное место распределяется по сторонам.|Remaining space is shared on both sides."]]
     },
@@ -438,7 +429,6 @@ const walkthroughs = [
         purpose: "Ответ не зависит от того, какой чат открыт к моменту отправки.|The reply is independent of which conversation is active when sending.",
         steps: "Для цели Reply привяжите текстовое поле к Text. Кнопка передаёт непустую строку. Отправляйте ответ только после Completed.|Bind a field to Text in Reply. Submit a nonempty string and send only on Completed.",
         troubleshooting: "Проверьте доступность интерактивного слота и разрешите повторить отправку при сетевой ошибке.|Check interactive capacity and allow retry after network errors.",
-        photo: "toast",
         code: ["if (!string.IsNullOrWhiteSpace(Text))\n{\n    context.Complete(Text.Trim());\n}","var reply = await session.Toasts.ShowAsync(\n    AppShellOverlays.Reply, chatId, cancellationToken: ct);\nif (reply is OverlayResult<string>.Completed sent)\n{\n    await chat.SendAsync(chatId, sent.Value, ct);\n}"],
         cases: [["Отправить|Send",["Text","Completed","Send"],"Получатель определяется исходным chatId.|The original chatId determines the recipient."],["Закрыть|Close",["Text","Closed","∅"],"Черновик не отправляется автоматически.|Dismissal does not send the draft."]]
     },
@@ -455,7 +445,6 @@ const walkthroughs = [
         purpose: "Редкое исключение не меняет время чтения обычных сообщений.|A rare exception leaves normal reading time intact.",
         steps: "Установите короткий срок один раз. В сервисе уведомлений передавайте больший интервал только для предупреждений.|Set a short default once. Pass a longer duration only for warnings in the notification service.",
         troubleshooting: "При замере не держите мышь над тостом, если включена пауза.|Keep the pointer away if hover pausing is enabled.",
-        photo: "notice",
         code: ["var session = new AppShellSession { DefaultToastDuration = TimeSpan.FromSeconds(3) };\n// After attaching the host\nsession.Toasts.Notify(\"Saved\");\nsession.Toasts.Notify(\"Version conflict\", TimeSpan.FromSeconds(12));"],
         cases: [["Обычное|Normal",["Saved","Default","3 s"],"Применяется настройка сессии.|The session default applies."],["Важное|Important",["Conflict","Explicit","12 s"],"Остальные уведомления не меняются.|Other notifications keep their defaults."]]
     },
@@ -487,7 +476,6 @@ const walkthroughs = [
         desc: "ShowAtAsync задаёт координаты одного сообщения и сохраняет положение общего стека.|ShowAtAsync positions one message without moving the default stack.",
         steps: "Во View определите координаты конца линейки относительно хоста. Для сравнения покажите обычное уведомление и подсказку у конца линейки.|In the view, get the coordinates of the ruler’s endpoint relative to the host. Compare a regular notification with a hint at that point.",
         troubleshooting: "Не передавайте экранные пиксели. Пересчитайте точку после изменения масштаба.|Avoid screen pixels. Recalculate after scaling changes.",
-        photo: "position",
         code: ["session.Toasts.Notify(\"Saved\");\nawait session.Toasts.ShowAtAsync(\n    new Avalonia.Point(24, 96), \"120 mm\", ct);"],
         cases: [["Обычное|Normal",["Notify","Stack"],"Используется расположение стека.|The default stack placement applies."],["Подсказка|Hint",["ShowAtAsync","X 24","Y 96"],"Смещение задано в DIP относительно хоста.|The offset uses host-relative DIP."]]
     },
@@ -504,7 +492,6 @@ const walkthroughs = [
         purpose: "Не нужно запускать асинхронный код без ожидания из конструктора.|Avoid fire-and-forget initialization in the constructor.",
         steps: "Создайте Lifecycle в ViewModel, добавьте операцию в конструкторе и привяжите её владельца к странице.|Create Lifecycle on the ViewModel, register the operation in the constructor and bind the owner to the page.",
         troubleshooting: "Проверьте, что свойство Lifecycle не возвращает новый объект при каждом чтении.|Check that Lifecycle does not create an object on each read.",
-        photo: "success",
         code: ["public ShellLifecycle Lifecycle { get; } = new();\npublic CatalogViewModel()\n{\n    Lifecycle.Once(LoadCategoriesAsync);\n}","<ContentPage x:DataType=\"vm:CatalogViewModel\" shell:AppShell.Lifecycle=\"{Binding Lifecycle}\" />"],
         cases: [["Первый показ|First visit",["Attach","Active","Load"],"Конструктор регистрирует операцию загрузки. Она запускается, когда страница становится активной.|The constructor registers the load operation. It runs when the page becomes active."],["Возврат|Return",["Back","Active","Reuse"],"При возврате та же ViewModel использует уже загруженные данные.|On return, the same ViewModel reuses the data it loaded earlier."]]
     },
@@ -525,7 +512,7 @@ const walkthroughs = [
     },
     {
         id: "three-operations",
-        exampleTitle: "Справочник при первом показе и котировки при каждой активации|One-time lookup data and quotes on each activation",
+        exampleTitle: "Сколько раз запускаются справочник, сведения об активе и котировки?|How often do the directory, asset details and quotes load?",
         verify: "Сравните три счётчика запуска после переключения разделов.|Compare three invocation counters after switching sections.",
         context: "WhileCurrent управляет обновлением деталей, а WhileActive — потоком котировок. Правила применяются независимо.|WhileCurrent governs detail refresh and WhileActive governs streaming. Each rule acts independently.",
         guide: "policies",
@@ -536,9 +523,8 @@ const walkthroughs = [
         purpose: "Можно менять режим обновления котировок независимо от загрузки справочника.|Streaming policy can change independently of reference data.",
         steps: "Зарегистрируйте независимые методы на одной ViewModel. Сравните счётчики запусков при повторном входе.|Register independent methods on one ViewModel. Compare invocation counts on reentry.",
         troubleshooting: "Если для загрузки сведений об активе нужен список инструментов, дождитесь загрузки списка в методе, который запрашивает сведения. Порядок регистрации не гарантирует, что список загрузится первым.|If asset details require the instrument list, wait for the list to load in the method that fetches the details. Registering the list first does not guarantee it loads first.",
-        photo: "success",
         code: ["Lifecycle.Once(LoadDirectoryAsync);\nLifecycle.WhileCurrent(RefreshDetailsAsync);\nLifecycle.WhileActive(StreamPricesAsync);"],
-        cases: [["Справочник|Directory",["Once","Load","Keep"],"Справочник не перечитывается при каждом переключении.|Switching does not reload reference data."],["Котировки|Quotes",["WhileActive","Cancel","Restart"],"При новой активации поток запускается снова.|Reactivation restarts streaming."]]
+        demo: threeOperationsDemo
     },
     {
         id: "selection-refresh",
@@ -569,7 +555,6 @@ const walkthroughs = [
         purpose: "Сохраняются выбранные фильтры и остальные загруженные данные.|Selected filters and other loaded data survive the retry.",
         steps: "Сохраните операцию в свойстве до регистрации. Свяжите видимость кнопки с HasError.|Store the operation in a property before registration. Bind button visibility to HasError.",
         troubleshooting: "Если метод перехватит исключение и завершится успешно, LifecycleOperation не зарегистрирует ошибку. Обрабатывайте отмену отдельно от сетевых ошибок.|If the method catches the exception and returns normally, LifecycleOperation cannot detect the failure. Handle cancellation separately from network errors.",
-        photo: "retry,success",
         code: ["Prices = LifecycleOperation.Once(LoadPricesAsync);\nLifecycle.Add(Prices);","<Button Content=\"Retry\" IsVisible=\"{Binding Prices.HasError}\"\n        Command=\"{Binding Prices.RetryCommand}\" />"],
         cases: [["Сбой|Failure",["Load","Error","Retry"],"После ошибки кнопка доступна.|The button appears after failure."],["Успех|Success",["Retry","Completed","Prices"],"При успешном ответе кнопка скрывается.|Success hides the button."]]
     },
@@ -602,7 +587,6 @@ const walkthroughs = [
         purpose: "Пустой конструктор не требует собирать контейнер в дизайнере.|The parameterless constructor needs no preview-time container.",
         steps: "Повторите схему DeliveryAddressView. Зарегистрируйте IAddressBook перед AddAppShell и примите его в DeliveryAddressViewModel вместе с OverlayContext<string, string>.|Follow DeliveryAddressView. Register IAddressBook before AddAppShell and accept it alongside OverlayContext<string, string> in DeliveryAddressViewModel.",
         troubleshooting: "Не подменяйте DataContext в Loaded. При нескольких конструкторах отметьте только один.|Avoid overriding DataContext in Loaded. Annotate only one constructor.",
-        photo: "delivery",
         code: ["[AppShellOverlay<DeliveryAddressViewModel>]\npublic sealed partial class DeliveryAddressView : UserControl\n{\n    public DeliveryAddressView() => InitializeComponent();\n\n    [ActivatorUtilitiesConstructor]\n    public DeliveryAddressView(DeliveryAddressViewModel form) : this()\n    {\n        DataContext = form;\n    }\n}","services.AddScoped<IAddressBook, AddressBook>();\nservices.AddAppShell();"],
         cases: [["Дизайнер|Preview",["View","InitializeComponent"],"Дизайнер может создать разметку без сервиса.|The previewer can construct the view without the service."],["Приложение|Runtime",["DI","Form","DataContext"],"Контейнер DI передаёт DeliveryAddressViewModel в конструктор, который назначает её контекстом данных формы.|DI passes DeliveryAddressViewModel to the form constructor, which sets it as the DataContext."]]
     },
@@ -619,7 +603,6 @@ const walkthroughs = [
         purpose: "Если ключи остаются прежними, при восстановлении можно сопоставить страницы и регионы даже после переименования вкладок.|If the keys stay the same, AppShell can match saved pages and regions even after you rename tabs.",
         steps: "Задайте стабильные Id разделам и RestoreKey каждой восстанавливаемой странице. Подключите регионы к новой оболочке до RestoreAsync. Формат и хранение определяют codec и store приложения.|Assign stable section IDs and a RestoreKey per restorable page. Attach regions to the new shell before RestoreAsync. Your codec and store control format and persistence.",
         troubleshooting: "Не рассчитывайте вернуть открытые диалоги и незавершённые ожидания результата. Проверьте версии ключей и доступность регионов.|Open dialogs and pending result tasks are not restored. Verify key versions and region availability.",
-        photo: "message",
         code: ["public NavigationRegion Reader { get; } = new() { RestorationKey = \"reader\" };","var snapshot = await session.CaptureAsync(codec, ct);\nawait store.SaveAsync(snapshot, ct);","var saved = await store.LoadAsync(ct);\nif (saved is not null)\n{\n    var report = await freshSession.RestoreAsync(saved, codec, ct);\n    if (report.IsPartial) ShowRecovery(report.FailedSection, report.FailedRegion);\n}"],
         cases: [["Все доступны|All available",["Capture","Restore","Reader"],"Переключите оба раздела и проверьте текущие страницы каждого.|Switch between sections and verify each top page."],["Частичный результат|Partial recovery",["Restore","IsPartial","FailedRegion"],"FailedRegion указывает, какой регион не удалось восстановить. Восстановленные страницы остаются открытыми.|FailedRegion identifies the region that failed to restore. Successfully restored pages stay open."]]
     },
@@ -652,9 +635,104 @@ const walkthroughs = [
         steps: "Предложите раздел отчётов только при NotFound. Проверьте и результат выбора раздела.|Offer Reports only for NotFound. Check the section selection result too.",
         troubleshooting: "Не отправляйте исходный адрес повторно из обработчика неизвестных ссылок. Это создаёт цикл.|Avoid retrying the original URL in the unknown-link handler. That creates a loop.",
         code: ["var result = await nav.Links.OpenDetailedAsync(uri, ct);\nif (result.Status == DeepLinkStatus.NotFound)\n{\n    if (await OfferReportsAsync(ct))\n    {\n        var status = await session.Navigation.SelectSectionAsync(\n            new ShellSectionId(\"reports\"), ct);\n        if (status != NavigationResult.Completed) ExplainNavigation(status);\n    }\n}\nelse if (result.Status != DeepLinkStatus.Opened)\n{\n    Explain(result.Status);\n}"],
-        cases: [["Старая ссылка|Obsolete",["NotFound","Confirm","Reports"],"После согласия приложение пробует выбрать раздел отчётов.|On acceptance the app tries to select Reports."],["Нет доступа|Denied",["Rejected","Explain"],"Приложение объясняет отказ в доступе и не предлагает открыть отчёты.|The app explains the access denial and skips the offer to open Reports."]]
+        demo: unknownLinkDemo
     }
 ];
+
+function moreMenuDemo(item) {
+    scenario(item.id, 'Откройте «Ещё», выберите раздел 9 и расширьте окно.|Open More, choose section 9 and widen the window.',
+        () => ({wide: false, expanded: false, selected: 1}),
+        (state, action) => {
+            if (action === 'more') {
+                state.expanded = !state.expanded;
+                return;
+            }
+            if (action === 'wide' || action === 'narrow') state.wide = action === 'wide';
+            else state.selected = Number(action);
+            state.expanded = false;
+        },
+        ({wide, expanded, selected}) => {
+            const sections = Array.from({length: 9}, (_, index) =>
+                button(index + 1, String(index + 1), selected === index + 1));
+            const width = row(button('narrow', 'Узкое окно|Narrow window', !wide),
+                button('wide', 'Широкое окно|Wide window', wide));
+            const bar = wide ? row(...sections) : row(...sections.slice(0, 3),
+                button('more', 'Ещё|More', expanded || selected > 3));
+            const popup = expanded ? demoCard('Ещё|More', row(...sections.slice(3))) : '';
+            const reason = wide
+                ? T('Все девять разделов видны на панели. При смене ширины выбранный раздел сохраняется.',
+                    'All nine sections fit on the bar. Changing the width preserves the selected section.')
+                : T('Первые три раздела видны на панели. Остальные шесть доступны через «Ещё».',
+                    'The bar shows the first three sections. More contains the other six.');
+            return {
+                html: width + demoCard('Раздел ' + selected + '|Section ' + selected, bar) + popup,
+                reason, code: item.code[1]
+            };
+        });
+}
+
+function threeOperationsDemo(item) {
+    scenario(item.id, 'Перейдите в другой раздел и вернитесь. Затем сверните и разверните приложение.|Switch sections and return. Then send the app to the background and bring it back.',
+        () => ({current: true, background: false, details: 1, prices: 1}),
+        (state, action) => {
+            const wasActive = state.current && !state.background;
+            if (action === 'leave') state.current = false;
+            if (action === 'return' && !state.current) {
+                state.current = true;
+                state.details++;
+            }
+            if (action === 'background') state.background = true;
+            if (action === 'foreground') state.background = false;
+            if (!wasActive && state.current && !state.background) state.prices++;
+        },
+        ({current, background, details, prices}) => {
+            const controls = background
+                ? row(button('foreground', 'Развернуть приложение|Bring app to foreground'))
+                : row(current ? button('leave', 'В другой раздел|Switch sections') : button('return', 'К активу|Return to asset'),
+                    button('background', 'Свернуть приложение|Send app to background'));
+            const counts = demoCard('Число запусков|Start counts',
+                `<div>Once · ${T('Справочник','Directory')}: 1</div>
+                 <div>WhileCurrent · ${T('Сведения об активе','Asset details')}: ${details}</div>
+                 <div>WhileActive · ${T('Котировки','Quotes')}: ${prices}</div>`);
+            let reason = T('Страница актива текущая. Справочник загружается один раз, сведения и котировки запускаются при каждом возврате в раздел.',
+                'The asset page is current. The directory loads once. Details and quotes restart each time you return to the section.');
+            if (!current) reason = T('Вы в другом разделе. Запрос сведений и поток котировок получили сигнал отмены. При возврате оба запустятся снова.',
+                'You switched sections. The details request and quote stream received cancellation signals. Both restart when you return.');
+            else if (background) reason = T('Приложение в фоне. Страница остаётся текущей, поэтому запрос сведений может продолжаться. Поток котировок получил сигнал отмены.',
+                'The app is in the background. The page is still current, so the details request can continue. The quote stream received a cancellation signal.');
+            return {html: controls + counts, reason, code: item.code[0]};
+        });
+}
+
+function unknownLinkDemo(item) {
+    scenario(item.id, 'Откройте старую ссылку и решите, переходить ли в отчёты. Сравните с отказом в доступе.|Open the outdated link and decide whether to switch to Reports. Compare this with an access denial.',
+        () => ({step: 'start'}),
+        (state, action) => { state.step = action; },
+        ({step}) => {
+            const reports = step === 'accept';
+            const screen = demoCard('Текущая страница|Current page', reports ? T('Отчёты','Reports') : T('Главная','Home'));
+            const links = row(button('obsolete', 'Старая ссылка|Outdated link'), button('denied', 'Нет доступа|Access denied'));
+            let html = screen + links;
+            let reason = T('Обе ссылки открываются с главной страницы.', 'Both links start on Home.');
+            if (step === 'obsolete') {
+                html = screen + demoCard('NotFound · Открыть раздел отчётов?|NotFound · Open Reports?',
+                    row(button('accept', 'Открыть отчёты|Open Reports'), button('decline', 'Остаться|Stay here')));
+                reason = T('Отчёт не найден. Пока вы выбираете ответ, открыта главная страница.',
+                    'The report was not found. Home stays open while you decide.');
+            } else if (step === 'decline') {
+                reason = T('После NotFound вы отклонили предложение. Приложение не вызывало SelectSectionAsync. Вы остались на главной.',
+                    'You declined the offer after NotFound. The app skipped SelectSectionAsync and stayed on Home.');
+            } else if (reports) {
+                html = screen + timeline(['NotFound', 'SelectSectionAsync', 'Completed']) +
+                    row(button('start', 'На главную|Return to Home'));
+                reason = T('Вы приняли предложение. Переход в раздел отчётов завершился успешно.','You accepted the offer. The app switched to Reports successfully.');
+            } else if (step === 'denied') {
+                reason = T('Rejected · У вас нет доступа к отчёту. Приложение оставило главную страницу открытой и не предлагало другой маршрут.',
+                    'Rejected · You do not have access to this report. Home stays open and the app offers no other route.');
+            }
+            return {html, reason, code: item.code[0]};
+        });
+}
 
 for (const item of [...walkthroughs,...advancedRecipes]) {
     recipes.push({
@@ -665,7 +743,11 @@ for (const item of [...walkthroughs,...advancedRecipes]) {
             ['Проверка результата|Verify the outcome', item.verify]
         ]
     });
-    choices(item.id, '',
-        item.cases.map(([label, trace, note]) => [label, trace, item.code[0], note]));
+    if (item.demo) {
+        item.demo(item);
+    } else {
+        choices(item.id, '',
+            item.cases.map(([label, trace, note]) => [label, trace, item.code[0], note]));
+    }
     labs[item.id].codeInArticle = true;
 }

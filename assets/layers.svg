@@ -85,7 +85,7 @@
   </g>
  </g>
  <g stroke="#5082f7" stroke-dasharray="4 4" stroke-width="1.6" stroke-linejoin="round">
-    <path d="M188 110l-48-50H87"/><path d="M449 86l43-50h61"/><path d="M133 306l-43 50H42"/>
+    <path d="M313 128l-68-68H87"/><path d="M449 86l43-50h61"/><path d="M133 306l-43 50H42"/>
  </g>
- <use xlink:href="#pin" x="188" y="110"/><use xlink:href="#pin" x="449" y="86"/><use xlink:href="#pin" x="133" y="306"/>
+ <use xlink:href="#pin" x="313" y="128"/><use xlink:href="#pin" x="449" y="86"/><use xlink:href="#pin" x="133" y="306"/>
 </svg>

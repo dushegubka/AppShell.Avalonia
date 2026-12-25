@@ -8,7 +8,7 @@
 .pocket-book .book-cover img,.book-figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
 .pocket-book .book-figure{max-width:100%;margin:24px auto;text-align:center}
 .pocket-book .book-figure.phone{max-width:258px}
-.book-figure figcaption{justify-content:center;border:none;color:var(--dim)}
+.book-figure figcaption{display:block;text-align:center;line-height:1.55;border:none;color:var(--dim)}
 .book-downloads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 24px}
 .book-downloads button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-weight:550;padding:10px 14px;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .book-downloads span{color:var(--blue);font:500 .84rem var(--mono);white-space:nowrap}
@@ -20,4 +20,7 @@
   #search span,kbd{display:none}
 }
 @media(max-width:980px){.book-downloads{grid-template-columns:1fr}}
-@media(max-width:520px){.pocket-book .book-cover{grid-template-columns:1fr}.book-cover img+img{display:none!important}}
+@media(max-width:520px){
+  .pocket-book .book-cover{grid-template-columns:1fr}
+  .pocket-book .book-cover img+img{max-width:258px;justify-self:center}
+}

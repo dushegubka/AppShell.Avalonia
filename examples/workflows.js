@@ -74,7 +74,8 @@ scenario('debounce','Введите слово в несколько приём�
         if(k==='send'){s.sent=s.query;s.count++;s.waiting=false;return;}
         s.query=v;s.waiting=true;
     },
-    s=>({html:textField('query','Поиск рейса|Flight search',s.query)+`<div class="lab-history">${s.waiting?t('Ждём паузу…|Waiting…'):t('Последний запрос|Last query')} · ${s.sent===null?'—':esc(quote(s.sent))} · ${s.count}</div>`,
+    s=>({html:textField('query','Поиск рейса|Flight search',s.query),
+        status:t('Последний запрос|Last query')+' · '+(s.sent===null?'—':quote(s.sent))+' · '+s.count,
         delay:s.waiting?300:0,code:`Search = LifecycleOperation.WhileCurrent(SearchAsync)
     .RestartOn(this, nameof(Query))
     .Debounce(TimeSpan.FromMilliseconds(300));

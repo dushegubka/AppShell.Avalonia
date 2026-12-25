@@ -303,7 +303,7 @@ body:has(#finder[open]){overflow:hidden}
 .picks{justify-content:center}
 .picks button{background:var(--surface);font-size:.875rem;min-height:38px}
 .view{display:grid;place-items:center;min-height:330px;container-type:inline-size}
-.window{min-width:min(100%,290px);min-height:274px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px #14357a16;overflow:hidden;transition:width .25s;font-size:.89rem}
+.window{width:calc(var(--progress) * 100% + (1 - var(--progress)) * min(220px,70%));min-height:274px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px #14357a16;overflow:hidden;transition:width .25s;font-size:.89rem}
 .mocktop{height:36px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:5px;padding:0 14px}
 .mocktop i{width:7px;height:7px;border-radius:50%;background:#a9bcde}
 .mocktop b{margin-left:auto;color:var(--dim);font:500 .82rem var(--mono)}
@@ -333,6 +333,7 @@ body:has(#finder[open]){overflow:hidden}
 .sim .copy:hover{background:#243967;color:white}
 .sim pre{color:#d5e4ff;line-height:1.68;padding:24px}
 .sim .type{color:#8ab9ff}.sim .str{color:#91e7cd}
+.sim .str.active-menu{background:#2859bb;color:white;border-radius:3px;box-shadow:0 0 0 2px #2859bb}
 article .sim{grid-template-columns:100%}
 article .sim .codebox{border-left:0}
 .trail{margin:22px 0;gap:26px}
@@ -371,7 +372,12 @@ article .sim .codebox{border-left:0}
   .readingPane{overflow:hidden}
   .install code{white-space:normal;text-wrap:pretty;word-break:normal}
 }
-@container(max-width:390px){.Tabs .mocknav span,.Sidebar .mocknav span{display:none}}
+@container(max-width:390px){
+  .Tabs .mocknav span{display:none}
+  .Sidebar .mocknav{padding:5px;font-size:.8rem}
+  .Sidebar .mocknav button{padding:10px 5px;gap:4px}
+  .Sidebar .mockcontent{padding:10px;overflow-wrap:anywhere}
+}
 @media(max-width:1100px){
   .top{gap:28px}.wrap{width:92%}.hero h1{font-size:5.25vw}.hero p{max-width:95%}
   .button{padding:0 16px}.reading{grid-template-columns:212px minmax(0,1fr);gap:32px}.toc{display:none}

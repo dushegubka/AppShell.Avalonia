@@ -98,9 +98,10 @@ function courseHome(){
 function courseFigure(shot,label){
     const platform=shot.startsWith('android-')?'Android':'Windows';
     const src='assets/course/'+shot+'.png';
+    const action=T('Открыть снимок в новой вкладке','Open screenshot in a new tab');
     return `<figure class="book-figure ${platform==='Android'?'phone':''}">
-        <a target="_blank" rel="noopener" href="${src}"><img src="${src}" alt="${esc(t(label))}"></a>
-        <figcaption>PocketLedger · ${platform}</figcaption></figure>`;
+        <a target="_blank" rel="noopener" href="${src}" aria-label="${action} · ${platform}"><img src="${src}" alt="" loading="lazy"></a>
+        <figcaption>PocketLedger · ${platform} · ${esc(t(label))}</figcaption></figure>`;
 }
 
 function courseExample(part,variants){
@@ -131,7 +132,7 @@ function courseArticle(chapter){
     const sections=chapter.sections.map(([title,body,...examples],i)=>[
         'part-'+i,t(title),paragraphs(body)+examples.map(p=>courseExample(p,versions)).join('')
     ]);
-    const image=chapter.image?courseFigure(chapter.image,chapter.title):'';
+    const image=chapter.image?courseFigure(chapter.image,chapter.imageCaption||chapter.title):'';
     const list=course.chapters;
     const links=(chapter.seeAlso||[]).map(id=>go('course/'+id,T('Курс','Course')+' · '+esc(t(list.find(x=>x.id===id).title))))
         .concat(chapter.guides.map(id=>go('docs/'+id,T('Руководство','Guide')+' · '+esc(t(guides.find(x=>x.id===id).title)))))

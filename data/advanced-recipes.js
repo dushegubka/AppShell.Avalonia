@@ -31,7 +31,6 @@ const advancedRecipes = [
         cases: [["Есть правки|Dirty",["Preview","Editor","Rejected"],"Предпросмотр остаётся сверху.|Preview remains on top."],["Сохранено|Saved",["Preview","Editor","Root","Next"],"Если корень разрешит уход, останется новая страница.|If the root agrees, only the new page remains."]],
         verify: "После отказа нажмите Back и проверьте, что редактор и его текст сохранились.|After refusal press Back and inspect the editor text.",
         troubleshooting: "Если IsDirty был true с самого начала, проверка заблокирует уже открытие предпросмотра. Измените состояние после его появления.|If IsDirty was true from the start, the guard prevents the preview itself from opening. Change state after the preview appears.",
-        photo: "page"
     },
     {
         id: "latest-selection",
@@ -48,7 +47,6 @@ const advancedRecipes = [
         cases: [["Один выбор|One selection",["A","Reader A"],"Показывается выбранное письмо.|The selected message opens."],["Быстрая смена|Fast switching",["A","B","Cancel A","Reader B"],"При успешном переходе в области останется B.|After a successful switch the region shows B."]],
         verify: "Задержите загрузку A. Выберите B, затем C и проверьте итоговый идентификатор.|Delay A. Select B then C and inspect the final ID.",
         troubleshooting: "Отмена не откатывает уже завершённый переход. При отказе B сверяйте выбор с фактическим содержимым.|Cancellation does not undo a committed transition. If B is refused, reconcile selection with actual content.",
-        photo: "message"
     },
     {
         id: "forward-branch",
@@ -65,7 +63,6 @@ const advancedRecipes = [
         cases: [["Успех|Success",["A → B","A","C","false"],"После открытия C команда «Вперёд» больше не ведёт к B.|After C opens, Forward no longer leads to B."],["Отказ|Refusal",["A → B","A","Rejected","true"],"Можно повторно открыть B через GoForwardAsync.|GoForwardAsync can reopen B."]],
         verify: "После Back убедитесь, что before равен true. При успешном открытии C значение after должно быть false, при отказе — true.|Check that before is true after Back. Expect after to be false if C opens and true if navigation is rejected.",
         troubleshooting: "Для произвольного готового контрола может не быть способа повторного создания. Используйте сгенерированную цель.|An existing control may lack a recreation path. Use a generated target.",
-        photo: "inbox"
     },
     {
         id: "modal-queue",
@@ -82,7 +79,6 @@ const advancedRecipes = [
         cases: [["Первый|First",["Active","Waiting","Print"],"Вопрос о печати появится, когда закроется текущая форма.|The print prompt appears after the current dialog closes."],["Следующий|Next",["Active + Waiting","QueueFull"],"Приложение предлагает отправить копию позже.|The app offers manual sending later."]],
         verify: "Пока накладная открыта, запросите печать, затем отправку копии. Убедитесь, что второй запрос вернул QueueFull, а после закрытия накладной открылся диалог печати.|With the invoice open, request printing and then sending a copy. Check that the second request returns QueueFull and that closing the invoice opens the print prompt.",
         troubleshooting: "Не ожидайте next внутри обработчика, который сам должен закрыть текущую форму. Для зависимого запроса используйте ShowChildAsync.|Never await next in the handler responsible for closing the active form. Use ShowChildAsync for dependent input.",
-        photo: "dialog"
     },
     {
         id: "parent-visible",
@@ -99,7 +95,6 @@ const advancedRecipes = [
         cases: [["Применить|Apply",["Invoice","Rate","Completed"],"Итог пересчитывается в родительской ViewModel.|The parent ViewModel recalculates the total."],["Закрыть|Dismiss",["Invoice","Rate","Closed"],"Текущая ставка сохраняется.|The current rate stays unchanged."]],
         verify: "Нажмите Back при выборе ставки. Должен закрыться только дочерний диалог.|Press Back in the rate picker. Only the child should close.",
         troubleshooting: "Нужен презентер родительского диалога в шаблоне хоста. Адаптивное размещение не считается фиксированным Dialog.|The host template needs a parent presenter. Adaptive placement is not a fixed dialog.",
-        photo: "participants"
     },
     {
         id: "presentation-fallback",
@@ -132,7 +127,6 @@ const advancedRecipes = [
         cases: [["Удалить страницу|Remove page",["Pop","Hint ends","Backup"],"Подсказка исчезает вместе со страницей. Сообщение о резервной копии может остаться до конца показа.|The hint disappears with the page. The backup notice can stay until its timeout."],["Закрыть окно|Close window",["Close","HostClosed"],"Хост больше не показывает ни одно сообщение.|Neither notice has a host anymore."]],
         verify: "Откройте редактор поверх корня, вызовите обе команды и вернитесь по Back до истечения таймера.|Push an editor, trigger both messages and press Back before timeout.",
         troubleshooting: "Переключение вкладки не равнозначно удалению страницы. Проверяйте именно снятие со стека.|Switching tabs differs from removal. Test an actual pop.",
-        photo: "notice"
     },
     {
         id: "window-focus",
@@ -388,7 +382,6 @@ const advancedRecipes = [
         cases: [["Открыть форму|Open modal",["Active","Modal","Cancel"],"Операция получает отмену.|The operation receives cancellation."],["Закрыть форму|Close modal",["No modal","Active","Restart"],"После закрытия последней формы активная страница возобновляет поток.|After the last modal closes the active page resumes streaming."]],
         verify: "Откройте дочернюю форму и закройте только её. Проверьте, что при видимом родителе поток ещё приостановлен.|Open a child and close only the child. Verify streaming stays paused while the parent remains.",
         troubleshooting: "Заморозка отображения не фиксирует цену на сервере. Перед сделкой проверьте актуальные условия.|Pausing display does not lock a server price. Revalidate terms before submitting.",
-        photo: "dialog"
     }
 ];
 // Each workflow links to existing recipes instead of copying their code.

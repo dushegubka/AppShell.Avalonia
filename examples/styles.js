@@ -66,8 +66,10 @@ function showMenuPreset(el) {
     click(el.dataset.mode);
     if(variant.menu==='Rail'&&el.dataset.mode==='Dark')click('expand');
     click('window');
-    lab.querySelector('[data-act="window"]').focus({preventScroll:true});
-    lab.querySelector('.menu-photo').scrollIntoView({block:'start'});
+    const heading=lab.querySelector('.trial-code figcaption');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'center'});
 }
 const menuKinds=[...new Set(menuExamples.map(v=>v.menu))];
 function menuCodeView(s,variant){

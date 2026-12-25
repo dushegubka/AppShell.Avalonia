@@ -39,7 +39,7 @@ function experiment(key){
       <button type="button" data-reset>${T('Сбросить','Reset')}</button></div>
       ${sample.task?`<p class="task">${esc(t(sample.task))}</p>`:''}
       <div class="trial-stage"></div>
-      <div class="trial-output" aria-live="polite" aria-atomic="true"></div>
+      ${key==='debounce'?'<div class="lab-history" role="status" aria-atomic="true"></div><div class="trial-output"></div>':'<div class="trial-output" aria-live="polite" aria-atomic="true"></div>'}
       ${key==='custom-menu'?`<details class="design-code"><summary>${T('Показать XAML','Show XAML')}</summary><div class="trial-code"></div></details>`:'<div class="trial-code"></div>'}
       <small class="trial-caption">${key==='custom-menu'?T('Кнопки переключают снимки, сделанные в Avalonia Headless после каждого действия.','The buttons switch between screenshots captured in Avalonia Headless after each action.'):['menu-design','menu-styles'].includes(key)?T('Снимки из Avalonia Headless. Нажмите на снимок, чтобы открыть его в полном размере. После запуска примера раскройте Rail или Drawer кнопкой меню.','Captured with Avalonia Headless. Select a screenshot to see it full size. In the running app, expand Rail or Drawer using the menu button.'):['start','toolkit'].includes(key)?T('Снимки OrderDesk на Windows в светлой теме.','Captured in OrderDesk on Windows using the light theme.'):T('В браузере показана имитация. Запускайте код примера в проекте Avalonia.','Browser simulation. Run the C# example in an Avalonia project.')}</small></section>`;
 }
@@ -47,6 +47,7 @@ function attachLab(root){
     const model=labs[root.dataset.lab];
     const stage=root.querySelector('.trial-stage');
     const result=root.querySelector('.trial-output');
+    const status=root.querySelector('.lab-history[role="status"]');
     const code=root.querySelector('.trial-code');
     let state=model.create();
     let timer;
@@ -74,7 +75,8 @@ function attachLab(root){
                 while(replacement.nextSibling)editor.after(fresh.content.lastChild);
             }else stage.innerHTML=frame.html;
         }else stage.innerHTML=frame.html;
-        result.innerHTML=rich(frame.reason);
+        if(status && status.textContent!==frame.status)status.textContent=frame.status;
+        if(!status || !result.hasChildNodes())result.innerHTML=rich(frame.reason);
         if(!model.codeInArticle){
             code.innerHTML=placedCode(frame.code,labPlace(root.dataset.lab,frame,state),frame.code.trim().startsWith('<Window '));
         }

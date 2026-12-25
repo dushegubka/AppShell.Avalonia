@@ -50,14 +50,15 @@ scenario('binding','Измените номер и набор меток. Пос
     s=>{
         const id=s.order;
         const ok=/^\d+$/.test(id)&&Number(id)<=2147483647;
-        const path=`/orders/${id}${s.tab?'/payments':''}${s.tags?'?Tag=red&Tag=large':''}#total`;
+        const path=`/orders/${Number(id)}${s.tab?'/payments':''}${s.tags?'?Tag=red&Tag=large':''}#total`;
         return {html:textField('order','Номер заказа, от 0 до 2147483647|Order number, 0 to 2147483647',id)+
           row(button('tab','Вкладка оплаты|Payments tab',s.tab),button('tags','Две метки|Two tags',s.tags))+
-          demoCard('URI',`<code>${esc(path)}</code>`),
+          (ok?demoCard('URI',`<code>${esc(path)}</code>`):''),
           code:ok?`var order = new OrderLink(${Number(id)}, ${s.tab?'"payments"':'null'},
     ${s.tags?'["red", "large"]':'null'}, "total");
 var uri = nav.Links.CreateUri(AppShellPages.Order, order, "details");`:
-             `if (!int.TryParse(${quote(id)}, out var number) || number < 0)
+             `if (!int.TryParse(${quote(id)}, System.Globalization.NumberStyles.None,
+                  System.Globalization.CultureInfo.InvariantCulture, out var number))
 {
     ShowInputError();
 }`,
