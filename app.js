@@ -33,7 +33,11 @@ function header() {
     const isDark=document.documentElement.dataset.theme==='dark';
     $('#skip').textContent=T('К содержанию','Skip to content');
     $('#header').innerHTML=`<div class="wrap top">${brand()}
-        <nav id="primary" aria-label="${T('Разделы сайта','Site navigation')}">${titles().map((name,i)=>`<a href="${href(pathsNav[i])}" ${ui.route===pathsNav[i]?'aria-current="page"':''}>${name}</a>`).join('')}</nav>
+        <nav id="primary" aria-label="${T('Разделы сайта','Site navigation')}">
+          ${titles().map((name,i)=>`<a href="${href(pathsNav[i])}" ${ui.route===pathsNav[i]?'aria-current="page"':''}>${name}</a>`).join('')}
+          <a href="https://github.com/dushegubka/AppShell.Avalonia" target="_blank" rel="noopener noreferrer"
+             aria-label="${T('Репозиторий AppShell.Avalonia на GitHub (новая вкладка)','AppShell.Avalonia repository on GitHub (new tab)')}">GitHub<span aria-hidden="true"> ↗</span></a>
+        </nav>
         <div class="tools"><button id="search" aria-label="${T('Открыть поиск','Open search')}">${icon('search',17)}<span>${T('Поиск','Search')}</span><kbd>${/Mac/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd></button>
         <button id="lang" aria-label="${T('Switch to English','Переключить на русский')}" title="${T('English','Русский')}">${icon('globe',18)}${ui.lang.toUpperCase()}</button>
         <button id="theme" aria-label="${isDark?T('Светлая тема','Light theme'):T('Тёмная тема','Dark theme')}">${icon(isDark?'sun':'moon')}</button>
