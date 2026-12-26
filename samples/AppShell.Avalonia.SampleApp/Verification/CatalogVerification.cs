@@ -119,6 +119,40 @@ internal static class CatalogVerification
         var probe = new Actions.DemoProbe(window, catalog);
         probe.Pump();
         probe.Expect(!probe.All<ExampleView>().Any(), Missing);
+        var advanced = Strings.Pick("Сложные", "Advanced");
+        var all = Strings.Pick("Все", "All");
+        var drawers = book.Recipes.Single(item => item.Id == RecipeId.FourEdges).Group;
+        var advancedCount = book.Recipes.Count(item => item.Level == 3);
+        probe.Expect(advancedCount == 20, "Unexpected number of advanced recipes.");
+        foreach (var width in new[] { 1280, 360 })
+        {
+            window.Width = width;
+            catalog.Shell.SelectedItem = catalog.Gallery;
+            probe.Pump();
+            CheckLevels("Gallery");
+            catalog.Shell.SelectedItem = catalog.Recipes;
+            probe.Pump();
+            probe.Click(drawers);
+            CheckLevels("Drawers");
+            probe.Click(Strings.Pick("‹ Темы", "‹ Topics"));
+        }
+
+        window.Width = 1280;
+        probe.Pump();
+        probe.Expect(book.Search(book.Recipes, "сложные").Count() == advancedCount &&
+                     book.Search(book.Recipes, "advanced").Count() == advancedCount &&
+                     book.Search(book.Recipes, "эксперт").Count() == 15 &&
+                     book.Search(book.Gallery, "Expert").Count() == 15, "Level search did not return every match.");
+
+        void CheckLevels(string context)
+        {
+            probe.Click(advanced);
+            probe.Expect(probe.All<RecipeCard>().Count() == advancedCount, $"{context}: advanced results missing");
+            probe.Click("Expert");
+            probe.Expect(probe.All<RecipeCard>().Count() == 15, $"{context}: expert results missing");
+            probe.Click(all);
+        }
+
         var topics = book.Recipes.Select(r => r.Group).Distinct().ToArray();
         probe.Expect(topics.Length == 15 && topics.All(probe.Has), Missing);
         var desktop = book.Recipes.Where(r => r.DesktopOnly).Select(r => r.Id).Order();

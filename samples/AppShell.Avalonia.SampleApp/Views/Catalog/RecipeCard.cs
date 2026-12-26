@@ -46,7 +46,7 @@ internal sealed class RecipeCard : Grid
     {
         1 => Pick("Основы", "Basics"),
         2 => Pick("Практика", "Practice"),
-        3 => Pick("Продвинутый", "Advanced"),
+        3 => Pick("Сложный", "Advanced"),
         4 => "Expert",
         _ => throw new ArgumentOutOfRangeException(nameof(level))
     };

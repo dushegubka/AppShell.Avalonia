@@ -48,9 +48,7 @@ internal sealed class RecipeShelf : Grid
         var basic = Pick("Основы", "Basics");
         var practice = Pick("Практика", "Practice");
         var advanced = Pick("Сложные", "Advanced");
-        _levels = gallery
-            ? new FilterTabs(all, basic, practice, advanced)
-            : new FilterTabs(all, basic, practice, advanced, "Expert");
+        _levels = new FilterTabs(all, basic, practice, advanced, "Expert");
         RowDefinitions = new RowDefinitions("Auto,Auto,*");
         var heading = new Grid
             { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(6, 0, 6, 12) };
@@ -87,10 +85,19 @@ internal sealed class RecipeShelf : Grid
         _title.Text = _topic ?? (_gallery ? Pick("Галерея", "Gallery") : Pick("Рецепты", "Recipes"));
         _topicsButton.IsVisible = _topic is not null;
         var source = _gallery ? _book.Gallery : _book.Recipes;
-        var matches = _book.Search(source, _search.Text ?? string.Empty)
-            .Where(item => (_topic is null || item.Group == _topic) &&
-                           (_levels.SelectedIndex == 0 || item.Level == _levels.SelectedIndex))
+        var level = _levels.SelectedIndex;
+        var candidates = _book.Search(source, _search.Text ?? string.Empty)
+            .Where(item => level == 0 || item.Level == level)
             .OrderBy(item => item.Level).ToArray();
+        var matches = _topic is null ? candidates : candidates.Where(item => item.Group == _topic).ToArray();
+        if (matches.Length == 0 && candidates.Length > 0 && _topic is not null)
+        {
+            var otherTopics = Label(Pick("Подходящие примеры из других тем", "Matching examples from other topics"));
+            otherTopics.Margin = new Thickness(6, 2, 6, 4);
+            _shelf.Children.Add(otherTopics);
+            matches = candidates;
+        }
+
         _count.Text = matches.Length.ToString();
         if (matches.Length == 0)
         {

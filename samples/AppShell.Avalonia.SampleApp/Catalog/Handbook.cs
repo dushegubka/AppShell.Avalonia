@@ -22,7 +22,10 @@ internal sealed class Handbook
     private readonly List<Recipe> _recent = [];
     private readonly Dictionary<RecipeId, Recipe> _byId = _entries.Value.ToDictionary(item => item.Id);
     internal IReadOnlyList<Recipe> Recipes => _entries.Value;
-    internal IEnumerable<Recipe> Gallery => _featured.Select(id => _byId[id]);
+
+    internal IEnumerable<Recipe> Gallery => _featured.Select(id => _byId[id])
+        .Concat(Recipes.Where(item => item.Level >= 3 && !IsFeatured(item.Id)));
+
     internal IEnumerable<Recipe> Favorites => Recipes.Where(item => IsSaved(item.Id));
     internal IReadOnlyList<Recipe> Recent => _recent;
     internal bool IsSaved(RecipeId id) => _saved.Contains(id);
@@ -56,15 +59,29 @@ internal sealed class Handbook
             return source;
         }
 
-        return source.Where(recipe => words.All(word =>
-                (recipe.IsExpert && Has("Expert", word)) || Has(recipe.RussianTitle, word) ||
-                Has(recipe.EnglishTitle, word) ||
-                Has(recipe.Slug, word) || Has(recipe.Group, word) || Has(recipe.Keywords, word) ||
-                Has(recipe.RussianDescription, word) || Has(recipe.EnglishDescription, word) ||
-                Has(recipe.Code, word) || Has(recipe.Xaml, word)))
+        var terms = words.Select(word => (Word: word, Level: LevelFor(word))).ToArray();
+        return source.Where(recipe => terms.All(term => term.Level is { } level
+                ? recipe.Level == level
+                : Matches(recipe, term.Word)))
             .OrderByDescending(recipe => Has(recipe.RussianTitle, query) || Has(recipe.EnglishTitle, query))
             .ThenByDescending(recipe => Has(recipe.Keywords, query));
     }
+
+    private static int? LevelFor(string word) => word.ToLowerInvariant() switch
+    {
+        "основы" or "basics" => 1,
+        "практика" or "practice" => 2,
+        "сложный" or "сложные" or "продвинутый" or "продвинутые" or "advanced" => 3,
+        "эксперт" or "expert" => 4,
+        _ => null
+    };
+
+    private static bool Matches(Recipe recipe, string word) =>
+        Has(recipe.RussianTitle, word) ||
+        Has(recipe.EnglishTitle, word) ||
+        Has(recipe.Slug, word) || Has(recipe.Group, word) || Has(recipe.Keywords, word) ||
+        Has(recipe.RussianDescription, word) || Has(recipe.EnglishDescription, word) ||
+        Has(recipe.Code, word) || Has(recipe.Xaml, word);
 
     private static bool Has(string value, string term) => value.Contains(term, StringComparison.OrdinalIgnoreCase);
 
