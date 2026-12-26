@@ -4,7 +4,7 @@
 
 [![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/dushegubka/AppShell.Avalonia?label=Release&color=245bed&cacheSeconds=300)](https://github.com/dushegubka/AppShell.Avalonia/releases/latest) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?label=NuGet&color=245bed&cacheSeconds=300)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
 
-**AppShell.Avalonia** is a navigation library for applications built with Avalonia 12 and .NET 11. Define sections and menus in XAML. From a ViewModel, you can open a page or form, pass data to it, and `await` the result. The compiler checks both the input and result types.
+**AppShell.Avalonia** is a navigation library for applications built with Avalonia 12 and .NET 11. It manages page transitions, navigation history, adaptive menus, dialogs, and drawers. Pages and forms can exchange strongly typed data in both directions.
 
 ## Features
 
