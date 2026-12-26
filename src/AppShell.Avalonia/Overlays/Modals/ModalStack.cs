@@ -57,12 +57,26 @@ internal sealed class ModalStack
 
     internal bool TryRemove(OverlayPresentation presentation)
     {
-        var wasPopup = ReferenceEquals(_host.Popups.Current, presentation);
-        if (wasPopup)
+        if (!ReferenceEquals(_host.Popups.Current, presentation))
+        {
+            return RemoveModal(presentation);
+        }
+
+        try
         {
             _host.Popups.ClosePopup();
         }
+        finally
+        {
+            // Flyout detachment can throw or close another modal. Look up the slot only after teardown.
+            RemoveModal(presentation);
+        }
 
+        return true;
+    }
+
+    private bool RemoveModal(OverlayPresentation presentation)
+    {
         var modalIndex = _modals.IndexOf(presentation);
         if (modalIndex >= 0)
         {
@@ -99,7 +113,7 @@ internal sealed class ModalStack
             presentation.Modal.ParentFocus = null;
         }
 
-        return modalIndex >= 0 || wasPopup;
+        return modalIndex >= 0;
     }
 
     internal void ClosePresentations()

@@ -12,6 +12,58 @@ public sealed class FactoryModalTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
 
+    [AvaloniaFact]
+    public async Task CancelGuardedParent_ChildOpenedDuringCheck_IgnoresStaleApproval()
+    {
+        await using var f = new ModalDismissalFixture();
+        var approval = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        OverlayContext<int, bool>? owner = null;
+        var parent = f.Session.Dialogs.ShowAsync<int, bool>(1, context =>
+        {
+            owner = context;
+            context.Dismissal!.CanDismissAsync = _ => new ValueTask<bool>(approval.Task);
+            return f.Editor;
+        });
+        await f.LayoutAsync();
+        owner!.Cancel();
+        await f.LayoutAsync();
+        var child = owner.ShowChildAsync<int, bool>(2, _ => new Button());
+        await f.LayoutAsync();
+
+        approval.SetResult(true);
+        await f.LayoutAsync();
+
+        parent.IsCompleted.Should().BeFalse();
+        child.IsCompleted.Should().BeFalse();
+        f.Host.Dialog!.Content.Should().BeOfType<Button>();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(ParentModalVisibility.Hide)]
+    [InlineData(ParentModalVisibility.KeepVisible)]
+    public async Task CancelGuardedParent_WhileChildIsActive_PreservesBothForms(ParentModalVisibility visibility)
+    {
+        await using var f = new ModalDismissalFixture();
+        f.Allow = false;
+        var parent = f.Show(ModalPresentation.Dialog);
+        await f.LayoutAsync();
+        var owner = f.Context!;
+        var button = new Button();
+        var child = owner.ShowChildAsync<int, bool>(2, _ => button, ModalPresentation.Dialog, visibility);
+        await f.LayoutAsync();
+        f.Host.Dialog!.Content.Should().BeSameAs(button);
+
+        owner.Cancel();
+        await f.LayoutAsync();
+
+        parent.IsCompleted.Should().BeFalse();
+        child.IsCompleted.Should().BeFalse();
+        f.Host.Dialog!.Content.Should().BeSameAs(button);
+        f.Context!.Complete("done");
+        (await child.WaitAsync(_timeout)).Should().Be(new OverlayResult<bool>.Closed(OverlayDismissal.OwnerClosed));
+        (await parent.WaitAsync(_timeout)).Should().Be(new OverlayResult<string>.Completed("done"));
+    }
+
     [AvaloniaTheory]
     [InlineData(ParentModalVisibility.Hide)]
     [InlineData(ParentModalVisibility.KeepVisible)]

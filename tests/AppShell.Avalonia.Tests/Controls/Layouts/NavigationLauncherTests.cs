@@ -17,14 +17,7 @@ public sealed class NavigationLauncherTests
     {
         // Arrange
         await using var f = new LayoutFixture();
-        f.Shell.Resources["AppShell.TopDrawerSlideDuration"] = TimeSpan.Zero;
-        f.Other.Group = new SectionGroup { Header = "Workspace" };
-        f.Shell.NavigationLayouts.Add(new NavigationLayout { Menu = NavigationMenu.Launcher, Placement = Dock.Top });
-        f.Resize(800);
-        var open = f.Shell.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_NavigationToggle");
-        Click(open);
-        f.Resize(800);
-        var drawer = f.Shell.GetVisualDescendants().OfType<DrawerPage>().Single();
+        var (open, drawer) = OpenLauncher(f);
         var search = drawer.GetVisualDescendants().OfType<TextBox>().Single();
 
         // Act
@@ -46,6 +39,31 @@ public sealed class NavigationLauncherTests
         search.Text.Should().BeNullOrEmpty();
         drawer.GetVisualDescendants().OfType<Button>().Count(b => b.IsEffectivelyVisible &&
                                                                   b.DataContext is NavigationNode).Should().Be(2);
+    }
+
+    [AvaloniaFact]
+    public async Task Launcher_ChangingSectionNames_ReappliesTheCurrentQuery()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var (_, drawer) = OpenLauncher(f);
+        var search = drawer.GetVisualDescendants().OfType<TextBox>().Single();
+        search.Text = " TEA ";
+        f.Resize(800);
+        var tiles = drawer.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.DataContext is NavigationNode).ToArray();
+        tiles.Single(tile => tile.IsEffectivelyVisible).DataContext.Should()
+            .BeSameAs(f.Shell.NavigationTree.Last().Children.Single());
+
+        // Act
+        f.Other.Header = "Costs";
+        f.Main.Header = "Team Alpha";
+        f.Resize(800);
+
+        // Assert
+        var match = tiles.Single(tile => tile.IsEffectivelyVisible);
+        AutomationProperties.GetName(match).Should().Be("Team Alpha");
+        f.Shell.SelectedSection.Should().BeSameAs(f.Main);
     }
 
     [AvaloniaFact]
@@ -120,6 +138,19 @@ public sealed class NavigationLauncherTests
 
         // Assert
         title.Bounds.Height.Should().BeGreaterThan(title.FontSize * 1.8);
+    }
+
+    private static (Button Open, DrawerPage Drawer) OpenLauncher(LayoutFixture f)
+    {
+        f.Shell.Resources["AppShell.TopDrawerSlideDuration"] = TimeSpan.Zero;
+        f.Other.Group = new SectionGroup { Header = "Workspace" };
+        f.Shell.NavigationLayouts.Add(new NavigationLayout { Menu = NavigationMenu.Launcher, Placement = Dock.Top });
+        f.Resize(800);
+        var open = f.Shell.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_NavigationToggle");
+        Click(open);
+        f.Resize(800);
+        var drawer = f.Shell.GetVisualDescendants().OfType<DrawerPage>().Single();
+        return (open, drawer);
     }
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

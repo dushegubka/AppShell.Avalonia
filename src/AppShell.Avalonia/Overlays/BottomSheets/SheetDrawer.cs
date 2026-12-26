@@ -142,9 +142,14 @@ internal sealed class SheetDrawer
         presentation.Modal.IsBottomSheet = true;
     }
 
-    private void OpenAfterLayout(DrawerPage drawer, OverlayPresentation sheet)
+    private void MeasureAfterLayout(DrawerPage drawer, OverlayPresentation sheet)
     {
-        // Start the native transition only after the closed pane has a viewport and measured content.
+        // Opening and replacing the sheet template both need one pass with the new visual tree.
+        if (_pendingOpen is not null)
+        {
+            return;
+        }
+
         _pendingOpen = OnLayoutUpdated;
         drawer.LayoutUpdated += _pendingOpen;
 
@@ -159,6 +164,12 @@ internal sealed class SheetDrawer
             }
 
             StopObservingLayout();
+            _host.Resize.MeasureDetentHandle(drawer, sheet);
+            if (drawer.IsOpen)
+            {
+                return;
+            }
+
             ApplyHeight();
 
             // Finish mounting the form before starting the native animation clock.
@@ -222,7 +233,7 @@ internal sealed class SheetDrawer
         }
         else if (!drawer.IsOpen)
         {
-            OpenAfterLayout(drawer, sheet);
+            MeasureAfterLayout(drawer, sheet);
         }
     }
 
@@ -251,7 +262,12 @@ internal sealed class SheetDrawer
 
     private void OnDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (args.Property == DrawerPage.DrawerTemplateProperty ||
+        if (args.Property == DrawerPage.DrawerTemplateProperty && sender is DrawerPage { IsOpen: true } open &&
+            _host.BottomSheet is { Modal.Detents: not null } current)
+        {
+            MeasureAfterLayout(open, current);
+        }
+        else if (args.Property == DrawerPage.DrawerTemplateProperty ||
             args.Property == DrawerPage.DrawerHeaderProperty || args.Property == DrawerPage.DrawerFooterProperty ||
             args.Property == DrawerPage.DrawerHeaderTemplateProperty ||
             args.Property == DrawerPage.DrawerFooterTemplateProperty)

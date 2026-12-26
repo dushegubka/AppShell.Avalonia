@@ -68,7 +68,7 @@ internal static class OverlayRegistration
             return entry;
         }
 
-        if (!ViewFactory.TryBuild(view, viewModel, out var factory))
+        if (!ViewFactory.TryBuild(view, viewModel, compilation, out var factory))
         {
             return entry.Fail(ViewFactory.InvalidConstructor, viewType);
         }

@@ -12,10 +12,16 @@ internal static class ToastActions
 {
     internal static void Verify(RecipeId id, DemoProbe ui)
     {
-        if (id is RecipeId.ToastOwners or RecipeId.ToastInput or RecipeId.UndoDelete or RecipeId.ToastPoint
-            or RecipeId.ToastOverload or RecipeId.ToastHover or RecipeId.JobKeys)
+        var compact = id is RecipeId.ToastDuration or RecipeId.ToastPoint or RecipeId.JobKeys;
+        if (compact || id is RecipeId.ToastOwners or RecipeId.ToastInput or RecipeId.UndoDelete
+                or RecipeId.ToastOverload or RecipeId.ToastHover)
         {
             ui.Window.Width = 390;
+            if (compact)
+            {
+                ui.Window.Height = 570;
+            }
+
             ui.Pump(60);
         }
 
@@ -70,10 +76,14 @@ internal static class ToastActions
                 ui.Click("Start both");
                 ExpectToast("Sales");
                 ExpectToast("Stock");
+                VerifyToastList(ui, host);
                 ui.Click("Sales 40%");
-                ui.Wait(() => host.Toasts.Any(item => item.Progress == 0.4), "sales progress");
-                host.Toasts.Single(item => item.Progress == 0.4).DismissCommand.Execute(null);
+                ui.Wait(() => host.Toasts.Any(item => item.Progress is 0.4), "sales progress");
+                VerifyToastList(ui, host);
                 ui.Click("Stock 70%");
+                ui.Wait(() => host.Toasts.Any(item => item.Progress is 0.7), "stock progress");
+                VerifyToastList(ui, host);
+                host.Toasts.Single(item => item.Progress is 0.4).DismissCommand.Execute(null);
                 ui.Wait(() => host.Toasts is [{ Progress: 0.7 }], "stock progress only");
                 ui.Click("Sales 40%");
                 ExpectStatus("no active toast");
@@ -98,10 +108,11 @@ internal static class ToastActions
             case RecipeId.ToastPoint:
                 ui.Click("Measure");
                 ExpectToast("120 DIP");
-                ui.Expect(host.PositionedToasts is [{ ToastPosition: { X: 144, Y: 96 } }], "measured endpoint");
+                ui.Expect(host.PositionedToasts is [{ ToastPosition: { X: 144, Y: 30 } }], "measured endpoint");
                 ui.Click("Save");
                 ExpectToast("Saved");
                 ui.Expect(host.CornerToasts.Count == 1 && host.PositionedToasts.Count == 1, "two placement modes");
+                VerifyToastList(ui, host);
                 break;
             case RecipeId.ToastHover:
                 ui.Click("With pause");
@@ -156,6 +167,7 @@ internal static class ToastActions
                 ui.Click("Save");
                 ExpectToast("Version conflict • 12 s");
                 ExpectToast("Saved • 3 s");
+                VerifyToastList(ui, host);
                 ui.Wait(() => host.Toasts.Count == 1, "shorter timer");
                 ExpectToast("Version conflict • 12 s");
                 break;
@@ -179,5 +191,24 @@ internal static class ToastActions
             default:
                 throw new ArgumentOutOfRangeException(nameof(id));
         }
+    }
+
+    private static void VerifyToastList(DemoProbe ui, AppShellOverlayHost host)
+    {
+        ui.Pump();
+        var counter = ui.All<TextBlock>().Single(label => label.Text?.StartsWith("Visible notifications •") == true);
+        var header = counter.FindAncestorOfType<StackPanel>()!;
+        var headerBottom = header.TranslatePoint(new Point(0, header.Bounds.Height), host)!.Value.Y;
+        var cards = host.GetVisualDescendants().OfType<ContentPresenter>()
+            .Where(item => item.Content is OverlayPresentation)
+            .Select(item => new Rect(item.TranslatePoint(default, host)!.Value, item.Bounds.Size))
+            .OrderBy(bounds => bounds.Top).ToArray();
+        ui.Expect(cards.Length == 2 && cards.All(card => card.Height > 0), "Expected two rendered notifications");
+        ui.Expect(cards[0].Bottom < cards[1].Top, $"Overlapping notifications: {cards[0]}, {cards[1]}");
+        ui.Expect(cards[0].Top >= headerBottom,
+            $"Notification at {cards[0].Top} covers status ending at {headerBottom}");
+        var viewport = ui.Root.TranslatePoint(default, host)!.Value.Y;
+        ui.Expect(cards[0].Top >= viewport && cards[1].Bottom <= viewport + ui.Root.Bounds.Height,
+            $"Notifications outside preview: {cards[0]}, {cards[1]}, viewport {viewport} + {ui.Root.Bounds.Height}");
     }
 }

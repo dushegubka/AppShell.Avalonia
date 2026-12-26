@@ -78,14 +78,35 @@ internal sealed class SectionPanels
         var search = Search = new TextBox
             { PlaceholderText = label, MinHeight = 48, CornerRadius = new CornerRadius(24) };
         AutomationProperties.SetName(search, label);
+        string? query = null;
+
+        void ApplyFilter(Control tile)
+        {
+            tile.IsVisible = string.IsNullOrEmpty(query) ||
+                             AutomationProperties.GetName(tile)?.Contains(query,
+                                 StringComparison.CurrentCultureIgnoreCase) == true;
+        }
+
+        EventHandler<AvaloniaPropertyChangedEventArgs> onTileChanged = (sender, change) =>
+        {
+            if (change.Property == AutomationProperties.NameProperty && !string.IsNullOrEmpty(query) &&
+                sender is Control tile)
+            {
+                ApplyFilter(tile);
+            }
+        };
+
+        foreach (var tile in panel.Children)
+        {
+            tile.PropertyChanged += onTileChanged;
+        }
+
         search.TextChanged += (_, _) =>
         {
-            var query = search.Text?.Trim();
+            query = search.Text?.Trim();
             foreach (var tile in panel.Children)
             {
-                tile.IsVisible = string.IsNullOrEmpty(query) ||
-                                 AutomationProperties.GetName(tile)?.Contains(query,
-                                     StringComparison.CurrentCultureIgnoreCase) == true;
+                ApplyFilter(tile);
             }
         };
         var close = new Button

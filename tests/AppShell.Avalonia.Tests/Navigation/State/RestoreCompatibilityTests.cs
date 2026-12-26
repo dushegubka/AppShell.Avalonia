@@ -5,6 +5,7 @@ using global::AppShell.Avalonia.Navigation.Groups;
 using global::Avalonia.Headless.XUnit;
 using global::AppShell.Avalonia.Navigation.Contracts;
 using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.Sections;
 using global::AppShell.Avalonia.Navigation.State;
 using global::AppShell.Avalonia.Tests.Navigation.Pages.Support;
 
@@ -30,6 +31,48 @@ public sealed class RestoreCompatibilityTests
         // Assert
         result.Status.Should().Be(NavigationResult.Completed);
         next.Section.StackDepth.Should().Be(2);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0, false, NavigationResult.Completed)]
+    [InlineData(1, false, NavigationResult.Completed)]
+    [InlineData(2, false, NavigationResult.UnknownSection)]
+    [InlineData(0, true, NavigationResult.UnknownSection)]
+    public async Task Restore_RemovedSectionWithNestedRegions_RequiresOnlyActiveSectionOrHistory(
+        int childDepth, bool active, NavigationResult expected)
+    {
+        // Arrange
+        var codec = new IdentityCodec();
+        await using var first = new PageScopeNavigationFixture();
+        await first.Session.Navigation.PushAsync(AppShellPages.RegionMessage, 47).WaitAsync(_timeout);
+        var saved = await first.Session.CaptureAsync(codec).WaitAsync(_timeout);
+        var root = saved.Sections["main"][0];
+        var reader = root with
+        {
+            Regions = new Dictionary<string, IReadOnlyList<PageState<object>>>
+            {
+                ["preview"] = saved.Sections["main"].Take(childDepth).ToArray()
+            }
+        };
+        var other = root with
+        {
+            Regions = new Dictionary<string, IReadOnlyList<PageState<object>>> { ["reader"] = [reader] }
+        };
+        var snapshot = saved with
+        {
+            Sections = new Dictionary<string, IReadOnlyList<PageState<object>>>(saved.Sections) { ["other"] = [other] },
+            ActiveSection = active ? new ShellSectionId("other") : saved.ActiveSection
+        };
+        await using var next = new PageScopeNavigationFixture();
+        next.Shell.Items.Remove(next.OtherSection);
+        next.Session.RegisterRestorablePages();
+
+        // Act
+        var result = await next.Session.RestoreAsync(snapshot, codec).WaitAsync(_timeout);
+
+        // Assert
+        result.Status.Should().Be(expected);
+        next.Section.StackDepth.Should().Be(expected == NavigationResult.Completed ? 2 : 1);
     }
 
     [AvaloniaFact]

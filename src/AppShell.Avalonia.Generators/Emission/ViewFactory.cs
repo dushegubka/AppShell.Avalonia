@@ -15,10 +15,12 @@ internal static class ViewFactory
         "ASHELL003", ConstructorTitle, ConstructorMessage, "AppShell", DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol viewModel, out string factory) =>
-        TryBuild(view, viewModel, out factory, out _);
+    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol viewModel, Compilation compilation,
+        out string factory) =>
+        TryBuild(view, viewModel, compilation, out factory, out _);
 
-    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol viewModel, out string factory,
+    internal static bool TryBuild(INamedTypeSymbol view, ITypeSymbol viewModel, Compilation compilation,
+        out string factory,
         out bool needsServices)
     {
         var constructors = view.InstanceConstructors
@@ -30,10 +32,11 @@ internal static class ViewFactory
             : marked.Length == 0 && constructors.Length == 1
                 ? constructors[0]
                 : null;
-        return TryBuildConstructor(view, viewModel, selected, out factory, out needsServices);
+        return TryBuildConstructor(view, viewModel, selected, compilation, out factory, out needsServices);
     }
 
-    internal static bool TryBuildTemplate(INamedTypeSymbol view, ITypeSymbol viewModel, out string factory)
+    internal static bool TryBuildTemplate(INamedTypeSymbol view, ITypeSymbol viewModel, Compilation compilation,
+        out string factory)
     {
         IMethodSymbol? parameterless = null;
         foreach (var constructor in view.InstanceConstructors)
@@ -49,17 +52,17 @@ internal static class ViewFactory
             }
             else if (constructor.Parameters.Length == 1 &&
                      SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, viewModel) &&
-                     TryBuildConstructor(view, viewModel, constructor, out factory, out _))
+                     TryBuildConstructor(view, viewModel, constructor, compilation, out factory, out _))
             {
                 return true;
             }
         }
 
-        return TryBuildConstructor(view, viewModel, parameterless, out factory, out _);
+        return TryBuildConstructor(view, viewModel, parameterless, compilation, out factory, out _);
     }
 
     private static bool TryBuildConstructor(INamedTypeSymbol view, ITypeSymbol viewModel, IMethodSymbol? selected,
-        out string factory, out bool needsServices)
+        Compilation compilation, out string factory, out bool needsServices)
     {
         needsServices = false;
         factory = string.Empty;
@@ -90,7 +93,7 @@ internal static class ViewFactory
 
                 arguments.Add("viewModel");
             }
-            else if (!TryBuildServiceArgument(parameter, keyed, out var argument))
+            else if (!TryBuildServiceArgument(parameter, keyed, compilation, out var argument))
             {
                 return false;
             }
@@ -110,7 +113,8 @@ internal static class ViewFactory
         return true;
     }
 
-    private static bool TryBuildServiceArgument(IParameterSymbol parameter, AttributeData? keyed, out string argument)
+    private static bool TryBuildServiceArgument(IParameterSymbol parameter, AttributeData? keyed,
+        Compilation compilation, out string argument)
     {
         argument = string.Empty;
         var typeName = GeneratorSymbols.TypeName(parameter.Type);
@@ -122,7 +126,7 @@ internal static class ViewFactory
         if (keyed is not null)
         {
             if (keyed.ConstructorArguments.Length != 1 ||
-                !ConstantExpression.TryFormatKey(keyed.ConstructorArguments[0], out var key))
+                !ConstantExpression.TryFormatKey(keyed.ConstructorArguments[0], compilation, out var key))
             {
                 return false;
             }

@@ -16,6 +16,27 @@ using global::Avalonia.Layout;
 
 public sealed class DrawerResizeTests
 {
+    [AvaloniaFact]
+    public async Task Resizable_OversizedBoundLength_ShrinksOnTheFirstKeyPress()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        var panel = new DrawerPage { Drawer = "inspector", DrawerPlacement = DrawerPlacement.Right, IsOpen = true };
+        var source = new Border { Width = 900 };
+        using var binding = panel.Bind(DrawerPage.DrawerLengthProperty, source.GetObservable(Layoutable.WidthProperty));
+        Drawer.GetLayouts(panel).Add(new DrawerLayout { IsResizable = true });
+        f.Shell.Drawers.Add(panel);
+        f.Resize(340);
+        var handle = Handle(panel);
+
+        // Act
+        handle.Focus(NavigationMethod.Tab).Should().BeTrue();
+        f.Window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.None, null);
+
+        // Assert
+        panel.DrawerLength.Should().BeLessThan(panel.Bounds.Width);
+    }
+
     [AvaloniaTheory]
     [InlineData(DrawerPlacement.Left, Key.Right)]
     [InlineData(DrawerPlacement.Right, Key.Left)]

@@ -30,17 +30,32 @@ internal sealed class OperationRunner
 
     internal void Start()
     {
+        Connect();
+        Evaluate();
+    }
+
+    private bool Connect()
+    {
         try
         {
             _signals?.Connect(this);
+            _ready = true;
+            return true;
         }
         catch (Exception error)
         {
-            Fail(error);
-        }
+            try
+            {
+                _signals?.Dispose();
+            }
+            catch (Exception cleanupError)
+            {
+                error = new AggregateException(error, cleanupError);
+            }
 
-        _ready = true;
-        Evaluate();
+            Fail(error);
+            return false;
+        }
     }
 
     internal void Evaluate(bool restart = false)
@@ -124,7 +139,10 @@ internal sealed class OperationRunner
     {
         _paused = false;
         _signalError = null;
-        Evaluate(restart: true);
+        if (_ready || Connect())
+        {
+            Evaluate(restart: true);
+        }
     }
 
     internal void Pause()

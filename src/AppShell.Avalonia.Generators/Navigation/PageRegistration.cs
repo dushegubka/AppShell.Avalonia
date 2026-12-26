@@ -68,7 +68,7 @@ internal static class PageRegistration
             return entry.Fail(_invalidPage, viewType);
         }
 
-        if (!ViewFactory.TryBuild(page, viewModel, out var factory, out var needsServices))
+        if (!ViewFactory.TryBuild(page, viewModel, compilation, out var factory, out var needsServices))
         {
             return entry.Fail(ViewFactory.InvalidConstructor, viewType);
         }

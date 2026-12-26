@@ -68,7 +68,7 @@ internal static class ViewTemplateRegistration
             return entry.Fail(_invalid, entry.ViewModel, entry.View, InvalidTypes);
         }
 
-        if (!ViewFactory.TryBuildTemplate(view, viewModel, out var factory))
+        if (!ViewFactory.TryBuildTemplate(view, viewModel, target.SemanticModel.Compilation, out var factory))
         {
             return entry.Fail(_invalid, entry.ViewModel, entry.View, InvalidConstructor);
         }

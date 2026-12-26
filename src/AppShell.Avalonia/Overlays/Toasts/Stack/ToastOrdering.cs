@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.Overlays.Toasts.Stack;
 
+using System.Runtime.ExceptionServices;
 using global::Avalonia.Logging;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Overlays.Hosting;
@@ -8,7 +9,7 @@ using global::AppShell.Avalonia.Overlays.Toasts.Plans;
 internal sealed class ToastOrdering
 {
     internal const string InvalidToastOrder = "A toast policy must return each supplied toast exactly once.";
-    private IToastStackPolicy _lastValidToastStackPolicy = ToastStackPolicies.InteractiveFirst;
+    private IToastStackPolicy _fallbackPolicy = ToastStackPolicies.InteractiveFirst;
 
     private readonly AppShellOverlayHost _host;
 
@@ -22,8 +23,20 @@ internal sealed class ToastOrdering
 
     internal void Invalidate() => IsInvalidated = true;
 
-    internal void UpdateVisibleToasts(bool throwOnInvalidOrder = false)
+    internal void UpdateVisibleToasts(bool throwOnInvalidOrder = false, IToastStackPolicy? previous = null)
     {
+        // A policy can be installed before there are enough items to evaluate its order.
+        // A reentrant change can originate in an order callback that has not succeeded.
+        if (previous is not null && !IsUpdating)
+        {
+            var active = _host.ToastStackPolicy;
+            _fallbackPolicy = active is IToastOrderPolicy &&
+                              !ReferenceEquals(active, ToastStackPolicies.InteractiveFirst) &&
+                              !ReferenceEquals(active, ToastStackPolicies.Fifo)
+                ? previous
+                : ToastStackPolicies.InteractiveFirst;
+        }
+
         if (_host.Stack.NotifyingToastCollection || IsUpdating)
         {
             IsInvalidated = true;
@@ -31,6 +44,7 @@ internal sealed class ToastOrdering
             return;
         }
 
+        var policy = _host.ToastStackPolicy;
         IsUpdating = true;
         IsInvalidated = false;
         try
@@ -46,9 +60,22 @@ internal sealed class ToastOrdering
                 _host.Plans.TrimWaiting();
             }
         }
-        catch (InvalidToastOrderException) when (!throwOnInvalidOrder)
+        catch (InvalidToastOrderException error)
         {
-            Logger.TryGet(LogEventLevel.Error, LogArea.Control)?.Log(_host, InvalidToastOrder);
+            if (ReferenceEquals(_host.ToastStackPolicy, policy))
+            {
+                _host.SetCurrentValue(AppShellOverlayHost.ToastStackPolicyProperty, _fallbackPolicy);
+                // Never restore the failing policy if the fallback also rejects this queue.
+                _fallbackPolicy = ToastStackPolicies.InteractiveFirst;
+            }
+
+            var failure = error.InnerException ?? error;
+            if (throwOnInvalidOrder)
+            {
+                ExceptionDispatchInfo.Throw(failure);
+            }
+
+            Logger.TryGet(LogEventLevel.Error, LogArea.Control)?.Log(_host, ToastPlanScheduler.PolicyFailure, failure);
         }
         finally
         {
@@ -68,23 +95,12 @@ internal sealed class ToastOrdering
         }
 
         var policy = _host.Plans.OrderingPolicy;
-        OrderedToast[]? ordered;
-        try
-        {
-            ordered = OrderToastStack(policy);
-        }
-        catch (InvalidToastOrderException)
-        {
-            _host.SetCurrentValue(AppShellOverlayHost.ToastStackPolicyProperty, _lastValidToastStackPolicy);
-            throw;
-        }
-
+        var ordered = OrderToastStack(policy);
         if (ordered is null)
         {
             return;
         }
 
-        _lastValidToastStackPolicy = _host.ToastStackPolicy;
         TrimVisibleToasts(ordered, excessInteractive, interactiveOnly: true);
         TrimVisibleToasts(ordered, _host.Stack.Toasts.Count - _host.Stack.VisibleToastLimit, interactiveOnly: false);
 
@@ -129,45 +145,52 @@ internal sealed class ToastOrdering
             Capture(pending.Value, pending);
         }
 
-        var policyOrder = policy.Order(Array.AsReadOnly(items));
-        if (IsInvalidated)
+        try
         {
-            return null;
-        }
-
-        if (policyOrder is null)
-        {
-            throw new InvalidToastOrderException();
-        }
-
-        var ordered = new OrderedToast[count];
-        index = 0;
-        foreach (var item in policyOrder)
-        {
+            var policyOrder = policy.Order(Array.AsReadOnly(items));
             if (IsInvalidated)
             {
                 return null;
             }
 
-            if (!byArrival.Remove(item.ArrivalOrder, out var original))
+            if (policyOrder is null)
             {
                 throw new InvalidToastOrderException();
             }
 
-            ordered[index++] = original;
-        }
+            var ordered = new OrderedToast[count];
+            index = 0;
+            foreach (var item in policyOrder)
+            {
+                if (IsInvalidated)
+                {
+                    return null;
+                }
 
-        if (IsInvalidated)
+                if (!byArrival.Remove(item.ArrivalOrder, out var original))
+                {
+                    throw new InvalidToastOrderException();
+                }
+
+                ordered[index++] = original;
+            }
+
+            if (IsInvalidated)
+            {
+                return null;
+            }
+
+            if (index != count)
+            {
+                throw new InvalidToastOrderException();
+            }
+
+            return ordered;
+        }
+        catch (Exception error) when (error is not InvalidToastOrderException)
         {
-            return null;
+            throw new InvalidToastOrderException(error);
         }
-
-        if (index != count)
-        {
-            throw new InvalidToastOrderException();
-        }
-
-        return ordered;
 
         void Capture(OverlayPresentation presentation, LinkedListNode<OverlayPresentation>? pending)
         {
@@ -240,13 +263,25 @@ internal sealed class ToastOrdering
         {
             var visible = ordered[index];
             if (visible.IsVisible && (!interactiveOnly || visible.Item.IsInteractive) &&
-                policy.CanPreempt(ordered[incoming].Item, visible.Item))
+                CanPreempt(policy, ordered[incoming].Item, visible.Item))
             {
                 return index;
             }
         }
 
         return -1;
+    }
+
+    private static bool CanPreempt(IToastOrderPolicy policy, ToastStackItem incoming, ToastStackItem visible)
+    {
+        try
+        {
+            return policy.CanPreempt(incoming, visible);
+        }
+        catch (Exception error)
+        {
+            throw new InvalidToastOrderException(error);
+        }
     }
 
     internal bool FitsQueue(ToastPlanScheduler plan, List<OverlayPresentation> approved, int dismissed)

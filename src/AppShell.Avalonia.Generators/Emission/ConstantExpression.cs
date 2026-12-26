@@ -7,8 +7,15 @@ using Microsoft.CodeAnalysis.CSharp;
 
 internal static class ConstantExpression
 {
-    internal static bool TryFormatKey(TypedConstant constant, out string key)
+    internal static bool TryFormatKey(TypedConstant constant, Compilation compilation, out string key)
     {
+        key = string.Empty;
+        var keyType = constant.Kind == TypedConstantKind.Type ? constant.Value as ITypeSymbol : constant.Type;
+        if (keyType is not null && !GeneratorSymbols.IsAccessible(keyType, compilation))
+        {
+            return false;
+        }
+
         if (constant.Kind == TypedConstantKind.Type && constant.Value is ITypeSymbol type)
         {
             key = "typeof(" + GeneratorSymbols.TypeName(type) + ")";

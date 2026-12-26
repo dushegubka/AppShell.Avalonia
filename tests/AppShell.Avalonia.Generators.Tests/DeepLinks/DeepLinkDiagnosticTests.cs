@@ -7,6 +7,47 @@ using global::AppShell.Avalonia.Navigation.DeepLinks;
 
 public sealed class DeepLinkDiagnosticTests
 {
+    [Fact]
+    public void CreateUri_PrefersTheExactPropertyNameWhenCasingDiffers()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var compilation = Navigation.NavigationApiTests.CompileSource("""
+                                                                      using AppShell.Avalonia.Navigation.DeepLinks;
+                                                                      using AppShell.Avalonia.Navigation.Registration;
+                                                                      using AppShell.Avalonia.Navigation.Pages;
+                                                                      public sealed class Input
+                                                                      {
+                                                                          public int ID => 99;
+                                                                          public int Id { get; }
+                                                                          public Input(int Id) => this.Id = Id;
+                                                                      }
+                                                                      public sealed class Model { public Model(PageContext<Input> data) { } }
+                                                                      [AppShellPage<Model>, DeepLink("/orders/{Id}")]
+                                                                      public sealed class OrderPage : Avalonia.Controls.ContentPage { }
+                                                                      public static class Probe
+                                                                      {
+                                                                          public static string Create()
+                                                                          {
+                                                                              var links = new AppShell.Avalonia.Navigation.Session.AppShellSession().Navigation.Links;
+                                                                              AppShellGenerated.AppShellGeneratedLinks.Pages(links);
+                                                                              return links.CreateUri(AppShellGenerated.AppShellPages.Order, new Input(42)).ToString();
+                                                                          }
+                                                                      }
+                                                                      """).AddReferences(
+            MetadataReference.CreateFromFile(typeof(Uri).Assembly.Location));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
+
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, token);
+
+        diagnostics.Should().BeEmpty();
+        using var buffer = new System.IO.MemoryStream();
+        var result = output.Emit(buffer, cancellationToken: token);
+        Assert.True(result.Success, string.Join(" ", result.Diagnostics));
+        var assembly = System.Reflection.Assembly.Load(buffer.ToArray());
+        var uri = assembly.GetType("Probe")!.GetMethod("Create")!.Invoke(null, null);
+        Assert.Equal("/orders/42", uri);
+    }
+
     private static readonly MetadataReference[] _references =
     [
         MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
@@ -77,6 +118,8 @@ public sealed class DeepLinkDiagnosticTests
     [InlineData("[DeepLink(\"/orders/{id?}\")]", "record Input(int Id);", "ASHELL012")]
     [InlineData("[DeepLink(\"/orders/{id:guid}\")]", "record Input(int Id);", "ASHELL013")]
     [InlineData("[DeepLink(\"/orders\")]", "class Input { private Input() {} }", "ASHELL014")]
+    [InlineData("[DeepLink(\"/orders/{id}\")]",
+        "class Input { public int ID => 99; public int Id { get; } public Input(int id) => Id = id; }", "ASHELL014")]
     [InlineData("[DeepLink(\"/orders\")]", "record Input(object Payload);", "ASHELL015")]
     [InlineData("[DeepLink(\"/orders\")]", "record Input(int Id, [DeepLinkParameter(\"id\")] int Other);", "ASHELL016")]
     [InlineData("[DeepLink(\"/a\", Name=\"x\")][DeepLink(\"/b\", Name=\"x\")]", "record Input(int Id);", "ASHELL011")]

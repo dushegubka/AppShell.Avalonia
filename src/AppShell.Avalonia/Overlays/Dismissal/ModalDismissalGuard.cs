@@ -32,9 +32,8 @@ internal sealed class ModalDismissalGuard : IDisposable
             return;
         }
 
-        if (owner.Modal.Services?.Session.Host?.Modals.IsActiveModal(owner) != true)
+        if (!IsActive(owner))
         {
-            owner.Dismiss(reason);
             return;
         }
 
@@ -62,6 +61,11 @@ internal sealed class ModalDismissalGuard : IDisposable
         bool approved;
         try
         {
+            if (_owner is not { } current || !IsActive(current))
+            {
+                return;
+            }
+
             approved = await _canDismiss(new OverlayDismissRequest(reason, trigger, token,
                 message => ConfirmAsync(message, token)));
         }
@@ -79,11 +83,14 @@ internal sealed class ModalDismissalGuard : IDisposable
             EndAttempt();
         }
 
-        if (approved)
+        if (approved && _owner is { } owner && IsActive(owner))
         {
-            _owner?.Dismiss(reason);
+            owner.Dismiss(reason);
         }
     }
+
+    private static bool IsActive(OverlayPresentation owner) =>
+        owner.Modal.Services?.Session.Host?.Modals.IsActiveModal(owner) == true;
 
     private Task<bool> ConfirmAsync(string message, CancellationToken token) =>
         !token.IsCancellationRequested && Volatile.Read(ref _owner) is { Modal.Services: { } services } owner

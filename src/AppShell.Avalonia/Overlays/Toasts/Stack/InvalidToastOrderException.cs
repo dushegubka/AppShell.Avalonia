@@ -5,4 +5,8 @@ internal sealed class InvalidToastOrderException : InvalidOperationException
     public InvalidToastOrderException() : base(ToastOrdering.InvalidToastOrder)
     {
     }
+
+    public InvalidToastOrderException(Exception error) : base(error.Message, error)
+    {
+    }
 }

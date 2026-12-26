@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Tests.Overlays.Sheets;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
@@ -65,6 +66,61 @@ public sealed class BottomSheetDetentTests
         fixture.Host.BottomSheet!.Content.Should().BeSameAs(editor);
         sheet.IsCompleted.Should().BeFalse();
     }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Detents_CustomTemplate_OnlyTheMarkedHandleLimitsHeight(bool marked)
+    {
+        // Arrange
+        await using var fixture = new BottomSheetFixture();
+        const double handleHeight = 76;
+        fixture.Host.BottomSheetTemplate = HandleTemplate(handleHeight, marked);
+        var detents = new BottomSheetDetents([0.05, 0.75], 1);
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, static _ => "filter", detents);
+        await fixture.LayoutAsync();
+
+        // Act
+        (await fixture.Session.BottomSheets.TrySetCurrentDetentAsync(0)).Should().BeTrue();
+        await fixture.LayoutAsync();
+
+        // Assert
+        var fraction = fixture.Drawer.Bounds.Height * detents.Fractions[0];
+        fixture.Drawer.DrawerLength.Should().BeApproximately(marked ? handleHeight : fraction, 1);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Detents_TemplateReplacement_UsesOnlyTheCurrentHandle()
+    {
+        // Arrange
+        await using var fixture = new BottomSheetFixture();
+        fixture.Host.BottomSheetTemplate = HandleTemplate(76, true);
+        var detents = new BottomSheetDetents([0.05, 0.75]);
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, static _ => "filter", detents);
+        await fixture.LayoutAsync();
+        fixture.Drawer.DrawerLength.Should().BeApproximately(76, 1);
+
+        // Act
+        fixture.Host.BottomSheetTemplate = HandleTemplate(120, true);
+        await fixture.LayoutAsync();
+        var resized = fixture.Drawer.DrawerLength;
+        fixture.Host.BottomSheetTemplate = HandleTemplate(120, false);
+        await fixture.LayoutAsync();
+
+        // Assert
+        resized.Should().BeApproximately(120, 1);
+        fixture.Drawer.DrawerLength.Should().BeApproximately(fixture.Drawer.Bounds.Height * detents.Fractions[0], 1);
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    private static IDataTemplate HandleTemplate(double height, bool marked) =>
+        new FuncDataTemplate<object>((_, _) =>
+        {
+            var grip = new Thumb { Height = height };
+            AppShellOverlayHost.SetIsBottomSheetResizeHandle(grip, marked);
+            return new StackPanel { Children = { grip } };
+        });
 
     [AvaloniaFact]
     public async Task Detents_SnapAfterDraggingTheNativeThumb()

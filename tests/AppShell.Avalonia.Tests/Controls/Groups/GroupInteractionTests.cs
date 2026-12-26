@@ -16,6 +16,38 @@ using global::AppShell.Avalonia.Tests.Controls.Layouts;
 public sealed class GroupInteractionTests
 {
     [AvaloniaFact]
+    public async Task More_LeftArrowSkipsDisabledGroupBeforeOverflow()
+    {
+        // Arrange
+        await using var f = new LayoutFixture();
+        f.Shell.NavigationMenu = NavigationMenu.Tabs;
+        f.Shell.TabStripPlacement = Dock.Top;
+        f.Other.Group = new SectionGroup { Header = "Disabled", IsEnabled = false };
+        for (var index = 1; index <= 5; index++)
+        {
+            f.Shell.Items.Add(new ShellSection { Header = $"Extra{index}", Content = new ContentPage() });
+        }
+
+        f.Resize(340);
+        var more = f.Shell.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Name == "PART_OverflowButton" && button.IsEffectivelyVisible);
+        var first = Find(f.Shell, f.Shell.NavigationTree[0]);
+        var disabled = Find(f.Shell, f.Shell.NavigationTree[1]);
+        disabled.IsEffectivelyEnabled.Should().BeFalse();
+        disabled.Focusable.Should().BeTrue();
+        Find(f.Shell, f.Shell.NavigationTree[2]).Focusable.Should().BeFalse();
+        more.Focus(NavigationMethod.Tab).Should().BeTrue();
+
+        // Act
+        f.Window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+        f.Resize(340);
+
+        // Assert
+        f.Window.FocusManager.GetFocusedElement().Should().BeSameAs(first);
+        f.Shell.SelectedSection.Should().BeSameAs(f.Main);
+    }
+
+    [AvaloniaFact]
     public async Task More_OffersWholeGroupsAndIndicatesTheActiveBranch()
     {
         // Arrange

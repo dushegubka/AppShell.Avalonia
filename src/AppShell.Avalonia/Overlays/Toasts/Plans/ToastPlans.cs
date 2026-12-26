@@ -28,7 +28,9 @@ internal sealed class ToastPlans
             if (_host.Stack.NotifyingToastCollection || _host.Ordering.IsUpdating)
             {
                 _host.Ordering.Invalidate();
-                Dispatcher.UIThread.Post(() => ChangeToastPolicy(throwOnInvalidOrder: false, previous));
+                // The order being replaced may itself have initiated this rollback.
+                var prior = _host.Ordering.IsUpdating ? null : previous;
+                Dispatcher.UIThread.Post(() => ChangeToastPolicy(throwOnInvalidOrder: false, prior));
                 return;
             }
 
@@ -57,7 +59,7 @@ internal sealed class ToastPlans
             }
         }
 
-        _host.Ordering.UpdateVisibleToasts(throwOnInvalidOrder);
+        _host.Ordering.UpdateVisibleToasts(throwOnInvalidOrder, previous);
         Scheduler?.Schedule();
     }
 
