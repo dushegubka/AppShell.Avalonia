@@ -28,6 +28,9 @@ internal sealed class SharedEditor
         };
         _retry = ActionButton(Pick("Выполнить запись A", "Run A’s write"), RunQueued);
         _retry.IsEnabled = false;
+        body.Children.Add(Guide(Pick(
+            "Измените текст в A, отложите запись и передайте права B. Исправьте текст в B, затем закройте B и выполните отложенную запись в A.",
+            "Edit in A, queue a write, then transfer rights to B. Edit in B, close B and run the queued write in A.")));
         body.Children.Add(_owner);
         body.Children.Add(_original);
         body.Children.Add(ActionButton(Pick("Отложить запись A", "Queue a write from A"), Queue));
@@ -45,6 +48,9 @@ internal sealed class SharedEditor
             if (change.Property == TextBox.TextProperty) TryWrite(editor, _epoch, editor.Text ?? "");
         };
         body.Children.Add(_hint);
+        body.Children.Add(Guide(Pick(
+            "Измените срок поставки. Копия в A обновится сразу, а запись из старой очереди A будет отклонена.",
+            "Change the delivery date. A updates immediately, and a queued write from before the transfer will be rejected.")));
         body.Children.Add(editor);
         Refresh();
     }

@@ -17,7 +17,10 @@ internal sealed partial class FlowLab
         var next = company == "A" ? "B" : "A";
         var permission = new CheckBox { Content = Pick("Разрешить уход", "Allow leaving"), IsChecked = false };
         var editor = Screen(Pick("Редактор компании", "Company editor"),
-            Pick($"Компания {company} · документ № 17", $"Company {company} · document #17"), permission,
+            Pick(
+                $"Компания {company} · документ № 17. Сначала смените компанию без разрешения. Затем установите флажок и повторите переход.",
+                $"Company {company} · document #17. Try switching first. Then check Allow leaving and try again."),
+            permission,
             ActionButton(Pick($"Перейти в {next}", $"Switch to {next}"), async () =>
             {
                 var result = await Restart(Workspace(next));
@@ -43,7 +46,9 @@ internal sealed partial class FlowLab
             {
                 var conflict = new CheckBox { Content = Pick("Конфликт сохранения", "Save conflict") };
                 conflict.IsCheckedChanged += (_, _) => blocked = conflict.IsChecked == true;
-                var preview = Screen(Pick("Предпросмотр", "Preview"), body.Text ?? string.Empty, conflict,
+                var preview = Screen(Pick("Предпросмотр", "Preview"), body.Text ?? string.Empty,
+                    Note(Pick("Попробуйте открыть следующий договор. Затем снимите флажок и повторите.",
+                        "Try opening the next contract. Then clear Save conflict and retry.")), conflict,
                     ActionButton(Pick("Открыть договор № 18", "Open contract #18"), async () =>
                     {
                         var result = await Restart(Screen(Pick("Договор № 18", "Contract #18"),
@@ -63,14 +68,26 @@ internal sealed partial class FlowLab
     }
 
     private ContentPage Reports() => Screen(Pick("Сводка", "Summary"),
-        Pick("Выберите момент сбоя загрузки отчёта.", "Choose when the report should fail."),
+        Pick("Сначала вызовите сбой до замены, затем в NavigatedTo. Проверьте, где появится кнопка повторной загрузки.",
+            "Try a failure before replacement and then in NavigatedTo. Check which page offers a retry."),
         ActionButton(Pick("До замены", "Before replacement"), () => LoadReport(true)),
         ActionButton(Pick("В NavigatedTo", "In NavigatedTo"), () => LoadReport(false), false));
 
     private async Task LoadReport(bool beforeCommit)
     {
+        var orders = Note(Pick("Отчёт за май · 126 заказов", "May report · 126 orders"));
+        var summary = ActionButton(Pick("К сводке", "Summary"), () => Restart(Reports()));
+        orders.IsVisible = summary.IsVisible = false;
+        var retry = ActionButton(Pick("Загрузить ещё раз", "Retry loading"), () =>
+        {
+            orders.IsVisible = summary.IsVisible = true;
+            _status.Text = Pick("Данные загружены на той же странице.", "Data loaded on the same page.");
+            return Task.CompletedTask;
+        });
+        retry.Click += (_, _) => retry.IsVisible = false;
         var report = Screen(Pick("Отчёт за май", "May report"),
-            Pick("Не удалось загрузить данные.", "Unable to load data."));
+            Pick("Проверьте, что при повторной загрузке число страниц не меняется.",
+                "Watch the page count when retrying the data load."), retry, orders, summary);
         var failure = new FormatException(Pick("Ошибка формата отчёта", "Report format error"));
         if (!beforeCommit)
         {
@@ -97,20 +114,6 @@ internal sealed partial class FlowLab
 
             _status.Text = Pick("Отчёт уже открыт. Повторите только загрузку.",
                 "Report already open. Retry loading only.");
-            report.Content = ActionButton(Pick("Загрузить ещё раз", "Retry loading"), () =>
-            {
-                report.Content = new StackPanel
-                {
-                    Spacing = 12,
-                    Children =
-                    {
-                        Note(Pick("Отчёт за май · 126 заказов", "May report · 126 orders")),
-                        ActionButton(Pick("К сводке", "Summary"), () => Restart(Reports()))
-                    }
-                };
-                _status.Text = Pick("Данные загружены на той же странице.", "Data loaded on the same page.");
-                return Task.CompletedTask;
-            });
         }
     }
 }

@@ -47,6 +47,13 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore AppShell.Avalonia.slnx
       - run: dotnet build AppShell.Avalonia.slnx -c Release --no-restore
+      - name: Verify SampleApp layouts and interactions
+        run: |
+          $sample = 'samples/AppShell.Avalonia.SampleApp'
+          dotnet run --project $sample -c Release --no-build -- --verify-catalog
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run --project $sample -c Release --no-build -- --exercise All
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Run tests
         id: tests
         run: dotnet test AppShell.Avalonia.slnx -c Release --no-build --logger "trx;LogFileName=tests.trx"

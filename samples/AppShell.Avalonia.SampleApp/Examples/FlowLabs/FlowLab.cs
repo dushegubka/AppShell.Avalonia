@@ -9,16 +9,18 @@ using global::Avalonia.Media;
 using global::AppShell.Avalonia.Controls.Sections;
 using Shell = global::AppShell.Avalonia.Controls.AppShell;
 
-internal sealed partial class FlowLab
+internal sealed partial class FlowLab : Border, IAsyncDisposable
 {
     private readonly Shell _shell = new()
     {
-        HandleSystemBack = false, PageTransition = null,
+        HandleSystemBack = false,
+        IsAdaptive = false,
+        PageTransition = null,
         Session = new global::AppShell.Avalonia.Navigation.Session.AppShellSession { MaxPendingNavigations = 1 }
     };
 
     private readonly ShellSection _section = new() { Id = "flow", PageTransition = null };
-    private readonly TextBlock _status = Note(Pick("Открыт первый экран", "First page open"));
+    private readonly TextBlock _status = Note(string.Empty);
     private INavigator Nav => _shell.ShellNavigation;
 
     internal Control CreateView(RecipeId id)
@@ -41,13 +43,26 @@ internal sealed partial class FlowLab
         };
         Shell.SetIsNavigationVisible(_section, false);
         NavigationPage.SetHasNavigationBar(_section, false);
-        _section.Content = root;
+        if (id == RecipeId.JoinResult)
+        {
+            _section.RootPageRequest = new ShellPageContent(root, CanLeaveAsync: WaitForSecondRequest);
+        }
+        else
+        {
+            _section.Content = root;
+        }
+
         _shell.Items.Add(_section);
         _shell.SelectedIndex = 0;
         var back = new Button { Content = Pick("Назад", "Back"), Command = _shell.BackCommand };
         var depth = Note(DepthLabel());
 
-        Nav.Changed += (_, _) => { depth.Text = DepthLabel(); };
+        Nav.Changed += (_, _) =>
+        {
+            depth.Text = DepthLabel();
+            _status.Text = string.Empty;
+        };
+        _shell.Loaded += (_, _) => depth.Text = DepthLabel();
         var bar = new DockPanel { Children = { back, depth } };
         depth.Margin = new Thickness(12, 0, 0, 0);
         depth.VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center;
@@ -57,9 +72,14 @@ internal sealed partial class FlowLab
         grid.Children.Add(bar);
         grid.Children.Add(_shell);
         grid.Children.Add(_status);
-        return new Border
-            { Background = Brushes.White, Padding = new Thickness(12), Child = grid, ClipToBounds = true };
+        Background = Brushes.White;
+        Padding = new Thickness(12);
+        Child = grid;
+        ClipToBounds = true;
+        return this;
     }
+
+    public ValueTask DisposeAsync() => _shell.Session!.DisposeAsync();
 
     private string DepthLabel() =>
         Pick($"Страниц в стеке · {_section.StackDepth}", $"Stack depth · {_section.StackDepth}");

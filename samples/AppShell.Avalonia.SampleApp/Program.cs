@@ -6,6 +6,9 @@ namespace AppShell.Avalonia.SampleApp;
 
 internal static class Program
 {
+    private const string ShowcaseOption = "--verify-showcase";
+    private const string PlaygroundOption = "--verify-playground";
+    private const string ExerciseOption = "--exercise";
     private const string CatalogOption = "--verify-catalog";
     private const string VerifyOption = "--verify";
     private const string VerifyShutdownOption = "--verify-shutdown";
@@ -15,11 +18,28 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        if (args is [CatalogOption])
+        if (args is [CatalogOption or ShowcaseOption or PlaygroundOption] or [ExerciseOption, _, ..])
         {
             AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
             try
             {
+                if (args[0] == ExerciseOption)
+                {
+                    return Verification.Actions.ExerciseRunner.Run(args[1], args.ElementAtOrDefault(2));
+                }
+
+                if (args[0] == ShowcaseOption)
+                {
+                    ShowcaseVerification.Run();
+                    return 0;
+                }
+
+                if (args[0] == PlaygroundOption)
+                {
+                    PlaygroundVerification.Run();
+                    return 0;
+                }
+
                 CatalogVerification.Run();
             }
             catch (Exception exception)

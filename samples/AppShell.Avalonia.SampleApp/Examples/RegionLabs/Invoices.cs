@@ -16,8 +16,7 @@ internal static class Invoices
         var reader = new NavigationRegion();
         var list = new ListBox { ItemsSource = new[] { "A", "B", "C" } };
         string?[] memos = [Pick("Оплата", "Payment"), Pick("Услуги", "Services"), Pick("Доставка", "Delivery")];
-        var status = Note(Pick("В счёте A есть правки. Выберите B и отмените выход.",
-            "Invoice A has edits. Select B and cancel leaving."));
+        var status = Note(Pick("В счёте A есть несохранённый аванс.", "Invoice A has an unsaved deposit."));
         var host = Host(reader);
         var current = -1;
         var changing = false;
@@ -66,6 +65,10 @@ internal static class Invoices
         {
             if (current < 0) list.SelectedIndex = 0;
         };
-        return Layout(Heading(Pick("Счета", "Invoices")), Columns(list, host, "68,*"), status);
+        return Layout(Note(Pick(
+                "Выберите B. Отмените переход, чтобы сохранить правки в A, затем повторите выбор и подтвердите его.",
+                "Select B. Cancel to keep your draft in A, then select B again and confirm.")),
+            Columns(list, host, "68,*"),
+            status);
     }
 }

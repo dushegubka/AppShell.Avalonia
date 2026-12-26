@@ -29,7 +29,7 @@ internal static class RegionLabsFactory
         NavigationPage.SetHasNavigationBar(section, false);
         AppShell.SetIsNavigationVisible(section, false);
         var shell = new AppShell
-            { Session = session, HandleSystemBack = false, Items = { section }, SelectedIndex = 0 };
+            { IsAdaptive = false, Session = session, HandleSystemBack = false, Items = { section }, SelectedIndex = 0 };
         var frame = new Border
         {
             Background = Brushes.White,
@@ -78,7 +78,9 @@ internal static class RegionLabsFactory
                 : Pick("История переходов пуста", "Back history is empty");
         };
         list.Loaded += (_, _) => list.SelectedIndex = 0;
-        return Layout(toggle, split, status);
+        return Layout(Stack(Note(Pick(
+            "Выберите другой заказ. Спрячьте список и проверьте, что карточка осталась открыта.",
+            "Select another order. Hide the list and check that its details stay open.")), toggle), split, status);
     }
 
     internal static ContentPage Page(Control body)

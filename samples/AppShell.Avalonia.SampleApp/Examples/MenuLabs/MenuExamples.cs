@@ -34,7 +34,7 @@ internal static class MenuExamples
                 return WidthPicker(shell, 320, 720);
         }
 
-        AddWorkspace(shell, id);
+        AddWorkspace(shell);
         switch (id)
         {
             case RecipeId.Rail:
@@ -76,20 +76,9 @@ internal static class MenuExamples
         ExpansionMode = right ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline
     };
 
-    private static void AddWorkspace(AppShell shell, RecipeId id)
+    private static void AddWorkspace(AppShell shell)
     {
-        var hint = id switch
-        {
-            RecipeId.Rail => Pick("Раскройте меню слева, чтобы увидеть подписи разделов.",
-                "Open the menu on the left to see section names."),
-            RecipeId.RightRail => Pick("Раскройте меню справа. Ширина страницы сохранится.",
-                "Expand the menu on the right. The page keeps its width."),
-            RecipeId.Brand => Pick("Смените тему и выберите другой раздел.",
-                "Switch themes and select another section."),
-            _ => Pick("Выберите ширину над меню или измените размер окна.",
-                "Choose a width above the menu or resize the window.")
-        };
-        var body = Column(Label(Pick("Рабочий день", "Workday"), 21), Label(hint),
+        var body = Column(Label(Pick("Рабочий день", "Workday"), 21),
             new CheckBox { Content = Pick("Проверить макеты", "Review layouts") },
             new CheckBox { Content = Pick("Согласовать смету", "Approve budget") },
             new CheckBox { Content = Pick("Назначить встречу", "Schedule meeting") });
@@ -154,11 +143,11 @@ internal static class MenuExamples
         var office = new SectionGroup { Header = Pick("Офис", "Office") };
         var reports = new SectionGroup { Header = Pick("Отчёты", "Reports"), Parent = office };
         shell.NavigationLayouts.Add(new NavigationLayout
-            { Menu = NavigationMenu.Tree, Placement = Dock.Left, Width = 158 });
+            { Menu = NavigationMenu.Tree, Placement = Dock.Left, Width = 146 });
         AddSection(shell, "home", Pick("Обзор", "Overview"),
             Column(Label(Pick("Обзор", "Overview"), 19),
-                Label(Pick("Откройте ветку «Офис» или перейдите сразу к продажам.",
-                    "Expand Office or jump straight to Sales."))));
+                Label(Pick("Прибыль за месяц", "Profit this month")), Label("152 000 ₽", 20),
+                Label(Pick("Команда · 12 участников", "Team · 12 members"))));
         AddSection(shell, "sales", Pick("Продажи", "Sales"),
                 Column(Label(Pick("Продажи", "Sales"), 19), Label(Pick("За месяц", "This month")),
                     Label("248 000 ₽", 20)))

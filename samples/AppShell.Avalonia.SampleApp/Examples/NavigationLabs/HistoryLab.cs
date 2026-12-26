@@ -22,6 +22,8 @@ internal sealed class HistoryLab : NavigationLab
         {
             case RecipeId.Selection:
                 AddSection("files", Pick("Файлы", "Files"), Page(Pick("Файлы", "Files"),
+                    Note(Pick("В папке «Проект» три файла. Один уже выбран.",
+                        "The Project folder holds three files. One is already selected.")),
                     ActionButton(Pick("Открыть папку", "Open folder"), ShowFolder, true)));
                 Status.Text = Pick("Первое нажатие «Назад» снимет выделение, второе закроет папку.",
                     "Press Back once to clear the selection and again to close the folder.");
@@ -30,13 +32,17 @@ internal sealed class HistoryLab : NavigationLab
                 AddSection("shop", Pick("Каталог", "Catalog"), Page(Pick("Каталог", "Catalog"),
                     Note(Pick("Кресло «Линия» · 12 900 ₽", "Linea armchair · ₽12,900")),
                     ActionButton(Pick("Двойное нажатие", "Double tap"), OpenTwiceAsync, true)));
-                Status.Text = Pick("Два одновременных запроса к одному товару.",
-                    "Two simultaneous requests for the same product.");
+                Status.Text = Pick("Нажмите один раз для двух запросов. Сравните число запросов и карточек.",
+                    "Press once to send two requests. Check how many product cards open.");
                 break;
             case RecipeId.Telemetry:
                 AddSection("catalog", Pick("Каталог", "Catalog"), Page(Pick("Каталог", "Catalog"),
+                    Note(Pick("Откройте товар и его характеристики. Счётчик обновится после каждого перехода.",
+                        "Open the product and its specifications. Each visit updates the counter after a short delay.")),
                     ActionButton(Pick("Открыть товар", "Open product"), () =>
                         Open(Page(Pick("Кресло «Линия»", "Linea armchair"),
+                            Note(Pick("Обработка идёт в фоне. Можно сразу перейти к характеристикам.",
+                                "Tracking runs in the background. You can open the specifications immediately.")),
                             ActionButton(Pick("Характеристики", "Specifications"),
                                 () => Open(Page(Pick("Характеристики", "Specifications"),
                                     Note(Pick("Дуб · 6 кг", "Oak · 6 kg")), Back()))),
@@ -60,7 +66,16 @@ internal sealed class HistoryLab : NavigationLab
             SelectionMode = SelectionMode.Multiple,
             SelectedIndex = 0
         };
-        var folder = Page(Pick("Проект", "Project"), items, Back());
+        var selected = Note("");
+
+        void UpdateSelection() => selected.Text = items.SelectedIndex < 0
+            ? Pick("Выделение снято. Нажмите «Назад», чтобы закрыть папку.",
+                "Selection cleared. Press Back to close the folder.")
+            : Pick("Выбрано файлов · ", "Selected files · ") + items.SelectedItems?.Count;
+
+        items.SelectionChanged += (_, _) => UpdateSelection();
+        UpdateSelection();
+        var folder = Page(Pick("Проект", "Project"), selected, items, Back());
         AppShell.SetBackHandler(folder, new ClearSelectionCommand(items));
         return Open(folder);
     }
@@ -68,15 +83,26 @@ internal sealed class HistoryLab : NavigationLab
     private void ConfigureHistory(bool branch)
     {
         var target = ShellPageTarget<string>.Create<string>((_, context) => context.Input,
-            title => Page(title, Note(Pick("Экземпляр статьи ·", "Article instance ·") + $" {++_creations}"), Back()));
+            title => Page(title, Note(title == Pick("Утро в горах", "Morning in the mountains")
+                    ? Pick("На рассвете туман поднялся над перевалом.", "At dawn, the mist rose above the pass.")
+                    : Pick("У причала зажглись первые огни.", "The first lights came on by the pier.")),
+                Note(Pick("Экземпляр статьи ·", "Article instance ·") + $" {++_creations}"), Back()));
         var forward = new Button { Content = Pick("Вперёд", "Forward"), Command = Shell.ForwardCommand };
         var contents = Page(Pick("Содержание", "Contents"),
+            Note(branch
+                ? Pick("Сначала откройте «Утро в горах». После возврата выберите «Другая статья».",
+                    "Open Morning in the mountains, go back and choose Another article.")
+                : Pick("Откройте статью и нажмите «Назад». Кнопка «Вперёд» станет доступна.",
+                    "Open an article and press Back to enable Forward.")),
             ActionButton(Pick("Открыть статью", "Open article"),
                 () => Nav.PushAsync(target, Pick("Утро в горах", "Morning in the mountains")), true),
             ActionButton(Pick("Другая статья", "Another article"),
                 () => Nav.PushAsync(target, Pick("Вечер у моря", "Evening by the sea"))), forward);
         Shell.Items.Add(new ShellSection
-            { Id = "articles", Header = Pick("Журнал", "Journal"), Content = contents, ForwardLimit = 5 });
+        {
+            Id = "articles", Header = Pick("Журнал", "Journal"), Content = contents, PageTransition = null,
+            ForwardLimit = 5
+        });
         Status.Text = branch
             ? Pick("Вернитесь назад и откройте другую статью. Прежняя ветка истории исчезнет.",
                 "Go back and open another article. The old forward history will be cleared.")

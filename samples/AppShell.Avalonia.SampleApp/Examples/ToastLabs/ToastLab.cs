@@ -1,5 +1,6 @@
 namespace AppShell.Avalonia.SampleApp.Examples.ToastLabs;
 
+using System.Collections.Specialized;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Layout;
@@ -27,9 +28,10 @@ internal sealed class ToastLab : IAsyncDisposable
         HorizontalContentAlignment = HorizontalAlignment.Stretch,
         VerticalContentAlignment = VerticalAlignment.Stretch,
         ClipToBounds = true,
-        MinHeight = 260
+        MinHeight = 228
     };
 
+    private Control? _workspace;
     private readonly WrapPanel _actions = new();
     private readonly TextBlock _status = Label("");
     private readonly CancellationTokenSource _lifetime = new();
@@ -39,7 +41,6 @@ internal sealed class ToastLab : IAsyncDisposable
     internal ToastLab(RecipeId id)
     {
         _host.Session = _session;
-        _host.Content = new Border { Background = Brush.Parse("#F5F6FF") };
         var hint = id switch
         {
             RecipeId.Scope => Owners(false),
@@ -59,7 +60,31 @@ internal sealed class ToastLab : IAsyncDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
 
-        var body = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*"), RowSpacing = 10 };
+        var body = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), RowSpacing = 10 };
+        var surface = new Grid { Background = Brush.Parse("#F5F6FF") };
+        var header = new StackPanel
+            { Margin = new Thickness(16, 12), Spacing = 6, VerticalAlignment = VerticalAlignment.Top };
+        var counter = Label("");
+        counter.FontWeight = FontWeight.SemiBold;
+        header.Children.Add(counter);
+        header.Children.Add(_status);
+        if (_workspace is { } workspace)
+        {
+            surface.Children.Add(workspace);
+        }
+
+        surface.Children.Add(header);
+        _host.Content = surface;
+        ((INotifyCollectionChanged)_host.Toasts).CollectionChanged += (_, _) => RefreshCount();
+
+        void RefreshCount()
+        {
+            var count = _host.Toasts.Count;
+            counter.Text = Pick($"Уведомления на экране • {count} из {_host.MaxVisibleToasts}",
+                $"Visible notifications • {count} of {_host.MaxVisibleToasts}");
+        }
+
+        RefreshCount();
         var preview = new Border
         {
             ClipToBounds = true,
@@ -69,11 +94,9 @@ internal sealed class ToastLab : IAsyncDisposable
             Child = _host
         };
         Grid.SetRow(_actions, 1);
-        Grid.SetRow(_status, 2);
-        Grid.SetRow(preview, 3);
+        Grid.SetRow(preview, 2);
         body.Children.Add(Label(hint));
         body.Children.Add(_actions);
-        body.Children.Add(_status);
         body.Children.Add(preview);
         _status.Foreground = Brush.Parse("#4845B4");
         View = new ScrollViewer { Content = body };
@@ -127,14 +150,23 @@ internal sealed class ToastLab : IAsyncDisposable
     private string Owners(bool compare)
     {
         var title = Pick("Документы", "Documents");
-        var root = new ContentPage { Header = title, Content = Label(title) };
-        var shell = new Shell { Session = _session, HandleSystemBack = false, PageTransition = null };
+        var root = new ContentPage
+            { Header = title, Content = Label(Pick("Документы • Черновик", "Documents • Draft")) };
+        var shell = new Shell
+            {
+                Session = _session, HandleSystemBack = false, IsAdaptive = false, PageTransition = null,
+                NavigationMenu = global::AppShell.Avalonia.Controls.NavigationMenu.Bar
+            };
         var section = new ShellSection { Id = "docs", Header = title, Content = root, PageTransition = null };
         Shell.SetIsNavigationVisible(section, false);
+        Shell.SetIsNavigationVisible(root, false);
+        NavigationPage.SetHasNavigationBar(root, false);
         NavigationPage.SetHasNavigationBar(section, false);
         shell.Items.Add(section);
         shell.SelectedIndex = 0;
-        _host.Content = shell;
+        shell.Margin = new Thickness(0, 76, 0, 0);
+        _workspace = shell;
+        _status.Text = Pick("Черновик закрыт", "Draft closed");
         var nav = _session.Navigation;
         Task<OverlayDismissal>? reminder = null;
         var toggle = ActionButton(Pick("Открыть черновик", "Open draft"), ToggleDocument);
@@ -184,46 +216,54 @@ internal sealed class ToastLab : IAsyncDisposable
                 ? Pick("Закрыть документ", "Close document")
                 : Pick("Открыть черновик", "Open draft");
         return compare
-            ? Pick("Откройте редактор и закройте его. Подсказка исчезнет, а сообщение окна останется.",
-                "Open the editor and close it. The hint disappears while the window message stays visible.")
-            : Pick("Напоминание о правках принадлежит открытой странице документа.",
-                "The open document owns the reminder about unsaved edits.");
+            ? Pick(
+                "Откройте черновик, затем нажмите «Закрыть документ». Исчезнет только подсказка страницы. Сообщение о копии останется.",
+                "Open the draft, then select Close document. Only the page hint disappears. The backup message stays visible.")
+            : Pick(
+                "Откройте черновик и закройте документ, пока видно напоминание. Проверьте причину закрытия уведомления.",
+                "Open the draft and close the document while the reminder is visible. Check why the toast closed.");
     }
 
     private string Progress()
     {
+        _status.Text = Pick("Отчёт.csv • 0 %", "Report.csv • 0%");
         ActionButton(Pick("Запустить экспорт", "Start export"), async () =>
         {
             var token = _lifetime.Token;
             var key = new ToastKey("report");
+            _status.Text = Pick("Отчёт.csv • 0 %", "Report.csv • 0%");
             var closed = Toasts.ShowAsync(key, Pick("Готовим отчёт", "Preparing report"), LongDisplay);
-            for (var percent = 0; percent < 100; percent += 10)
+            for (var percent = 10; percent <= 100; percent += 10)
             {
-                if (!await Toasts.UpdateAsync(key, Pick($"Экспорт • {percent} %", $"Export • {percent}%"),
-                        progress: percent / 100d))
-                {
-                    _status.Text = $"{Pick("Уведомление закрыто", "Toast closed")} • {await closed}";
-                    return;
-                }
-
-                _status.Text = Pick($"Отчёт.csv • {percent} %", $"Report.csv • {percent}%");
                 if (await Task.WhenAny(Task.Delay(400, token), closed) == closed || token.IsCancellationRequested)
                 {
                     _status.Text = Pick("Уведомление закрыто.", "Toast closed.");
                     return;
                 }
+
+                _status.Text = Pick($"Отчёт.csv • {percent} %", $"Report.csv • {percent}%");
+                var updated = percent == 100
+                    ? await Toasts.UpdateAsync(key, Pick("Экспорт завершён", "Export complete"),
+                        TimeSpan.FromSeconds(3))
+                    : await Toasts.UpdateAsync(key, Pick($"Экспорт • {percent} %", $"Export • {percent}%"),
+                        progress: percent / 100d);
+                if (!updated)
+                {
+                    _status.Text = Pick("Экспорт больше не отображается.", "The export toast is no longer visible.");
+                    return;
+                }
             }
 
-            _status.Text = Pick("Отчёт.csv • 100 %", "Report.csv • 100%");
-            await Toasts.UpdateAsync(key, Pick("Экспорт завершён", "Export complete"), TimeSpan.FromSeconds(3));
             await closed;
         });
-        return Pick("Текст и шкала меняются в одном уведомлении. Итог виден ещё 3 секунды.",
-            "The same toast updates its text and progress bar. The result stays visible for 3 seconds.");
+        return Pick(
+            "Нажмите «Запустить экспорт». В течение 4 секунд следите за шкалой в одном уведомлении. Затем появится итог.",
+            "Select Start export and watch the same toast update for 4 seconds. It then displays the result.");
     }
 
     private string Jobs()
     {
+        _status.Text = Pick("Продажи и остатки готовы к экспорту.", "Sales and stock are ready for export.");
         var sales = new ToastKey("sales");
         var stock = new ToastKey("stock");
         ActionButton(Pick("Запустить оба", "Start both"), async () =>
@@ -235,8 +275,9 @@ internal sealed class ToastLab : IAsyncDisposable
         });
         ActionButton(Pick("Продажи 40 %", "Sales 40%"), () => UpdateJob(sales, Pick("Продажи", "Sales"), 0.4));
         ActionButton(Pick("Остатки 70 %", "Stock 70%"), () => UpdateJob(stock, Pick("Остатки", "Stock"), 0.7));
-        return Pick("Запустите обе задачи и обновите их по очереди. Закрытый тост не появится заново.",
-            "Start both jobs and update them in turn. Updating a dismissed toast leaves it closed.");
+        return Pick(
+            "Нажмите «Запустить оба», затем «Продажи 40 %» и «Остатки 70 %». Закройте один тост и попробуйте обновить его снова.",
+            "Select Start both, then Sales 40% and Stock 70%. Dismiss one toast and try updating it again.");
     }
 
     private async Task UpdateJob(ToastKey key, string name, double progress)
@@ -249,6 +290,8 @@ internal sealed class ToastLab : IAsyncDisposable
 
     private string Policy()
     {
+        _status.Text = Pick("Подписки • проверка включена, новости отключены.",
+            "Subscriptions • review on, news muted.");
         var muted = new ToastKey("muted");
         var review = new ToastKey("review");
         _host.ToastStackPolicy = ToastStackPolicies.Custom(
@@ -276,12 +319,15 @@ internal sealed class ToastLab : IAsyncDisposable
                 : Pick($"Результат фильтра • {reason}", $"Filter result • {reason}");
             await visible;
         });
-        return Pick("Фильтр проверяет два канала. Сообщение о сохранении проходит сразу.",
-            "The filter checks two channels. The save confirmation appears immediately.");
+        return Pick(
+            "Нажмите «Проверить каналы». Увидите сохранение и запрос проверки. Строка результата объяснит, что случилось с новостями.",
+            "Select Check channels. Look for the save confirmation and review request. The result explains what happened to the news.");
     }
 
     private string Position()
     {
+        _host.MinHeight = 260;
+        _status.Text = Pick("Очередь (24, 72) • подсказка (24, 180)", "Stack (24, 72) • hint (24, 180)");
         _host.ToastStackPosition = new Point(24, 72);
         _host.ToastCorner = ToastCorner.TopRight;
         ActionButton(Pick("Показать оба", "Show both"), async () =>
@@ -300,12 +346,13 @@ internal sealed class ToastLab : IAsyncDisposable
                 : Pick("Стек (24, 72)", "Stack (24, 72)");
             return Task.CompletedTask;
         });
-        return Pick("Меняйте положение стека во время показа. Второй тост останется на месте.",
-            "Move the stack while both toasts are visible. The second toast stays in place.");
+        return Pick("Нажмите «Показать оба», затем «Сменить позицию». Сдвинется только сообщение «В очереди».",
+            "Select Show both, then Move stack. Only the Queued message moves.");
     }
 
     private string Measurement()
     {
+        _status.Text = Pick("Чертёж • отрезок для измерения", "Drawing • line to measure");
         var ruler = new Border
         {
             Width = 120, Height = 10, Background = Brush.Parse("#5750CD"),
@@ -313,7 +360,7 @@ internal sealed class ToastLab : IAsyncDisposable
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
         };
 
-        _host.Content = new Grid { Background = Brush.Parse("#F5F6FF"), Children = { ruler } };
+        _workspace = new Grid { Children = { ruler } };
         ActionButton(Pick("Измерить", "Measure"), async () =>
         {
             if (ruler.TranslatePoint(new Point(ruler.Bounds.Width, ruler.Bounds.Height + 12), _host) is { } point)
@@ -324,15 +371,15 @@ internal sealed class ToastLab : IAsyncDisposable
             }
         });
         ActionButton(Pick("Сохранить", "Save"), () => Toasts.ShowAsync(Pick("Сохранено", "Saved")));
-        return Pick(
-            "Измерьте отрезок и сохраните чертёж. Подсказка привязана к концу линии, подтверждение идёт в стек.",
-            "Measure the line and save the drawing. The hint appears at the endpoint and the confirmation joins the stack.");
+        return Pick("Нажмите «Измерить», затем «Сохранить». Размер появится у конца линии, а подтверждение — в углу.",
+            "Select Measure, then Save. The length appears at the end of the line and the confirmation appears in the corner.");
     }
 
     private string Hover()
     {
         _host.PauseToastsOnHover = true;
         var file = Pick("Отчёты / Ноябрь / Продажи.csv", "Reports / November / Sales.csv");
+        _status.Text = Pick($"Файл • {file}", $"File • {file}");
         ActionButton(Pick("С паузой", "With pause"), () => ShowFile(true));
         ActionButton(Pick("Без паузы", "Without pause"), () => ShowFile(false));
 
@@ -355,8 +402,9 @@ internal sealed class ToastLab : IAsyncDisposable
                 $"Visible for {elapsed.TotalSeconds:F1} s • {file}");
         }
 
-        return Pick("Наведите указатель на сообщение на 5 секунд. Сравните время показа с паузой и без неё.",
-            "Hover over the message for 5 seconds. Compare the display times with and without a pause.");
+        return Pick(
+            "Нажмите «С паузой» и держите указатель над уведомлением 5 секунд. Уберите его и повторите без паузы.",
+            "Select With pause and hover over the toast for 5 seconds. Move away, then repeat without a pause.");
     }
 
     private string Overload()
@@ -365,9 +413,11 @@ internal sealed class ToastLab : IAsyncDisposable
         _host.MaxPendingToasts = 0;
         var errors = new List<string>();
         var unread = 0;
-        var history = Label("");
-        _host.Content = new Border
-            { Background = Brush.Parse("#F5F6FF"), Padding = new Thickness(12), Child = history };
+        _status.Text = Pick("Очередь отключена. Единственное место свободно.",
+            "Queue disabled. The only slot is free.");
+        var history = Label(Pick("Журнал ошибок пуст", "Error log is empty"));
+        _workspace = new Border
+            { Background = Brush.Parse("#F5F6FF"), Padding = new Thickness(16, 76, 16, 12), Child = history };
         ActionButton(Pick("Занять место", "Fill slot"),
             () => Toasts.ShowAsync(Pick("Синхронизация…", "Syncing…"), TimeSpan.FromSeconds(10)));
         ActionButton(Pick("Сообщить об ошибке", "Report error"), async () =>
@@ -384,12 +434,14 @@ internal sealed class ToastLab : IAsyncDisposable
             _status.Text = Pick($"В журнале • {errors.Count}    Пропущено (QueueFull) • {unread}",
                 $"Logged • {errors.Count}    Missed (QueueFull) • {unread}");
         });
-        return Pick("Займите единственное место и отправьте ошибку. В журнале сохраняются и пропущенные сообщения.",
-            "Fill the only slot and report an error. The log keeps every message, including missed ones.");
+        return Pick(
+            "Нажмите «Занять место», затем «Сообщить об ошибке». Проверьте, как журнал сохраняет ошибку при полной очереди.",
+            "Select Fill slot, then Report error. Check that the log keeps the error when the queue is full.");
     }
 
     private string Trash()
     {
+        _host.MinHeight = 304;
         var trash = new HashSet<string>();
         foreach (var name in new[] { Pick("Смета", "Budget"), Pick("План", "Plan") })
         {
@@ -430,12 +482,14 @@ internal sealed class ToastLab : IAsyncDisposable
             : $"{Pick("В корзине", "In trash")} • {string.Join(", ", trash)}";
 
         Refresh();
-        return Pick("Удалите два документа и верните один через его уведомление. На отмену есть 8 секунд.",
-            "Delete both documents and restore one using its toast. You have 8 seconds to undo the deletion.");
+        return Pick(
+            "Удалите оба документа. В течение 8 секунд нажмите «Вернуть» в уведомлении «План» и проверьте корзину.",
+            "Delete both documents. Within 8 seconds, select Restore in the Plan toast and check the trash.");
     }
 
     private string Reply()
     {
+        _host.MinHeight = 290;
         var anna = Pick("Анна", "Anna");
         var denis = Pick("Денис", "Denis");
         var chat = anna;
@@ -476,22 +530,26 @@ internal sealed class ToastLab : IAsyncDisposable
             _status.Text = Pick($"Открыт чат • {chat}", $"Active chat • {chat}");
             return Task.CompletedTask;
         });
-        return Pick("Нажмите «Ответить», смените чат и введите ответ. Получатель фиксируется при открытии формы.",
-            "Select Reply, switch chats and enter a response. The form remembers the original recipient.");
+        return Pick(
+            "Нажмите «Ответить», смените чат, введите текст и отправьте. Сравните имя получателя с открытым чатом.",
+            "Select Reply, switch chats, enter a message and send it. Compare the recipient with the active chat.");
     }
 
     private string Duration()
     {
+        _status.Text = Pick("Сохранение • 3 с     Конфликт • 12 с", "Save • 3 s     Conflict • 12 s");
         ActionButton(Pick("Сохранить", "Save"), () => Toasts.ShowAsync(Pick("Сохранено • 3 с", "Saved • 3 s")));
         ActionButton(Pick("Показать конфликт", "Show conflict"),
             () => Toasts.ShowAsync(Pick("Конфликт версий • 12 с", "Version conflict • 12 s"),
                 TimeSpan.FromSeconds(12)));
-        return Pick("Таймер окна — 3 секунды. Для конфликта задано 12 секунд. Сохраните изменения для сравнения.",
-            "The window timer is 3 seconds. A conflict stays visible for 12 seconds. Save changes to compare.");
+        return Pick(
+            "Нажмите «Показать конфликт» и сразу «Сохранить». Через 3 секунды останется только конфликт с таймером 12 секунд.",
+            "Select Show conflict and immediately select Save. After 3 seconds, only the 12-second conflict remains.");
     }
 
     private string PolicyDuration()
     {
+        _status.Text = Pick("Окно • 3 с     Проверка • 12 с", "Window • 3 s     Review • 12 s");
         var review = new ToastKey("review");
         _host.ToastStackPolicy = ToastStackPolicies.Custom(
             (snapshot, _) => new ToastStackPlan(snapshot.Items.Select(item => item.Id).ToArray(), []),
@@ -504,17 +562,26 @@ internal sealed class ToastLab : IAsyncDisposable
             _status.Text = Pick("Действуют таймеры окна и канала.", "Both window and channel timers are running.");
             await save;
             _status.Text = Pick("Сообщение окна закрыто.", "Window message closed.");
-            await audit;
-            _status.Text = Pick("Проверка закрыта.", "Review closed.");
+            if (await audit != OverlayDismissal.Replaced)
+            {
+                _status.Text = Pick("Проверка закрыта.", "Review closed.");
+            }
         });
         ActionButton(Pick("Явно 5 с", "Override to 5 s"),
-            () => Toasts.ShowAsync(review, Pick("Проверка • 5 с", "Review • 5 s"), TimeSpan.FromSeconds(5)));
-        return Pick("Для канала review политика задаёт 12 секунд. Передайте 5 секунд явно, чтобы заменить этот срок.",
-            "The review policy sets a 12-second timer. Pass 5 seconds explicitly to override it.");
+            async () =>
+            {
+                _status.Text = Pick("Для проверки задано 5 секунд.", "Review now uses 5 seconds.");
+                await Toasts.ShowAsync(review, Pick("Проверка • 5 с", "Review • 5 s"), TimeSpan.FromSeconds(5));
+                _status.Text = Pick("Проверка закрыта.", "Review closed.");
+            });
+        return Pick(
+            "Нажмите «Сравнить сроки». Через 3 секунды нажмите «Явно 5 с». Новый таймер заменит 12 секунд канала проверки.",
+            "Select Compare timers. After 3 seconds select Override to 5 s. The new timer replaces the 12-second review timer.");
     }
 
     private string Priority()
     {
+        _status.Text = Pick("Очередь пуста. Форма имеет приоритет.", "Queue empty. The form takes priority.");
         _host.MaxVisibleToasts = 1;
         _host.ToastStackPolicy = ToastStackPolicies.OrderBy(
             items => items.OrderByDescending(item => item.IsInteractive).ThenByDescending(item => item.ArrivalOrder),
@@ -537,7 +604,8 @@ internal sealed class ToastLab : IAsyncDisposable
             await Task.WhenAll(first, last);
             _status.Text = Pick("Показ завершён.", "Queue finished.");
         });
-        return Pick("На экране одно место. Закройте форму и проверьте порядок двух сообщений.",
-            "There is one visible slot. Close the form and check the order of the two messages.");
+        return Pick(
+            "Нажмите «Запустить очередь», затем «Принять» в уведомлении. Новая версия должна появиться перед первой.",
+            "Select Start queue, then Accept in the toast. The new version should appear before the first one.");
     }
 }

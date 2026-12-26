@@ -11,12 +11,11 @@ using global::Avalonia.Styling;
 
 public sealed class ShowcaseView : UserControl, IAsyncDisposable
 {
-    private readonly ContentControl _demo = new()
-    {
-        HorizontalContentAlignment = HorizontalAlignment.Stretch,
-        VerticalContentAlignment = VerticalAlignment.Stretch
-    };
-
+    private readonly Grid _stage = new() { ClipToBounds = true };
+    private readonly Border _choices;
+    private Control? _demo;
+    private MainView? _workspaceView;
+    private bool _ownsWorkspace;
     private readonly TextBlock _title = Label(Pick("Почта", "Mail"), 18);
     private readonly TextBlock _separator = Label("/", 17, false, Secondary);
     private readonly TextBlock _inspectorTitle = Label(Pick("Инспектор", "Inspector"), 14, true, Brushes.White);
@@ -31,8 +30,12 @@ public sealed class ShowcaseView : UserControl, IAsyncDisposable
     {
         Background = Brushes.White;
         _back = IconButton(Back, Pick("Назад", "Back"), GoBack);
-        _picker = ActionButton(Row(Label(Pick("Витрина", "Showcase"), 18), Icon(Down)), ShowMenu);
-        _mail = IconButton(Envelope, Pick("Входящие", "Inbox"), ShowMail);
+        _picker = ActionButton(Row(Label(Pick("Выбрать демо", "Choose demo"), 15, true, Accent), Icon(Down, Accent)),
+            ToggleChoices);
+        _picker.Background = Brush.Parse("#EFEDFF");
+        _picker.Padding = new Thickness(12, 8);
+        _choices = CreateChoices();
+        _mail = IconButton(Envelope, Pick("Входящие", "Inbox"), Inbox);
         _mail.BorderThickness = new Thickness(1);
         _mail.BorderBrush = Line;
         _mail.Background = Brush.Parse("#F8F9FD");
@@ -61,10 +64,19 @@ public sealed class ShowcaseView : UserControl, IAsyncDisposable
             Padding = new Thickness(10, 10),
             Child = header
         };
+        KeyDown += (_, args) =>
+        {
+            if (_choices.IsVisible && args.Key == global::Avalonia.Input.Key.Escape)
+            {
+                CloseChoices();
+                args.Handled = true;
+            }
+        };
+        _stage.Children.Add(_workspace);
         var workspace = new Grid
         {
             RowDefinitions = new RowDefinitions("Auto,*"),
-            Children = { bar, _demo.Place(row: 1) }
+            Children = { bar, _stage.Place(row: 1), _choices.Place(row: 1) }
         };
         Content = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = workspace };
         _workspace.Changed += RefreshHeader;
@@ -72,12 +84,11 @@ public sealed class ShowcaseView : UserControl, IAsyncDisposable
         ShowMail();
     }
 
-    private void ShowMenu()
+    private Border CreateChoices()
     {
-        var menu = new MenuFlyout();
+        var list = new StackPanel { Spacing = 3 };
         Add(Pick("Почта", "Mail"), ShowMail);
-        Add(Pick("Рабочее пространство", "Workspace"),
-            () => Show(Pick("Рабочее пространство", "Workspace"), (TopLevel.GetTopLevel(this) as MainWindow)?.Workspace ?? new MainView()));
+        Add(Pick("Рабочее пространство", "Workspace"), ShowWorkspace);
         Recipe(Pick("Регистрация", "Sign up"), RecipeId.Signup);
         Recipe(Pick("Окно документа", "Document window"), RecipeId.DocumentWindow);
         Recipe(Pick("Четыре стороны", "Four edges"), RecipeId.FourEdges);
@@ -85,96 +96,160 @@ public sealed class ShowcaseView : UserControl, IAsyncDisposable
         Recipe(Pick("Две области", "Two regions"), RecipeId.TwoRegions);
         Recipe(Pick("Дерево разделов", "Section tree"), RecipeId.SectionTree);
         Recipe(Pick("Адаптивный адрес", "Adaptive address"), RecipeId.AdaptiveAddress);
-        menu.ShowAt(_picker);
-        return;
+
+        var dismiss = ActionButton(Label(string.Empty), CloseChoices);
+        dismiss.HorizontalAlignment = HorizontalAlignment.Stretch;
+        dismiss.VerticalAlignment = VerticalAlignment.Stretch;
+        dismiss.Background = Brush.Parse("#260E1231");
+        dismiss.CornerRadius = new CornerRadius(0);
+        dismiss.Focusable = false;
+        return new Border
+        {
+            IsVisible = false,
+            Child = new Grid
+            {
+                Children =
+                {
+                    dismiss,
+                    new Border
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        VerticalAlignment = VerticalAlignment.Top,
+                        MaxWidth = 315,
+                        Background = Brushes.White,
+                        BorderBrush = Line,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(10),
+                        Margin = new Thickness(8),
+                        Padding = new Thickness(6),
+                        Child = new ScrollViewer { Content = list }
+                    }
+                }
+            }
+        };
 
         void Recipe(string name, RecipeId id) => Add(name, () => Show(name, RecipeFactory.Create(id)));
 
         void Add(string name, Action open)
         {
-            var item = new MenuItem { Header = name };
-            item.Click += (_, _) => open();
-            menu.Items.Add(item);
+            var button = ActionButton(Label(name, 15), open);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.HorizontalContentAlignment = HorizontalAlignment.Left;
+            button.Padding = new Thickness(15, 11);
+            list.Children.Add(button);
         }
     }
 
-    private void ShowMail()
+    private void ToggleChoices()
     {
-        Show(Pick("Почта", "Mail"), _workspace);
+        if (_choices.IsVisible)
+        {
+            CloseChoices();
+            return;
+        }
+
+        _choices.IsVisible = true;
+        _stage.IsEnabled = false;
     }
+
+    private void CloseChoices()
+    {
+        _choices.IsVisible = false;
+        _stage.IsEnabled = true;
+        _picker.Focus();
+    }
+
+    private void ShowWorkspace()
+    {
+        if (_workspaceView is null)
+        {
+            var owner = TopLevel.GetTopLevel(this) as MainWindow;
+            _ownsWorkspace = owner is null;
+            _workspaceView = owner?.Workspace ?? new MainView();
+        }
+
+        Show(Pick("Рабочее пространство", "Workspace"), _workspaceView);
+    }
+
+    private void Inbox()
+    {
+        ShowMail();
+        _workspace.Inbox();
+    }
+
+    private void ShowMail() => Show(Pick("Почта", "Mail"), _workspace);
 
     private void Show(string name, Control view)
     {
+        if (_choices.IsVisible)
+            CloseChoices();
+
         _title.Text = name;
-        var old = _demo.Content;
-        _demo.Content = view;
-        if (!ReferenceEquals(old, view))
+        if (_demo != view)
         {
-            _ = ReleaseAsync(old);
+            var previous = _demo;
+            _demo = view;
+            if (!_stage.Children.Contains(view))
+                _stage.Children.Add(view);
+            view.IsVisible = true;
+            if (previous is MailWorkspace or MainView)
+                previous.IsVisible = false;
+            else if (previous is not null)
+            {
+                _stage.Children.Remove(previous);
+                if (previous is IAsyncDisposable disposable)
+                    _ = disposable.DisposeAsync();
+            }
         }
+
         RefreshHeader();
     }
 
     internal bool TryBack()
     {
-        if (_demo.Content == _workspace && !_workspace.CanGoBack)
-        {
+        if (!_choices.IsVisible && _demo == _workspace && !_workspace.CanGoBack)
             return false;
-        }
 
         GoBack();
         return true;
     }
 
-    private ValueTask ReleaseAsync(object? previous)
-    {
-        if (previous is MainView legacy && TopLevel.GetTopLevel(this) is not MainWindow)
-        {
-            return legacy.Session.DisposeAsync();
-        }
-
-        if (previous != _workspace && previous is IAsyncDisposable disposable)
-        {
-            return disposable.DisposeAsync();
-        }
-
-        return ValueTask.CompletedTask;
-    }
-
     public async ValueTask DisposeAsync()
     {
         _workspace.Changed -= RefreshHeader;
-        var old = _demo.Content;
-        _demo.Content = null;
-        await ReleaseAsync(old);
+        _stage.Children.Clear();
+        if (_demo != _workspace && _demo is IAsyncDisposable disposable)
+            await disposable.DisposeAsync();
+        if (_ownsWorkspace && _workspaceView is not null)
+            await _workspaceView.Session.DisposeAsync();
         await _workspace.DisposeAsync();
     }
 
     private void GoBack()
     {
-        if (_demo.Content != _workspace)
+        if (_choices.IsVisible)
+            CloseChoices();
+        else if (_demo != _workspace)
             ShowMail();
         else if (_workspace.CanGoBack)
             _workspace.Back();
         else
-            ShowMenu();
+            ToggleChoices();
     }
 
     private void RefreshHeader()
     {
-        var mail = _demo.Content == _workspace;
+        var mail = _demo == _workspace;
         var width = Bounds.Width;
         var narrow = width < 515;
         var reading = mail && _workspace.CanGoBack;
         _back.IsVisible = reading || !narrow || !mail;
-        _picker.IsVisible = !reading || !narrow;
-        _title.IsVisible = !narrow || reading;
+        _title.IsVisible = !narrow;
         _separator.IsVisible = !narrow;
-        if (mail)
-            _title.Text = narrow && reading ? Pick("Входящие", "Inbox") : Pick("Почта", "Mail");
+
         _inspector.IsVisible = mail && !narrow;
         _inspectorTitle.IsVisible = width >= 620;
         _split.IsVisible = mail && width >= 650;
-        _mail.IsVisible = !mail || !narrow;
+        _mail.IsVisible = mail && !narrow;
     }
 }

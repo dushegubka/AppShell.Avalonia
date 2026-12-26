@@ -4,6 +4,8 @@ using static global::AppShell.Avalonia.SampleApp.Localization.Strings;
 
 internal sealed record MailMessage(string Sender, string Subject, string Time, string Body, bool HasPlan = false)
 {
+    internal List<string> Replies { get; } = [];
+
     public string FirstName => Sender.Split(' ')[0];
 
     public static MailMessage[] CreateInbox() =>

@@ -17,7 +17,10 @@ internal sealed class BookingLab : NavigationLab
         if (id == RecipeId.Picker)
         {
             _confirmed.Text = Pick("Заезд ·", "Check-in ·") + $" {_date:dd.MM.yyyy}";
-            AddSection("booking", Pick("Бронь", "Booking"), Page(Pick("Бронь", "Booking"), _confirmed,
+            AddSection("booking", Pick("Бронь", "Booking"), Page(Pick("Бронь", "Booking"),
+                Note(Pick("Номер 18 · две ночи", "Room 18 · two nights")), _confirmed,
+                Note(Pick("Выберите новую дату заезда. После подтверждения эта бронь обновится.",
+                    "Choose another check-in date. Applying it updates this booking.")),
                 ActionButton(Pick("Выбрать дату", "Choose date"), ChooseDateAsync, true)));
         }
         else
@@ -25,6 +28,8 @@ internal sealed class BookingLab : NavigationLab
             _period = (_date, _date.AddDays(6), "UTC+03:00");
             _confirmed.Text = PeriodLabel(_period);
             AddSection("reports", Pick("Отчёты", "Reports"), Page(Pick("Отчёты", "Reports"), _confirmed,
+                Note(Pick("Попробуйте поставить конец раньше начала. Исправьте даты и выберите часовой пояс.",
+                    "Try an end date before the start. Then correct the dates and choose a time zone.")),
                 ActionButton(Pick("Изменить период", "Change period"), ChoosePeriodAsync, true)));
         }
 
@@ -37,7 +42,8 @@ internal sealed class BookingLab : NavigationLab
         var result = await Nav.PushForResultAsync<DateOnly, DateOnly>(_date, context =>
         {
             var date = new DatePicker { SelectedDate = AsLocalDate(context.Input) };
-            return new ShellPageContent(Page(Pick("Дата заезда", "Check-in date"), date,
+            return new ShellPageContent(Page(Pick("Дата заезда", "Check-in date"),
+                Note(Pick("Сейчас в брони · ", "Current booking · ") + context.Input.ToString("dd.MM.yyyy")), date,
                 ActionButton(Pick("Применить", "Apply"), () => context.CompleteAsync(ReadDate(date)), true), Back()));
         });
 

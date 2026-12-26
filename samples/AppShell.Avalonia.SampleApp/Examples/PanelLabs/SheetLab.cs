@@ -45,6 +45,17 @@ internal static class SheetLab
         var open = ActionButton(Pick("Фильтры", "Filters"), ShowFilters, true);
         body.Children.Add(Pair(Pair(Folder(), Heading(Pick("Файлы", "Files")), "Auto,*"), open));
         body.Children.Add(summary);
+        body.Children.Add(Label(id == RecipeId.SheetWidth
+            ? Pick(
+                "Задайте ширину внизу, выберите выравнивание и откройте «Фильтры». Меняйте ширину, пока панель открыта.",
+                "Set a width below, choose an alignment and open Filters. Change the width while the sheet is open.")
+            : Pick("Откройте «Фильтры», выберите «Избранное» и примените. Сравните число папок с выборкой «Все».",
+                "Open Filters, select Favorites and apply. Compare the folder count with All.")));
+        if (id == RecipeId.SheetWidth)
+        {
+            body.Children.Add(AlignmentPicker(host));
+        }
+
         body.Children.Add(files);
 
         void Refresh()
@@ -107,6 +118,25 @@ internal static class SheetLab
         }
 
         return layout;
+    }
+
+    private static Grid AlignmentPicker(AppShellOverlayHost host)
+    {
+        var alignments = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 6 };
+        foreach (var (alignment, label) in new[]
+                 {
+                     (HorizontalAlignment.Left, Pick("Слева", "Left")),
+                     (HorizontalAlignment.Center, Pick("По центру", "Center")),
+                     (HorizontalAlignment.Right, Pick("Справа", "Right"))
+                 })
+        {
+            var choice = ActionButton(label, () => host.BottomSheetHorizontalAlignment = alignment);
+            choice.Padding = new Thickness(4);
+            Grid.SetColumn(choice, alignments.Children.Count);
+            alignments.Children.Add(choice);
+        }
+
+        return alignments;
     }
 
     private static PathIcon Folder() => new()
@@ -263,9 +293,12 @@ internal static class SheetLab
             };
         }
 
-        var status = Label(Pick("Потяните ручку вверх или вниз. Для точной высоты используйте кнопки.",
-            "Drag the handle up or down, or select a height with the buttons."));
-        var selected = Label(Pick("Маршрут не выбран", "No stop selected"));
+        var status = Label(grip
+            ? Pick("Нажмите «Показать маршрут». Потяните синюю ручку вверх или вниз, затем выберите остановку.",
+                "Select Show route. Drag the blue handle up or down, then choose a stop.")
+            : Pick("Нажмите «Показать маршрут». Смените высоту с 25% на 90% и выберите остановку.",
+                "Select Show route. Switch from 25% to 90%, then choose a stop."));
+        var selected = Label(Pick("Остановка не выбрана", "No stop selected"), 17);
         var detents = new BottomSheetDetents([0.25, 0.55, 0.90], 1);
         body.Children.Add(Heading(Pick("Остановки", "Stops")));
         body.Children.Add(status);
@@ -273,7 +306,7 @@ internal static class SheetLab
         {
             var result = await shell.Session!.BottomSheets.ShowAsync<string, string>(selected.Text ?? "", context =>
             {
-                var stops = new StackPanel { Spacing = 10 };
+                var stops = new StackPanel { Spacing = 8 };
                 var heights = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 6 };
                 for (var index = 0; index < detents.Fractions.Count; index++)
                 {
@@ -287,6 +320,12 @@ internal static class SheetLab
                     });
                     Grid.SetColumn(size, index);
                     heights.Children.Add(size);
+                }
+
+                if (grip)
+                {
+                    stops.Children.Add(Label(Pick("Потяните за синюю линию или нажмите ↑ и ↓ на ручке.",
+                        "Drag the blue line or focus the handle and press ↑ or ↓.")));
                 }
 
                 stops.Children.Add(heights);
@@ -309,6 +348,6 @@ internal static class SheetLab
                 selected.Text = Pick($"Остановка  ·  {saved.Value}", $"Stop  ·  {saved.Value}");
             }
         }, true));
-        body.Children.Add(selected);
+        body.Children.Add(Preview(selected));
     }
 }

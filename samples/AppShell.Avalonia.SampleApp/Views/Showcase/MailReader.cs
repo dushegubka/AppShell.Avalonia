@@ -9,6 +9,9 @@ using static global::AppShell.Avalonia.SampleApp.Views.Showcase.ShowcaseUi;
 
 internal sealed class MailReader : Grid
 {
+    private readonly StackPanel _details = new() { Spacing = 25 };
+    private readonly ScrollViewer _scroll = new();
+
     internal MailMessage Message { get; }
 
     internal MailReader(MailMessage message, Action viewPlan, Action reply)
@@ -24,19 +27,45 @@ internal sealed class MailReader : Grid
         body.TextWrapping = TextWrapping.Wrap;
         body.LineHeight = 26;
 
-        var details = new StackPanel
-        {
-            Spacing = 25,
-            Children = { title, Sender(message), body }
-        };
+        _details.Children.Add(title);
+        _details.Children.Add(Sender(message));
+        _details.Children.Add(body);
         if (message.HasPlan)
-            details.Children.Add(Attachment(viewPlan));
+            _details.Children.Add(Attachment(viewPlan));
+        foreach (var replyText in message.Replies)
+            DisplayReply(replyText);
 
-        Children.Add(new ScrollViewer { Content = details });
+        _scroll.Content = _details;
+        Children.Add(_scroll);
         var answer = ActionButton(Row(Icon("M10,5 L3,12 10,19 M4,12 H13 Q21,12 21,20", Brushes.White),
             Label(Pick("Ответить", "Reply"), 15, true, Brushes.White)), reply, true);
         answer.Margin = new Thickness(0, 15, 0, 10);
         Children.Add(answer.Place(row: 1));
+    }
+
+    internal void AppendReply(string reply)
+    {
+        Message.Replies.Add(reply);
+        DisplayReply(reply);
+        _scroll.ScrollToEnd();
+    }
+
+    private void DisplayReply(string text)
+    {
+        var reply = Label(text, 16);
+        reply.TextWrapping = TextWrapping.Wrap;
+        var bubble = new Border
+        {
+            Background = Brush.Parse("#F2F1FF"),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(15, 12),
+            Child = new StackPanel
+            {
+                Spacing = 6,
+                Children = { Label(Pick("Мой ответ", "My reply"), 13, true, Accent), reply }
+            }
+        };
+        _details.Children.Add(bubble);
     }
 
     private static Border Sender(MailMessage message)
@@ -112,7 +141,7 @@ internal sealed class MailReader : Grid
         return new ScrollViewer { Name = "PlanPage", Content = content };
     }
 
-    internal static Control Reply(MailMessage message, Action sent)
+    internal static Control Reply(MailMessage message, Action<string> sent)
     {
         var editor = new TextBox
         {
@@ -123,7 +152,12 @@ internal sealed class MailReader : Grid
             Foreground = Ink,
             Background = Brushes.White
         };
-        var send = ActionButton(Label(Pick("Отправить", "Send"), 15, true, Brushes.White), sent, true);
+        var send = ActionButton(Label(Pick("Отправить", "Send"), 15, true, Brushes.White), () =>
+        {
+            var text = editor.Text?.Trim();
+            if (!string.IsNullOrEmpty(text))
+                sent(text);
+        }, true);
         send.IsEnabled = false;
         editor.TextChanged += (_, _) => send.IsEnabled = !string.IsNullOrWhiteSpace(editor.Text);
         var content = new StackPanel

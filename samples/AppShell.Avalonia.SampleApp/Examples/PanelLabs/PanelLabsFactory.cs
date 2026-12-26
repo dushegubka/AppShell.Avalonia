@@ -87,10 +87,14 @@ internal static class PanelLabsFactory
         var title = address ? Pick("Адрес доставки", "Delivery address") : Pick("Название документа", "Document title");
         var value = Label(address ? Pick("Лесная улица, 24", "24 Forest Street") : Pick("План поездки", "Trip plan"),
             17);
-        var status = Label("");
+        var status = Label(address
+            ? Pick("Откройте редактор, измените адрес и сохраните его. Проверьте адрес после смены ширины.",
+                "Open the editor, change the address and save it. Check the address after resizing.")
+            : Pick("Измените название и закройте форму сочетанием клавиш. Затем повторите с сохранением.",
+                "Edit the title and dismiss the form with a shortcut. Then edit again and save."));
         var hint = Label("");
         body.Children.Add(Heading(title));
-        body.Children.Add(value);
+        body.Children.Add(Preview(value));
         body.Children.Add(hint);
 
         async Task Edit(ModalPresentation placement)
@@ -118,6 +122,10 @@ internal static class PanelLabsFactory
 
             host.SizeChanged += (_, _) => UpdateHint();
             UpdateHint();
+            var compact = new CheckBox { Content = Pick("Узкая область (420 DIP)", "Narrow preview (420 DIP)") };
+            compact.IsCheckedChanged += (_, _) => host.MaxWidth =
+                compact.IsChecked == true ? 420 : double.PositiveInfinity;
+            body.Children.Add(compact);
             body.Children.Add(ActionButton(Pick("Изменить адрес", "Edit address"), () => Edit(adaptive),
                 true));
         }
@@ -125,8 +133,10 @@ internal static class PanelLabsFactory
         {
             shell.Dialogs.DismissOn = ModalDismissal.Shortcut | ModalDismissal.Back | ModalDismissal.CloseButton;
             shell.Dialogs.DismissGestures.Add(new KeyGesture(Key.W, KeyModifiers.Control));
-            hint.Text = Pick("Ctrl+W закроет редактор. Escape и щелчок по фону оставят его открытым.",
-                "Ctrl+W closes the editor. Escape and clicking the backdrop leave it open.");
+            shell.Dialogs.DismissGestures.Add(new KeyGesture(Key.Enter, KeyModifiers.Control));
+            hint.Text = Pick(
+                "Откройте редактор, нажмите Escape, затем Ctrl+Enter. В приложении его также закрывает Ctrl+W.",
+                "Open the editor, press Escape, then Ctrl+Enter. In the desktop app Ctrl+W also closes it.");
             body.Children.Add(ActionButton(Pick("Переименовать", "Rename"),
                 () => Edit(ModalPresentation.Dialog), true));
         }
@@ -136,8 +146,9 @@ internal static class PanelLabsFactory
             shell.BottomSheets.DismissOn = ModalDismissal.Shortcut | ModalDismissal.Back;
             shell.BottomSheets.DismissGestures.Add(new KeyGesture(Key.W, KeyModifiers.Control));
             shell.BottomSheets.DismissGestures.Add(new KeyGesture(Key.F, KeyModifiers.Control | KeyModifiers.Shift));
-            hint.Text = Pick("Диалог закрывает Escape. Панель закрывают Ctrl+W и Ctrl+Shift+F.",
-                "Escape closes the dialog. Ctrl+W and Ctrl+Shift+F close the sheet.");
+            hint.Text = Pick(
+                "Сначала закройте диалог по Escape. Затем откройте панель и сравните Escape с Ctrl+Shift+F или Ctrl+W.",
+                "Close the dialog with Escape. Open the sheet and compare Escape with Ctrl+Shift+F or Ctrl+W.");
             body.Children.Add(ActionButton(Pick("Открыть диалог", "Open dialog"),
                 () => Edit(ModalPresentation.Dialog), true));
             body.Children.Add(ActionButton(Pick("Открыть панель", "Open sheet"),

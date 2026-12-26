@@ -33,16 +33,19 @@ internal static class PopupLab
     private static void ConfigureProducts(AppShellSession session, StackPanel body)
     {
         var list = new StackPanel { Spacing = 12 };
-        var recap = Label(Pick("Нажмите цену, чтобы её изменить.", "Select a price to edit it."));
+        var recap = Label(Pick("Отсортируйте товары, нажмите цену и измените её. Сохраните и проверьте строку товара.",
+            "Sort the products, select a price and change it. Save and check the matching row."));
         var sort = ActionButton(Pick("По цене", "Sort by price"), () =>
         {
             var ordered = list.Children.OrderBy(row => (decimal)row.Tag!).ToArray();
             list.Children.Clear();
             list.Children.AddRange(ordered);
+            recap.Text = Pick("Сначала идут недорогие товары. Нажмите цену в любой строке.",
+                "Lowest prices first. Select a price in any row.");
         });
         body.Children.Add(Pair(Heading(Pick("Товары", "Products")), sort));
-        body.Children.Add(list);
         body.Children.Add(recap);
+        body.Children.Add(list);
 
         void AddProduct(int id, string name, decimal amount)
         {
@@ -115,7 +118,10 @@ internal static class PopupLab
             }
         };
         body.Children.Add(Heading(Pick("Подборка", "Collection")));
-        body.Children.Add(value);
+        body.Children.Add(Preview(value));
+        body.Children.Add(Label(Pick(
+            "Нажмите «Изменить фильтр», измените текст и уберите кнопку фильтра. Черновик останется в нижней панели.",
+            "Select Edit filter, change the text and hide the filter button. Your draft moves to a sheet.")));
         body.Children.Add(open);
     }
 
@@ -124,7 +130,7 @@ internal static class PopupLab
         var name = new PopupAnchorId("name");
         var color = new PopupAnchorId("color");
         var title = Heading(Pick("Маршрут", "Route"));
-        var status = Label("");
+        var status = Label(Pick("Текущий цвет  ·  #4F46E5", "Current color  ·  #4F46E5"));
         var swatch = new Border
         {
             Background = Brush.Parse("#4F46E5"), Height = 68, CornerRadius = new CornerRadius(10)
@@ -165,17 +171,34 @@ internal static class PopupLab
 
         body.Children.Add(title);
         body.Children.Add(swatch);
+        body.Children.Add(status);
         if (swap)
         {
+            body.Children.Add(Label(Pick(
+                "Измените название и перейдите к цвету. Затем скройте кнопку цвета и повторите переход с новым черновиком.",
+                "Edit the title and switch to color. Then hide the color button and try again with a new draft.")));
             var editor = new Button { Content = Pick("Изменить название", "Edit title") };
             AppShellOverlayHost.SetPopupAnchor(editor, name);
             editor.Click += async (_, _) =>
             {
                 var result = await session.Popups.ShowAsync<string, string>(name, title.Text ?? "", context =>
-                    Editor(context, Pick("Название", "Title"),
-                        Pick("Палитра откроется без сохранения названия.",
-                            "Switching to the palette discards the draft title."),
-                        ActionButton(Pick("Перейти к цвету", "Switch to color"), ChooseColor)));
+                {
+                    var unavailable = Label("");
+                    unavailable.IsVisible = false;
+                    var changeColor = ActionButton(Pick("Перейти к цвету", "Switch to color"), async () =>
+                    {
+                        await ChooseColor();
+                        if (!colorButton.IsVisible)
+                        {
+                            unavailable.Text = status.Text;
+                            unavailable.IsVisible = true;
+                        }
+                    });
+                    return Editor(context, Pick("Название", "Title"),
+                        Pick("При открытии палитры черновик названия будет сброшен.",
+                            "Opening the palette discards the draft title."),
+                        new StackPanel { Spacing = 6, Children = { changeColor, unavailable } });
+                });
                 if (result is OverlayResult<string>.Completed saved)
                 {
                     title.Text = saved.Value;
@@ -194,15 +217,22 @@ internal static class PopupLab
         }
         else
         {
-            var move = ActionButton(Pick("Переместить кнопку", "Move button"), () => colorButton.HorizontalAlignment =
-                colorButton.HorizontalAlignment == HorizontalAlignment.Right
+            body.Children.Add(Label(Pick(
+                "Выберите цвет. Переместите кнопку и откройте палитру снова рядом с ней.",
+                "Choose a color. Move the button and open the palette beside it again.")));
+            var move = ActionButton(Pick("Переместить кнопку", "Move button"), () =>
+            {
+                colorButton.HorizontalAlignment = colorButton.HorizontalAlignment == HorizontalAlignment.Right
                     ? HorizontalAlignment.Left
-                    : HorizontalAlignment.Right);
+                    : HorizontalAlignment.Right;
+                status.Text = colorButton.HorizontalAlignment == HorizontalAlignment.Right
+                    ? Pick("Палитра откроется у кнопки справа", "The palette will open by the button on the right")
+                    : Pick("Палитра откроется у кнопки слева", "The palette will open by the button on the left");
+            });
             body.Children.Add(move);
         }
 
         colorButton.HorizontalAlignment = HorizontalAlignment.Left;
         body.Children.Add(colorButton);
-        body.Children.Add(status);
     }
 }

@@ -17,7 +17,6 @@ internal sealed class SnapshotLab
     private readonly StateLab _lab;
     private readonly TextBlock _status;
     private readonly WorkspaceCodec _codec = new();
-    private readonly Button _restore;
     private NavigationState<JsonElement>? _saved;
 
     internal SnapshotLab(RecipeId id, StateLab lab, TextBlock status)
@@ -27,8 +26,6 @@ internal sealed class SnapshotLab
         _status = status;
         _status.Text = Pick("Откройте черновик, измените текст и сохраните снимок.",
             "Open the draft, edit it and save a snapshot.");
-        _restore = Button(Pick("Восстановить", "Restore"), () => RunAsync(() => ReplayAsync(false)));
-        _restore.IsEnabled = false;
         Actions = new WrapPanel
         {
             ItemSpacing = 6,
@@ -36,12 +33,17 @@ internal sealed class SnapshotLab
             Children =
             {
                 Button(Pick("Сохранить", "Save"), () => RunAsync(CaptureAsync)),
-                _restore
+                Button(Pick("Восстановить", "Restore"), () => RunAsync(() => ReplayAsync(false)))
             }
         };
         if (id == RecipeId.StateMismatch)
         {
             Actions.Children.Add(Button(Pick("Проверить v1", "Try v1"), () => RunAsync(() => ReplayAsync(true))));
+        }
+
+        foreach (var replay in Actions.Children.Skip(1))
+        {
+            replay.IsEnabled = false;
         }
     }
 
@@ -56,12 +58,20 @@ internal sealed class SnapshotLab
                 if (result != NavigationResult.Completed)
                 {
                     _status.Text = result.ToString();
+                    return;
                 }
+
+                _status.Text = _id == RecipeId.RestoreStacks
+                    ? Pick("Измените текст. Перейдите в «Чтение» и откройте вторую заметку.",
+                        "Edit the draft. Switch to Reader and open a second note.")
+                    : Pick("Сохраните текст, измените его и восстановите снимок.",
+                        "Save your text, change it and restore the snapshot.");
             }));
         if (_id == RecipeId.RestoreStacks)
         {
-            panel.Children.Add(Label(Pick("Затем откройте вторую заметку во вкладке «Чтение».",
-                "Then open another note in the Reader tab.")));
+            panel.Children.Add(Label(Pick(
+                "Измените черновик. Во вкладке «Чтение» откройте вторую заметку и сохраните обе.",
+                "Edit the draft. Open another note in Reader and save both notes together.")));
         }
 
         return panel;
@@ -74,8 +84,17 @@ internal sealed class SnapshotLab
         Shell.SetRegion(host, reader);
         var open = ActionButton(Pick("Открыть в области", "Open in region"),
             async () => await reader.PushAsync(AppShellPages.LabNote));
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { open, host } };
+        var empty = Label(Pick("Откройте вторую заметку, измените её текст и нажмите «Сохранить».",
+            "Open the second note, edit its text and press Save."));
+        reader.Changed += (_, snapshot) => empty.IsVisible = snapshot.CurrentPageId is null;
+        var layout = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto,*"),
+            Children = { open, host, empty }
+        };
         Grid.SetRow(host, 1);
+        Grid.SetRow(empty, 1);
+        empty.Margin = new global::Avalonia.Thickness(14);
         var section = new ShellSection
         {
             Id = "library",
@@ -110,7 +129,8 @@ internal sealed class SnapshotLab
         var sections = snapshot.Sections;
         var hasDraft = sections["notes"].Any(page => page.RestoreKey == "lab.note");
         var hasReader = sections.TryGetValue("library", out var library) &&
-                        library.Any(page => page.Regions?.ContainsKey("reader") == true);
+                        library.Any(page => page.Regions?.TryGetValue("reader", out var notes) == true &&
+                                            notes.Any(note => note.RestoreKey == "lab.note"));
         if (!hasDraft || _id == RecipeId.RestoreStacks && !hasReader)
         {
             _status.Text = !hasDraft
@@ -121,7 +141,18 @@ internal sealed class SnapshotLab
 
         var bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot, WorkspaceJson.Default.Snapshot);
         _saved = JsonSerializer.Deserialize(bytes, WorkspaceJson.Default.Snapshot);
-        _restore.IsEnabled = true;
+        foreach (var action in Actions.Children)
+        {
+            action.IsEnabled = true;
+        }
+
+        if (_id == RecipeId.StateMismatch)
+        {
+            _status.Text = Pick("Снимок v2 сохранён. Проверьте v1, затем восстановите исходный снимок v2.",
+                "Snapshot v2 saved. Try v1, then restore the original v2 snapshot.");
+            return;
+        }
+
         _status.Text = Pick($"Снимок v2 · {bytes.Length} байт. Измените текст и восстановите.",
             $"Snapshot v2 · {bytes.Length} bytes. Edit the text and restore.");
     }

@@ -36,6 +36,9 @@ internal sealed class LinkLab
         });
         back.IsEnabled = false;
         _nav.Changed += (_, snapshot) => back.IsEnabled = snapshot.CanGoBack;
+        _fields.Children.Add(Label(id == RecipeId.ShareUri
+            ? Pick("Вкладка заказа и готовая ссылка", "Order tab and generated URI")
+            : Pick("Ссылка для проверки", "Link to try")));
         _fields.Children.Add(_uri);
         Configure(session);
         _actions.Children.Add(back);
@@ -45,7 +48,7 @@ internal sealed class LinkLab
             Background = Brush.Parse("#F5F6FF"),
             Child = new StackPanel
             {
-                Spacing = 8,
+                Spacing = 6,
                 Children = { _fields, _actions, _hint, _status, _fallback }
             }
         };
@@ -138,12 +141,14 @@ internal sealed class LinkLab
         _fallback.Children.Add(Action(Pick("К отчётам", "Go to reports"), async () =>
         {
             _fallback.IsVisible = false;
+            _hint.Text = "";
             var result = await _nav.SelectSectionAsync(new ShellSectionId("reports"));
             _status.Text = Pick($"Раздел отчётов · {result}", $"Reports section · {result}");
         }));
         _fallback.Children.Add(Action(Pick("Остаться", "Stay"), () =>
         {
             _fallback.IsVisible = false;
+            _hint.Text = "";
             _status.Text = Pick("Переход отменён", "Navigation cancelled");
             return Task.CompletedTask;
         }));
@@ -165,18 +170,33 @@ internal sealed class LinkLab
         };
         _uri.Text = "/private";
         _hint.Text = "/private → /login → /login …";
+        pass.IsCheckedChanged += (_, _) => _hint.Text = pass.IsChecked == true
+            ? "/private → /login"
+            : "/private → /login → /login …";
     }
 
     private void ConfigureShare()
     {
         var tab = new TextBox
             { Text = "payments", PlaceholderText = Pick("Вкладка (необязательно)", "Tab (optional)") };
-        _fields.Children.Insert(0, tab);
+        _fields.Children.Insert(1, tab);
 
         void Generate()
         {
             var input = new LabOrderLink(42, string.IsNullOrWhiteSpace(tab.Text) ? null : tab.Text.Trim());
-            var uri = _nav.Links.CreateUri(AppShellPages.LabOrder, input);
+            Uri uri;
+            try
+            {
+                uri = _nav.Links.CreateUri(AppShellPages.LabOrder, input);
+            }
+            catch (ArgumentException)
+            {
+                _uri.Text = "";
+                _hint.Text = Pick("Недопустимая вкладка. Введите название без разделителей пути.",
+                    "Invalid tab. Enter a name without path separators.");
+                return;
+            }
+
             _uri.Text = uri.OriginalString;
             _hint.Text = _nav.Links.TryResolve(uri, out var match) && input.Equals(match.Input)
                 ? Pick("Заказ и вкладка совпали", "Order and tab match")
@@ -230,7 +250,16 @@ internal sealed class LinkLab
         }
 
         var result = await _nav.Links.OpenDetailedAsync(uri);
-        _status.Text = $"{result.Status} · {result.Navigation}";
+        _status.Text = result.Status switch
+        {
+            DeepLinkStatus.InvalidParameters => Pick("Проверьте параметры ссылки", "Check the link parameters"),
+            DeepLinkStatus.RedirectLoop => Pick("Цикл остановлен. Разрешите /login и повторите.",
+                "Stopped the loop. Allow /login and try again."),
+            DeepLinkStatus.NotFound => Pick("Ссылка не найдена", "Link not found"),
+            DeepLinkStatus.Opened => Pick("Страница открыта", "Page opened"),
+            _ => Pick("Переход не выполнен", "Navigation failed")
+        };
+        _status.Text += $" · {result.Status} · {result.Navigation}";
         if (_id is RecipeId.RedirectLoop or RecipeId.LinkPreview)
         {
             _status.Text += $" · Intercept × {_checks}";
@@ -294,6 +323,8 @@ internal sealed class LinkLab
 
             pending = link;
             _hint.Text = Pick($"В буфере · {link}", $"Buffered · {link}");
+            _status.Text = Pick("Передайте другую ссылку или нажмите «Запустить».",
+                "Receive another URI or click Start.");
             _uri.Text = link.OriginalString == "/orders/42" ? "/orders/84" : "/orders/42";
         }, true));
         _actions.Children.Add(restart);

@@ -18,22 +18,39 @@ internal sealed class MailReader
     internal Control Create(bool delayed)
     {
         var host = Host(_reader, true);
+        var empty = Stack(Heading(Pick("Выберите письмо", "Choose a message")),
+            Note(Pick("A · Поездка   /   B · Встреча", "A · Trip   /   B · Meeting") +
+                 (delayed ? Pick("   /   C · Билеты", "   /   C · Tickets") : "")));
+        var reader = new Grid { Children = { host, empty } };
         var open = Columns(ActionButton("A", () => OpenAsync("A", delayed)),
             ActionButton("B", () => OpenAsync("B", delayed)));
-        var toolbar = Stack(Heading(Pick("Входящие", "Inbox")),
+        var toolbar = Stack(Note(delayed
+                ? Pick("Нажмите A, B и C подряд. Через секунду откроется только последнее письмо.",
+                    "Press A, B and C in quick succession. Only the last message should open after a second.")
+                : Pick("Откройте вложение письма A, выберите B и нажмите «Назад». Проверьте, что A не вернулось.",
+                    "Open the attachment in A, select B and press Back. Check that A stays closed.")),
             delayed ? Columns(open, ActionButton("C", () => OpenAsync("C", true)), "2*,*") : open);
         var back = ActionButton(Pick("Назад", "Back"), () => _reader.GoBackAsync());
         back.IsEnabled = false;
         _reader.Changed += (_, snapshot) =>
         {
-            back.IsEnabled = _reader.CanGoBack;
-            if (snapshot.CurrentContent is null) _status.Text = Pick("Область чтения пуста.", "Reader is empty.");
+            back.IsEnabled = snapshot.CurrentContent is not null && _reader.CanGoBack;
+            empty.IsVisible = snapshot.CurrentContent is null;
+            if (empty.IsVisible) _status.Text = Pick("Выберите следующее письмо.", "Choose another message.");
         };
         _status.Text = delayed
-            ? Pick("Быстро выберите A, B и C.", "Select A, B and C in quick succession.")
-            : Pick("Выберите письмо, затем откройте вложение.", "Choose a message, then open its attachment.");
+            ? Pick("Загрузка занимает 1,3 секунды.", "Each request takes 1.3 seconds.")
+            : Pick("Открываем письмо A…", "Opening message A…");
+        if (!delayed)
+        {
+            host.Loaded += async (_, _) =>
+            {
+                if (_reader.Current.CurrentContent is null) await OpenAsync("A", false);
+            };
+        }
+
         host.DetachedFromVisualTree += (_, _) => _pending?.Cancel();
-        return Layout(toolbar, host, Stack(back, _status));
+        return Layout(toolbar, reader, Stack(back, _status));
     }
 
     private async Task OpenAsync(string id, bool delayed)
@@ -55,7 +72,7 @@ internal sealed class MailReader
             _status.Text = result == NavigationResult.Completed
                 ? delayed
                     ? Pick($"Открыто {id} · отменено запросов: {_cancelled}", $"Opened {id} · cancelled: {_cancelled}")
-                    : Pick($"Письмо {id} заменило всю историю чтения.", $"Message {id} replaced the reader history.")
+                    : Pick($"В истории только письмо {id}.", $"Only message {id} is in the reader history.")
                 : Pick("Открытие отклонено.", "Opening declined.");
         }
         catch (OperationCanceledException) when (current.IsCancellationRequested)

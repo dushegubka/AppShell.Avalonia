@@ -22,17 +22,21 @@ internal sealed class DraftSet
     internal DraftSet(LabPane pane)
     {
         _session = pane.Session;
+        pane.Body.Children.Add(Guide(Pick(
+            "Сохраните один документ и нажмите «Закрыть B». Для оставшихся документов появится общий вопрос.",
+            "Save one draft and choose Close B. You will be asked once about the remaining drafts.")));
         pane.Body.Children.Add(_count);
+        pane.Body.Children.Add(_feedback);
         _first = AddDraft(pane.Body, Pick("Смета", "Estimate"), Pick("Раздел 2", "Section 2"));
         AddDraft(pane.Body, Pick("Договор", "Contract"), Pick("Проверить даты", "Check dates"));
         AddDraft(pane.Body, Pick("Акт", "Receipt"), Pick("Поставка", "Delivery"));
         pane.Body.Children.Add(_simulate);
-        pane.Body.Children.Add(_feedback);
     }
 
     private TextBox AddDraft(StackPanel body, string name, string text)
     {
         var input = new TextBox { Text = text };
+        global::Avalonia.Automation.AutomationProperties.SetName(input, name);
         var saved = "";
         var save = new Button { Content = Pick("Сохранить", "Save") };
         save.Click += (_, _) =>
@@ -44,6 +48,7 @@ internal sealed class DraftSet
         void Update()
         {
             _revision++;
+            _feedback.Text = "";
             if (saved == input.Text)
             {
                 _dirty.Remove(name);

@@ -6,13 +6,19 @@ using global::AppShell.Avalonia.Navigation.Pages;
 using static global::AppShell.Avalonia.SampleApp.Localization.Strings;
 using global::AppShell.Avalonia.Navigation.Registration;
 using global::AppShell.Avalonia.Navigation.Results;
-using global::Avalonia.Animation;
 
 internal sealed partial class FlowLab
 {
+    private static async ValueTask<bool> WaitForSecondRequest(CancellationToken token)
+    {
+        // Keep the first opening pending until both callers have submitted their requests.
+        await Task.Yield();
+        return !token.IsCancellationRequested;
+    }
+
     private ContentPage Picker()
     {
-        var answers = Note(Pick("А и Б ожидают выбора.", "Both callers are waiting for a choice."));
+        var answers = Note(string.Empty);
         var picker = ShellPageTarget<int, string>.Create((_, context) => context, context =>
             Screen(Pick("Выбор участника", "Choose a member"),
                 Pick($"Команда {context.Input} · один выбор для двух запросов",
@@ -20,14 +26,13 @@ internal sealed partial class FlowLab
                 ActionButton(Pick("Анна", "Anna"), () => context.CompleteAsync(Pick("Анна", "Anna"))),
                 ActionButton(Pick("Олег", "Oleg"), () => context.CompleteAsync(Pick("Олег", "Oleg")), false)));
         return Screen(Pick("Два запроса", "Two requests"),
-            Pick("Обе команды открывают один список.", "Both commands open the same list."), answers,
+            Pick("Запустите оба запроса и выберите участника один раз. Сравните ответы A и B.",
+                "Start both requests and choose a member once. Compare the answers for A and B."), answers,
             ActionButton(Pick("Запустить оба", "Start both"), async () =>
             {
                 const int team = 7;
-                var options = PageOptions.JoinDuplicates(("picker", team)) with
-                {
-                    Transitions = new ShellPageTransitions(new CrossFade(TimeSpan.FromMilliseconds(200)), null)
-                };
+                var options = PageOptions.JoinDuplicates(("picker", team));
+                answers.Text = Pick("А и Б ожидают выбора.", "Both callers are waiting for a choice.");
                 var first = Nav.PushForResultAsync(picker, team, options);
                 var second = Nav.PushForResultAsync(picker, team, options);
                 var results = await Task.WhenAll(first, second);
@@ -46,8 +51,8 @@ internal sealed partial class FlowLab
     };
 
     private ContentPage Tickets() => Screen(Pick("Заявки", "Tickets"),
-        Pick("Два других перехода займут навигатор и единственное место в очереди.",
-            "Two other requests will occupy the navigator and its only waiting slot."),
+        Pick("Откройте заявку № 41. Два других перехода займут очередь. Проверьте, когда можно повторить запрос.",
+            "Open ticket #41. Two other requests will fill the queue. Check when it is safe to retry."),
         ActionButton(Pick("Открыть заявку № 41", "Open ticket #41"), RequestTicket));
 
     private async Task RequestTicket()
@@ -90,8 +95,9 @@ internal sealed partial class FlowLab
         var selected = requested;
         var selection = Note(Pick($"Выбрана заявка № {selected}", $"Selected ticket #{selected}"));
         return Screen(Pick("Очередь заполнена", "Queue full"),
-            Pick("Проверьте повтор при том же выборе и после его смены.",
-                "Try retrying with and without changing your selection."), selection,
+            Pick("Смените выбор и повторите запрос, чтобы увидеть отказ. Вернитесь к заявке № 41 и повторите ещё раз.",
+                "Change the selection and retry to see the cancellation. Select ticket #41 again and retry to open it."),
+            selection,
             ActionButton(Pick("Повторить один раз", "Retry once"), async () =>
             {
                 if (selected != requested)

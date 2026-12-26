@@ -2,6 +2,7 @@ using AppShell.Avalonia.SampleApp.Catalog;
 using AppShell.Avalonia.SampleApp.Examples;
 using AppShell.Avalonia.SampleApp.Views.Catalog;
 using Avalonia.Controls;
+using Avalonia;
 using Avalonia.Threading;
 using Avalonia.Interactivity;
 using AppShell.Avalonia.SampleApp.Localization;
@@ -20,6 +21,8 @@ internal static class CatalogVerification
         {
             Strings.English = english;
             VerifyLanguage();
+            PlaygroundVerification.Run();
+            ShowcaseVerification.Run();
         }
     }
 
@@ -52,6 +55,7 @@ internal static class CatalogVerification
             SampleVerification.Require(overflow.ContentTemplate is not null &&
                                        Equals(overflow.Content, Strings.Pick("Ещё", "More")), Failure);
 
+            VerifyDiscovery(catalog, window, book);
             foreach (var section in new[]
                      {
                          catalog.Playground, catalog.Showcase, catalog.Gallery, catalog.Recipes, catalog.Favorites,
@@ -70,9 +74,7 @@ internal static class CatalogVerification
                 Console.WriteLine(item.Id);
                 var view = new ExampleView(book, item, book.IsFeatured(item.Id));
                 window.Content = view;
-                Layout(window);
-                SampleVerification.Require(view.Bounds.Width > 0, Failure);
-                SampleVerification.Require(view.Demo.Content is Control demo && demo.IsAttachedToVisualTree(), Failure);
+                Layout(window, view);
                 foreach (var tab in new[] { view.SecondTab, view.ThirdTab, view.FirstTab })
                 {
                     if (tab.IsEnabled)
@@ -95,6 +97,32 @@ internal static class CatalogVerification
         }
     }
 
+    private static void VerifyDiscovery(CatalogView catalog, Window window, Handbook book)
+    {
+        const string Missing = "Every topic and difficulty must lead to a usable example.";
+        SampleVerification.Require(book.Recipes.All(r => r.Level is >= 1 and <= 3 &&
+            r.RussianHint.Length > 0 && r.EnglishHint.Length > 0), Missing);
+        window.Width = 1280;
+        catalog.Shell.SelectedItem = catalog.Recipes;
+        var probe = new Actions.DemoProbe(window, catalog);
+        probe.Pump();
+        probe.Expect(!probe.All<ExampleView>().Any(), Missing);
+        var topics = book.Recipes.Select(r => r.Group).Distinct().ToArray();
+        probe.Expect(topics.Length == 15 && topics.All(probe.Has), Missing);
+        var target = book.Recipes.First(r => r.Id == RecipeId.Guard);
+        probe.Click(target.Group);
+        probe.Wait(() => probe.Has(target.Title), Missing);
+        probe.Click(target.Title);
+        probe.Wait(() => probe.Has(target.Hint), Missing);
+        var example = probe.All<ExampleView>().Single();
+        probe.Click(example.ExpandButton);
+        probe.Wait(() => !catalog.Shell.IsNavigationEffectivelyVisible, Missing);
+        probe.Click(example.CollapseButton);
+        probe.Wait(() => catalog.Shell.IsNavigationEffectivelyVisible, Missing);
+        probe.Click(example.ReturnButton);
+        probe.Wait(() => !probe.All<ExampleView>().Any() && probe.Has(target.Title), Missing);
+    }
+
     private static void Dispose(IAsyncDisposable page)
     {
         var pending = page.DisposeAsync().AsTask();
@@ -102,13 +130,39 @@ internal static class CatalogVerification
         pending.GetAwaiter().GetResult();
     }
 
-    private static void Layout(Window window)
+    private static void Layout(Window window, ExampleView? view = null)
     {
         foreach (var width in new[] { 1280, 360 })
         {
             window.Width = width;
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
+            if (view is null)
+            {
+                continue;
+            }
+
+            var root = (Control)view.Demo.Content!;
+            var area = new Rect(window.ClientSize);
+            bool Drawn(Control item) => item.IsEffectivelyVisible && item.Bounds.Width > 0 && item.Bounds.Height > 0 &&
+                item.TranslatePoint(default, window) is { } origin &&
+                new Rect(origin, item.Bounds.Size).Intersects(area);
+
+            bool HasContent() => root.GetVisualDescendants().OfType<Control>().Any(item =>
+                item is TextBlock { Text.Length: > 0 } or TextBox or Button && Drawn(item));
+
+            SampleVerification.WaitUntil(() => Drawn(root) && HasContent(),
+                $"Missing or empty demo at {width} DIP: {view.Caption.Text}");
+
+            foreach (var shell in root.GetVisualDescendants().OfType<global::AppShell.Avalonia.Controls.AppShell>().Where(Drawn))
+            {
+                if (shell.SelectedSection?.CurrentPage is { } current)
+                {
+                    SampleVerification.WaitUntil(() => current.IsAttachedToVisualTree() && current.IsEffectivelyVisible &&
+                        current.Bounds.Width > 0 && current.Bounds.Height > 0,
+                        $"Selected page missing at {width} DIP: {view.Caption.Text}");
+                }
+            }
         }
     }
 }

@@ -10,7 +10,9 @@ using Shell = global::AppShell.Avalonia.Controls.AppShell;
 
 internal sealed partial class FlowLab
 {
-    private ContentPage Basket() => Screen(Pick("Корзина", "Basket"), Pick("Рюкзак · 3 200 ₽", "Backpack · ₽3,200"),
+    private ContentPage Basket() => Screen(Pick("Корзина", "Basket"), Pick(
+            "Оформите заказ до конца. После оплаты проверьте число страниц и кнопку «Назад».",
+            "Continue through delivery and payment. Once you pay, check the page count and the Back button."),
         ActionButton(Pick("К доставке", "Delivery"), () => Push(Screen(
             Pick("Доставка", "Delivery"), Pick("Самовывоз · сегодня", "Store pickup · today"),
             ActionButton(Pick("К оплате", "Payment"), () => Push(Screen(
@@ -22,14 +24,16 @@ internal sealed partial class FlowLab
         ActionButton(Pick("Новый заказ", "New order"), () => Restart(Basket())));
 
     private ContentPage Registration() => Screen(Pick("Регистрация", "Registration"),
-        Pick("Каждая анкета получает собственную группу страниц.", "Each registration has its own page group."),
+        Pick(
+            "Заполните анкету, вернитесь к имени и исправьте его. Затем начните новую анкету и проверьте, что форма пуста.",
+            "Enter a name and address. Go back to edit the name, then start another signup and check that the form is blank."),
         ActionButton(Pick("Начать", "Start"), StartSignup));
 
     private Task<NavigationResult> StartSignup()
     {
         var options = new PageOptions { Group = new ShellPageGroup() };
         var name = new TextBox { PlaceholderText = Pick("Имя", "First name") };
-        var address = new TextBox { PlaceholderText = Pick("Адрес", "Address") };
+        string? savedAddress = null;
         var step = Screen(Pick("Как вас зовут?", "Your name"),
             Pick("Исправить имя можно после возврата.", "Go back from the next step to edit your name."), name,
             ActionButton(Pick("Указать адрес", "Enter address"), () =>
@@ -40,15 +44,22 @@ internal sealed partial class FlowLab
                     return Task.CompletedTask;
                 }
 
+                var address = new TextBox { PlaceholderText = Pick("Адрес", "Address"), Text = savedAddress };
+                address.TextChanged += (_, _) => savedAddress = address.Text;
                 return Push(Screen(Pick("Адрес", "Address"),
-                    Pick($"Участник · {name.Text}", $"Participant · {name.Text}"), address,
+                    Pick(
+                        $"Участник · {name.Text}\nВведите адрес. Нажмите «Назад», чтобы изменить имя и проверить сохранение адреса.",
+                        $"Participant · {name.Text}\nEnter an address. Go back to edit the name and check that the address is retained."),
+                    address,
                     ActionButton(Pick("Ещё одна анкета", "Start another signup"), StartSignup)), options);
             }));
         return Push(step, options);
     }
 
     private ContentPage Ticket() => Screen(Pick("Заказ билета", "Book a ticket"),
-        Pick("Выберите формат и проверьте историю при возврате.", "Choose a format and inspect the history on Back."),
+        Pick(
+            "Выберите электронный билет и вернитесь с проверки заказа. Затем повторите с бумажным билетом и сравните, куда ведёт возврат.",
+            "Choose Digital and go back from review. Try Paper next and compare where Back takes you."),
         ActionButton(Pick("Электронный", "Digital"), () => Push(Review(true))),
         ActionButton(Pick("Бумажный", "Paper"), () => Push(Screen(
             Pick("Доставка", "Delivery"), Pick("Курьер доставит билет завтра.", "Courier delivery tomorrow."),
@@ -78,8 +89,9 @@ internal sealed partial class FlowLab
         {
             var address = new TextBox { Text = Pick("Лесная, 12", "12 Forest Street") };
             return Screen(Pick("Адрес доставки", "Shipping address"),
-                Pick("В памяти примера сохранится только подтверждённый адрес.",
-                    "Only the confirmed address will be kept in the demo's memory."),
+                Pick(
+                    "Подтвердите адрес, введите учебный код и имитируйте перезапуск. Сравните, какие поля сохранились.",
+                    "Confirm your address, enter a test code, then simulate a restart. Check which fields keep their values."),
                 address, ActionButton(Pick("Подтвердить", "Confirm"), () =>
                 {
                     if (string.IsNullOrWhiteSpace(address.Text))

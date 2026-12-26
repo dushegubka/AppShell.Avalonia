@@ -56,10 +56,8 @@ internal static class QueuedDialogs
                 });
                 summary.Text = print is null
                     ? Pick("Печать не запрошена", "Printing not requested")
-                    :
-                    await print is OverlayResult<bool>.Completed(true)
-                        ?
-                        Pick("Отправлено на печать", "Sent to printer")
+                    : await print is OverlayResult<bool>.Completed(true)
+                        ? Pick("Отправлено на печать", "Sent to printer")
                         : Pick("Печать отменена", "Printing cancelled");
             }), manual);
     }
@@ -109,7 +107,9 @@ internal static class QueuedDialogs
         {
             const int id = 312;
             var page = ModalLabsFactory.Page(Panel(Pick($"Заказ № {id}", $"Order #{id}"),
-                Label(Pick("Консультация · 3 500 ₽", "Consulting · ₽3,500"))));
+                Label(Pick("Консультация · 3 500 ₽", "Consulting · ₽3,500")),
+                Label(Pick("Открываем карточку и ставим согласование в очередь…",
+                    "Opening the order and queuing approval…"))));
             var nav = session.Navigation;
             if (await nav.GetCurrentPageScopeAsync() is not { } root ||
                 await nav.PushAsync(new ShellPageRequest(page)) != NavigationResult.Completed)
@@ -122,6 +122,7 @@ internal static class QueuedDialogs
             if (owner is null)
             {
                 await nav.PopToAsync(root);
+                state.Text = Pick("Заказ закрыт до согласования", "Order closed before approval");
                 return;
             }
 
@@ -131,8 +132,10 @@ internal static class QueuedDialogs
                         "The approval prompt is waiting behind this form.")),
                     Run(Pick("Удалить карточку", "Remove order page"), async () =>
                     {
-                        await nav.PopToAsync(root);
-                        context.Cancel();
+                        if (await nav.PopToAsync(root) == NavigationResult.Completed)
+                        {
+                            context.Cancel();
+                        }
                     }, false),
                     ActionButton(Pick("Перейти к согласованию", "Continue to approval"), context.Cancel, true)));
             var approval =

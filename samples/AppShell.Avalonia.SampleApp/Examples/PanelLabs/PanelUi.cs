@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.SampleApp.Examples.PanelLabs;
 
 using static Localization.Strings;
+using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Layout;
 using global::Avalonia.Media;
@@ -25,6 +26,16 @@ internal static class PanelUi
         FontWeight = FontWeight.Bold,
         TextWrapping = TextWrapping.Wrap,
         VerticalAlignment = VerticalAlignment.Center
+    };
+
+    internal static Border Preview(Control child) => new()
+    {
+        Background = Brush.Parse("#F3F4FF"),
+        BorderBrush = Brush.Parse("#E2E5FA"),
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(10),
+        Padding = new Thickness(14),
+        Child = child
     };
 
     internal static Button ActionButton(string caption, Action invoke, bool primary = false)

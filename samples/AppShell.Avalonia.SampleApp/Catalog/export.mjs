@@ -114,7 +114,17 @@ function exportRecipe(recipe) {
     };
 }
 
+const scenarios = JSON.parse(readFileSync(join(sample, 'Catalog/scenarios.json'), 'utf8'));
 const handbook = recipes.map(exportRecipe);
+for (const item of handbook) {
+    const scenario = scenarios[item.Id];
+    if (!scenario?.ru?.trim() || !scenario.en?.trim() || ![1, 2, 3].includes(scenario.level))
+        throw new Error('Missing instructions or difficulty for ' + item.Id);
+    item.RussianHint = scenario.ru;
+    item.EnglishHint = scenario.en;
+    item.Level = scenario.level;
+    item.Keywords += ' ' + scenario.ru + ' ' + scenario.en;
+}
 if (handbook.length < 115 || new Set(handbook.map(item => item.Id)).size !== handbook.length)
     throw new Error('Incomplete handbook or duplicate recipe IDs.');
 

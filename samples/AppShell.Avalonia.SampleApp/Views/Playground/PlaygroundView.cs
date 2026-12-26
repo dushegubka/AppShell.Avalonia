@@ -112,6 +112,7 @@ public sealed class PlaygroundView : UserControl, IAsyncDisposable
 
     private Control Toolbar()
     {
+        ToolTip.SetTip(_width, Pick("Ширина предпросмотра, DIP", "Preview width, DIP"));
         var reset = new Button { Content = Pick("Сбросить", "Reset") };
         reset.Click += (_, _) =>
         {
@@ -264,7 +265,9 @@ public sealed class PlaygroundView : UserControl, IAsyncDisposable
         _preview.Update(_editor.Rules);
         _preview.Host.Height = width < 600 ? 560 : Math.Max(450, width * .6);
         _caption.Text = $"DIP   ·   {_editor.Active.Menu}";
-        Log($"{width} DIP • {_editor.Active.Menu} • {_editor.Active.Placement}");
+        var rule = _editor.Active;
+        Log(
+            $"{width} DIP • {rule.Menu} • {rule.Placement} • {rule.Labels} • {Pick("Плавающее", "Floating")} = {rule.IsFloating}");
         if (_tab != 2)
             ShowOutput();
     }
@@ -286,10 +289,10 @@ public sealed class PlaygroundView : UserControl, IAsyncDisposable
         _text.Text = _tab switch
         {
             0 => "<shell:AppShell.NavigationLayouts>\n" + string.Join("\n", _editor.Rules.Select(rule =>
-                     $"    <shell:NavigationLayout MinWidth=\"{rule.MinWidth:0}\" Menu=\"{rule.Menu}\" Placement=\"{rule.Placement}\" Labels=\"{rule.Labels}\" IsFloating=\"{rule.IsFloating}\" />")) +
+                     $"    <shell:NavigationLayout MinWidth=\"{rule.MinWidth:0}\" Menu=\"{rule.Menu}\"\n        Placement=\"{rule.Placement}\" Labels=\"{rule.Labels}\"\n        GroupDisplay=\"{rule.GroupDisplay}\" IsFloating=\"{rule.IsFloating}\" />")) +
                  "\n</shell:AppShell.NavigationLayouts>",
             1 => "shell.NavigationLayouts.Clear();\n" + string.Join("\n", _editor.Rules.Select(rule =>
-                $"shell.NavigationLayouts.Add(new NavigationLayout {{ MinWidth = {rule.MinWidth:0}, Menu = NavigationMenu.{rule.Menu}, Placement = Dock.{rule.Placement}, Labels = NavigationLabels.{rule.Labels}, IsFloating = {rule.IsFloating.ToString().ToLowerInvariant()} }});")),
+                $"shell.NavigationLayouts.Add(new NavigationLayout\n{{\n    MinWidth = {rule.MinWidth:0}, Menu = NavigationMenu.{rule.Menu},\n    Placement = Dock.{rule.Placement}, Labels = NavigationLabels.{rule.Labels},\n    GroupDisplay = GroupDisplay.{rule.GroupDisplay}, IsFloating = {rule.IsFloating.ToString().ToLowerInvariant()}\n}});")),
             _ => string.Join("\n", _events)
         };
     }

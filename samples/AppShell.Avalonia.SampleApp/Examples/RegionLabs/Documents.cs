@@ -16,8 +16,10 @@ internal static class Documents
         var before = new NavigationRegion();
         var after = new NavigationRegion();
         var status = Note(sharedBack
-            ? Pick("Выберите колонку для общего возврата.", "Choose a pane for Back.")
-            : Pick("Откройте приложения в обеих колонках.", "Open attachments in both panes."));
+            ? Pick("Нажмите «Справа», затем «Фоновая загрузка слева» и общую кнопку возврата.",
+                "Select Right, load in background on the left, then use Back in active pane.")
+            : Pick("Откройте оба вложения. Вернитесь назад справа — смета слева останется открытой.",
+                "Open both attachments. Go back on the right. The estimate should stay open on the left."));
         var columns = Columns(Host(before), Host(after));
         var initialized = false;
         columns.Loaded += async (_, _) =>
@@ -31,7 +33,6 @@ internal static class Documents
                 await OpenAttachment(before);
                 await OpenAttachment(after);
                 after.Activate();
-                status.Text = Pick("Активна правая область.", "Right pane is active.");
             }
         };
         Control toolbar = sharedBack
@@ -47,7 +48,10 @@ internal static class Documents
         Button Activate(NavigationRegion region, string name) => ActionButton(name, () =>
         {
             region.Activate();
-            status.Text = Pick($"{name} · область активна", $"{name} · active");
+            status.Text = region == after
+                ? Pick("Справа · запустите фоновую загрузку слева. Общий возврат закроет правое вложение.",
+                    "Right active · load on the left in the background. Back will close the right attachment.")
+                : Pick("Слева · нажмите общую кнопку возврата.", "Left active · use Back in active pane.");
             return Task.CompletedTask;
         });
 

@@ -15,11 +15,14 @@ internal sealed class LabPane
     {
         Session = session;
         RootPage = Page(Body);
-        var section = new ShellSection { Id = "workspace", Header = title, Content = RootPage };
+        var section = new ShellSection { Id = "workspace", Header = title, Content = RootPage, PageTransition = null };
         NavigationPage.SetHasNavigationBar(section, false);
         AppShell.SetIsNavigationVisible(section, false);
         var shell = new AppShell
-            { Session = session, HandleSystemBack = false, Items = { section }, SelectedIndex = 0 };
+        {
+            Session = session, HandleSystemBack = false, IsAdaptive = false, PageTransition = null, Items = { section },
+            SelectedIndex = 0
+        };
         var workspace = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
         Grid.SetRow(Actions, 1);
         workspace.Children.Add(shell);
@@ -56,6 +59,14 @@ internal sealed class LabPane
         AppShell.SetIsNavigationVisible(page, false);
         return page;
     }
+
+    internal static TextBlock Guide(string text) => new()
+    {
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        FontWeight = FontWeight.SemiBold,
+        Foreground = Brush.Parse("#3730A3")
+    };
 
     internal static TextBlock Label(string text) => new()
     {

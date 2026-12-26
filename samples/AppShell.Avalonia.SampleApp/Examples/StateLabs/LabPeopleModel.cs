@@ -14,6 +14,6 @@ internal sealed class LabPeopleModel
 
     internal StaffDirectory Directory { get; }
     internal string[] Members => Directory.Members(_context.Input);
-    internal void Select(string name) => _context.Complete(name);
+    internal void Select(string name) => _context.Complete($"{name} · StaffDirectory #{Directory.Id}");
     internal void Cancel() => _context.Cancel();
 }

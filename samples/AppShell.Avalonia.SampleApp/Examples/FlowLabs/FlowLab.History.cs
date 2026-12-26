@@ -72,7 +72,8 @@ internal sealed partial class FlowLab
             var instance = ++serial;
             var note = new TextBox
             {
-                PlaceholderText = byAccount ? Pick("Пометка к документу", "Document note") : Pick("Количество", "Quantity")
+                PlaceholderText =
+                    byAccount ? Pick("Пометка к документу", "Document note") : Pick("Количество", "Quantity")
             };
             return Screen($"{category} {owner} · № {number}",
                 Pick($"Экземпляр {instance}. Заполните поле перед переходом.",

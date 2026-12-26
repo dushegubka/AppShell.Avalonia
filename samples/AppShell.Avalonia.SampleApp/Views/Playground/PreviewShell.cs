@@ -17,7 +17,12 @@ using System.Linq;
 internal sealed class PreviewShell
 {
     private readonly NotesView _notes;
-    private readonly TextBlock _count = new();
+    private readonly StackPanel _folders = new() { Spacing = 8 };
+    private readonly StackPanel _overview = new() { Spacing = 12 };
+    private readonly CheckBox _compact = new() { Content = Pick("Компактный список", "Compact list") };
+    private readonly CheckBox _dates = new() { Content = Pick("Показывать даты", "Show dates"), IsChecked = true };
+    private readonly SectionGroup _library = new() { Header = Pick("Блокнот", "Notebook") };
+    private readonly SectionGroup _tools = new() { Header = Pick("Инструменты", "Tools") };
     private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Action<string> _log;
 
@@ -31,24 +36,92 @@ internal sealed class PreviewShell
         _log = log;
         _notes = new NotesView(log);
         Add("notes", Pick("Заметки", "Notes"), NotesView.Document, _notes);
-        var folder = new Button
-            { Content = Pick("Все заметки", "All notes"), HorizontalAlignment = HorizontalAlignment.Stretch };
-        folder.Click += (_, _) => Host.SelectedIndex = 0;
-        Add("folders", Pick("Папки", "Folders"), "M1 4 H9 L12 7 H23 V21 H1 Z", Page(Pick("Папки", "Folders"), folder));
+        Add("folders", Pick("Папки", "Folders"), "M1 4 H9 L12 7 H23 V21 H1 Z",
+            Page(Pick("Папки", "Folders"), _folders));
         Add("overview", Pick("Обзор", "Overview"), "M4 22 V13 M11 22 V7 M18 22 V1",
-            Page(Pick("Обзор", "Overview"), _count));
+            Page(Pick("Обзор", "Overview"), _overview));
         Add("settings", Pick("Параметры", "Settings"),
             "M1 5 H6 M12 5 H23 M6 2 H12 V8 H6 Z M1 17 H13 M19 17 H23 M13 14 H19 V20 H13 Z",
-            Page(Pick("Параметры", "Settings"), _summary));
+            Page(Pick("Параметры", "Settings"), new StackPanel
+            {
+                Spacing = 8,
+                Children =
+                {
+                    _compact, _dates,
+                    new TextBlock { Text = Pick("Пороги меню", "Menu breakpoints"), FontWeight = FontWeight.Bold },
+                    _summary
+                }
+            }));
+        _compact.IsCheckedChanged += (_, _) => ApplySettings();
+        _dates.IsCheckedChanged += (_, _) => ApplySettings();
+        LoadPages();
         Host.SelectedIndex = 0;
         Host.SelectionChanged += (_, e) =>
         {
             if (e.Source != Host || Host.SelectedItem is not ShellSection section)
                 return;
-            _count.Text = $"{Pick("Заметок в блокноте", "Notes in notebook")} • {_notes.Count}";
+            if (section.Id is "folders" or "overview")
+                LoadPages();
             _log($"SelectionChanged • {section.Header}");
         };
         Host.NavigationFailed += (_, exception) => _log(exception.Message);
+    }
+
+    private void ApplySettings()
+    {
+        _notes.SetAppearance(_compact.IsChecked == true, _dates.IsChecked == true);
+        _log(Pick("Изменены параметры списка", "List settings updated"));
+    }
+
+    private void LoadPages()
+    {
+        _folders.Children.Clear();
+        _overview.Children.Clear();
+        var all = new Button
+        {
+            Content = Pick("Все заметки", "All notes"), HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        all.Click += (_, _) => OpenFolder(null);
+        _folders.Children.Add(all);
+        _overview.Children.Add(new TextBlock
+        {
+            Text = $"{Pick("Всего заметок", "Total notes")}  •  {_notes.Count}",
+            FontSize = 18, FontWeight = FontWeight.SemiBold
+        });
+        for (var index = 0; index < _notes.Folders.Count; index++)
+        {
+            var folder = index;
+            var count = _notes.CountIn(folder);
+            var name = _notes.Folders[folder];
+            var choose = new Button
+            {
+                Content = $"{name}   ·   {count}", HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+            choose.Click += (_, _) => OpenFolder(folder);
+            _folders.Children.Add(choose);
+            _overview.Children.Add(new TextBlock { Text = name });
+            _overview.Children.Add(new ProgressBar { Maximum = _notes.Count, Value = count, Height = 8 });
+        }
+
+        var latest = new Button
+        {
+            Content = new TextBlock { Text = _notes.Latest, TextTrimming = TextTrimming.CharacterEllipsis },
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        latest.Click += (_, _) =>
+        {
+            _notes.OpenLatest();
+            Host.SelectedIndex = 0;
+        };
+        _overview.Children.Add(new TextBlock
+            { Text = Pick("Последняя заметка", "Most recent note"), FontWeight = FontWeight.Bold });
+        _overview.Children.Add(latest);
+    }
+
+    private void OpenFolder(int? folder)
+    {
+        _notes.Browse(folder);
+        Host.SelectedIndex = 0;
     }
 
     private static ScrollViewer Page(string title, Control body) => new()
@@ -67,6 +140,7 @@ internal sealed class PreviewShell
         Host.Items.Add(new ShellSection
         {
             Id = id, Header = name, Content = page,
+            Group = id is "folders" or "notes" ? _library : _tools,
             Icon = new Path
             {
                 Data = Geometry.Parse(geometry), Width = 20, Height = 20, Stretch = Stretch.Uniform,
@@ -90,6 +164,9 @@ internal sealed class PreviewShell
     {
         Host.SelectedIndex = 0;
         Host.IsRailExpanded = false;
+        _compact.IsChecked = false;
+        _dates.IsChecked = true;
         _notes.Reset();
+        LoadPages();
     }
 }

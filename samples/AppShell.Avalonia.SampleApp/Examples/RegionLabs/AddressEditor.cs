@@ -15,8 +15,9 @@ internal static class AddressEditor
         var loaded = revision;
         var field = new TextBox { Text = Pick("Лесная, 4, кв. 8", "4 Forest St, apt 8") };
         var snapshot = Note("");
-        var status = Note(Pick("Измените адрес от имени коллеги, затем сохраните свой вариант.",
-            "Change the address as a colleague, then save your draft."));
+        var status = Note(Pick(
+            "Нажмите «Правка коллеги», затем «Сохранить». Для повторного конфликта поставьте флажок перед сохранением.",
+            "Click Edit as colleague, then Save. To trigger a second conflict, check the box before saving."));
         var race = new CheckBox
             { Content = Note(Pick("Ещё одна правка во время диалога", "Another edit while the dialog is open")) };
         var editor = Stack(Heading(Pick("Адрес доставки", "Shipping address")), snapshot,
@@ -34,8 +35,9 @@ internal static class AddressEditor
             revision++;
             address = Pick($"Садовая, {revision + 10}", $"{revision + 10} Garden St");
             Update();
-            status.Text = Pick("Коллега обновил адрес. В редакторе остался ваш вариант.",
-                "Your colleague updated the address. Your draft is still in the editor.");
+            status.Text = Pick(
+                "Нажмите «Сохранить» и сравните адреса. ОК оставит ваш вариант, отмена загрузит адрес коллеги.",
+                "Click Save to compare. OK keeps your draft. Cancel loads the colleague’s version.");
             return Task.CompletedTask;
         }
 

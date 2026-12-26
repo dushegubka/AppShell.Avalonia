@@ -13,13 +13,14 @@ internal sealed class FilterTabs : Grid
     internal event EventHandler? SelectionChanged;
 
     internal FilterTabs(bool includeApi)
+        : this(includeApi
+            ? [Pick("Все", "All"), Pick("Примеры", "Examples"), Pick("Рецепты", "Recipes"), "API"]
+            : [Pick("Все", "All"), Pick("Примеры", "Examples"), Pick("Рецепты", "Recipes")])
     {
-        var names = new List<string> { Pick("Все", "All"), Pick("Примеры", "Examples"), Pick("Рецепты", "Recipes") };
-        if (includeApi)
-        {
-            names.Add("API");
-        }
+    }
 
+    internal FilterTabs(params string[] names)
+    {
         foreach (var name in names)
         {
             var index = Children.Count;
@@ -35,9 +36,7 @@ internal sealed class FilterTabs : Grid
             Children.Add(button);
             button.Click += (_, _) =>
             {
-                SelectedIndex = index;
-                Highlight();
-                SelectionChanged?.Invoke(this, EventArgs.Empty);
+                Select(index);
             };
         }
 
@@ -49,6 +48,18 @@ internal sealed class FilterTabs : Grid
             }
         };
         Highlight();
+    }
+
+    internal void Select(int index)
+    {
+        if (index == SelectedIndex)
+        {
+            return;
+        }
+
+        SelectedIndex = index;
+        Highlight();
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void Highlight()

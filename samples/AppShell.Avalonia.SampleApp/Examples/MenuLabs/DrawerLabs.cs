@@ -16,16 +16,16 @@ internal static class DrawerLabs
     {
         var tools = new WrapPanel();
         var body = Column(tools);
-        var section = AddSection(shell, "workspace", Pick("Рабочая область", "Workspace"), body);
-        AppShell.SetIsNavigationVisible(section, false);
-        AppShell.SetIsNavigationVisible((ContentPage)section.Content!, false);
-
         if (id == RecipeId.Inspector)
-            return Inspector(shell, body, tools);
+        {
+            var preview = Inspector(shell, body, tools);
+            AttachWorkspace(shell, body);
+            return preview;
+        }
 
         var search = Panel(shell, tools, Pick("Поиск", "Search"), DrawerPlacement.Top, 216);
         var query = new TextBox { PlaceholderText = Pick("Номер или город", "Flight or city") };
-        var results = Label("");
+        var results = Label(Pick("Введите 5040 или название города.", "Enter 5040 or a city name."));
         search.Drawer = Column(CloseRow(search, Pick("Поиск рейса", "Flight search")), query, results);
         search.Opened += (_, _) => query.Focus();
         string[] flights =
@@ -36,11 +36,20 @@ internal static class DrawerLabs
         ];
         query.TextChanged += (_, _) =>
         {
-            var matches = flights.Where(flight =>
-                flight.Contains(query.Text?.Trim() ?? "", StringComparison.OrdinalIgnoreCase));
-            results.Text = string.Join("   /   ", matches);
-            if (string.IsNullOrEmpty(results.Text))
-                results.Text = Pick("Совпадений нет", "No matches");
+            var term = query.Text?.Trim() ?? "";
+            if (term.Length == 0)
+            {
+                results.Text = Pick("Введите 5040 или название города.", "Enter 5040 or a city name.");
+                return;
+            }
+
+            var matches = flights.Where(flight => flight.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
+            results.Text = matches.Length switch
+            {
+                0 => Pick("Совпадений нет", "No matches"),
+                1 => Pick($"Найден 1 рейс  ·  {matches[0]}", $"1 match  ·  {matches[0]}"),
+                _ => string.Join("   /   ", matches)
+            };
         };
         body.Children.Add(Label(Pick("Вылеты сегодня", "Departures today"), 21));
         foreach (var flight in flights)
@@ -84,7 +93,16 @@ internal static class DrawerLabs
                 break;
         }
 
+        AttachWorkspace(shell, body);
         return shell;
+    }
+
+    private static void AttachWorkspace(AppShell shell, StackPanel body)
+    {
+        shell.NavigationLayouts.Add(new NavigationLayout { Menu = NavigationMenu.Tabs, Placement = Dock.Bottom });
+        var section = AddSection(shell, "workspace", Pick("Рабочая область", "Workspace"), body);
+        AppShell.SetIsNavigationVisible(section, false);
+        AppShell.SetIsNavigationVisible((ContentPage)section.Content!, false);
     }
 
     private static DrawerPage Panel(AppShell shell, WrapPanel tools, string name, DrawerPlacement placement,
@@ -169,8 +187,8 @@ internal static class DrawerLabs
                 links.IsOpen = false;
             }));
         links.Drawer = choices;
-        var info = Panel(shell, tools, Pick("Данные", "Details"), DrawerPlacement.Right, 228);
-        var value = Label("");
+        var info = Panel(shell, tools, Pick("О рейсе", "Flight details"), DrawerPlacement.Right, 228);
+        var value = Label(current.Text ?? "");
         info.Opened += (_, _) => value.Text = current.Text;
         info.Drawer = Column(CloseRow(info, Pick("Рейс", "Flight")), value, Label(Pick("Идёт посадка", "Boarding")));
         var notes = Panel(shell, tools, Pick("Заметки", "Notes"), DrawerPlacement.Bottom, 172);

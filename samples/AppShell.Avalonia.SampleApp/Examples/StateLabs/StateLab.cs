@@ -141,12 +141,20 @@ internal sealed class StateLab : IAsyncDisposable
     private Control Receipt()
     {
         var serial = new TextBox { Text = "A-210" };
+        _status.Text = Pick("Измените номер и откройте карточку проверки. Сравните номер на двух страницах.",
+            "Edit the number and verify that the same value appears on the next page.");
         return Panel(
             Heading(Pick("Карточка приёмки", "Intake form")),
             Label(Pick("Серийный номер", "Serial number")), serial,
             ActionButton(Pick("Проверить номер", "Verify number"), async () =>
             {
-                var receipt = new LabReceipt(serial.Text ?? string.Empty);
+                if (string.IsNullOrWhiteSpace(serial.Text))
+                {
+                    _status.Text = Pick("Введите серийный номер.", "Enter a serial number.");
+                    return;
+                }
+
+                var receipt = new LabReceipt(serial.Text);
                 var result = await Navigation.PushViewModelAsync(receipt, title: Pick("Проверка", "Verification"));
                 _status.Text = result == NavigationResult.Completed
                     ? "AppShellViews · LabReceipt → LabReceiptView"
@@ -177,13 +185,18 @@ internal sealed class StateLab : IAsyncDisposable
             ItemsSource = new[] { Pick("Разработка", "Engineering"), Pick("Дизайн", "Design") },
             SelectedIndex = 0
         };
-        var panel = Panel(Heading(Pick("Приглашение в проект", "Project invitation")));
+        var panel = Panel();
         if (_id == RecipeId.FormConstructor)
         {
+            _status.Text = Pick("Сравните предпросмотр с формой, открытой через DI. Выберите сотрудника в форме.",
+                "Compare the preview with the DI form. Choose a colleague in the form.");
             panel.Children.Add(new LabPeopleView());
         }
         else
         {
+            _status.Text = Pick("Выберите команду и сотрудника. Откройте форму ещё раз и сравните номер сервиса.",
+                "Pick a team and a colleague. Reopen the form to compare service IDs.");
+            panel.Children.Add(Heading(Pick("Приглашение в проект", "Project invitation")));
             panel.Children.Add(Label(Pick("Команда", "Team")));
             panel.Children.Add(team);
         }
@@ -207,8 +220,9 @@ internal sealed class StateLab : IAsyncDisposable
             ? Pick("Динамический код доступен", "Dynamic code is supported")
             : Pick("Динамический код недоступен", "Dynamic code is unavailable");
         return Panel(Heading(Pick("Проверка регистраций", "Registration check")),
-            Label(Pick("Проверьте обе точки входа в опубликованном приложении.",
-                "Test both targets in the published application.")),
+            Label(Pick(
+                "Откройте черновик, вернитесь назад и выберите сотрудника в форме. Повторите после публикации AOT.",
+                "Open the draft, go back and choose a colleague in the form. Repeat after AOT publishing.")),
             ActionButton(Pick("Открыть страницу", "Open page"), async () =>
             {
                 var result = await Navigation.PushAsync(AppShellPages.LabNote);

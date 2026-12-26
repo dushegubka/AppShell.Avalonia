@@ -110,6 +110,18 @@ internal sealed class MailWorkspace : Grid, IAsyncDisposable
         LayoutPanes();
     }
 
+    internal async void Inbox()
+    {
+        if (_current is not null && _session.Navigation.Current.CurrentContent is not MailReader)
+        {
+            if (!await Navigate(() => _session.Navigation.GoBackAsync(), "Back"))
+                return;
+        }
+
+        if (CanGoBack)
+            Back();
+    }
+
     internal void Back() => _ = Navigate(() => _session.Navigation.GoBackAsync(), "Back");
 
     private async void Open(MailMessage message)
@@ -143,10 +155,12 @@ internal sealed class MailWorkspace : Grid, IAsyncDisposable
         _ = Navigate(() => _session.Navigation.PushAsync(new ShellPageRequest(Page(control))), "Push");
     }
 
-    private async void Sent()
+    private async void Sent(string text)
     {
         if (await Navigate(() => _session.Navigation.GoBackAsync(), "Back"))
         {
+            if (_session.Navigation.Current.CurrentContent is MailReader reader)
+                reader.AppendReply(text);
             _status.IsVisible = true;
             _inspector.Record("Reply");
         }

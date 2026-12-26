@@ -19,6 +19,11 @@ internal sealed class LayoutEditor : StackPanel
     private readonly ComboBox _labels = Choice(new[]
         { Pick("Всегда", "Always"), Pick("При выборе", "Selected"), Pick("Скрыть", "Never") });
 
+    private readonly TextBlock _hint = new()
+    {
+        TextWrapping = TextWrapping.Wrap, Foreground = Brush.Parse("#464C68"), FontSize = 13
+    };
+
     private readonly CheckBox _floating = new() { Content = Pick("Плавающее меню", "Floating menu") };
     private const int MaximumWidth = 1920;
     private readonly List<(ComboBox Menu, NumericUpDown? Width)> _fields = [];
@@ -70,7 +75,8 @@ internal sealed class LayoutEditor : StackPanel
         }
 
         Children.Add(kinds);
-        Children.Add(Row(Pick("Все виды", "All types"), _menu));
+        Children.Add(Row(Pick("Все виды", "All types") + " (15)", _menu));
+        Children.Add(_hint);
         Children.Add(Row(Pick("Размещение", "Placement"), _placement));
         Children.Add(Row(Pick("Подписи", "Labels"), _labels));
         Children.Add(_floating);
@@ -147,11 +153,13 @@ internal sealed class LayoutEditor : StackPanel
 
     private void RebuildRows()
     {
+        _updating = true;
         _fields.Clear();
         _thresholds.Children.Clear();
         for (var index = 0; index < _rules.Count; index++)
             _thresholds.Children.Add(CreateRow(index));
         _add.IsEnabled = _rules.Count <= MaximumWidth;
+        _updating = false;
     }
 
     private Grid CreateRow(int index)
@@ -239,11 +247,17 @@ internal sealed class LayoutEditor : StackPanel
         _updating = true;
         var width = Math.Clamp(Math.Round(value), field.Minimum, field.Maximum);
         field.Value = width;
+        if ((double)width == _rules[index].MinWidth)
+        {
+            _updating = false;
+            return;
+        }
+
         var rule = _rules[index];
         _rules[index] = new NavigationLayout
         {
             MinWidth = (double)width, Menu = rule.Menu, Placement = rule.Placement,
-            Labels = rule.Labels, IsFloating = rule.IsFloating
+            Labels = rule.Labels, IsFloating = rule.IsFloating, GroupDisplay = rule.GroupDisplay
         };
         if (index > 1)
             _fields[index - 1].Width!.Maximum = width - 1;
@@ -255,20 +269,54 @@ internal sealed class LayoutEditor : StackPanel
 
     private static NavigationLayout Default(double width, NavigationMenu menu) => new()
     {
-        MinWidth = width, Menu = menu,
+        MinWidth = width, Menu = menu, IsFloating = menu == NavigationMenu.Dock,
         Placement = menu switch
         {
-            NavigationMenu.Tabs or NavigationMenu.MegaMenu or NavigationMenu.Segmented => Dock.Top,
+            NavigationMenu.Tabs or NavigationMenu.MegaMenu or NavigationMenu.Segmented or NavigationMenu.Stepper
+                or NavigationMenu.Grid => Dock.Top,
             NavigationMenu.Bar or NavigationMenu.Dock or NavigationMenu.Radial => Dock.Bottom,
             _ => Dock.Left
         },
+        GroupDisplay = menu is NavigationMenu.Bar or NavigationMenu.Rail or NavigationMenu.Dock
+            or NavigationMenu.Tabs or NavigationMenu.Segmented or NavigationMenu.Stepper
+            ? GroupDisplay.Flat
+            : GroupDisplay.Auto,
         Labels = menu == NavigationMenu.Rail ? NavigationLabels.Never : NavigationLabels.Always
+    };
+
+    private static string Description(NavigationMenu menu) => menu switch
+    {
+        NavigationMenu.Bar => Pick("Панель с иконками над подписями.", "A bar with icons above the labels."),
+        NavigationMenu.Rail => Pick("Узкая полоса с иконками разделов.", "A narrow rail of section icons."),
+        NavigationMenu.Sidebar => Pick("Боковая панель с названиями разделов.", "A wide sidebar with section names."),
+        NavigationMenu.Tabs => Pick("Вкладки подчёркивают открытый раздел.", "An underline marks the active tab."),
+        NavigationMenu.Drawer => Pick("Откройте выдвижную панель кнопкой меню.",
+            "Use the menu button to open the drawer."),
+        NavigationMenu.Dock => Pick("Панель поверх страницы всегда плавает.", "The dock always floats over the page."),
+        NavigationMenu.Segmented => Pick("Равные сегменты для быстрого перехода.",
+            "Equal segments for switching sections."),
+        NavigationMenu.Tree => Pick("Раскрывайте группы независимо друг от друга.", "Expand several branches at once."),
+        NavigationMenu.Stepper => Pick("Переход между пронумерованными шагами.", "Navigate between numbered steps."),
+        NavigationMenu.Grid => Pick("Плитки разделов переносятся по ширине.",
+            "Section tiles wrap as the width changes."),
+        NavigationMenu.Launcher => Pick("Откройте меню и найдите раздел поиском.",
+            "Open the launcher to search sections."),
+        NavigationMenu.MegaMenu => Pick("Нажмите группу, чтобы увидеть столбцы разделов.",
+            "Open a group to view its columns."),
+        NavigationMenu.Accordion => Pick("При раскрытии группы соседняя закрывается.",
+            "Opening one group collapses its sibling."),
+        NavigationMenu.DualRail => Pick("Выберите группу, затем раздел во второй панели.",
+            "Choose a group, then a section on the second rail."),
+        NavigationMenu.Radial => Pick("Круговое меню переходит в столбцы в узком окне.",
+            "The circular menu uses columns in narrow windows."),
+        _ => throw new ArgumentOutOfRangeException(nameof(menu))
     };
 
     private void ChangeMenu(int index, NavigationMenu menu)
     {
-        _rules[index] = Default(_rules[index].MinWidth, menu);
-        _changed(null);
+        var width = (int)_rules[index].MinWidth;
+        _rules[index] = Default(width, menu);
+        _changed(index == ActiveIndex ? null : width == 0 ? 320 : width);
     }
 
     private void Edit()
@@ -278,7 +326,8 @@ internal sealed class LayoutEditor : StackPanel
         _rules[ActiveIndex] = new NavigationLayout
         {
             MinWidth = Active.MinWidth, Menu = Active.Menu, Placement = _sides[_placement.SelectedIndex],
-            Labels = (NavigationLabels)_labels.SelectedIndex, IsFloating = _floating.IsChecked == true
+            Labels = (NavigationLabels)_labels.SelectedIndex, IsFloating = _floating.IsChecked == true,
+            GroupDisplay = Active.GroupDisplay
         };
         _changed(null);
     }
@@ -288,8 +337,10 @@ internal sealed class LayoutEditor : StackPanel
         _updating = true;
         _width = width;
         _menu.SelectedItem = Active.Menu;
+        _hint.Text = Description(Active.Menu);
         _placement.SelectedIndex = Array.IndexOf(_sides, Active.Placement);
         _labels.SelectedIndex = (int)Active.Labels;
+        _floating.IsEnabled = Active.Menu != NavigationMenu.Dock;
         _floating.IsChecked = Active.IsFloating;
         for (var i = 0; i < _rules.Count; i++)
         {

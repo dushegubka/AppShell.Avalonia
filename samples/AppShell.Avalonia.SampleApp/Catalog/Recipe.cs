@@ -25,4 +25,10 @@ internal sealed class Recipe
     [JsonIgnore] public string Description => Pick(RussianDescription, EnglishDescription);
     [JsonIgnore] public string Explanation => Pick(RussianExplanation, EnglishExplanation);
     [JsonIgnore] public string Group => Pick(RussianGroup, EnglishGroup);
+
+    public int Level { get; init; }
+    public string RussianHint { get; init; } = string.Empty;
+    public string EnglishHint { get; init; } = string.Empty;
+    [JsonIgnore]
+    public string Hint => EnglishHint.Length > 0 ? Pick(RussianHint, EnglishHint) : Description;
 }

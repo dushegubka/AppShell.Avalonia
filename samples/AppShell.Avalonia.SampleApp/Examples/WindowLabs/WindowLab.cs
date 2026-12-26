@@ -16,6 +16,7 @@ internal sealed class WindowLab
     private readonly RecipeId _recipe;
     private readonly LabPane _first;
     private readonly PaneFocus? _focus;
+    private readonly PaneFocus _activeStream = new();
     private readonly SharedEditor? _editor;
     private readonly Grid _panes = new() { ColumnDefinitions = new ColumnDefinitions("*,*") };
     private readonly Grid _switcher = new() { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 };
@@ -40,7 +41,7 @@ internal sealed class WindowLab
             ? Pick("A в примере. B откроется в отдельном окне Windows.",
                 "A is here. B opens in a separate Windows window.")
             : Pick("Две сессии AppShell в одном окне.", "Two AppShell sessions in one window.");
-        _focus = desktop ? null : new PaneFocus();
+        _focus = desktop ? null : _activeStream;
         _first = new LabPane(new AppShellSession { DefaultToastDuration = TimeSpan.FromSeconds(4) }, Title(false));
         _panes.Children.Add(_first.View);
         _open = ActionButton(
@@ -59,6 +60,7 @@ internal sealed class WindowLab
         View.Children.Add(_panes);
         _panes.SizeChanged += (_, _) => Layout();
         View.DetachedFromVisualTree += Exit;
+        if (desktop && recipe == RecipeId.WindowFocus) View.AttachedToVisualTree += AttachMonitor;
 
         switch (recipe)
         {
@@ -66,9 +68,12 @@ internal sealed class WindowLab
                 _editor = new SharedEditor(_first.Body);
                 break;
             case RecipeId.WindowDrafts:
+                _first.Body.Children.Add(Guide(Pick(
+                    "Сохраните один документ в B и закройте B. Для оставшихся двух документов появится один вопрос.",
+                    "Save one draft in B, then close B. You should see a single prompt for both remaining drafts.")));
                 _first.Body.Children.Add(Label(Pick(
-                    "Закройте B, чтобы проверить сразу три документа. Галочка в B добавит фоновую правку во время подтверждения.",
-                    "Close B to check all three documents. Select the checkbox in B to simulate an edit during confirmation.")));
+                    "Отметьте «Правка во время подтверждения». Даже после согласия окно останется открытым, чтобы сохранить новую правку.",
+                    "Select Edit during confirmation. Even if you confirm, B will stay open to protect the new change.")));
                 break;
             default:
                 Fill(_first, false);
@@ -114,6 +119,7 @@ internal sealed class WindowLab
                 _open.Content = Pick("Перейти в B", "Switch to B");
             }
 
+            if (_window is { WindowState: WindowState.Minimized }) _window.WindowState = WindowState.Normal;
             _window?.Activate();
             Show(true);
             return;
@@ -162,7 +168,7 @@ internal sealed class WindowLab
                 WindowExamples.Document(pane, secondary);
                 break;
             case RecipeId.WindowFocus:
-                WindowExamples.Monitor(pane, secondary, _focus);
+                WindowExamples.Monitor(pane, secondary, _activeStream, _focus is null);
                 break;
             case RecipeId.WindowDrafts:
                 _drafts = new DraftSet(pane);
@@ -240,9 +246,25 @@ internal sealed class WindowLab
         }
     }
 
+    private void AttachMonitor(object? sender, VisualTreeAttachmentEventArgs args)
+    {
+        if (TopLevel.GetTopLevel(View) is Window window)
+        {
+            window.Activated += ActivateFirst;
+            View.DetachedFromVisualTree += (_, _) => window.Activated -= ActivateFirst;
+        }
+
+        void ActivateFirst(object? source, EventArgs e) => _activeStream.Select(false);
+    }
+
     private void ConfigureWindow(Window window)
     {
         window.Title = Title(true);
+        if (_recipe == RecipeId.WindowFocus)
+        {
+            window.Activated += (_, _) => _activeStream.Select(true);
+        }
+
         window.RequestedThemeVariant = ThemeVariant.Light;
         window.Width = 440;
         window.Height = 520;
@@ -290,6 +312,7 @@ internal sealed class WindowLab
         _editor?.Return();
         _drafts = null;
         _approved = false;
+        _activeStream.Select(false);
         _open.IsEnabled = true;
         _open.Content = _recipe == RecipeId.EditorHandoff
             ? Pick("Передать права B", "Transfer rights to B")

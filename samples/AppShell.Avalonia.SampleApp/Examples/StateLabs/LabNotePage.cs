@@ -12,8 +12,14 @@ internal sealed class LabNotePage : ContentPage
         DataContext = note;
         Header = Pick("Черновик", "Draft");
         var editor = new TextBox { Text = note.Draft, AcceptsReturn = true, MinHeight = 68 };
-        editor.TextChanged += (_, _) => note.Draft = editor.Text ?? string.Empty;
-        Loaded += (_, _) => editor.Text = note.Draft;
+        editor.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == TextBox.TextProperty)
+            {
+                note.Draft = editor.Text ?? string.Empty;
+            }
+        };
+        note.Restored += text => editor.Text = text;
         Content = LabUi.Panel(LabUi.Label(Pick("Текст заметки", "Note text")), editor);
     }
 }

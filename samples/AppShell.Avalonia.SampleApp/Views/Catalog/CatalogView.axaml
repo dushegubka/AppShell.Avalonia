@@ -43,7 +43,7 @@
     </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*">
-    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Shell.Edge}" Padding="14,4">
+    <Border x:Name="AppBar" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Shell.Edge}" Padding="14,4">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Path Fill="{DynamicResource Shell.Accent}" Data="M0 7 L13 0 26 7 13 14 Z M6 7 L13 11 20 7 13 3 Z M0 12 L3 10 13 16 23 10 26 12 13 20 Z M0 18 L3 16 13 22 23 16 26 18 13 26 Z" VerticalAlignment="Center"/>

@@ -32,13 +32,15 @@ internal static class LifeLabsFactory
                     "Return to the screen and compare the run counts."))
             }
         });
-        var shell = new AppShell { Session = session, Items = { main, report }, SelectedIndex = 0 };
+        var shell = new AppShell { IsAdaptive = false, Session = session, Items = { main, report }, SelectedIndex = 0 };
         var host = new AppShellOverlayHost
         {
             Session = session,
             Content = shell,
             ApplySafeAreaPadding = false
         };
+        host.Resources["AppShell.Overlay.ConfirmLabel"] = Pick("Подтвердить", "Confirm");
+        host.Resources["AppShell.Overlay.CancelLabel"] = Pick("Отмена", "Cancel");
         var switchPage = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,

@@ -113,6 +113,7 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
             if (page is LibraryPage libraryPage)
             {
                 libraryPage.DetailChanged += DeferBackHandler;
+                libraryPage.ExpandedChanged += Expand;
             }
 
             host.Children.Add(page);
@@ -134,6 +135,16 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
         }
     }
 
+    private void Expand(bool expanded)
+    {
+        if (Shell.SelectedSection?.CurrentPage is { } page)
+        {
+            global::AppShell.Avalonia.Controls.AppShell.SetIsNavigationVisible(page, !expanded);
+        }
+
+        AppBar.IsVisible = !expanded;
+    }
+
     private void Open(Recipe item) => Open(item, false);
 
     private void Open(Recipe item, bool showCode)
@@ -151,7 +162,7 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
 
     private void Search()
     {
-        if (SearchHost.IsVisible)
+        if (SearchHost.IsVisible || !AppBar.IsVisible)
         {
             return;
         }
@@ -192,6 +203,10 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
             CloseSearch();
             args.Handled = true;
         }
+        else if (args.Key == Key.Escape && !AppBar.IsVisible && _active is LibraryPage library)
+        {
+            args.Handled = library.Back();
+        }
     }
 
     // A native back request must reach the active demo and its overlay host first.
@@ -219,7 +234,7 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
             CloseSearch();
             args.Handled = true;
         }
-        else if (_active is LibraryPage { Current: not null } library)
+        else if (_active is LibraryPage library)
         {
             args.Handled = library.Back();
         }

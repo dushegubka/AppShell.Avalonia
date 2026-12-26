@@ -1,6 +1,7 @@
 using AppShell.Avalonia.SampleApp.Catalog;
 using AppShell.Avalonia.SampleApp.Examples;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Input.Platform;
@@ -19,27 +20,31 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
         InitializeComponent();
         _item = item;
         _gallery = gallery;
-        _csharp = item.Xaml.Length == 0;
+        _csharp = string.IsNullOrWhiteSpace(item.Xaml);
         Breadcrumb.Text = (gallery ? Pick("Галерея", "Gallery") : Pick("Рецепты", "Recipes")) + "  /  " + item.Group;
         Caption.Text = item.Title;
-        Instruction.Text = item.Description;
+        Instruction.Text = item.Hint;
+        Description.Text = item.Description;
         Explanation.Text = item.Explanation;
-        DetailsTitle.Text = item.Title;
+        DetailsTitle.Text = Pick("Как это работает", "How it works");
         OpenDemo.Content = Pick("Открыть демо", "Open demo");
-        FirstTab.Content = gallery ? Pick("Пример", "Example") : Pick("Демо", "Demo");
-        SecondTab.Content = gallery ? "XAML" : Pick("Код", "Code");
-        ThirdTab.Content = gallery ? "C#" : Pick("Разбор", "Explanation");
-        Markup.IsEnabled = item.Xaml.Length > 0;
-        CSharp.IsEnabled = item.Code.Length > 0;
-        SecondTab.IsEnabled = !gallery || Markup.IsEnabled;
-        ThirdTab.IsEnabled = !gallery || CSharp.IsEnabled;
-        ToolTip.SetTip(ReturnButton, Pick("Назад", "Back"));
-        ToolTip.SetTip(ResetButton, Pick("Сбросить", "Reset"));
-        ToolTip.SetTip(ExpandButton, Pick("Развернуть", "Expand"));
-        ToolTip.SetTip(CollapseButton, Pick("Свернуть", "Collapse"));
+        FirstTab.Content = Pick("Демо", "Demo");
+        SecondTab.Content = Pick("Код", "Code");
+        ThirdTab.Content = Pick("Разбор", "Details");
+        Languages.IsVisible = !_csharp && !string.IsNullOrWhiteSpace(item.Code);
+        LanguageName.IsVisible = !Languages.IsVisible;
+        LanguageName.Text = _csharp ? "C#" : "XAML";
+        LabelIcon(ReturnButton, Pick("Назад", "Back"));
+        LabelIcon(ResetButton, Pick("Сбросить демо", "Reset demo"));
+        LabelIcon(ExpandButton, Pick("Развернуть демо", "Expand demo"));
+        LabelIcon(CollapseButton, Pick("Свернуть демо", "Collapse demo"));
         SetFavorite(book.IsSaved(item.Id));
         SaveButton.Click += (_, _) => SetFavorite(book.Toggle(item.Id));
-        ReturnButton.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
+        ReturnButton.Click += (_, _) =>
+        {
+            SetExpanded(false);
+            BackRequested?.Invoke(this, EventArgs.Empty);
+        };
         ResetButton.Click += async (_, _) =>
         {
             var previous = Demo.Content;
@@ -57,10 +62,18 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
         OpenDemo.Click += (_, _) => SelectTab(FirstTab);
         SizeChanged += (_, args) => Adapt(args.NewSize);
         Demo.Content = RecipeFactory.Create(item.Id);
-        SelectTab(showCode ? (SecondTab.IsEnabled ? SecondTab : ThirdTab) : FirstTab);
+        SelectTab(showCode ? SecondTab : FirstTab);
     }
 
     public event EventHandler? BackRequested;
+
+    internal event Action<bool>? ExpandedChanged;
+
+    private static void LabelIcon(Button button, string label)
+    {
+        AutomationProperties.SetName(button, label);
+        ToolTip.SetTip(button, label);
+    }
 
     private void SetFavorite(bool saved)
     {
@@ -68,7 +81,7 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
             ? "M11,1 L14,8 22,9 16,15 17,22 11,18 4,22 6,15 1,9 8,8 Z"
             : "M3,1 H18 V21 L10.5,16 3,21 Z");
         FavoriteIcon.Fill = saved ? FavoriteIcon.Stroke : null;
-        ToolTip.SetTip(SaveButton, saved
+        LabelIcon(SaveButton, saved
             ? Pick("Удалить из избранного", "Remove from favorites")
             : Pick("Добавить в избранное", "Add to favorites"));
     }
@@ -79,12 +92,11 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
         SecondTab.Classes.Set("current", tab == SecondTab);
         ThirdTab.Classes.Set("current", tab == ThirdTab);
         Frame.IsVisible = tab == FirstTab;
-        Details.IsVisible = !_gallery && tab == ThirdTab;
-        Source.IsVisible = !Frame.IsVisible && !Details.IsVisible;
-        ResetButton.IsVisible = ExpandButton.IsVisible = Frame.IsVisible;
+        Details.IsVisible = tab == ThirdTab;
+        Source.IsVisible = tab == SecondTab;
         if (Source.IsVisible)
         {
-            ShowSource(_gallery ? tab == ThirdTab : _csharp);
+            ShowSource(_csharp);
         }
 
         Adapt(Bounds.Size);
@@ -93,7 +105,6 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
     private void ShowSource(bool csharp)
     {
         _csharp = csharp;
-        Languages.IsVisible = !_gallery;
         Markup.Classes.Set("primary", !csharp);
         CSharp.Classes.Set("primary", csharp);
         Snippet.Text = csharp ? _item.Code : _item.Xaml;
@@ -101,24 +112,36 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
         CopyButton.Content = Pick("Копировать", "Copy");
     }
 
-    private void SetExpanded(bool expanded)
+    internal void SetExpanded(bool expanded)
     {
-        Heading.IsVisible = !expanded;
+        if (CollapseButton.IsVisible == expanded)
+        {
+            return;
+        }
+
+        Toolbar.IsVisible = Caption.IsVisible = !expanded;
         CollapseButton.IsVisible = expanded;
         Adapt(Bounds.Size);
+        ExpandedChanged?.Invoke(expanded);
     }
 
     private void Adapt(Size size)
     {
         var narrow = size.Width < 580;
-        var shortPage = size.Height < 490;
-        Page.Margin = CollapseButton.IsVisible ? default :
-            narrow || shortPage ? new Thickness(10, 4, 10, 10) : new Thickness(26, 12, 26, 22);
-        Tabs.Width = Math.Clamp(size.Width - 20, 0, 318);
-        Caption.FontSize = narrow || shortPage ? 21 : 31;
-        Caption.MaxLines = shortPage ? 1 : 3;
-        Instruction.IsVisible = !_gallery && !shortPage;
-        OpenDemo.IsVisible = !Frame.IsVisible && !shortPage && narrow;
+        var compact = narrow || size.Height < 510;
+        var expanded = CollapseButton.IsVisible;
+        Page.Margin = expanded ? default :
+            compact ? new Thickness(8, 2, 8, 8) : new Thickness(24, 10, 24, 20);
+        Heading.Spacing = compact ? 2 : 7;
+        Caption.FontSize = compact ? 20 : 29;
+        Caption.LetterSpacing = compact ? -0.3 : -0.7;
+        Instruction.FontSize = compact ? 14 : 16;
+        Instruction.LineHeight = compact ? 18 : 22;
+        Intro.MaxHeight = Math.Max(56, size.Height * 0.38);
+        Tabs.Width = Math.Clamp(size.Width - Page.Margin.Left - Page.Margin.Right - 80, 0, 330);
+        ResetButton.IsVisible = Frame.IsVisible;
+        ExpandButton.IsVisible = Frame.IsVisible && !expanded;
+        OpenDemo.IsVisible = !Frame.IsVisible && size.Height >= 490 && narrow;
     }
 
     public ValueTask DisposeAsync()
