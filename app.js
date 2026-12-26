@@ -51,7 +51,7 @@ function layoutPreview() {
     const sections = [['blocks',T('Обзор','Overview')],['life',T('Отчёты','Reports')],['settings',T('Настройки','Settings')]];
     const menu = compact => sections.map(([symbol,label],i)=>
         `<span class="${i===1?'current':''}">${icon(symbol,15)}${compact?'':label}</span>`).join('');
-    const report = `<div class="report-plot"><b>${T('Продажи за май','May sales')}</b>
+    const report = `<div class="report-plot"><b>${T('Отчёты','Reports')}</b>
         <svg viewBox="0 0 220 65" preserveAspectRatio="none" fill="none">
           <path d="M0 49 23 43 40 47 68 29 86 37 112 22 134 26 160 10 182 18 215 5V65H0Z" fill="currentColor" opacity=".1"/>
           <path d="M0 49 23 43 40 47 68 29 86 37 112 22 134 26 160 10 182 18 215 5" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
@@ -65,31 +65,31 @@ function layoutPreview() {
 
 function homeHighlights() {
     const link = (slug, label) => go('docs/'+slug, label+icon('down',16),'highlight-link');
-    const snippet = (file,code) => `<figure><figcaption>${file}</figcaption>
+    const snippet = (label,code) => `<figure><figcaption>${label}</figcaption>
         <pre><code>${highlight(code)}</code></pre></figure>`;
     const details = [
         ['navigation','layers','История каждого раздела|History per section',
-            'Из карточки заказа переключитесь в каталог, чтобы сверить цену. Когда вернётесь в раздел заказов, перед вами будет та же карточка.|Switch from an order to the catalog to check a price. When you return to Orders, the same order is still open.'],
+            'При возврате в раздел открывается та же страница. Кнопка «Назад» ведёт по истории этого раздела.|When you return to a section, you see the same page. Back takes you through that section’s history.'],
         ['overlays','windows','Адаптивные формы|Adaptive forms',
-            'Покажите фильтры в нижней панели на телефоне и в диалоге на компьютере. При смене ширины выбранные значения сохранятся.|Show filters in a bottom sheet on a phone and a dialog on desktop. Selections survive the switch when the window resizes.'],
+            'Форму можно настроить так, чтобы при изменении ширины окна она переключалась между диалогом и нижней панелью. Введённые данные сохраняются.|The same form can appear in a dialog or a bottom sheet. When the window changes size, AppShell can switch between them while preserving user input.'],
         ['lifecycle','life','Управление загрузкой данных|Data loading and lifecycle',
-            'Обновляйте график, пока страница видна, и перезапускайте запрос при смене периода. Для каждой операции задайте условия запуска и отмены.|Keep a chart up to date while its page is visible and restart the request when the date range changes. Choose when each operation starts and stops.']
+            'Для каждой операции можно задать, когда её запускать, отменять и повторять. Условия зависят от состояния страницы, активности окна и изменений данных.|For each operation, you can choose when it starts, stops, or restarts based on page state, window activity, and data changes.']
     ];
     return `<section class="highlights" aria-labelledby="highlights-title">
         <h2 id="highlights-title">${T('Основные функции AppShell','Core AppShell features')}</h2>
         <div class="highlight-grid">
           <div class="highlight-layout">
             <h3>${T('Адаптивное меню навигации','Adaptive navigation menu')}</h3>
-            <p>${T('Задайте в XAML, при какой ширине нижнее меню сменится боковым. AppShell перестроит навигацию без пересоздания открытой страницы.','In XAML, set the window width at which the bottom bar switches to a sidebar. AppShell rearranges navigation without recreating the open page.')}</p>
+            <p>${T('В XAML задайте пороги ширины окна, вид и расположение меню. При смене раскладки AppShell сохраняет текущую страницу.','Define width thresholds, menu types, and placement in XAML. AppShell keeps the current page when the layout changes.')}</p>
             <div class="highlight-links">${link('layouts',T('15 видов меню','15 menu types'))}${link('themes',T('Свои стили и шаблоны','Custom styles and templates'))}</div>
             ${layoutPreview()}
           </div>
           <div class="highlight-result">
             <h3>${T('Возврат данных во ViewModel','Returning data to a ViewModel')}</h3>
-            <p>${T('Передайте номер заказа на страницу доставки и получите выбранный способ через await. Генератор создаст типизированный адрес страницы, а компилятор проверит типы аргумента и результата.','Pass an order number to the shipping page and await the selected method. The generator creates the page target so the compiler can check both input and result types.')}</p>
+            <p>${T('ViewModel может передать данные при открытии страницы и дождаться результата через await. Компилятор проверяет типы входных данных и результата.','A ViewModel can pass data to a page when it opens and await the result. The compiler checks both the input and result types.')}</p>
             <div class="highlight-code">
-              ${snippet('OrdersViewModel.cs','var result = await _nav.PushForResultAsync(\n    AppShellPages.Shipping, number, ct);')}
-              ${snippet('ShippingViewModel.cs','await _context.CompleteAsync(method);')}
+              ${snippet(T('Вызывающая ViewModel','Calling ViewModel'),'var result = await _nav.PushForResultAsync(\n    target, input, ct);')}
+              ${snippet(T('ViewModel открытой страницы','Destination ViewModel'),'await _context.CompleteAsync(value);')}
             </div>
             <div class="highlight-links">${link('toolkit',T('Пример целиком','Full example'))}${link('generator',T('Как работает генератор','How generation works'))}</div>
           </div>
@@ -151,7 +151,7 @@ function home() {
     return `<section class="hero"><div class="wrap hero-grid">
         <div class="intro"><div class="eyebrow"><span>v1.0.0</span> Avalonia 12 <i></i> .NET 11</div>
         <h1>AppShell<span>.Avalonia</span></h1>
-        <p>${T('Адаптивные меню, навигация и формы для Avalonia. Из ViewModel заказа можно открыть список способов доставки и получить выбранный вариант без подписки на события.','Adaptive menus, navigation and forms for Avalonia. The order ViewModel can open a list of shipping methods and get the selected method without subscribing to events.')}</p>
+        <p>${T('AppShell — библиотека навигации для Avalonia. Она адаптирует меню к ширине окна, хранит историю переходов для каждого раздела и управляет диалогами и панелями.','AppShell is a navigation library for Avalonia. It adapts menus to the window width, keeps a separate navigation history for each section, and manages dialogs and panels.')}</p>
         <ul class="hero-benefits">
           <li>${icon('check',16)}${T('Без привязки к MVVM-библиотеке','Independent of MVVM frameworks')}</li>
           <li>${icon('check',16)}${go('docs/toolkit',T('Совместимость с CommunityToolkit.Mvvm','Compatible with CommunityToolkit.Mvvm'))}</li>
