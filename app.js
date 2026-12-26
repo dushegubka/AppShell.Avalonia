@@ -8,9 +8,9 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const href = (path = '',lang = ui.lang) => '#/'+lang+'/'+path;
 const go = (path, label, cls='') => `<a href="${href(path)}" class="${cls}">${label}</a>`;
-const titles = () => [T('Обзор','Overview'),T('Документация','Docs'), 'API', 'Handbook',T('Курс','Course')];
+const titles = () => [T('Обзор','Overview'),T('Документация','Docs'), 'API', 'Handbook',T('Курс','Course'),'Playground'];
 
-const pathsNav = ['','docs','api','handbook','course'];
+const pathsNav = ['','docs','api','handbook','course','playground'];
 const brand = () => go('',`<img src="assets/mark.svg" width="36" height="38" alt="">AppShell`,'brand');
 const nameOf = typ => typ.name.split('.').slice(typ.name.includes('>.')?-2:-1).join('.');
 const typeLink = typ => 'api/'+typ.id;
@@ -147,6 +147,18 @@ function filterFeatures(input){
         : T('Ничего не найдено. Попробуйте другое слово или очистите поиск.','No features found. Try another word or clear the search.');
 }
 
+function playground() {
+    const url='./sample/?lang='+ui.lang;
+    return `<section class="playground">
+      <div class="playground-tools">
+        <h1>Playground</h1>
+        ${go('handbook/expert','Expert · '+expertRecipes.length,'text-link')}
+        <a class="text-link" href="${url}" target="_blank" rel="noopener">${T('В новой вкладке','Open in new tab')} ↗</a>
+      </div>
+      <iframe src="${url}" title="AppShell SampleApp" allow="clipboard-write; fullscreen" allowfullscreen></iframe>
+    </section>`;
+}
+
 function home() {
     return `<section class="hero"><div class="wrap hero-grid">
         <div class="intro"><div class="eyebrow"><span>v1.0.0</span> Avalonia 12 <i></i> .NET 11</div>
@@ -160,7 +172,7 @@ function home() {
           <li>${icon('check',16)}Native AOT</li>
         </ul>
         <div class="actions">${go('docs/start',icon('book')+T('Начать работу','Get started'),'button primary')}${go('course',icon('code')+T('Открыть курс','Read the course'),'button secondary')}
-          <a class="button secondary" href="./sample/" target="_blank" rel="noopener" aria-label="${T('Открыть Playground в новой вкладке','Open Playground in a new tab')}"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 3 16 10 5 17Z"/></svg>Playground</a>
+          <a class="button secondary" href="${href('playground')}"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 3 16 10 5 17Z"/></svg>Playground</a>
           <button id="show-features" aria-controls="features-title">${T('Все возможности','All features')}${icon('down',16)}</button>
         </div>
         <div class="install"><span aria-hidden="true">$</span><code>${pkg}</code>${codeButton()}</div>
@@ -538,6 +550,7 @@ async function render() {
     const rec=ui.route==='handbook';
     let body, title;
     if(!ui.route) body=home();
+    else if(ui.route==='playground'){body=playground();title='Playground';}
     else if(ui.route==='course'){
         const chapter=course.chapters.find(x=>x.id===ui.page);
         if(!ui.page||ui.page==='overview'){ui.page='overview';body=courseHome();title=t(course.title);}
@@ -630,6 +643,7 @@ function doSearch(){
         const score=!q?base:key===q?100:key.startsWith(q)?80:key.includes(q)?60:base;
         results.push({path,title,subtitle,score});
     }
+    add('playground','Playground','SampleApp','Playground WebAssembly WASM SampleApp демо примеры конструктор',25);
     add('handbook/advanced',advancedTitle(),'Handbook','Сложные кейсы сценарии advanced cases workflows',24);
     add('handbook/expert','Expert','Handbook','Экспертные рецепты Expert scenarios',25);
     add('course',t(course.title),titles()[4],['курс course',course.title,course.name,course.description].join(' '),22);
