@@ -88,10 +88,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
         if (_shell is not null)
         {
             _shell.Control.PropertyChanged += OnShellPropertyChanged;
-            if (_shell.NavigationMenu is not null)
-            {
-                ApplyLayout(_shell);
-            }
+            ApplyLayout(_shell);
         }
     }
 
@@ -482,6 +479,10 @@ internal sealed class NavigationOverflowPanel : StackPanel
         {
             UpdateMenuLabels();
             UpdateKeyboardTarget();
+        }
+        else if (change.Property == TabControl.TabStripPlacementProperty && _shell is { NavigationMenu: null } shell)
+        {
+            ApplyLayout(shell);
         }
         else if (change.Property == KeyboardNavigation.TabOnceActiveElementProperty)
         {
