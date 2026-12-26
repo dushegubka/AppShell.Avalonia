@@ -4,7 +4,7 @@
 
 [![Build and test](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dushegubka/AppShell.Avalonia/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/dushegubka/AppShell.Avalonia?label=Release&color=245bed&cacheSeconds=300)](https://github.com/dushegubka/AppShell.Avalonia/releases/latest) [![NuGet](https://img.shields.io/nuget/v/Dushegubka.AppShell.Avalonia?label=NuGet&color=245bed&cacheSeconds=300)](https://www.nuget.org/packages/Dushegubka.AppShell.Avalonia) [![MIT](https://img.shields.io/badge/license-MIT-42567a)](https://github.com/dushegubka/AppShell.Avalonia/blob/main/LICENSE)
 
-**AppShell.Avalonia** — библиотека навигации для приложений на Avalonia 12 и .NET 11. В XAML вы задаёте разделы и меню. Из ViewModel можно открывать страницы и формы, передавать им данные и получать результат через `await`. Типы входных данных и результата проверяет компилятор.
+**AppShell.Avalonia** — библиотека навигации для приложений на Avalonia 12 и .NET 11. Она управляет переходами между страницами, историей навигации, адаптивными меню, диалогами и выдвижными панелями. Поддерживает двустороннюю передачу типизированных данных между страницами и формами.
 
 ## Возможности
 
