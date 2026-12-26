@@ -36,12 +36,21 @@ jobs:
           global-json-file: source/global.json
       - name: Publish browser sample
         run: |
+          test -s "$GITHUB_WORKSPACE/site/index.html"
+          test ! -e "$GITHUB_WORKSPACE/site/sample"
+          if git ls-files '*.wasm' | grep -q .; then
+            echo '::error::Build the WebAssembly bundle in Actions instead of tracking binaries.'
+            exit 1
+          fi
           dotnet workload install wasm-tools --skip-manifest-update
           dotnet publish samples/AppShell.Avalonia.SampleApp/AppShell.Avalonia.SampleApp.csproj \
             -c Release -p:AppShellSampleBrowser=true -p:HandbookRoot="$GITHUB_WORKSPACE/site" -o artifacts/wasm-publish
-          test -s artifacts/wasm-publish/wwwroot/index.html
-          test -s "$GITHUB_WORKSPACE/site/index.html"
-          cp -RT artifacts/wasm-publish/wwwroot "$GITHUB_WORKSPACE/site/sample"
+          bundle=artifacts/wasm-publish/wwwroot
+          for asset in index.html main.js mark.svg _framework/dotnet.js; do
+            test -s "$bundle/$asset"
+          done
+          test -n "$(find "$bundle/_framework" -name '*.wasm' -print -quit)"
+          cp -RT "$bundle" "$GITHUB_WORKSPACE/site/sample"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
