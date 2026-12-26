@@ -28,13 +28,18 @@ internal static class MenuLabsFactory
             _ => MenuExamples.Build(shell, id)
         };
         shell.SelectedIndex = 0;
-        var hint = new Border
+        if (id != RecipeId.MoreMenu)
         {
-            Background = Brush.Parse("#EEF1FF"),
-            Padding = new Thickness(14, 10),
-            Child = Label(Instructions(id))
-        };
-        DockPanel.SetDock(hint, Dock.Top);
+            var hint = new Border
+            {
+                Background = Brush.Parse("#EEF1FF"),
+                Padding = new Thickness(14, 10),
+                Child = Label(Instructions(id))
+            };
+            DockPanel.SetDock(hint, Dock.Top);
+            body = new DockPanel { Children = { hint, body } };
+        }
+
         var frame = new Border
         {
             Background = Brushes.White,
@@ -42,7 +47,7 @@ internal static class MenuLabsFactory
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             ClipToBounds = true,
-            Child = new DockPanel { Children = { hint, body } }
+            Child = body
         };
         frame.DetachedFromVisualTree += async (_, _) => await session.DisposeAsync();
         return frame;
@@ -76,8 +81,6 @@ internal static class MenuLabsFactory
         RecipeId.ContentShade => Pick(
             "Откройте поиск и посмотрите на индикатор сервера. Закройте, включите затемнение шапки и повторите.",
             "Open Search and check the server indicator. Close Search, enable header dimming and try again."),
-        RecipeId.MoreMenu => Pick("При ширине 300 выберите «Ещё» → «Профиль». Проверьте, как меняется меню при 480.",
-            "At 300, select More → Profile. Switch to 480 to see how many sections fit."),
         RecipeId.SectionTree => Pick(
             "Раскройте «Офис» → «Отчёты» и выберите «Затраты». Кнопка сверху откроет продажи по Id.",
             "Expand Office → Reports and choose Costs. The button above opens Sales by ID."),

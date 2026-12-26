@@ -7,7 +7,9 @@ using global::Avalonia.Headless;
 using global::Avalonia.Input;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
+using global::AppShell.Avalonia.Controls.Sections;
 using global::AppShell.Avalonia.SampleApp.Examples;
+using global::AppShell.Avalonia.SampleApp.Views.Catalog;
 
 internal static class MenuActions
 {
@@ -77,20 +79,7 @@ internal static class MenuActions
                 ui.Wait(() => ui.Has("Open product"), "Back did not restore the catalog.");
                 break;
             case RecipeId.MoreMenu:
-                ui.Click("300");
-                var more = ui.All<Button>().Single(b => b.Name == "PART_OverflowButton");
-                ui.Click(more);
-                var flyout = (MenuFlyout)more.Flyout!;
-                ui.Wait(() => flyout.IsOpen, "More did not open.");
-                var profile = flyout.Items.OfType<MenuItem>().Last();
-                ui.Wait(() => profile.IsEffectivelyVisible && profile.Bounds.Width > 0 && profile.Bounds.Height > 0,
-                    "Profile is not visible in More.");
-                ui.Expect(profile.Focus(NavigationMethod.Tab), "Could not focus Profile in More.");
-                ui.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
-                ui.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
-                ui.Wait(
-                    () => !flyout.IsOpen && Equals(shell.SelectedSection?.Header, "Profile") &&
-                          ui.Has("Section 9 of 9"), "Choosing Profile from More did not open the last section.");
+                VerifyMore(ui, shell);
                 break;
             case RecipeId.SectionTree:
                 ui.Click("Select by ID · sales");
@@ -117,6 +106,67 @@ internal static class MenuActions
             default:
                 VerifySearch(id, ui, shell.Drawers.Single());
                 break;
+        }
+    }
+
+    private static void VerifyMore(DemoProbe ui, AppShell shell)
+    {
+        ui.Click("300");
+        Button More() => ui.All<Button>().Single(b => b.Name == "PART_OverflowButton");
+        ui.Expect(More().ContentTemplate is not null &&
+                  More().GetVisualDescendants().OfType<PathIcon>().Any(icon => icon.Bounds.Width > 0) &&
+                  More().GetVisualDescendants().OfType<TextBlock>().Any(label => label.Text == "More") &&
+                  shell.Items.OfType<ShellSection>().All(item => item.Icon is not null),
+            "The default bar must show icons and labels, including More");
+        var first = shell.ContainerFromIndex(0)!;
+        ui.Expect(first.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>()
+            .Any(path => path.Stroke is not null && path.Bounds.Width > 0 && path.Bounds.Height > 0),
+            "The visible section icon must have a stroke");
+        SelectHidden("Profile", 9);
+        var page = shell.SelectedSection!.CurrentPage;
+
+        ui.Click("Icon");
+        ui.Expect(More().Content is PathIcon { Bounds.Width: > 0 } &&
+                  More().Classes.Contains("active-section") && shell.SelectedSection.CurrentPage == page,
+            "Changing to an icon lost the active section");
+        SelectHidden("Files", 7);
+        ui.Click("Icon + text");
+        var pill = More();
+        ui.Expect(pill.Theme is not null && pill.ContentTemplate is not null &&
+                  pill.GetVisualDescendants().OfType<PathIcon>().Any(icon => icon.Bounds.Width > 0) &&
+                  pill.GetVisualDescendants().OfType<TextBlock>().Any(label => label.Text == "More"),
+            "Missing icon, label or custom theme");
+        SelectHidden("Profile", 9);
+        var hidden = ((MenuFlyout)pill.Flyout!).Items.Count;
+        ui.Click("480");
+        ui.Wait(() => ((MenuFlyout)More().Flyout!).Items.Count < hidden, "The wider bar did not expose more sections");
+        ui.Click("Text");
+        SelectHidden("Archive", 8);
+        SelectHidden("Profile", 9);
+        ui.Expect(Equals(More().Content, "More") && More().ContentTemplate is null && More().Theme is null &&
+                  shell.SelectedSection?.CurrentPage == page, "The text mode did not restore the default button");
+
+        var example = ui.Window.GetVisualDescendants().OfType<ExampleView>().Single();
+        ui.Click(example.SecondTab);
+        var code = example.Snippet.Text ?? string.Empty;
+        ui.Expect(code.Contains("OverflowButtonContent>") && code.Contains("OverflowButtonContentTemplate=") &&
+                  code.Contains("OverflowButtonTheme=") && code.Contains("<PathIcon"),
+            "The code tab must show the layout settings used by the demo.");
+
+        void SelectHidden(string name, int number)
+        {
+            var button = More();
+            ui.Click(button);
+            var menu = (MenuFlyout)button.Flyout!;
+            ui.Wait(() => menu.IsOpen, "More did not open.");
+            var item = menu.Items.OfType<MenuItem>().Single(entry => Equals(entry.Header, name));
+            ui.Wait(() => item.IsEffectivelyVisible && item.Bounds.Width > 0 && item.Bounds.Height > 0,
+                $"{name} is not visible in More.");
+            ui.Expect(item.Focus(NavigationMethod.Tab), $"Could not focus {name} in More.");
+            ui.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
+            ui.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
+            ui.Wait(() => !menu.IsOpen && Equals(shell.SelectedSection?.Header, name) &&
+                          ui.Has($"Section {number} of 9"), $"Choosing {name} did not open its page.");
         }
     }
 
