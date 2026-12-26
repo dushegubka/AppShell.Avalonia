@@ -36,6 +36,8 @@ public sealed partial class MainWindow : Window
         Content = _view;
     }
 
+    internal MainView Workspace => _view;
+
     internal static PopupAnchorId RenameAnchor => DocumentsPage.RenameAnchor;
     internal AppShellSession Session => _view.Session;
     internal NavigationEventsPanel EventsPanel => _view.EventsPanel;

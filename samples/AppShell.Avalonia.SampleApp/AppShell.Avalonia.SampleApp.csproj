@@ -1,11 +1,20 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(AppShellSampleBrowser)' != 'true'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(AppShellSampleBrowser)' == 'true'" />
+
   <PropertyGroup>
+    <AppShellSampleDesktop Condition="'$(AppShellSampleAndroid)' != 'true' and '$(AppShellSampleBrowser)' != 'true'">true</AppShellSampleDesktop>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(AppShellSampleAndroid)' != 'true'">
+  <PropertyGroup Condition="'$(AppShellSampleDesktop)' == 'true'">
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(AppShellSampleBrowser)' == 'true'">
+    <TargetFramework>$(AppShellTargetFramework)-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(AppShellSampleAndroid)' == 'true'">
@@ -18,7 +27,21 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(AppShellSampleAndroid)' == 'true'">
+    <Using Remove="Android.Widget" />
     <PackageReference Include="Avalonia.Android" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(AppShellSampleBrowser)' == 'true'">
+    <PackageReference Include="Avalonia.Browser" />
+    <Content Include="Platforms/Browser/wwwroot/**/*" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
+
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(AppShellSampleBrowser)' != 'true'">
+    <Compile Remove="Platforms/Browser/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(AppShellSampleDesktop)' != 'true'">
     <Compile Remove="Program.cs;Verification/**/*.cs" />
   </ItemGroup>
 
@@ -28,11 +51,11 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Desktop" Condition="'$(AppShellSampleAndroid)' != 'true'" />
+    <PackageReference Include="Avalonia.Desktop" Condition="'$(AppShellSampleDesktop)' == 'true'" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
-    <PackageReference Include="Avalonia.Headless" Condition="'$(AppShellSampleAndroid)' != 'true'" />
+    <PackageReference Include="Avalonia.Headless" Condition="'$(AppShellSampleDesktop)' == 'true'" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(AppShellSampleBrowser)' != 'true'">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
@@ -40,4 +63,7 @@
     <ProjectReference Include="../../src/AppShell.Avalonia.Generators/AppShell.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(AppShellSampleBrowser)' != 'true'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(AppShellSampleBrowser)' == 'true'" />
 </Project>
