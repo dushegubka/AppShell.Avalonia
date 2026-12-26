@@ -56,12 +56,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: package
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
-        run: gh release create "$TAG" *.nupkg --verify-tag --generate-notes --title "AppShell.Avalonia $TAG"
+        run: gh release create "$TAG" *.nupkg --verify-tag --notes-file release-notes.md --title "AppShell.Avalonia $TAG"
 
   packages:
     needs: release

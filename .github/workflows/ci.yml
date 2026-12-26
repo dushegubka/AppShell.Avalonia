@@ -42,6 +42,8 @@ jobs:
           git merge-base --is-ancestor HEAD "origin/$env:BRANCH"
           if ($LASTEXITCODE) { throw 'Tag is not on the default branch' }
           "revision=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+      - name: Test release notes
+        run: node --test .github/release-notes/notes.test.mjs
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
@@ -94,4 +96,23 @@ jobs:
         with:
           name: package
           path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+      - name: Generate bilingual release notes
+        if: inputs.tag || github.event_name == 'push'
+        continue-on-error: ${{ !inputs.tag }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
+            node .github/release-notes/generate.mjs "$TAG" > release-notes.md
+          test -s release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: inputs.tag
+        with:
+          name: release-notes
+          path: release-notes.md
           if-no-files-found: error
