@@ -26,6 +26,7 @@ internal sealed class Handbook
     internal IEnumerable<Recipe> Gallery => _featured.Select(id => _byId[id])
         .Concat(Recipes.Where(item => item.Level >= 3 && !IsFeatured(item.Id)));
 
+    internal int FavoritesVersion { get; private set; }
     internal IEnumerable<Recipe> Favorites => Recipes.Where(item => IsSaved(item.Id));
     internal IReadOnlyList<Recipe> Recent => _recent;
     internal bool IsSaved(RecipeId id) => _saved.Contains(id);
@@ -43,6 +44,7 @@ internal sealed class Handbook
 
     internal bool Toggle(RecipeId id)
     {
+        FavoritesVersion++;
         if (_saved.Remove(id))
         {
             return false;

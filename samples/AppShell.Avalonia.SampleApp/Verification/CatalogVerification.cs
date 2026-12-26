@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia;
 using Avalonia.Threading;
 using Avalonia.Interactivity;
+using Avalonia.Headless;
+using Avalonia.Input;
 using AppShell.Avalonia.SampleApp.Localization;
 using Avalonia.VisualTree;
 
@@ -56,6 +58,7 @@ internal static class CatalogVerification
             SampleVerification.Require(overflow.ContentTemplate is not null &&
                                        Equals(overflow.Content, Strings.Pick("Ещё", "More")), Failure);
 
+            VerifyRapidSelection(catalog, window, book);
             VerifyDiscovery(catalog, window, book);
             foreach (var section in new[]
                      {
@@ -65,7 +68,7 @@ internal static class CatalogVerification
             {
                 catalog.Shell.SelectedItem = section;
                 Layout(window);
-                SampleVerification.Require(catalog.Shell.SelectedItem == section, Failure);
+                SampleVerification.Require(ReferenceEquals(catalog.Shell.SelectedItem, section), Failure);
             }
 
             window.Content = null;
@@ -108,6 +111,45 @@ internal static class CatalogVerification
         }
     }
 
+    private static void VerifyRapidSelection(CatalogView catalog, Window window, Handbook book)
+    {
+        var shell = catalog.Shell;
+        var probe = new Actions.DemoProbe(window, catalog);
+        window.Width = 1280;
+        probe.Pump();
+        shell.SelectedItem = catalog.Gallery;
+        shell.SelectedItem = catalog.Recipes;
+        probe.Pump();
+        probe.Expect(catalog.GalleryHost.Children.Count == 0 && catalog.RecipesHost.Children.Count == 1,
+            "The catalog built a page that was superseded before the next frame");
+
+        RecipeCard? firstCard = null;
+        foreach (var index in new[] { 3, 1, 2, 1, 0, 4, 3, 4, 5, 0, 1, 2, 0 })
+        {
+            var tab = (TabItem)shell.ContainerFromIndex(index)!;
+            var point = tab.TranslatePoint(new Point(tab.Bounds.Width / 2, tab.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            window.UpdateLayout();
+            probe.Expect(shell.SelectedIndex == index && tab.IsSelected &&
+                         ReferenceEquals(shell.SelectedSection, shell.Items[index]),
+                $"Sidebar selection diverged at {index}, selected {shell.SelectedIndex}");
+            if (shell.SelectedSection == catalog.Gallery)
+            {
+                probe.Pump();
+                var card = catalog.GalleryHost.GetVisualDescendants().OfType<RecipeCard>().First();
+                probe.Expect(probe.All<RecipeCard>().Count() < book.Gallery.Count(),
+                    "The sidebar realized the entire gallery before showing the first screen");
+                firstCard ??= card;
+                probe.Expect(ReferenceEquals(card, firstCard), "Switching sections rebuilt the unchanged gallery");
+            }
+        }
+
+        probe.Pump();
+        probe.Expect(catalog.OverviewHost.IsAttachedToVisualTree() && catalog.OverviewHost.IsEffectivelyVisible &&
+                     catalog.OverviewHost.Bounds.Width > 0, "The last selected page is missing");
+    }
+
     private static void VerifyDiscovery(CatalogView catalog, Window window, Handbook book)
     {
         const string Missing = "Every topic and difficulty must lead to a usable example.";
@@ -144,12 +186,30 @@ internal static class CatalogVerification
                      book.Search(book.Recipes, "эксперт").Count() == 15 &&
                      book.Search(book.Gallery, "Expert").Count() == 15, "Level search did not return every match.");
 
+        void CheckResults(int level, int expected, string context)
+        {
+            var results = probe.All<RecipeShelf>().Single().GetVisualDescendants()
+                .OfType<ItemsControl>().Single(control => control.ItemsSource is Recipe[][]);
+            var items = results.Items.Cast<Recipe[]>().SelectMany(row => row).ToArray();
+            probe.Expect(items.Length == expected && items.All(recipe => recipe.Level == level) &&
+                         items.Distinct().Count() == expected, $"{context}: incomplete results");
+            for (var index = 0; index < results.ItemCount; index++)
+            {
+                results.ScrollIntoView(index);
+                var row = (Recipe[])results.Items[index]!;
+                probe.Wait(() => row.All(recipe => probe.Has(recipe.Title)), $"{context}: missing row {index}");
+            }
+
+            results.ScrollIntoView(0);
+            probe.Pump();
+        }
+
         void CheckLevels(string context)
         {
             probe.Click(advanced);
-            probe.Expect(probe.All<RecipeCard>().Count() == advancedCount, $"{context}: advanced results missing");
+            CheckResults(3, advancedCount, context);
             probe.Click("Expert");
-            probe.Expect(probe.All<RecipeCard>().Count() == 15, $"{context}: expert results missing");
+            CheckResults(4, 15, context);
             probe.Click(all);
         }
 
@@ -160,13 +220,13 @@ internal static class CatalogVerification
             desktop.SequenceEqual(new[] { RecipeId.DetachDocument, RecipeId.CloseReview, RecipeId.UnifiedWorkspace }),
             "The set of Windows-only examples changed.");
         probe.Click("Expert");
-        probe.Wait(() => probe.All<RecipeCard>().Count() == 15, "Expert must show exactly 15 examples.");
+        CheckResults(4, 15, "Expert");
         var ide = book.Recipes.Single(r => r.Id == RecipeId.WorkspaceIde);
         probe.Click(ide.Title);
         probe.Wait(() => probe.Has(ide.Hint), Missing);
         var ideView = probe.All<ExampleView>().Single();
         probe.Click(ideView.ReturnButton);
-        probe.Wait(() => probe.All<RecipeCard>().Count() == 15, Missing);
+        CheckResults(4, 15, "Back from example");
         probe.Click(Strings.Pick("Все", "All"));
         probe.Wait(() => probe.All<TopicCard>().Count() == 15, Missing);
         var target = book.Recipes.First(r => r.Id == RecipeId.Guard);

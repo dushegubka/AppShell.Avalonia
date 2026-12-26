@@ -1,17 +1,12 @@
 namespace AppShell.Avalonia.SampleApp.Views.Catalog;
 
-using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Input;
-using global::Avalonia.Layout;
-using global::Avalonia.Media;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.SampleApp.Catalog;
 using global::AppShell.Avalonia.SampleApp.Controls.Catalog;
-using global::AppShell.Avalonia.SampleApp.Examples;
 using static global::AppShell.Avalonia.SampleApp.Localization.Strings;
 using global::AppShell.Avalonia.Controls.Sections;
-using global::AppShell.Avalonia.SampleApp.Localization;
 using global::AppShell.Avalonia.SampleApp.Views.Playground;
 using global::AppShell.Avalonia.SampleApp.Views.Showcase;
 using global::Avalonia.Interactivity;
@@ -23,6 +18,7 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
     private readonly Dictionary<ShellSection, Grid> _hosts;
     private Control? _active;
     private bool _ready;
+    private bool _activationPending;
 
     public CatalogView()
     {
@@ -99,14 +95,31 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
 
     private void SelectionChanged(object? sender, SelectionChangedEventArgs args)
     {
-        if (_ready && ReferenceEquals(args.Source, Shell))
+        if (!_ready || _activationPending || !ReferenceEquals(args.Source, Shell))
+        {
+            return;
+        }
+
+        // Several selections can arrive before the browser paints. Build only the final page.
+        if (TopLevel.GetTopLevel(this) is not { } top)
         {
             Activate();
+            return;
         }
+
+        _activationPending = true;
+        top.RequestAnimationFrame(_ =>
+        {
+            if (_activationPending)
+            {
+                Activate();
+            }
+        });
     }
 
     private void Activate()
     {
+        _activationPending = false;
         if (Shell.SelectedItem is not ShellSection section)
         {
             return;
@@ -279,6 +292,7 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
 
     private async ValueTask ClearPagesAsync()
     {
+        _activationPending = false;
         _active = null;
         foreach (var host in _hosts.Values)
         {
