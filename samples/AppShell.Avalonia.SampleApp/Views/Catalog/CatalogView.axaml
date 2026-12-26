@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:AppShell.Avalonia.Controls"
+             xmlns:n="using:AppShell.Avalonia.Controls.Sections"
+             x:Class="AppShell.Avalonia.SampleApp.Views.Catalog.CatalogView"
+             FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"
+             Background="{DynamicResource Shell.Surface}" Foreground="{DynamicResource Shell.Text}">
+  <UserControl.Styles>
+    <Style Selector="Button#PART_OverflowButton.shell-bar">
+      <Setter Property="ContentTemplate">
+        <DataTemplate>
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.8"
+                  Data="M2,11 A1.5,1.5 0 1 1 5,11 A1.5,1.5 0 1 1 2,11 M9.5,11 A1.5,1.5 0 1 1 12.5,11 A1.5,1.5 0 1 1 9.5,11 M17,11 A1.5,1.5 0 1 1 20,11 A1.5,1.5 0 1 1 17,11" />
+            <TextBlock Text="{DynamicResource AppShell.NavigationOverflowLabel}" HorizontalAlignment="Center" FontSize="13" />
+          </StackPanel>
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="MinWidth" Value="44" />
+    </Style>
+    <Style Selector="Button.flat:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+    </Style>
+    <Style Selector="Button.tile">
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Button.tile:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Shell.Edge}" Padding="14,4">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Path Fill="{DynamicResource Shell.Accent}" Data="M0 7 L13 0 26 7 13 14 Z M6 7 L13 11 20 7 13 3 Z M0 12 L3 10 13 16 23 10 26 12 13 20 Z M0 18 L3 16 13 22 23 16 26 18 13 26 Z" VerticalAlignment="Center"/>
+          <TextBlock Text="AppShell" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Button Grid.Column="2" x:Name="Find" Classes="flat" Click="SearchClicked">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.8" Data="M2 9 A7 7 0 1 0 16 9 A7 7 0 1 0 2 9 M14 14 L20 20" Width="22" Height="22" />
+            <TextBlock x:Name="SearchLabel" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="Language" Grid.Column="3" Classes="flat" Click="LanguageClicked" FontWeight="SemiBold"/>
+      </Grid>
+    </Border>
+    <s:AppShell x:Name="Shell" Grid.Row="1" SelectionChanged="SelectionChanged" Background="{DynamicResource Shell.Surface}">
+      <s:AppShell.NavigationLayouts>
+        <s:NavigationLayout Menu="Bar" Placement="Bottom" Distribution="Equal" HorizontalAlignment="Stretch" />
+        <s:NavigationLayout MinWidth="650" Menu="Rail" Placement="Left" Width="68" Labels="Never" ShowExpandButton="True" ExpandedWidth="222" ExpansionMode="Overlay"/>
+        <s:NavigationLayout MinWidth="1040" Menu="Sidebar" Placement="Left" Width="210" Padding="12,18" Spacing="6"/>
+      </s:AppShell.NavigationLayouts>
+      <n:ShellSection x:Name="Overview" Id="home" Header="Overview">
+        <n:ShellSection.Icon>
+          <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Data="M2,10 L11,2 20,10 V20 H14 V13 H8 V20 H2 Z" />
+        </n:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <Grid x:Name="OverviewHost"/>
+        </ContentPage>
+      </n:ShellSection>
+      <n:ShellSection x:Name="Gallery" Id="gallery" Header="Gallery">
+        <n:ShellSection.Icon>
+          <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Data="M2,2 H9 V9 H2 Z M13,2 H20 V9 H13 Z M2,13 H9 V20 H2 Z M13,13 H20 V20 H13 Z" />
+        </n:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <Grid x:Name="GalleryHost"/>
+        </ContentPage>
+      </n:ShellSection>
+      <n:ShellSection x:Name="Recipes" Id="recipes" Header="Recipes">
+        <n:ShellSection.Icon>
+          <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Data="M1,3 Q6,1 11,5 Q16,1 21,3 V19 Q16,17 11,20 Q6,17 1,19 Z M11,5 V20" />
+        </n:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <Grid x:Name="RecipesHost"/>
+        </ContentPage>
+      </n:ShellSection>
+      <n:ShellSection x:Name="Playground" Id="playground" Header="Playground">
+        <n:ShellSection.Icon>
+          <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Data="M2 5 H9 M15 5 H20 M2 16 H5 M11 16 H20 M9 5 A3 3 0 1 1 15 5 A3 3 0 1 1 9 5 M5 16 A3 3 0 1 1 11 16 A3 3 0 1 1 5 16" />
+        </n:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <Grid x:Name="PlaygroundHost"/>
+        </ContentPage>
+      </n:ShellSection>
+      <n:ShellSection x:Name="Showcase" Id="showcase" Header="Showcase">
+        <n:ShellSection.Icon>
+          <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Data="M2 8 L5 2 H17 L20 8 Q19 13 14 9 Q11 13 8 9 Q3 13 2 8 Z M4 11 V20 H18 V11 M9 20 V14 H13 V20" />
+        </n:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <Grid x:Name="ShowcaseHost"/>
+        </ContentPage>
+      </n:ShellSection>
+      <n:ShellSection x:Name="Favorites" Id="favorites" Header="Favorites">
+        <n:ShellSection.Icon>
+          <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Data="M11 1 L14 8 21 9 16 14 17 21 11 17 5 21 6 14 1 9 8 8 Z" />
+        </n:ShellSection.Icon>
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <Grid x:Name="FavoritesHost"/>
+        </ContentPage>
+      </n:ShellSection>
+    </s:AppShell>
+    <Border x:Name="Shade" Grid.RowSpan="2" Background="#510F1731" IsVisible="False" PointerPressed="ShadePressed"/>
+    <Border x:Name="SearchHost" Grid.RowSpan="2" IsVisible="False" Background="{DynamicResource Shell.Surface}"
+            BorderThickness="1" BorderBrush="{DynamicResource Shell.Edge}" MaxWidth="720" MaxHeight="650"
+            Margin="12" CornerRadius="16" ClipToBounds="True"/>
+  </Grid>
+</UserControl>

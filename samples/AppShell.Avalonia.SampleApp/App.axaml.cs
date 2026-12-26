@@ -1,3 +1,4 @@
+using AppShell.Avalonia.SampleApp.Views.Catalog;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -9,6 +10,8 @@ namespace AppShell.Avalonia.SampleApp;
 
 public partial class App : global::Avalonia.Application
 {
+    internal static bool StartWithPlayground { get; set; }
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -22,6 +25,8 @@ public partial class App : global::Avalonia.Application
             var scope = composition.CreateWindow();
             var comparison = new SecondWindow(composition, scope.Window);
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var catalog = new CatalogView();
+            scope.Window.Content = catalog;
             desktop.MainWindow = scope.Window;
             var closing = false;
 
@@ -54,6 +59,7 @@ public partial class App : global::Avalonia.Application
                 try
                 {
                     await using var applicationScope = composition;
+                    await catalog.DisposeAsync();
                     await comparison.DisposeAsync();
                     await scope.DisposeAsync();
                 }
@@ -66,7 +72,11 @@ public partial class App : global::Avalonia.Application
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime activity)
         {
-            activity.MainViewFactory = static () => new MainView();
+            activity.MainViewFactory = static () => new CatalogView();
+        }
+        else if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+        {
+            single.MainView = new CatalogView();
         }
 
         base.OnFrameworkInitializationCompleted();

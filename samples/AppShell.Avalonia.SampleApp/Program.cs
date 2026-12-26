@@ -6,6 +6,7 @@ namespace AppShell.Avalonia.SampleApp;
 
 internal static class Program
 {
+    private const string CatalogOption = "--verify-catalog";
     private const string VerifyOption = "--verify";
     private const string VerifyShutdownOption = "--verify-shutdown";
     // Initialization code. Don't use any Avalonia, third-party APIs or any
@@ -14,6 +15,21 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is [CatalogOption])
+        {
+            AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+            try
+            {
+                CatalogVerification.Run();
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine(exception);
+                return 1;
+            }
+            return 0;
+        }
+
         if (args is [VerifyOption])
         {
             AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();

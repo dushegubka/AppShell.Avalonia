@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal" x:Class="AppShell.Avalonia.SampleApp.Views.Catalog.ExampleView">
+  <UserControl.Styles>
+    <Style Selector="Button.recipeIcon">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="Padding" Value="7" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.recipeIcon > Path">
+      <Setter Property="Stroke" Value="{DynamicResource Shell.Text}" />
+      <Setter Property="StrokeThickness" Value="1.7" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+    <Style Selector="Button.recipeTab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="6,7" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.recipeTab.current">
+      <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </UserControl.Styles>
+  <Grid x:Name="Page" RowDefinitions="Auto,*,Auto">
+    <StackPanel x:Name="Heading" Spacing="6">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Button x:Name="ReturnButton" Classes="textAction recipeIcon" Margin="-7,0,4,0">
+          <Path Data="M9,1 L1,9 9,17 M1,9 H19" />
+        </Button>
+        <TextBlock x:Name="Breadcrumb" Grid.Column="1" VerticalAlignment="Center"
+                   Foreground="{DynamicResource Shell.Muted}" TextTrimming="CharacterEllipsis" />
+        <Button x:Name="ResetButton" Classes="textAction recipeIcon" Grid.Column="2">
+          <Path Data="M2,2 V8 H8 M2,8 A9,9 0 1 1 2,14" />
+        </Button>
+        <Button x:Name="ExpandButton" Classes="textAction recipeIcon" Grid.Column="3">
+          <Path Data="M1,7 V1 H7 M13,1 H19 V7 M19,13 V19 H13 M7,19 H1 V13" />
+        </Button>
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button x:Name="SaveButton" Classes="textAction recipeIcon" VerticalAlignment="Top">
+          <Path x:Name="FavoriteIcon" />
+        </Button>
+        <TextBlock x:Name="Caption" Classes="title" Grid.Column="1" VerticalAlignment="Center" MaxLines="3"
+                   TextTrimming="CharacterEllipsis" />
+      </Grid>
+      <TextBlock x:Name="Instruction" Classes="hint" MaxLines="3" TextTrimming="CharacterEllipsis" />
+      <Grid Margin="0,0,0,12">
+        <Border Height="1" Background="{DynamicResource Shell.Edge}" VerticalAlignment="Bottom" />
+        <UniformGrid x:Name="Tabs" Rows="1" Columns="3" HorizontalAlignment="Left">
+          <Button x:Name="FirstTab" Classes="recipeTab" />
+          <Button x:Name="SecondTab" Classes="recipeTab" />
+          <Button x:Name="ThirdTab" Classes="recipeTab" />
+        </UniformGrid>
+      </Grid>
+    </StackPanel>
+    <Border x:Name="Frame" Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource Shell.Edge}"
+            CornerRadius="10" ClipToBounds="True" Background="{DynamicResource Shell.Surface}">
+      <ContentControl x:Name="Demo" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+    </Border>
+    <Grid x:Name="Source" Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="10" IsVisible="False">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <UniformGrid x:Name="Languages" Rows="1" Columns="2" MaxWidth="300" HorizontalAlignment="Stretch">
+          <Button x:Name="Markup" Content="XAML" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+          <Button x:Name="CSharp" Content="C#" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </UniformGrid>
+        <Button Grid.Column="1" x:Name="CopyButton" />
+      </Grid>
+      <Border Grid.Row="1" Background="#202229" CornerRadius="9" Padding="14">
+        <ScrollViewer x:Name="CodeScroll" HorizontalScrollBarVisibility="Auto">
+          <SelectableTextBlock x:Name="Snippet" Foreground="#F1EAFE" FontFamily="Cascadia Mono,Consolas,monospace"
+                               FontSize="14" />
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <ScrollViewer x:Name="Details" Grid.Row="1" IsVisible="False">
+      <StackPanel Spacing="10">
+        <TextBlock x:Name="DetailsTitle" Classes="heading" />
+        <SelectableTextBlock x:Name="Explanation" TextWrapping="Wrap" FontSize="16" LineHeight="24" />
+      </StackPanel>
+    </ScrollViewer>
+    <Button x:Name="OpenDemo" Grid.Row="2" Classes="primary" HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Center" Margin="0,12,0,0" />
+    <Button x:Name="CollapseButton" Grid.Row="1" Classes="recipeIcon" IsVisible="False"
+            VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="6">
+      <Path Data="M7,1 V7 H1 M13,1 V7 H19 M19,13 H13 V19 M7,19 V13 H1" />
+    </Button>
+  </Grid>
+</UserControl>

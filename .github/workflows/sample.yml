@@ -39,6 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
@@ -50,7 +51,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           $exe = 'out/AppShell.Avalonia.SampleApp.exe'
           if ((Test-Path out/coreclr.dll) -eq $aot) { throw 'Unexpected Windows runtime' }
-          foreach ($check in '--verify','--verify-shutdown') {
+          foreach ($check in '--verify','--verify-catalog','--verify-shutdown') {
             $process = Start-Process -FilePath $exe -ArgumentList $check -WindowStyle Hidden -Wait -PassThru
             if ($process.ExitCode) { throw "Failed $check" }
           }

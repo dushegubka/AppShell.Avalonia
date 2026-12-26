@@ -69,6 +69,9 @@ internal static class DesktopShutdownVerification
                     try
                     {
                         var window = (MainWindow)desktop.MainWindow!;
+                        window.Content = window.Workspace;
+                        window.UpdateLayout();
+                        Dispatcher.UIThread.RunJobs();
                         VerifyComparisonWindows(window, desktop);
                         window.ShellControl.SelectedSection!.PageTransition = null;
                         var request = new ShellPageRequest(_ => ValueTask.FromResult(

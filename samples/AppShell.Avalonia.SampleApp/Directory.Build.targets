@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <HandbookRoot Condition="'$(HandbookRoot)' == '' and Exists('$(MSBuildProjectDirectory)/../../docs/site/index.html')">$(MSBuildProjectDirectory)/../../docs/site</HandbookRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildProjectDirectory)/obj/Handbook.json" LogicalName="Sample.Handbook.json" />
+  </ItemGroup>
+  <Target Name="PrepareSampleHandbook" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)/Catalog/export.mjs&quot; &quot;$(HandbookRoot)&quot;" />
+  </Target>
+</Project>
