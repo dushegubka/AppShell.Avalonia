@@ -253,6 +253,28 @@ public sealed class SheetDragTests
     }
 
     [AvaloniaFact]
+    public async Task Detents_ShortStop_LeavesRoomForTheHandleAndTheForm()
+    {
+        // Arrange
+        await using var fixture = new BottomSheetFixture();
+        var editor = new TextBox { Text = "draft" };
+        var detents = new BottomSheetDetents([0.05, 0.75]);
+
+        // Act
+        var sheet = fixture.Session.BottomSheets.ShowAsync<int, string>(1, _ => editor, detents);
+        await Ready(fixture);
+
+        // Assert
+        var handle = fixture.Drawer.GetVisualDescendants().OfType<Thumb>()
+            .Should().ContainSingle(thumb => AppShellOverlayHost.GetIsBottomSheetResizeHandle(thumb)).Which;
+        var scroll = editor.GetVisualAncestors().OfType<ScrollViewer>()
+            .Single(AppShellOverlayHost.GetIsSheetScroll);
+        fixture.Drawer.DrawerLength.Should().BeGreaterThanOrEqualTo(handle.Bounds.Height);
+        scroll.Viewport.Height.Should().BePositive();
+        sheet.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
     public async Task CustomTemplate_MarkedThumbWorksWithoutAnotherSurfaceMarker()
     {
         // Arrange

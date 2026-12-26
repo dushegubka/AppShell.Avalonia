@@ -58,15 +58,16 @@ internal sealed class NavigationQueue
             return NavigationResult.QueueFull;
         }
 
+        var version = selection?.QueueSelection() ?? 0;
+        var admitted = false;
         try
         {
-            // A refused selection must not separate two otherwise identical pending requests.
-            selection?.BeginSelection();
             using var linked = caller.CanBeCanceled && lifetime.CanBeCanceled
                 ? CancellationTokenSource.CreateLinkedTokenSource(caller, lifetime)
                 : null;
             var token = linked?.Token ?? (caller.CanBeCanceled ? caller : lifetime);
             await gate.WaitAsync(token).ConfigureAwait(false);
+            admitted = true;
             return NavigationResult.Completed;
         }
         catch (OperationCanceledException) when (caller.IsCancellationRequested || lifetime.IsCancellationRequested)
@@ -76,6 +77,7 @@ internal sealed class NavigationQueue
         }
         finally
         {
+            selection?.EndSelectionWait(version, admitted);
             Release();
         }
     }

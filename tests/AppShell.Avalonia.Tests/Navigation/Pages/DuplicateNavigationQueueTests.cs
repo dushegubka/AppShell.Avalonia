@@ -51,6 +51,70 @@ public sealed class DuplicateNavigationQueueTests
         fixture.Section.NavigationStack.Should().HaveCount(2);
     }
 
+    [AvaloniaTheory]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(1, false, true)]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, true)]
+    public async Task Join_CanceledQueuedSelections_KeepTheOriginalOpening(int count, bool reverse,
+        bool queuedBehind = false)
+    {
+        await using var fixture = new PageScopeNavigationFixture();
+        fixture.Section.PageTransition = null;
+        var navigation = fixture.Session.Navigation;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var request = new ShellPageRequest(async token =>
+        {
+            calls++;
+            started.TrySetResult();
+            await release.Task.WaitAsync(token);
+            return new ShellPageContent(new ContentPage());
+        }) { Options = Protected };
+
+        var first = navigation.PushAsync(request);
+        await started.Task.WaitAsync(PageScopeNavigationFixture.Timeout);
+        using var earlier = new CancellationTokenSource();
+        using var later = new CancellationTokenSource();
+        var section = new ShellSectionId("other");
+        var selections = new List<(CancellationTokenSource Source, Task<NavigationResult> Selection)>
+        {
+            (earlier, navigation.SelectSectionAsync(section, earlier.Token))
+        };
+        if (count == 2)
+        {
+            selections.Add((later, navigation.SelectSectionAsync(section, later.Token)));
+        }
+
+        // Use a different key to hold the gate when the opening itself follows the selections.
+        var detail = queuedBehind
+            ? new ShellPageRequest("detail") { Options = Protected with { Key = new ShellPageKey(2) } }
+            : request;
+        var opening = queuedBehind ? navigation.PushAsync(detail) : first;
+        if (reverse)
+        {
+            selections.Reverse();
+        }
+
+        foreach (var (source, selection) in selections)
+        {
+            source.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => selection);
+        }
+
+        var repeated = navigation.PushAsync(detail);
+        release.SetResult();
+        var results = await Task.WhenAll(first, opening, repeated).WaitAsync(PageScopeNavigationFixture.Timeout);
+
+        results.Should().OnlyContain(result => result == NavigationResult.Completed);
+        calls.Should().Be(1);
+        fixture.Section.NavigationStack.Should().HaveCount(queuedBehind ? 3 : 2);
+        fixture.OtherSection.NavigationStack.Should().HaveCount(1);
+    }
+
     [AvaloniaFact]
     public async Task Join_QueuedAfterSectionSelection_MatchesTheActualDestination()
     {
@@ -89,7 +153,9 @@ public sealed class DuplicateNavigationQueueTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Join_DoesNotCrossAnInterveningSectionSelection(bool switchByPush)
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Join_DoesNotCrossAnInterveningSectionSelection(bool switchByPush, bool cancelNext = false)
     {
         await using var fixture = new PageScopeNavigationFixture();
         fixture.OtherSection.PageTransition = null;
@@ -108,9 +174,23 @@ public sealed class DuplicateNavigationQueueTests
             ? fixture.Session.Navigation.PushAsync(new ShellPageRequest("switch")
                 { Options = new PageOptions { Section = new ShellSectionId("other") } })
             : fixture.Session.Navigation.SelectSectionAsync(new ShellSectionId("other"));
+        Task<NavigationResult>? queued = null;
+        if (cancelNext)
+        {
+            using var cancel = new CancellationTokenSource();
+            var returning = fixture.Session.Navigation.SelectSectionAsync(new ShellSectionId("other"), cancel.Token);
+            queued = fixture.Session.Navigation.PushAsync(request);
+            cancel.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => returning);
+        }
+
         var next = fixture.Session.Navigation.PushAsync(request);
         release.SetResult();
         await Task.WhenAll(first, selection, next).WaitAsync(PageScopeNavigationFixture.Timeout);
+        if (queued is not null)
+        {
+            (await queued.WaitAsync(PageScopeNavigationFixture.Timeout)).Should().Be(NavigationResult.Completed);
+        }
 
         fixture.Section.NavigationStack.Should().HaveCount(2);
         fixture.OtherSection.NavigationStack.Should().HaveCount(switchByPush ? 3 : 2);

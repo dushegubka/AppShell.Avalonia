@@ -95,6 +95,46 @@ public sealed class RegistrationPipelineTests
         updated.GetDiagnostics(token).Where(item => item.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("typeof(Marker)", true)]
+    [InlineData("typeof(Marker[])", true)]
+    [InlineData("Choice.First", true)]
+    [InlineData("typeof(Accessible)", false)]
+    public void KeyedService_RequiresAKeyAccessibleToTheGeneratedFactory(string key, bool invalid)
+    {
+        var compilation = NavigationApiTests.CompileSource($$"""
+                                                             using System;
+                                                             using AppShell.Avalonia.Navigation.Registration;
+                                                             using Microsoft.Extensions.DependencyInjection;
+                                                             internal sealed class Model { }
+                                                             [AppShellPage<Model>]
+                                                             internal sealed class View : Avalonia.Controls.ContentPage
+                                                             {
+                                                                 private sealed class Marker { }
+                                                                 private enum Choice { First }
+                                                                 internal sealed class Accessible { }
+                                                                 public View([FromKeyedServices({{key}})] IServiceProvider service) { }
+                                                             }
+                                                             """);
+        var token = TestContext.Current.CancellationToken;
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new AppShellPageGenerator());
+
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, token);
+
+        if (invalid)
+        {
+            var diagnostic = diagnostics.Should().ContainSingle().Which;
+            diagnostic.Id.Should().Be("ASHELL003");
+            diagnostic.Location.IsInSource.Should().BeTrue();
+        }
+        else
+        {
+            diagnostics.Should().BeEmpty();
+        }
+
+        output.GetDiagnostics(token).Should().NotContain(item => item.Severity == DiagnosticSeverity.Error);
+    }
+
     [Fact]
     public void UnrelatedEdit_DoesNotRegenerateRegistrationsOrLinks()
     {

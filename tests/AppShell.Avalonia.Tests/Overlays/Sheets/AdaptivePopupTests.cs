@@ -208,6 +208,39 @@ public sealed class AdaptivePopupTests
     }
 
     [AvaloniaFact]
+    public async Task AdaptivePopup_WhenDetachingThrows_FaultsTheRequestAndAdvancesTheModalQueue()
+    {
+        await using var fixture = new BottomSheetFixture();
+        var anchor = new PopupAnchorId("warehouse");
+        AppShellOverlayHost.SetPopupAnchor(fixture.Opener, anchor);
+        fixture.Window.Width = 800;
+        await fixture.LayoutAsync();
+        var form = new TextBox();
+        OverlayContext<int, string>? editor = null;
+        var popup = fixture.Session.Modals.ShowAsync<int, string>(1, context =>
+        {
+            editor = context;
+            return form;
+        }, new ModalPresentation.AnchoredAdaptive(anchor, 650, ModalPlacement.BottomSheet));
+        await fixture.LayoutAsync();
+        FindPopupForm(fixture).Should().BeSameAs(form);
+        var queued = fixture.Session.Dialogs.ShowAsync<int, bool>(2, _ => "queued");
+        await fixture.LayoutAsync();
+        fixture.Host.Dialog.Should().BeNull();
+        var failure = new InvalidOperationException("Popup detach failed.");
+        form.DetachedFromVisualTree += (_, _) => throw failure;
+
+        editor!.Complete("accepted");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => popup.WaitAsync(TimeSpan.FromSeconds(5)));
+        error.Should().BeSameAs(failure);
+        await fixture.LayoutAsync();
+        fixture.Host.Dialog.Should().NotBeNull();
+        fixture.Host.Dialog!.Content.Should().Be("queued");
+        queued.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
     public async Task AdaptivePopup_WhenFormCompletesOnAttach_ClosesAndCanReuseTheAnchor()
     {
         await using var fixture = new BottomSheetFixture();

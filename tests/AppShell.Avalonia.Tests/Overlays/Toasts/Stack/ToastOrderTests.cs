@@ -103,6 +103,145 @@ public sealed class ToastOrderTests
         fixture.Host.Toasts.Should().ContainSingle().Which.Content.Should().Be("waiting");
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OrderFailure_DuringRemoval_CompletesDismissalAndResumesQueue(bool timeout)
+    {
+        // Arrange
+        await using var fixture = new ToastTimingFixture(1);
+        var host = fixture.Host;
+        host.ToastStackPolicy = ToastStackPolicies.Fifo;
+        var first = fixture.Session.Toasts.ShowAsync("first", TimeSpan.FromSeconds(1));
+        var second = fixture.Session.Toasts.ShowAsync("second");
+        var third = fixture.Session.Toasts.ShowAsync("third");
+        Dispatcher.UIThread.RunJobs();
+        host.ToastStackPolicy = ToastStackPolicies.OrderBy(static items =>
+            items.Count == 2 ? throw new InvalidOperationException("order failed") : items);
+
+        // Act
+        if (timeout)
+        {
+            fixture.Clock.Advance(TimeSpan.FromSeconds(2));
+            fixture.Clock.Timers.Single().InvokeCallback();
+        }
+        else
+        {
+            host.Toasts.Single().DismissCommand.Execute(null);
+        }
+
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("second");
+        (await first.WaitAsync(TimeSpan.FromSeconds(5))).Should()
+            .Be(timeout ? OverlayDismissal.TimedOut : OverlayDismissal.Dismissed);
+        second.IsCompleted.Should().BeFalse();
+        third.IsCompleted.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task CanPreemptFailure_WhenInstallingPolicy_RestoresQueueAndPropagatesError()
+    {
+        // Arrange
+        await using var fixture = new ToastTimingFixture(1);
+        var host = fixture.Host;
+        host.ToastStackPolicy = ToastStackPolicies.Fifo;
+        _ = fixture.Session.Toasts.ShowAsync("first");
+        _ = fixture.Session.Toasts.ShowAsync("second");
+        Dispatcher.UIThread.RunJobs();
+
+        // Act
+        Action setPolicy = () => host.ToastStackPolicy = ToastStackPolicies.OrderBy(NewestInputFirst,
+            static (_, _) => throw new InvalidOperationException("preemption failed"));
+
+        // Assert
+        setPolicy.Should().Throw<InvalidOperationException>().WithMessage("preemption failed");
+        Dispatcher.UIThread.RunJobs();
+        host.ToastStackPolicy.Should().BeSameAs(ToastStackPolicies.Fifo);
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("first");
+        host.Toasts[0].DismissCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("second");
+    }
+
+    [AvaloniaFact]
+    public async Task InvalidOrder_FirstEvaluationRestoresIdleFifo()
+    {
+        // Arrange
+        await using var fixture = new ToastTimingFixture(1);
+        var host = fixture.Host;
+        host.ToastStackPolicy = ToastStackPolicies.Fifo;
+        _ = fixture.Session.Toasts.ShowAsync("first");
+        Dispatcher.UIThread.RunJobs();
+        host.ToastStackPolicy = ToastStackPolicies.OrderBy(static _ => []);
+
+        // Act
+        _ = fixture.Session.Toasts.ShowAsync<string, bool>("input", static context => context.Input);
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        host.ToastStackPolicy.Should().BeSameAs(ToastStackPolicies.Fifo);
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("first");
+    }
+
+    [AvaloniaFact]
+    public async Task OrderFailure_WhenFallbackAlsoFails_ResumesWithBuiltInPolicy()
+    {
+        // Arrange
+        await using var fixture = new ToastTimingFixture(1);
+        var host = fixture.Host;
+        host.ToastStackPolicy = ToastStackPolicies.OrderBy(static _ => []);
+        host.ToastStackPolicy = ToastStackPolicies.OrderBy(static items =>
+            items.Where(static _ => throw new InvalidOperationException("deferred order failed")));
+
+        // Act
+        _ = fixture.Session.Toasts.ShowAsync("first");
+        _ = fixture.Session.Toasts.ShowAsync("second");
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        host.ToastStackPolicy.Should().BeSameAs(ToastStackPolicies.InteractiveFirst);
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("first");
+        host.Toasts[0].DismissCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("second");
+    }
+
+    [AvaloniaFact]
+    public async Task OrderFailure_WhenPreviousPlanCannotClassify_StopsAfterOneRollback()
+    {
+        // Arrange
+        await using var fixture = new ToastTimingFixture(1);
+        var host = fixture.Host;
+        var failures = 0;
+        host.ToastStackPolicy = ToastStackPolicies.Custom(static (_, _) => throw new InvalidOperationException(),
+            appliesTo: _ =>
+            {
+                // Bound retries even when the broken implementation keeps posting work.
+                if (++failures <= 3)
+                {
+                    throw new InvalidOperationException("plan rejected the new input");
+                }
+
+                return false;
+            });
+        host.ToastStackPolicy = ToastStackPolicies.OrderBy(static _ => []);
+
+        // Act
+        _ = fixture.Session.Toasts.ShowAsync("first");
+        _ = fixture.Session.Toasts.ShowAsync("second");
+        Dispatcher.UIThread.RunJobs();
+
+        // Assert
+        failures.Should().Be(1);
+        host.ToastStackPolicy.Should().BeSameAs(ToastStackPolicies.InteractiveFirst);
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("first");
+        host.Toasts[0].DismissCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        host.Toasts.Should().ContainSingle().Which.Content.Should().Be("second");
+    }
+
     private static IEnumerable<ToastStackItem> NewestInputFirst(IReadOnlyList<ToastStackItem> toasts) =>
         toasts.OrderByDescending(toast => toast.IsInteractive).ThenByDescending(toast => toast.ArrivalOrder);
 }

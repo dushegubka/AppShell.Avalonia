@@ -319,8 +319,8 @@ internal sealed class NavigationOverflowPanel : StackPanel
         if (ReferenceEquals(from, _more) &&
             direction is NavigationDirection.Left or NavigationDirection.Previous)
         {
-            return Children.LastOrDefault(child =>
-                child.IsVisible && !IsOverflowed(child));
+            return Children.LastOrDefault(static child =>
+                child.IsEffectivelyEnabled && child.IsEffectivelyVisible && child.Focusable);
         }
 
         var next = base.GetControlInDirection(direction, from);

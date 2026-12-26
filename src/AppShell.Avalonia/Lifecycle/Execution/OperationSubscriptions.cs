@@ -96,8 +96,6 @@ internal sealed class OperationSubscriptions : IDisposable
             {
                 Observe(runner, source, filters);
             }
-
-            _properties = null;
         }
 
         foreach (var subscribe in _subscribe)
@@ -105,6 +103,7 @@ internal sealed class OperationSubscriptions : IDisposable
             _unsubscribe.Add(subscribe(runner));
         }
 
+        _properties = null;
         _subscribe.Clear();
     }
 

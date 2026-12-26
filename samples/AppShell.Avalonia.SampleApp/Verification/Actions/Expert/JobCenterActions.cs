@@ -32,7 +32,8 @@ internal static class JobCenterActions
             ui.Expect(ui.Has($"Check attempts • {attempts}") && ui.Has("#07 (0)"),
                 "The report lost the retry count or the empty product.");
             ui.Click("Back to jobs");
-            ui.Wait(() => ui.Button("Start both").IsEffectivelyEnabled && host.Toasts.Count == 0,
+            ui.Wait(() => host.Toasts.Count == 0 && ui.All<Button>()
+                    .Any(button => Equals(button.Content, "Start both") && button.IsEffectivelyEnabled),
                 "Job center did not reset.");
         }
 

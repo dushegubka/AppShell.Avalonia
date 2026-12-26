@@ -111,7 +111,7 @@ internal sealed class LinkTable
 
     private static void Validate(LinkRoute route, IEnumerable<LinkRoute> previous, DeepLinkOptions options)
     {
-        if (options.IgnoreTrailingSlash && route.Pattern.Text.EndsWith('/') && route.Pattern.Segments.Length != 0 ||
+        if (options.IgnoreTrailingSlash && route.Pattern.Segments is [.., { Value.Length: 0 }] ||
             previous.Any(other => route.Pattern.Conflicts(other.Pattern, options.IgnoreCase) ||
                                   route.Name is not null && route.Name == other.Name &&
                                   ReferenceEquals(route.Target, other.Target)))
@@ -150,8 +150,19 @@ internal sealed class LinkTable
                 return null;
             }
 
-            if (link.OriginalString.Length > _options.MaxUriLength || !SingleParameterLink.IsSupported(link) ||
-                !_simple.TryGetValue(new Uri(link, "."), out route))
+            if (link.OriginalString.Length > _options.MaxUriLength || !SingleParameterLink.IsSupported(link))
+            {
+                return Task.FromResult(NavigationResult.UnknownPage);
+            }
+
+            // Uri resolves dot segments before prefix lookup. Validate potential dots on the raw path.
+            if (link.OriginalString.Contains("/.", StringComparison.Ordinal) ||
+                link.OriginalString.Contains("/%2e", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            if (!_simple.TryGetValue(new Uri(link, "."), out route))
             {
                 return Task.FromResult(NavigationResult.UnknownPage);
             }
@@ -191,49 +202,41 @@ internal sealed class LinkTable
         var options = Options;
         var address = LinkAddress.Parse(uri, options);
         var failure = address is null ? DeepLinkStatus.InvalidParameters : DeepLinkStatus.NotFound;
-        Uri? prefix = null;
+        LinkAddress? legacy = null;
         foreach (var route in _routes)
         {
-            DeepLinkValues? values;
-            if (route.Prefix is not null && !SingleParameterLink.IsSupported(uri))
+            var candidate = address;
+            if (route.Prefix is not null)
+            {
+                if (!SingleParameterLink.IsSupported(uri))
+                {
+                    continue;
+                }
+
+                if (candidate is null)
+                {
+                    legacy ??= LinkAddress.Parse(uri, options, legacyScalar: true);
+                    if (legacy is null)
+                    {
+                        break;
+                    }
+
+                    candidate = legacy;
+                }
+            }
+
+            if (candidate is null || !candidate.Matches(route.Pattern, options))
             {
                 continue;
             }
 
-            // Legacy scalar links can round-trip escaped values and empty literal segments.
-            // Use the common path matcher whenever the address supports it.
-            if (route.Prefix is not null && address is null)
-            {
-                if (options.MaxParameters < 1 || uri.OriginalString.Length > options.MaxUriLength)
-                {
-                    continue;
-                }
-
-                prefix ??= new Uri(uri, ".");
-                if (prefix != route.Prefix || SingleParameterLink.ReadSegment(uri) is not { } segment)
-                {
-                    continue;
-                }
-
-                values = new DeepLinkValues(options);
-                values.Add(route.Pattern.Segments[^1].Value, segment);
-            }
-            else
-            {
-                if (address is null || !address.Matches(route.Pattern, options))
-                {
-                    continue;
-                }
-
-                failure = DeepLinkStatus.InvalidParameters;
-                values = address.Bind(route.Pattern, options);
-                if (values is null)
-                {
-                    continue;
-                }
-            }
-
             failure = DeepLinkStatus.InvalidParameters;
+            var values = candidate.Bind(route.Pattern, options);
+            if (values is null)
+            {
+                continue;
+            }
+
             object? input;
             try
             {

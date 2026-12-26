@@ -21,6 +21,7 @@ internal sealed class SheetResize
     private Thumb? _handle;
     private IDisposable? _handleInput;
     private int _lengthVersion;
+    private double _minimumDetentHeight;
     private OverlayPresentation? _sheetDragPresentation;
     private double _sheetDragHeight;
     private double _sheetDragStart;
@@ -93,6 +94,26 @@ internal sealed class SheetResize
         return true;
     }
 
+    internal void MeasureDetentHandle(DrawerPage drawer, OverlayPresentation sheet)
+    {
+        if (sheet.Modal.Detents is null)
+        {
+            return;
+        }
+
+        // Measure once after the template is arranged. Dragging and snapping reuse
+        // the grip and surface dimensions without walking the visual tree.
+        var grip = drawer.GetVisualDescendants().OfType<Thumb>()
+            .FirstOrDefault(AppShellOverlayHost.GetIsBottomSheetResizeHandle);
+        var surface = grip?.GetVisualAncestors().OfType<Border>().FirstOrDefault(Modal.GetIsSurface);
+        var padding = surface?.Padding ?? default;
+        _minimumDetentHeight = (grip?.Bounds.Height ?? 0) + padding.Top + padding.Bottom;
+        ApplySheetDetent(drawer, sheet);
+    }
+
+    private double DetentHeight(DrawerPage drawer, double fraction) =>
+        Math.Min(drawer.Bounds.Height, Math.Max(_minimumDetentHeight, drawer.Bounds.Height * fraction));
+
     internal void ApplySheetDetent(DrawerPage drawer, OverlayPresentation sheet)
     {
         EndDrag();
@@ -103,7 +124,7 @@ internal sealed class SheetResize
             return;
         }
 
-        SetSheetLength(drawer, drawer.Bounds.Height * detents.Fractions[sheet.Modal.DetentIndex]);
+        SetSheetLength(drawer, DetentHeight(drawer, detents.Fractions[sheet.Modal.DetentIndex]));
     }
 
     internal void SetSheetLength(DrawerPage drawer, double height)
@@ -130,6 +151,7 @@ internal sealed class SheetResize
     internal void ClearSheetDetent()
     {
         EndDrag();
+        _minimumDetentHeight = 0;
         _lengthVersion++;
         var previous = _sheetLengthOverride;
         _sheetLengthOverride = null;
@@ -166,8 +188,9 @@ internal sealed class SheetResize
         if (TryGetDraggedHeight(args, completed: false, out var drawer, out var height))
         {
             var detents = _sheetDragPresentation!.Modal.Detents;
-            var max = detents is null ? _host.Drawer.HeightLimit : drawer.Bounds.Height * detents.Fractions[^1];
-            SetSheetLength(drawer, Math.Clamp(height, Math.Min(_handle!.Bounds.Height, max), max));
+            var max = detents is null ? _host.Drawer.HeightLimit : DetentHeight(drawer, detents.Fractions[^1]);
+            var minimum = Math.Max(_handle!.Bounds.Height, _minimumDetentHeight);
+            SetSheetLength(drawer, Math.Clamp(height, Math.Min(minimum, max), max));
             args.Handled = true;
         }
     }
@@ -187,7 +210,7 @@ internal sealed class SheetResize
     private void FinishDrag(DrawerPage drawer, OverlayPresentation sheet, double height, bool cancelled)
     {
         var detents = sheet.Modal.Detents;
-        var minimum = detents is null ? _sheetDragHeight : drawer.Bounds.Height * detents.Fractions[0];
+        var minimum = detents is null ? _sheetDragHeight : DetentHeight(drawer, detents.Fractions[0]);
         var dismiss = !cancelled && _released && minimum - height >= DismissDistance;
         EndDrag();
 
@@ -201,7 +224,7 @@ internal sealed class SheetResize
             var distance = double.PositiveInfinity;
             for (var candidate = 0; candidate < detents.Fractions.Count; candidate++)
             {
-                var next = Math.Abs(height - drawer.Bounds.Height * detents.Fractions[candidate]);
+                var next = Math.Abs(height - DetentHeight(drawer, detents.Fractions[candidate]));
                 if (next < distance)
                 {
                     distance = next;

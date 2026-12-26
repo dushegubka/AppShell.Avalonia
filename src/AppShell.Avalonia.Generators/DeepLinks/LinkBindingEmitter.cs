@@ -51,9 +51,7 @@ internal sealed class LinkBindingEmitter
                                           !property.IsStatic && !property.IsIndexer).ToArray();
             foreach (var parameter in constructors[0].Parameters)
             {
-                var property = properties.FirstOrDefault(p =>
-                    p.Name.Equals(parameter.Name, StringComparison.OrdinalIgnoreCase) &&
-                    SymbolEqualityComparer.Default.Equals(p.Type, parameter.Type));
+                var property = FindProperty(properties, parameter);
                 if (property is null || parameter.RefKind != RefKind.None)
                 {
                     return Error(LinkDiagnostics.Constructor, typeName);
@@ -126,5 +124,29 @@ internal sealed class LinkBindingEmitter
         return $"new global::AppShell.Avalonia.Navigation.DeepLinks.DeepLinkBinding<{typeName}>(" +
                $"static values => {{ {read} return values.IsValid ? {construct} : default!; }}," +
                $"static (values, input) => {{ {write} }})";
+    }
+
+    private static IPropertySymbol? FindProperty(IPropertySymbol[] properties, IParameterSymbol parameter)
+    {
+        IPropertySymbol? match = null;
+        var ambiguous = false;
+        foreach (var property in properties)
+        {
+            if (!property.Name.Equals(parameter.Name, StringComparison.OrdinalIgnoreCase) ||
+                !SymbolEqualityComparer.Default.Equals(property.Type, parameter.Type))
+            {
+                continue;
+            }
+
+            if (property.Name == parameter.Name)
+            {
+                return property;
+            }
+
+            ambiguous = match is not null;
+            match = property;
+        }
+
+        return ambiguous ? null : match;
     }
 }

@@ -13,6 +13,48 @@ public sealed class LifecycleRegressionTests
     private static readonly TimeSpan _limit = TimeSpan.FromSeconds(4);
 
     [AvaloniaFact]
+    public async Task SubscriptionFailure_RollsBackAndReconnectsAllSourcesOnRetry()
+    {
+        // Arrange
+        await using var fixture = new PageScopeNavigationFixture();
+        var input = new LifecycleInput();
+        var first = new LifecycleStream();
+        var middle = new LifecycleStream { ThrowOnSubscribe = true };
+        var last = new LifecycleStream();
+        var life = new ShellLifecycle();
+        var runs = 0;
+        var operation = LifecycleOperation.WhileActive(_ =>
+        {
+            runs++;
+            return Task.CompletedTask;
+        }).RestartOn(input).RestartOn(first).RestartOn(middle).RestartOn(last);
+        life.Add(operation);
+
+        // Act
+        AppShell.SetLifecycle(fixture.Section, life);
+        operation.Error.Should().BeOfType<FormatException>();
+        first.Subscribed.Should().BeFalse();
+        input.Observers.Should().Be(0);
+        runs.Should().Be(0);
+
+        middle.ThrowOnSubscribe = false;
+        await operation.RetryAsync().WaitAsync(_limit);
+        input.SendAll();
+        first.Emit();
+        middle.Emit();
+        last.Emit();
+
+        // Assert
+        input.Observers.Should().Be(1);
+        runs.Should().Be(5);
+        AppShell.SetLifecycle(fixture.Section, null);
+        input.Observers.Should().Be(0);
+        first.Subscribed.Should().BeFalse();
+        middle.Subscribed.Should().BeFalse();
+        last.Subscribed.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
     public async Task RemoveDuringFirstActivation_CancelsRemainingWaitersWithoutStartingWork()
     {
         // Arrange

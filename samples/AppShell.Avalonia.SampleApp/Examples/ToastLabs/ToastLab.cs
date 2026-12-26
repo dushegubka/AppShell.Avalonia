@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.SampleApp.Examples.ToastLabs;
 
 using System.Collections.Specialized;
 using global::Avalonia;
+using global::Avalonia.Automation;
 using global::Avalonia.Controls;
 using global::Avalonia.Layout;
 using global::Avalonia.Media;
@@ -28,10 +29,9 @@ internal sealed class ToastLab : IAsyncDisposable
         HorizontalContentAlignment = HorizontalAlignment.Stretch,
         VerticalContentAlignment = VerticalAlignment.Stretch,
         ClipToBounds = true,
-        MinHeight = 228
+        MinHeight = 132
     };
 
-    private Control? _workspace;
     private readonly WrapPanel _actions = new();
     private readonly TextBlock _status = Label("");
     private readonly CancellationTokenSource _lifetime = new();
@@ -41,6 +41,8 @@ internal sealed class ToastLab : IAsyncDisposable
     internal ToastLab(RecipeId id)
     {
         _host.Session = _session;
+        _host.Resources["AppShell.Overlay.Padding"] = new Thickness(12, 4);
+        _host.Resources["AppShell.Overlay.ToastMargin"] = new Thickness(8);
         var hint = id switch
         {
             RecipeId.Scope => Owners(false),
@@ -60,21 +62,22 @@ internal sealed class ToastLab : IAsyncDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
 
-        var body = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), RowSpacing = 10 };
-        var surface = new Grid { Background = Brush.Parse("#F5F6FF") };
+        AutomationProperties.SetHelpText(_actions, hint);
+        var body = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        var surface = new Grid
+        {
+            Background = Brush.Parse("#F5F6FF"),
+            RowDefinitions = new RowDefinitions("Auto,*")
+        };
         var header = new StackPanel
-            { Margin = new Thickness(16, 12), Spacing = 6, VerticalAlignment = VerticalAlignment.Top };
+            { Margin = new Thickness(12, 6, 12, 0), Spacing = 2 };
         var counter = Label("");
         counter.FontWeight = FontWeight.SemiBold;
         header.Children.Add(counter);
         header.Children.Add(_status);
-        if (_workspace is { } workspace)
-        {
-            surface.Children.Add(workspace);
-        }
-
+        Grid.SetRow(_host, 1);
         surface.Children.Add(header);
-        _host.Content = surface;
+        surface.Children.Add(_host);
         ((INotifyCollectionChanged)_host.Toasts).CollectionChanged += (_, _) => RefreshCount();
 
         void RefreshCount()
@@ -91,11 +94,9 @@ internal sealed class ToastLab : IAsyncDisposable
             CornerRadius = new CornerRadius(12),
             BorderBrush = Brush.Parse("#DFE3F8"),
             BorderThickness = new Thickness(1),
-            Child = _host
+            Child = surface
         };
-        Grid.SetRow(_actions, 1);
-        Grid.SetRow(preview, 2);
-        body.Children.Add(Label(hint));
+        Grid.SetRow(preview, 1);
         body.Children.Add(_actions);
         body.Children.Add(preview);
         _status.Foreground = Brush.Parse("#4845B4");
@@ -130,7 +131,8 @@ internal sealed class ToastLab : IAsyncDisposable
     private Button ActionButton(string caption, Func<Task> run)
     {
         var button = ButtonFor(caption, _actions.Children.Count == 0);
-        button.Margin = new Thickness(0, 0, 8, 6);
+        button.Padding = new Thickness(8, 4);
+        button.Margin = new Thickness(0, 0, 6, 6);
         button.Click += async (_, _) =>
         {
             button.IsEnabled = false;
@@ -153,10 +155,10 @@ internal sealed class ToastLab : IAsyncDisposable
         var root = new ContentPage
             { Header = title, Content = Label(Pick("Документы • Черновик", "Documents • Draft")) };
         var shell = new Shell
-            {
-                Session = _session, HandleSystemBack = false, IsAdaptive = false, PageTransition = null,
-                NavigationMenu = global::AppShell.Avalonia.Controls.NavigationMenu.Bar
-            };
+        {
+            Session = _session, HandleSystemBack = false, IsAdaptive = false, PageTransition = null,
+            NavigationMenu = global::AppShell.Avalonia.Controls.NavigationMenu.Bar
+        };
         var section = new ShellSection { Id = "docs", Header = title, Content = root, PageTransition = null };
         Shell.SetIsNavigationVisible(section, false);
         Shell.SetIsNavigationVisible(root, false);
@@ -164,8 +166,7 @@ internal sealed class ToastLab : IAsyncDisposable
         NavigationPage.SetHasNavigationBar(section, false);
         shell.Items.Add(section);
         shell.SelectedIndex = 0;
-        shell.Margin = new Thickness(0, 76, 0, 0);
-        _workspace = shell;
+        _host.Content = shell;
         _status.Text = Pick("Черновик закрыт", "Draft closed");
         var nav = _session.Navigation;
         Task<OverlayDismissal>? reminder = null;
@@ -326,7 +327,7 @@ internal sealed class ToastLab : IAsyncDisposable
 
     private string Position()
     {
-        _host.MinHeight = 260;
+        _host.MinHeight = 280;
         _status.Text = Pick("Очередь (24, 72) • подсказка (24, 180)", "Stack (24, 72) • hint (24, 180)");
         _host.ToastStackPosition = new Point(24, 72);
         _host.ToastCorner = ToastCorner.TopRight;
@@ -353,14 +354,15 @@ internal sealed class ToastLab : IAsyncDisposable
     private string Measurement()
     {
         _status.Text = Pick("Чертёж • отрезок для измерения", "Drawing • line to measure");
+        _host.MinHeight = 168;
         var ruler = new Border
         {
             Width = 120, Height = 10, Background = Brush.Parse("#5750CD"),
-            Margin = new Thickness(24, 74, 0, 0),
+            Margin = new Thickness(24, 8, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
         };
 
-        _workspace = new Grid { Children = { ruler } };
+        _host.Content = ruler;
         ActionButton(Pick("Измерить", "Measure"), async () =>
         {
             if (ruler.TranslatePoint(new Point(ruler.Bounds.Width, ruler.Bounds.Height + 12), _host) is { } point)
@@ -416,8 +418,8 @@ internal sealed class ToastLab : IAsyncDisposable
         _status.Text = Pick("Очередь отключена. Единственное место свободно.",
             "Queue disabled. The only slot is free.");
         var history = Label(Pick("Журнал ошибок пуст", "Error log is empty"));
-        _workspace = new Border
-            { Background = Brush.Parse("#F5F6FF"), Padding = new Thickness(16, 76, 16, 12), Child = history };
+        history.Margin = new Thickness(16, 0, 16, 12);
+        _host.Content = history;
         ActionButton(Pick("Занять место", "Fill slot"),
             () => Toasts.ShowAsync(Pick("Синхронизация…", "Syncing…"), TimeSpan.FromSeconds(10)));
         ActionButton(Pick("Сообщить об ошибке", "Report error"), async () =>

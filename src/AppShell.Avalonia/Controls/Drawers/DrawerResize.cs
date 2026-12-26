@@ -115,15 +115,18 @@ internal sealed class DrawerResize : IDisposable
         {
             // The floating surface's margin and border also take space inside DrawerLength.
             var inner = Horizontal ? panel.Bounds.Width : panel.Bounds.Height;
-            length += Math.Max(0, _drawer.DrawerLength - inner);
+            var visible = Math.Min(_drawer.DrawerLength, ViewportLength);
+            length += Math.Max(0, visible - inner);
         }
 
         return Math.Max(KeyboardStep, length);
     }
 
+    private double ViewportLength => Horizontal ? _drawer.Bounds.Width : _drawer.Bounds.Height;
+
     private void Resize(double current, double delta)
     {
-        var limit = Horizontal ? _drawer.Bounds.Width : _drawer.Bounds.Height;
+        var limit = ViewportLength;
         var reverse = _drawer.DrawerPlacement is DrawerPlacement.Right or DrawerPlacement.Bottom;
         _owner.Resize(Math.Clamp(Math.Min(current, limit) + (reverse ? -delta : delta), Math.Min(_minimumLength, limit),
             limit));

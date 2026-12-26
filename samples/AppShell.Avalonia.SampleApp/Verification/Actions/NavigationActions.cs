@@ -177,7 +177,9 @@ internal static class NavigationActions
     private static void Stacks(DemoProbe ui)
     {
         ui.Click("Open message");
+        Expect(ui, "The mockups are ready for review.");
         ui.Click("Go to settings");
+        Expect(ui, "Open Notifications and change the checkbox.");
         ui.Click("Notifications");
         See<CheckBox>(ui).IsChecked = false;
         ui.Click("Back to message");

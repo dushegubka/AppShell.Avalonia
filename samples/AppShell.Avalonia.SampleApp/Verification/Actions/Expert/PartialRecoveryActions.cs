@@ -9,10 +9,11 @@ internal static class PartialRecoveryActions
     {
         const string Draft = "Deliver on Friday · gate 7";
         ui.Click("Open order");
-        ui.Wait(() => ui.All<TextBox>().Any(), "Order editor did not open.");
+        ui.Wait(() => ui.Has("Edit the note and open the invoice in the details region.") &&
+                      ui.All<TextBox>().Any(), "Order editor did not open.");
         ui.Enter(ui.All<TextBox>().Single(), Draft);
         ui.Click("Open invoice");
-        ui.Wait(() => ui.Has("Invoice #408"), "The nested invoice did not open.");
+        ui.Wait(() => ui.Has("Save a snapshot.") && ui.Has("Invoice #408"), "The nested invoice did not open.");
         var original = ui.All<Shell>().Single().Session;
         ui.Click("Save and interrupt");
         ui.Wait(() => ui.Has("Restore all"), "No recovery choices after saving.");

@@ -30,7 +30,7 @@ internal sealed class StateRestoration
         var last = active?.Value ?? host.SelectedSection?.Id;
 
         bool NeedsRestore(KeyValuePair<string, PageImage[]> entry) =>
-            entry.Key == last || entry.Value is not ([] or [{ Replay: null, Regions: null or { Count: 0 } }]);
+            entry.Key == last || HasHistory(entry.Value);
 
         // Removed, unused sections contain only a placeholder. Do not require or materialize them.
         var pending = sections.Where(NeedsRestore).OrderBy(entry => entry.Key == last).ToArray();
@@ -81,6 +81,33 @@ internal sealed class StateRestoration
         }
 
         return NavigationResult.Completed;
+    }
+
+    private static bool HasHistory(PageImage[] stack)
+    {
+        if (stack.Length == 0)
+        {
+            return false;
+        }
+
+        if (stack.Length > 1 || stack[0].Replay is not null)
+        {
+            return true;
+        }
+
+        // A static root only anchors its child regions. Their keys alone are not history.
+        if (stack[0].Regions is { } regions)
+        {
+            foreach (var (_, child) in regions)
+            {
+                if (HasHistory(child))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private async Task<NavigationResult> SelectAsync(NavigationContext context, AppShell host,

@@ -8,7 +8,7 @@ internal sealed record LinkAddress(
     List<KeyValuePair<string, string?>> Query,
     string? Fragment)
 {
-    internal static LinkAddress? Parse(Uri uri, DeepLinkOptions options)
+    internal static LinkAddress? Parse(Uri uri, DeepLinkOptions options, bool legacyScalar = false)
     {
         var raw = uri.OriginalString;
         if (raw.Length == 0 || raw.Length > options.MaxUriLength || raw.Contains('\\') ||
@@ -88,6 +88,24 @@ internal sealed record LinkAddress(
         var path = raw.Length <= 1 ? [] : raw[1..].Split('/');
         for (var i = 0; i < path.Length; i++)
         {
+            // Legacy scalar routes allow empty literals and once-decoded values such as "%20".
+            if (legacyScalar)
+            {
+                if (path[i].Length == 0)
+                {
+                    continue;
+                }
+
+                var decoded = Uri.UnescapeDataString(path[i]);
+                if (!SingleParameterLink.IsValidSegment(decoded))
+                {
+                    return null;
+                }
+
+                path[i] = decoded;
+                continue;
+            }
+
             if (!Decode(path[i], out var part) || !SafeSegment(part) && !(part.Length == 0 && i == path.Length - 1))
             {
                 return null;

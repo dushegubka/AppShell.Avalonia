@@ -57,11 +57,12 @@ internal static class SingleParameterLink
     {
         var path = link.AbsolutePath;
         var segment = Uri.UnescapeDataString(path[(path.LastIndexOf('/') + 1)..]);
-        return string.IsNullOrWhiteSpace(segment) || segment.Contains('/') || segment.Contains('\\') ||
-               segment.Any(char.IsControl)
-            ? null
-            : segment;
+        return IsValidSegment(segment) ? segment : null;
     }
+
+    internal static bool IsValidSegment(string segment) =>
+        !string.IsNullOrWhiteSpace(segment) && segment is not "." and not ".." &&
+        !segment.Contains('/') && !segment.Contains('\\') && !segment.Any(char.IsControl);
 
     internal static bool IsSupported(Uri uri) =>
         uri.IsAbsoluteUri && uri.IsWellFormedOriginalString() && !uri.IsFile &&
