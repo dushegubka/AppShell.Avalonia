@@ -26,9 +26,17 @@ internal sealed class Recipe
     [JsonIgnore] public string Explanation => Pick(RussianExplanation, EnglishExplanation);
     [JsonIgnore] public string Group => Pick(RussianGroup, EnglishGroup);
 
+    [JsonIgnore] public bool IsExpert => Level == 4;
+    [JsonIgnore] public bool CanRun => !DesktopOnly || OperatingSystem.IsWindows();
+
+    [JsonIgnore]
+    public string PlatformMessage => Pick(
+        "Для демонстрации нужны отдельные окна Windows. Здесь доступны код и разбор.",
+        "This demo requires separate windows on Windows. You can still read the code and walkthrough.");
+
+    public bool DesktopOnly { get; init; }
     public int Level { get; init; }
     public string RussianHint { get; init; } = string.Empty;
     public string EnglishHint { get; init; } = string.Empty;
-    [JsonIgnore]
-    public string Hint => EnglishHint.Length > 0 ? Pick(RussianHint, EnglishHint) : Description;
+    [JsonIgnore] public string Hint => EnglishHint.Length > 0 ? Pick(RussianHint, EnglishHint) : Description;
 }

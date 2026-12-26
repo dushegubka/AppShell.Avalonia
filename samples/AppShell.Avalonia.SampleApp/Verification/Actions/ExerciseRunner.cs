@@ -23,8 +23,15 @@ internal static class ExerciseRunner
                 continue;
             }
 
-            if (!string.IsNullOrEmpty(filter) && !string.Equals(filter, item.Id.ToString(), StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(filter) &&
+                !string.Equals(filter, item.Id.ToString(), StringComparison.OrdinalIgnoreCase))
             {
+                continue;
+            }
+
+            if (!item.CanRun)
+            {
+                Console.WriteLine($"SKIP {item.Id}: {item.PlatformMessage}");
                 continue;
             }
 
@@ -50,6 +57,7 @@ internal static class ExerciseRunner
         var id = item.Id;
         Action<RecipeId, DemoProbe> verify = family switch
         {
+            RecipeFamily.Expert => ExpertActions.Verify,
             RecipeFamily.Navigation => NavigationActions.Verify,
             RecipeFamily.Toast => ToastActions.Verify,
             RecipeFamily.Panel => PanelActions.Verify,

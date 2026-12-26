@@ -56,8 +56,18 @@ public sealed partial class CatalogView : UserControl, IAsyncDisposable
         };
         Translate();
         _ready = true;
-        Shell.SelectedItem = App.StartWithPlayground ? Playground : Overview;
-        Activate();
+        var initial = App.InitialRecipe is { } slug
+            ? _book.Recipes.FirstOrDefault(item => item.Slug == slug)
+            : null;
+        if (initial is not null)
+        {
+            Open(initial);
+        }
+        else
+        {
+            Shell.SelectedItem = App.StartWithPlayground ? Playground : Overview;
+            Activate();
+        }
     }
 
     private void Translate()

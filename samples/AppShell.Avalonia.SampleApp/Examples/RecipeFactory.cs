@@ -6,6 +6,7 @@ internal static class RecipeFactory
 {
     internal static Control Create(RecipeId id) => Family(id) switch
     {
+        RecipeFamily.Expert => ExpertCases.Create(id),
         RecipeFamily.Navigation => NavigationLabs.NavigationLabsFactory.Create(id),
         RecipeFamily.Toast => ToastLabs.ToastLabsFactory.Create(id),
         RecipeFamily.Panel => PanelLabs.PanelLabsFactory.Create(id),
@@ -22,6 +23,12 @@ internal static class RecipeFactory
 
     internal static RecipeFamily Family(RecipeId id) => id switch
     {
+        RecipeId.WorkspaceIde or RecipeId.DetachDocument or RecipeId.LoginRedirect or
+            RecipeId.TriplePane or RecipeId.CloseReview or RecipeId.BranchWizard or
+            RecipeId.JobCenter or RecipeId.PartialRecovery or RecipeId.RoleNavigation or
+            RecipeId.FormCascade or RecipeId.AccountIsolation or RecipeId.ConcurrentRequests or
+            RecipeId.ResumeOperation or RecipeId.FeatureModules or RecipeId.UnifiedWorkspace => RecipeFamily.Expert,
+
         RecipeId.Minimal or RecipeId.Fullscreen or RecipeId.Lazy or
             RecipeId.Guard or RecipeId.Selection or RecipeId.Forward or
             RecipeId.Double or RecipeId.Telemetry or RecipeId.Picker or

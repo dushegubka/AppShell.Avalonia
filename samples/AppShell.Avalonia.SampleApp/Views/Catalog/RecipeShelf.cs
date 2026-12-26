@@ -8,7 +8,6 @@ using global::AppShell.Avalonia.SampleApp.Catalog;
 using global::AppShell.Avalonia.SampleApp.Examples;
 using static global::AppShell.Avalonia.SampleApp.Localization.Strings;
 using static CatalogRows;
-
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Automation;
 using global::Avalonia.Threading;
@@ -26,14 +25,16 @@ internal sealed class RecipeShelf : Grid
     private readonly bool _gallery;
     private readonly Action<Recipe> _open;
     private readonly TextBox _search = new() { MinHeight = 44 };
-    private readonly FilterTabs _levels = new(Pick("Все","All"),Pick("Основы","Basics"),
-        Pick("Практика","Practice"), Pick("Сложные","Advanced"));
+    private readonly FilterTabs _levels;
     private readonly StackPanel _shelf = new() { Spacing = 6 };
     private readonly ScrollViewer _scroll = new();
-    private readonly Grid _tools = new() { RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 10, RowSpacing = 6 };
+
+    private readonly Grid _tools = new()
+        { RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 10, RowSpacing = 6 };
+
     private readonly Button _topicsButton;
     private readonly TextBlock _title;
-    private readonly TextBlock _count = Label(string.Empty,16);
+    private readonly TextBlock _count = Label(string.Empty, 16);
     private string? _topic;
     private int _columns = 1;
     private Vector _topicsOffset;
@@ -43,13 +44,21 @@ internal sealed class RecipeShelf : Grid
         _book = book;
         _gallery = gallery;
         _open = open;
+        var all = Pick("Все", "All");
+        var basic = Pick("Основы", "Basics");
+        var practice = Pick("Практика", "Practice");
+        var advanced = Pick("Сложные", "Advanced");
+        _levels = gallery
+            ? new FilterTabs(all, basic, practice, advanced)
+            : new FilterTabs(all, basic, practice, advanced, "Expert");
         RowDefinitions = new RowDefinitions("Auto,Auto,*");
-        var heading = new Grid {ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(6,0,6,12)};
-        _topicsButton = ActionButton(Pick("‹ Темы","‹ Topics"), () => Back());
-        _topicsButton.Margin = new Thickness(0,0,10,0);
+        var heading = new Grid
+            { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(6, 0, 6, 12) };
+        _topicsButton = ActionButton(Pick("‹ Темы", "‹ Topics"), () => Back());
+        _topicsButton.Margin = new Thickness(0, 0, 10, 0);
         _title = Label(string.Empty, 26, true);
-        SetColumn(_title,1);
-        SetColumn(_count,2);
+        SetColumn(_title, 1);
+        SetColumn(_count, 2);
         heading.Children.Add(_topicsButton);
         heading.Children.Add(_title);
         heading.Children.Add(_count);
@@ -58,16 +67,16 @@ internal sealed class RecipeShelf : Grid
         AutomationProperties.SetName(_search, _search.PlaceholderText);
         _tools.Children.Add(_search);
         _tools.Children.Add(_levels);
-        _tools.Margin = new Thickness(6,0,6,12);
-        SetRow(_tools,1);
+        _tools.Margin = new Thickness(6, 0, 6, 12);
+        SetRow(_tools, 1);
         Children.Add(_tools);
         _scroll.Content = _shelf;
-        SetRow(_scroll,2);
+        SetRow(_scroll, 2);
         Children.Add(_scroll);
 
-        _search.TextChanged += (_,_) => Filter();
-        _levels.SelectionChanged += (_,_) => Filter();
-        SizeChanged += (_,e) => ArrangeShelf(e.NewSize.Width);
+        _search.TextChanged += (_, _) => Filter();
+        _levels.SelectionChanged += (_, _) => Filter();
+        SizeChanged += (_, e) => ArrangeShelf(e.NewSize.Width);
         ArrangeShelf(360);
         Refresh();
     }
@@ -75,18 +84,18 @@ internal sealed class RecipeShelf : Grid
     internal void Refresh()
     {
         _shelf.Children.Clear();
-        _title.Text = _topic ?? (_gallery ? Pick("Галерея","Gallery") : Pick("Рецепты","Recipes"));
+        _title.Text = _topic ?? (_gallery ? Pick("Галерея", "Gallery") : Pick("Рецепты", "Recipes"));
         _topicsButton.IsVisible = _topic is not null;
         var source = _gallery ? _book.Gallery : _book.Recipes;
-        var matches = _book.Search(source,_search.Text ?? string.Empty)
+        var matches = _book.Search(source, _search.Text ?? string.Empty)
             .Where(item => (_topic is null || item.Group == _topic) &&
-                (_levels.SelectedIndex == 0 || item.Level == _levels.SelectedIndex))
+                           (_levels.SelectedIndex == 0 || item.Level == _levels.SelectedIndex))
             .OrderBy(item => item.Level).ToArray();
         _count.Text = matches.Length.ToString();
         if (matches.Length == 0)
         {
             var empty = Label(Pick("Нет примеров с такими условиями.", "No examples match these filters."));
-            empty.Margin = new Thickness(8,12);
+            empty.Margin = new Thickness(8, 12);
             _shelf.Children.Add(empty);
             _shelf.Children.Add(ActionButton(Pick("Сбросить фильтры", "Clear filters"), Reset));
             return;
@@ -95,7 +104,7 @@ internal sealed class RecipeShelf : Grid
         if (_topic is null && !_gallery && string.IsNullOrWhiteSpace(_search.Text) && _levels.SelectedIndex == 0)
         {
             var introduction = Label(Pick("Выберите тему или уровень сложности", "Choose a topic or difficulty"));
-            introduction.Margin = new Thickness(6,2,6,4);
+            introduction.Margin = new Thickness(6, 2, 6, 4);
             _shelf.Children.Add(introduction);
             var cards = new UniformGrid { Columns = TopicColumns(Bounds.Width) };
             foreach (var id in _topics)
@@ -104,6 +113,7 @@ internal sealed class RecipeShelf : Grid
                 cards.Children.Add(new TopicCard(sample, matches.Count(item => item.Group == sample.Group),
                     () => EnterTopic(sample.Group)));
             }
+
             _shelf.Children.Add(cards);
             return;
         }
@@ -129,8 +139,9 @@ internal sealed class RecipeShelf : Grid
         Reset();
         if (restore)
         {
-            Dispatcher.UIThread.Post(()=>_scroll.Offset = _topicsOffset,DispatcherPriority.Loaded);
+            Dispatcher.UIThread.Post(() => _scroll.Offset = _topicsOffset, DispatcherPriority.Loaded);
         }
+
         return true;
     }
 
@@ -158,13 +169,13 @@ internal sealed class RecipeShelf : Grid
 
     private void ArrangeShelf(double width)
     {
-        var narrow = width < 720;
-        Margin = narrow ? new Thickness(8,10,8,0) : new Thickness(24,22,24,0);
+        var narrow = width < 835;
+        Margin = narrow ? new Thickness(8, 10, 8, 0) : new Thickness(24, 22, 24, 0);
         _title.FontSize = narrow ? 21 : 29;
-        _tools.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "*,366");
-        SetColumn(_levels,narrow ? 0 : 1);
-        SetRow(_levels,narrow ? 1 : 0);
-        _columns = Math.Clamp((int)(width / 308),1,4);
+        _tools.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "*,458");
+        SetColumn(_levels, narrow ? 0 : 1);
+        SetRow(_levels, narrow ? 1 : 0);
+        _columns = Math.Clamp((int)(width / 308), 1, 4);
         foreach (var panel in _shelf.Children.OfType<UniformGrid>())
         {
             panel.Columns = panel.Children.FirstOrDefault() is TopicCard ? TopicColumns(width) : _columns;

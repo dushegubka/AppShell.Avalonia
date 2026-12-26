@@ -23,12 +23,13 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
         _csharp = string.IsNullOrWhiteSpace(item.Xaml);
         Breadcrumb.Text = (gallery ? Pick("Галерея", "Gallery") : Pick("Рецепты", "Recipes")) + "  /  " + item.Group;
         Caption.Text = item.Title;
-        Instruction.Text = item.Hint;
+        Instruction.Text = item.CanRun ? item.Hint : item.PlatformMessage;
+        FirstTab.IsEnabled = item.CanRun;
         Description.Text = item.Description;
         Explanation.Text = item.Explanation;
         DetailsTitle.Text = Pick("Как это работает", "How it works");
         OpenDemo.Content = Pick("Открыть демо", "Open demo");
-        FirstTab.Content = Pick("Демо", "Demo");
+        FirstTab.Content = item.CanRun ? Pick("Демо", "Demo") : "Windows";
         SecondTab.Content = Pick("Код", "Code");
         ThirdTab.Content = Pick("Разбор", "Details");
         Languages.IsVisible = !_csharp && !string.IsNullOrWhiteSpace(item.Code);
@@ -61,8 +62,7 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
         CopyButton.Click += async (_, _) => await CopyAsync();
         OpenDemo.Click += (_, _) => SelectTab(FirstTab);
         SizeChanged += (_, args) => Adapt(args.NewSize);
-        Demo.Content = RecipeFactory.Create(item.Id);
-        SelectTab(showCode ? SecondTab : FirstTab);
+        SelectTab(showCode ? SecondTab : item.CanRun ? FirstTab : ThirdTab);
     }
 
     public event EventHandler? BackRequested;
@@ -88,6 +88,16 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
 
     private void SelectTab(Button tab)
     {
+        if (tab == FirstTab)
+        {
+            if (!_item.CanRun)
+            {
+                return;
+            }
+
+            Demo.Content ??= RecipeFactory.Create(_item.Id);
+        }
+
         FirstTab.Classes.Set("current", tab == FirstTab);
         SecondTab.Classes.Set("current", tab == SecondTab);
         ThirdTab.Classes.Set("current", tab == ThirdTab);
@@ -141,7 +151,7 @@ internal sealed partial class ExampleView : UserControl, IAsyncDisposable
         Tabs.Width = Math.Clamp(size.Width - Page.Margin.Left - Page.Margin.Right - 80, 0, 330);
         ResetButton.IsVisible = Frame.IsVisible;
         ExpandButton.IsVisible = Frame.IsVisible && !expanded;
-        OpenDemo.IsVisible = !Frame.IsVisible && size.Height >= 490 && narrow;
+        OpenDemo.IsVisible = _item.CanRun && !Frame.IsVisible && size.Height >= 490 && narrow;
     }
 
     public ValueTask DisposeAsync()

@@ -57,7 +57,8 @@ internal sealed class Handbook
         }
 
         return source.Where(recipe => words.All(word =>
-                Has(recipe.RussianTitle, word) || Has(recipe.EnglishTitle, word) ||
+                (recipe.IsExpert && Has("Expert", word)) || Has(recipe.RussianTitle, word) ||
+                Has(recipe.EnglishTitle, word) ||
                 Has(recipe.Slug, word) || Has(recipe.Group, word) || Has(recipe.Keywords, word) ||
                 Has(recipe.RussianDescription, word) || Has(recipe.EnglishDescription, word) ||
                 Has(recipe.Code, word) || Has(recipe.Xaml, word)))

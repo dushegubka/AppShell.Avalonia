@@ -83,7 +83,7 @@ internal static class CatalogRows
             : new StackPanel
             {
                 Spacing = 3,
-                Children = { name, Label(item.Group, 13) }
+                Children = { name, Label(item.DesktopOnly ? "Windows · " + item.Group : item.Group, 13) }
             };
         AutomationProperties.SetName(button, item.Title);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { button } };

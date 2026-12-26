@@ -12,5 +12,6 @@ internal enum RecipeFamily
     Menu,
     Life,
     Link,
-    State
+    State,
+    Expert
 }

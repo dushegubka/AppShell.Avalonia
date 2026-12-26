@@ -34,17 +34,14 @@ internal sealed class FilterTabs : Grid
             ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
             SetColumn(button, index);
             Children.Add(button);
-            button.Click += (_, _) =>
-            {
-                Select(index);
-            };
+            button.Click += (_, _) => { Select(index); };
         }
 
         SizeChanged += (_, e) =>
         {
             foreach (var child in Children.OfType<Button>())
             {
-                child.FontSize = e.NewSize.Width < 360 ? 12 : 14;
+                child.FontSize = e.NewSize.Width < 350 && Children.Count > 4 ? 11 : e.NewSize.Width < 420 ? 12 : 14;
             }
         };
         Highlight();

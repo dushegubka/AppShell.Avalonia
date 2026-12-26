@@ -93,8 +93,9 @@ internal sealed class FavoritesPage : Grid
             Width = 260, Height = 190, HorizontalAlignment = HorizontalAlignment.Center
         });
         _preview.Children.Add(Label(current.Title, 25, true));
-        _preview.Children.Add(Label(current.Description));
+        _preview.Children.Add(Label(current.CanRun ? current.Description : current.PlatformMessage));
         var demo = ActionButton(Pick("Открыть демо", "Open demo"), () => _open(current, false));
+        demo.IsEnabled = current.CanRun;
         demo.Classes.Clear();
         demo.Classes.Add("primary");
         _preview.Children.Add(new WrapPanel

@@ -116,5 +116,20 @@ internal enum RecipeId
     FormConstructor,
     Restore,
     RestoreStacks,
-    StateMismatch
+    StateMismatch,
+    WorkspaceIde,
+    DetachDocument,
+    LoginRedirect,
+    TriplePane,
+    CloseReview,
+    BranchWizard,
+    JobCenter,
+    PartialRecovery,
+    RoleNavigation,
+    FormCascade,
+    AccountIsolation,
+    ConcurrentRequests,
+    ResumeOperation,
+    FeatureModules,
+    UnifiedWorkspace
 }

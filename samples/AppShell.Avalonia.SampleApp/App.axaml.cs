@@ -11,6 +11,7 @@ namespace AppShell.Avalonia.SampleApp;
 public partial class App : global::Avalonia.Application
 {
     internal static bool StartWithPlayground { get; set; }
+    internal static string? InitialRecipe { get; set; }
 
     public override void Initialize()
     {

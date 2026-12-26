@@ -25,7 +25,8 @@ const context = createContext();
 runInContext('window = globalThis', context);
 for (const filename of [
     'data/handbook.js', 'data/recipes.js', 'examples/core.js', 'data/advanced-recipes.js',
-    'examples/walkthroughs.js', 'data/field-cases.js', 'data/placements.js', 'data/features.js'
+    'examples/walkthroughs.js', 'data/expert-1.js', 'data/expert-2.js', 'data/expert-3.js',
+    'data/expert-4.js', 'data/expert-5.js', 'data/field-cases.js', 'data/placements.js', 'data/features.js'
 ]) {
     runInContext(readSite(filename), context, { filename });
 }
@@ -100,6 +101,7 @@ function exportRecipe(recipe) {
     return {
         Id: slug.replace(/(^|-)([a-z])/g, (_, prefix, letter) => letter.toUpperCase()),
         Slug: slug,
+        DesktopOnly: recipe.desktopOnly === true,
         Title: ru.title,
         EnglishTitle: en.title,
         Description: ru.description,
@@ -116,16 +118,21 @@ function exportRecipe(recipe) {
 
 const scenarios = JSON.parse(readFileSync(join(sample, 'Catalog/scenarios.json'), 'utf8'));
 const handbook = recipes.map(exportRecipe);
+for (const [index, recipe] of recipes.entries()) {
+    if (!recipe.expert) continue;
+    const [ru, en] = recipe.hint.split('|');
+    scenarios[handbook[index].Id] = { ru, en, level: 4 };
+}
 for (const item of handbook) {
     const scenario = scenarios[item.Id];
-    if (!scenario?.ru?.trim() || !scenario.en?.trim() || ![1, 2, 3].includes(scenario.level))
+    if (!scenario?.ru?.trim() || !scenario.en?.trim() || ![1, 2, 3, 4].includes(scenario.level))
         throw new Error('Missing instructions or difficulty for ' + item.Id);
     item.RussianHint = scenario.ru;
     item.EnglishHint = scenario.en;
     item.Level = scenario.level;
     item.Keywords += ' ' + scenario.ru + ' ' + scenario.en;
 }
-if (handbook.length < 115 || new Set(handbook.map(item => item.Id)).size !== handbook.length)
+if (handbook.length < 130 || new Set(handbook.map(item => item.Id)).size !== handbook.length)
     throw new Error('Incomplete handbook or duplicate recipe IDs.');
 
 const output = join(sample, 'obj');

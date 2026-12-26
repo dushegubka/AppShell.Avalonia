@@ -3,7 +3,9 @@ const host = document.getElementById("out");
 const message = splash.querySelector("#message");
 const progress = splash.querySelector("progress");
 const retry = splash.querySelector("a");
-const russian = navigator.language.toLowerCase().split("-")[0] === "ru";
+const query = new URLSearchParams(location.search);
+const language = query.get("lang");
+const russian = language === "ru" || (language !== "en" && navigator.language.toLowerCase().startsWith("ru"));
 
 document.documentElement.lang = russian ? "ru" : "en";
 message.textContent = russian ? "Загрузка Playground…" : "Loading playground…";
@@ -18,6 +20,7 @@ const observer = new MutationObserver(() => {
 
 try {
     const { dotnet } = await import("./_framework/dotnet.js");
+    dotnet.withApplicationArguments(query.get("recipe") ?? "", document.documentElement.lang);
     await dotnet.create();
     observer.observe(host, { childList: true, subtree: true });
     await dotnet.runMain();
