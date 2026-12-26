@@ -1,7 +1,9 @@
 'use strict';
 window.notes = {
   "MenuTemplate": "Задаёт разметку меню для выбранной ширины. Контекст — сам AppShell или ShellNavigationView. Чтобы сохранить штатную кнопку «Ещё», поместите в шаблон один NavigationItemsPresenter и ограничьте его ширину.|Defines the menu for a width range. The owning AppShell or ShellNavigationView is the data context. Give one NavigationItemsPresenter a finite width inside the template to keep the built-in More button.",
-  "OverflowButtonTheme": "Тема Button для кнопки «Ещё».|Button theme for the More button.",
+  "OverflowButtonContent": "Текст, значок или данные для кнопки «Ещё». При null используется ресурс AppShell.NavigationOverflowLabel.|Text, an icon or data for the More button. Null uses the AppShell.NavigationOverflowLabel resource.",
+  "OverflowButtonContentTemplate": "Шаблон содержимого кнопки «Ещё». Получает OverflowButtonContent или локализованную подпись, если содержимое не задано.|Renders OverflowButtonContent or the localized label if no content is set.",
+  "OverflowButtonTheme": "Тема кнопки «Ещё» с TargetType=Button. Тема на NavigationItemsPresenter имеет приоритет над темой на NavigationLayout.|A theme targeting Button. The value on NavigationItemsPresenter takes precedence over the NavigationLayout setting.",
   "OverflowMenuTheme": "Для плоского списка задайте тему MenuFlyoutPresenter. Для групп задайте тему FlyoutPresenter.|Use a MenuFlyoutPresenter theme for flat items and a FlyoutPresenter theme for groups.",
   "ActiveItem": "Присваивание запрашивает переход. Свойство возвращает выбранный пункт после подтверждения перехода.|Assign a value to request navigation. The getter returns the last confirmed selection.",
   "SelectedSection": "Раздел с активным стеком. До первого выбора возможен null.|Section that owns the active stack. Can be null before selection.",

@@ -3,7 +3,7 @@
 // File and insertion point in article order. The site check verifies every block.
 const snippetPlaces = {
     "shell": ["MainWindow.axaml.cs · MainWindow()","ViewModels/CatalogViewModel.cs"],
-    "layouts": ["MainWindow.axaml · Window → AppShell","MainWindow.axaml · Window","MainWindow.axaml · AppShell.NavigationLayouts"],
+    "layouts": ["MainWindow.axaml · Window → AppShell","MainWindow.axaml · Window","MainWindow.axaml · AppShell.NavigationLayouts","MainWindow.axaml · AppShell.NavigationLayouts"],
     "sections": ["Views/WorkspaceView.axaml · UserControl","MainWindow.axaml · Window"],
     "drawers": ["MainWindow.axaml · Window → AppShell","MainWindow.axaml · AppShell.Drawers → DrawerPage"],
     "panes": ["Views/FlightsPage.axaml · ContentPage","Views/FlightsPage.axaml.cs · SizeChanged"],

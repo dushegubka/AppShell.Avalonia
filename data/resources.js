@@ -78,6 +78,7 @@ window.styleResources=[
     ["Controls/Foundation.axaml","ControlTheme","{x:Type embedding:EmbeddableControlRoot}","embedding:EmbeddableControlRoot","Тема контрола|Control theme"],
     ["Controls/Foundation.axaml","ControlTheme","{x:Type OverlayPopupHost}","OverlayPopupHost","Тема контрола|Control theme"],
     ["Controls/Foundation.axaml","ControlTheme","{x:Type PopupRoot}","PopupRoot","Тема контрола|Control theme"],
+    ["Controls/Foundation.axaml","ControlTheme","{x:Type PathIcon}","PathIcon","Векторная иконка. Цвет задаёт Foreground, размер по умолчанию 16 × 16 DIP.|Vector icon. Foreground sets the fill. The default size is 16 × 16 DIP."],
     ["Controls/Foundation.axaml","ControlTheme","{x:Type ContentControl}","ContentControl","Тема контрола|Control theme"],
     ["Controls/Foundation.axaml","ControlTheme","{x:Type UserControl}","UserControl","Тема контрола|Control theme"],
     ["Controls/Foundation.axaml","ControlTheme","{x:Type Button}","Button","Тема контрола|Control theme"],

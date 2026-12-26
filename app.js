@@ -361,7 +361,7 @@ function articleSections(item) {
     };
     if(item.id==='resources')addSection(item.sections[0],0);
     if(item.id==='custom-menu')sections.push(['choose-template',T('Какой шаблон менять','Which template to change'),
-        paragraphs('Для новой рамки, заголовка или кнопки рядом с меню задайте `NavigationLayout.MenuTemplate`. Если нужны штатные выбор и переполнение, оставьте внутри `NavigationItemsPresenter`. Для своего списка кнопок привяжите `SelectItemCommand` к исходным элементам. Меняйте шаблон всей оболочки, только если нужно переместить и саму область страниц.|For a new frame, heading or adjacent button, set `NavigationLayout.MenuTemplate`. Keep `NavigationItemsPresenter` inside it for built-in selection and overflow. For your own button list, bind `SelectItemCommand` to the original items. Replace the whole shell template only when the page area also needs to move.')+
+        paragraphs('Чтобы изменить только кнопку «Ещё», задайте `OverflowButtonContent`, `OverflowButtonContentTemplate` или `OverflowButtonTheme` на `NavigationLayout`. Для новой рамки, заголовка или кнопки рядом с меню задайте `NavigationLayout.MenuTemplate`. Если нужны штатные выбор и переполнение, оставьте внутри `NavigationItemsPresenter`. Для своего списка кнопок привяжите `SelectItemCommand` к исходным элементам. Меняйте шаблон всей оболочки, только если нужно переместить и саму область страниц.|To customize only the More button, set `OverflowButtonContent`, `OverflowButtonContentTemplate` or `OverflowButtonTheme` on `NavigationLayout`. For a new frame, heading or adjacent button, set `NavigationLayout.MenuTemplate`. Keep `NavigationItemsPresenter` inside it for built-in selection and overflow. For your own button list, bind `SelectItemCommand` to the original items. Replace the whole shell template only when the page area also needs to move.')+
         go('docs/layouts/part-4',T('Посмотреть MenuTemplate с кнопкой «Ещё»','See a MenuTemplate with More'),'text-link')]);
     if(item.id==='layouts')sections.push(['compare',T('Как выбрать вид меню','Choosing a menu'),
         table(['Задача|Goal','Меню|Menu','Что увидит пользователь|What users see'],[
@@ -439,7 +439,7 @@ function apiHome() {
     <div class="api-start">${[
         ['AppShell','Разместить оболочку|Host the shell'],['INavigator','Открыть страницу|Open a page'],
         ['NavigationLayout','Выбрать меню|Choose a menu'],['AppShellSession','Управлять окном|Manage a window'],
-        ['AppShellOverlayHost','Показать форму|Present a form'],['NavigationItemsPresenter','Настроить кнопку «Ещё»|Customize the More button']
+        ['AppShellOverlayHost','Показать форму|Present a form'],['NavigationItemsPresenter','Встроить пункты меню|Embed menu items']
     ].map(([name,label])=>go(typeLink(topics.find(a=>nameOf(a)===name)),t(label)+'<code>'+name+'</code>')).join('')}</div>
     <h2>${T('Все типы','All types')} · ${topics.length}</h2>
     ${apiFilter()}<div id="types" class="api-grid">${apiList()}</div></div>`;

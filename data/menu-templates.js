@@ -433,7 +433,7 @@ window.menuKeyGroups=[
         ['AppShell.RailWidth','Ширина узкого Rail, когда Width не задан в правиле.|Compact rail width unless overridden by Width.'],
         ['AppShell.SidebarWidth','Ширина Sidebar и запасное значение для ExpandedWidth раскрытого Rail.|Sidebar width and the default for an expanded rail without ExpandedWidth.'],
         ['AppShell.NavigationScrimBrush','Затемнение под раскрытым Rail в Overlay и меню Drawer.|Backdrop for an expanded overlay rail and a menu drawer.'],
-        ['AppShell.NavigationOverflowLabel','Текст кнопки «Ещё» в горизонтальном меню.|Label for the More button in the horizontal menu.'],
+        ['AppShell.NavigationOverflowLabel','Подпись «Ещё» по умолчанию и доступное имя кнопки без текста. Для своего содержимого в конкретной раскладке задайте OverflowButtonContent.|Default More label and accessible name for an icon-only button. Set OverflowButtonContent to override the content for one layout.'],
         ['AppShell.NavigationMenuLabel','Доступное имя кнопки открытия Drawer.|Accessible name of the button that opens the drawer.'],
         ['AppShell.ExpandRailLabel','Доступное имя кнопки раскрытия Rail.|Accessible rail expansion label.'],
         ['AppShell.CollapseRailLabel','Доступное имя кнопки сворачивания Rail.|Accessible rail collapse label.'],

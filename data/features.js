@@ -28,7 +28,7 @@ const featureGroups = [
         ['handbook/brand','Светлая и тёмная палитры|Light and dark palettes'],
         ['docs/menu-styles','Стили навигационного меню|Navigation menu styles'],
         ['docs/custom-menu','Своё меню через MenuTemplate|Custom menus with MenuTemplate'],
-        ['handbook/more-menu','Кнопка «Ещё» в своём меню|Overflow in custom menus','NavigationItemsPresenter'],
+        ['handbook/more-menu','Текст, иконка и оформление кнопки «Ещё» в меню|More menu button text, icon and theme','NavigationLayout.OverflowButtonContent'],
         ['handbook/menu-history','Смена шаблона без потери истории|Keep history across menu changes'],
         ['docs/surface-styles','Стили форм, панелей и тостов|Form, sheet and toast styles','ToastTemplate DialogTemplate BottomSheetTemplate']
     ]],
