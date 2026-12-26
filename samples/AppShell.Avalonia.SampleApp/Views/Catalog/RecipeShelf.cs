@@ -2,8 +2,7 @@ namespace AppShell.Avalonia.SampleApp.Views.Catalog;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Layout;
-using global::Avalonia.Media;
+using global::Avalonia.Controls.Templates;
 using global::AppShell.Avalonia.SampleApp.Catalog;
 using global::AppShell.Avalonia.SampleApp.Examples;
 using static global::AppShell.Avalonia.SampleApp.Localization.Strings;
@@ -36,6 +35,8 @@ internal sealed class RecipeShelf : Grid
     private readonly TextBlock _title;
     private readonly TextBlock _count = Label(string.Empty, 16);
     private string? _topic;
+    private readonly ItemsControl _results;
+    private Recipe[] _matches = [];
     private int _columns = 1;
     private Vector _topicsOffset;
 
@@ -44,6 +45,11 @@ internal sealed class RecipeShelf : Grid
         _book = book;
         _gallery = gallery;
         _open = open;
+        _results = new ItemsControl
+        {
+            ItemsPanel = new FuncTemplate<Panel?>(static () => new VirtualizingStackPanel()),
+            ItemTemplate = new FuncDataTemplate<Recipe[]>((row, _) => CreateRow(row))
+        };
         var all = Pick("Все", "All");
         var basic = Pick("Основы", "Basics");
         var practice = Pick("Практика", "Practice");
@@ -82,6 +88,8 @@ internal sealed class RecipeShelf : Grid
     internal void Refresh()
     {
         _shelf.Children.Clear();
+        _matches = [];
+        _results.ItemsSource = null;
         _title.Text = _topic ?? (_gallery ? Pick("Галерея", "Gallery") : Pick("Рецепты", "Recipes"));
         _topicsButton.IsVisible = _topic is not null;
         var source = _gallery ? _book.Gallery : _book.Recipes;
@@ -125,13 +133,26 @@ internal sealed class RecipeShelf : Grid
             return;
         }
 
-        var results = new UniformGrid { Columns = _columns };
-        foreach (var item in matches)
+        _matches = matches;
+        _results.ItemsSource = matches.Chunk(_columns).ToArray();
+        _shelf.Children.Add(_results);
+    }
+
+    private UniformGrid? CreateRow(Recipe[]? recipes)
+    {
+        // A recycled presenter clears its content before it receives the next row.
+        if (recipes is null)
         {
-            results.Children.Add(new RecipeCard(_book, item, _open));
+            return null;
         }
 
-        _shelf.Children.Add(results);
+        var row = new UniformGrid { Columns = _columns, Rows = 1 };
+        foreach (var item in recipes)
+        {
+            row.Children.Add(new RecipeCard(_book, item, _open));
+        }
+
+        return row;
     }
 
     internal bool Back()
@@ -182,10 +203,19 @@ internal sealed class RecipeShelf : Grid
         _tools.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "*,458");
         SetColumn(_levels, narrow ? 0 : 1);
         SetRow(_levels, narrow ? 1 : 0);
-        _columns = Math.Clamp((int)(width / 308), 1, 4);
-        foreach (var panel in _shelf.Children.OfType<UniformGrid>())
+        var columns = Math.Clamp((int)(width / 308), 1, 4);
+        if (_columns != columns)
         {
-            panel.Columns = panel.Children.FirstOrDefault() is TopicCard ? TopicColumns(width) : _columns;
+            _columns = columns;
+            if (_matches.Length > 0)
+            {
+                _results.ItemsSource = _matches.Chunk(columns).ToArray();
+            }
+        }
+
+        foreach (var topics in _shelf.Children.OfType<UniformGrid>())
+        {
+            topics.Columns = TopicColumns(width);
         }
     }
 }

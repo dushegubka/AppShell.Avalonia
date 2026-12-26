@@ -10,6 +10,7 @@ internal sealed class LibraryPage : Grid, IAsyncDisposable
     private readonly bool _gallery;
     private ExampleView? _detail;
     private bool _expanded;
+    private int _favoritesVersion;
     internal event Action? DetailChanged;
     internal event Action<bool>? ExpandedChanged;
     internal Recipe? Current { get; private set; }
@@ -19,13 +20,15 @@ internal sealed class LibraryPage : Grid, IAsyncDisposable
         _book = book;
         _gallery = gallery;
         _directory = new RecipeShelf(book, gallery, item => Open(item));
+        _favoritesVersion = book.FavoritesVersion;
         Children.Add(_directory);
     }
 
     internal void Refresh()
     {
-        if (_detail is null)
+        if (_detail is null && _favoritesVersion != _book.FavoritesVersion)
         {
+            _favoritesVersion = _book.FavoritesVersion;
             _directory.Refresh();
         }
     }
