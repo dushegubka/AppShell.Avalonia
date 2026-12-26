@@ -127,6 +127,10 @@ for (const item of handbook) {
     const scenario = scenarios[item.Id];
     if (!scenario?.ru?.trim() || !scenario.en?.trim() || ![1, 2, 3, 4].includes(scenario.level))
         throw new Error('Missing instructions or difficulty for ' + item.Id);
+    if (scenario.xamlFile) {
+        item.Xaml = readFileSync(join(sample, scenario.xamlFile), 'utf8').trim();
+        item.Keywords += ' ' + item.Xaml;
+    }
     item.RussianHint = scenario.ru;
     item.EnglishHint = scenario.en;
     item.Level = scenario.level;

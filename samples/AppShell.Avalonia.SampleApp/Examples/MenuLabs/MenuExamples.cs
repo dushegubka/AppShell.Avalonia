@@ -21,7 +21,7 @@ internal static class MenuExamples
             case RecipeId.SectionTree:
                 return Tree(shell);
             case RecipeId.MoreMenu:
-                return Overflow(shell);
+                return OverflowExample.Create(shell);
             case RecipeId.Secondary:
                 return Projects(shell);
             case RecipeId.MenuHistory:
@@ -193,30 +193,6 @@ internal static class MenuExamples
         Padding = new Thickness(6),
         Child = new NavigationItemsPresenter { Spacing = 4 }
     });
-
-    private static Control Overflow(AppShell shell)
-    {
-        shell.NavigationLayouts.Add(new NavigationLayout
-        {
-            Menu = NavigationMenu.Bar, Placement = Dock.Bottom, MenuTemplate = CustomBar()
-        });
-        string[] names =
-        [
-            Pick("Лента", "Feed"), Pick("Задачи", "Tasks"), Pick("Почта", "Mail"), Pick("Проекты", "Projects"),
-            Pick("Счета", "Billing"), Pick("Команда", "Team"), Pick("Файлы", "Files"), Pick("Архив", "Archive"),
-            Pick("Профиль", "Profile")
-        ];
-        for (var index = 0; index < names.Length; index++)
-        {
-            var title = names[index];
-            AddSection(shell, $"item-{index}", title, Column(Label(title, 21),
-                Label(Pick($"Раздел {index + 1} из {names.Length}", $"Section {index + 1} of {names.Length}")),
-                Label(Pick("Откройте «Ещё» и выберите другой раздел.", "Open More to choose another section."))));
-        }
-
-        shell.MaxWidth = 340;
-        return WidthPicker(shell, 300, 480);
-    }
 
     private static Control Palette(AppShell shell)
     {

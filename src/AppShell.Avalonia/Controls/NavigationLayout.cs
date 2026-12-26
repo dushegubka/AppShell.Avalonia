@@ -95,6 +95,16 @@ public sealed class NavigationLayout
     /// <summary>Optional header template for ShellNavigationItem.</summary>
     public IDataTemplate? ItemTemplate { get; init; }
 
+    /// <summary>Content of the More button, such as text or a PathIcon. Null uses AppShell.NavigationOverflowLabel.</summary>
+    /// <remarks>Use a content template to create separate visuals when sharing a layout across controls.</remarks>
+    public object? OverflowButtonContent { get; init; }
+
+    /// <summary>Displays the More button content or, when omitted, the localized label.</summary>
+    public IDataTemplate? OverflowButtonContentTemplate { get; init; }
+
+    /// <summary>Optional theme targeting Button. A NavigationItemsPresenter can override it for its own menu.</summary>
+    public ControlTheme? OverflowButtonTheme { get; init; }
+
     /// <summary>Replaces the menu contents while the host retains placement, Rail and Drawer behavior.</summary>
     /// <remarks>
     /// The template receives the owning <see cref="AppShell"/> or <see cref="ShellNavigationView"/>

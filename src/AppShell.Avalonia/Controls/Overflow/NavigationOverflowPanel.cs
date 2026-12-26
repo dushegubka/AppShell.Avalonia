@@ -64,6 +64,8 @@ internal sealed class NavigationOverflowPanel : StackPanel
         set => SetValue(OverflowLabelProperty, value);
     }
 
+    private string ButtonLabel => _more.Content is string { Length: > 0 } text ? text : OverflowLabel;
+
     internal bool TryDismiss()
     {
         if (_groups is not null)
@@ -99,6 +101,12 @@ internal sealed class NavigationOverflowPanel : StackPanel
             var shell = _shell;
             shell.Control.PropertyChanged -= OnShellPropertyChanged;
             _shell = null;
+            // Grouping can replace the panel while reusing the layout's icon.
+            if (_more.Content is Control)
+            {
+                _more.Content = OverflowLabel;
+            }
+
             if (_restoreTabFocus || _more.IsFocused || _menu.IsOpen || _groups?.HasOverflowPopup == true)
             {
                 Dispatcher.UIThread.Post(() =>
@@ -124,7 +132,11 @@ internal sealed class NavigationOverflowPanel : StackPanel
         base.OnPropertyChanged(change);
         if (change.Property == OverflowLabelProperty)
         {
-            _more.Content = OverflowLabel;
+            if (_shell?.CurrentLayout?.OverflowButtonContent is null)
+            {
+                _more.Content = OverflowLabel;
+            }
+
             UpdateMenuLabels();
         }
     }
@@ -132,7 +144,9 @@ internal sealed class NavigationOverflowPanel : StackPanel
     internal void ApplyLayout(INavigationMenu shell)
     {
         var presenter = shell.Host?.Presenter;
-        _more.Classes.Set("shell-bar", presenter?.OverflowButtonTheme is null &&
+        var layout = shell.CurrentLayout;
+        var theme = presenter?.OverflowButtonTheme ?? layout?.OverflowButtonTheme;
+        _more.Classes.Set("shell-bar", theme is null &&
                                        shell.NavigationMenu is NavigationMenu.Bar or NavigationMenu.Dock
                                            or NavigationMenu.Segmented);
         var vertical = shell.NavigationMenu == NavigationMenu.Drawer ||
@@ -145,7 +159,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
             mode = NavigationDistribution.Equal;
         }
 
-        if (presenter?.OverflowButtonTheme is { } theme)
+        if (theme is not null)
         {
             if (!ReferenceEquals(_more.Theme, theme))
             {
@@ -155,6 +169,11 @@ internal sealed class NavigationOverflowPanel : StackPanel
         else if (_more.IsSet(ThemeProperty))
         {
             _more.ClearValue(ThemeProperty);
+        }
+
+        if (_shell is not null)
+        {
+            ApplyButtonContent(layout);
         }
 
         if (_groups is null && !ReferenceEquals(_menu.FlyoutPresenterTheme, presenter?.OverflowMenuTheme))
@@ -182,6 +201,20 @@ internal sealed class NavigationOverflowPanel : StackPanel
             UpdateMenuItems();
             UpdateKeyboardTarget();
         }
+    }
+
+    private void ApplyButtonContent(NavigationLayout? layout)
+    {
+        if (layout?.OverflowButtonContentTemplate is { } template)
+        {
+            _more.ContentTemplate = template;
+        }
+        else if (_more.IsSet(ContentControl.ContentTemplateProperty))
+        {
+            _more.ClearValue(ContentControl.ContentTemplateProperty);
+        }
+
+        _more.Content = layout?.OverflowButtonContent ?? OverflowLabel;
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -460,14 +493,14 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
         _more.Classes.Set("active-section", active is not null);
         var name = active is null ? null : AutomationProperties.GetName(active);
-        if (_activeOverflowName != name || _lastOverflowLabel != OverflowLabel)
+        if (_activeOverflowName != name || _lastOverflowLabel != ButtonLabel)
         {
             _activeOverflowName = name;
-            _lastOverflowLabel = OverflowLabel;
+            _lastOverflowLabel = ButtonLabel;
             AutomationProperties.SetName(_more,
                 name is null
-                    ? OverflowLabel
-                    : string.Format(System.Globalization.CultureInfo.CurrentCulture, ActiveSectionLabel, OverflowLabel,
+                    ? ButtonLabel
+                    : string.Format(System.Globalization.CultureInfo.CurrentCulture, ActiveSectionLabel, ButtonLabel,
                         name));
         }
     }
@@ -564,8 +597,8 @@ internal sealed class NavigationOverflowPanel : StackPanel
 
         _more.Classes.Set("active-section", activeTitle is not null);
         AutomationProperties.SetName(_more, activeTitle is null
-            ? OverflowLabel
-            : string.Format(System.Globalization.CultureInfo.CurrentCulture, ActiveSectionLabel, OverflowLabel,
+            ? ButtonLabel
+            : string.Format(System.Globalization.CultureInfo.CurrentCulture, ActiveSectionLabel, ButtonLabel,
                 activeTitle));
     }
 }

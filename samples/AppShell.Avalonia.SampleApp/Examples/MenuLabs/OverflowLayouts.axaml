@@ -1,0 +1,86 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:Class="AppShell.Avalonia.SampleApp.Examples.MenuLabs.OverflowLayouts"
+                    x:ClassModifier="internal"
+                    xmlns:shell="using:AppShell.Avalonia.Controls">
+  <ControlTheme x:Key="TabSurface" TargetType="Border">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="#E2E4F0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="Margin" Value="10,10,10,16" />
+    <Setter Property="BoxShadow" Value="0 4 12 0 #141B2151" />
+  </ControlTheme>
+
+  <DataTemplate x:Key="SectionIcon" x:DataType="Geometry">
+    <Path Data="{Binding}" Stroke="{Binding $parent[TabItem].Foreground}" Width="21" Height="21"
+          Stretch="Uniform" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+  </DataTemplate>
+
+  <DataTemplate x:Key="OverflowBar" x:DataType="shell:AppShell">
+    <shell:NavigationItemsPresenter Spacing="3" Distribution="Equal" />
+  </DataTemplate>
+
+  <shell:NavigationLayout x:Key="TextButton" Menu="Bar" Theme="{StaticResource TabSurface}"
+                          MenuTemplate="{StaticResource OverflowBar}" />
+
+  <shell:NavigationLayout x:Key="IconButton" Menu="Bar" Theme="{StaticResource TabSurface}"
+                          MenuTemplate="{StaticResource OverflowBar}">
+    <shell:NavigationLayout.OverflowButtonContent>
+      <PathIcon Width="22" Height="22"
+                Data="M0,0 H9 V9 H0 Z M13,0 H22 V9 H13 Z M0,13 H9 V22 H0 Z M13,13 H22 V22 H13 Z" />
+    </shell:NavigationLayout.OverflowButtonContent>
+  </shell:NavigationLayout>
+
+  <DataTemplate x:Key="OverflowCaption" x:DataType="x:String">
+    <StackPanel Spacing="6" HorizontalAlignment="Center">
+      <PathIcon Width="21" Height="21" HorizontalAlignment="Center"
+                Data="M11,0 A11,11 0 1 1 11,22 A11,11 0 1 1 11,0 Z
+                      M11,1.8 A9.2,9.2 0 1 1 11,20.2 A9.2,9.2 0 1 1 11,1.8 Z
+                      M5,11 a1.35,1.35 0 1 1 2.7,0 a1.35,1.35 0 1 1 -2.7,0 Z
+                      M9.65,11 a1.35,1.35 0 1 1 2.7,0 a1.35,1.35 0 1 1 -2.7,0 Z
+                      M14.3,11 a1.35,1.35 0 1 1 2.7,0 a1.35,1.35 0 1 1 -2.7,0 Z" />
+      <TextBlock Text="{Binding}" FontSize="12" FontWeight="SemiBold"
+                 HorizontalAlignment="Center" />
+    </StackPanel>
+  </DataTemplate>
+
+  <ControlTheme x:Key="MoreButton" TargetType="Button">
+    <Setter Property="MinWidth" Value="48" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent">
+          <Border Name="MoreSurface" Background="#F4F4FA" BorderBrush="Transparent" BorderThickness="2"
+                  CornerRadius="16" Padding="8,7">
+            <ContentPresenter Name="PART_ContentPresenter" Foreground="#252950"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              VerticalContentAlignment="Center" HorizontalContentAlignment="Center" />
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.active-section /template/ Border#MoreSurface">
+      <Setter Property="Background" Value="#5740DE" />
+    </Style>
+    <Style Selector="^.active-section /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#MoreSurface">
+      <Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#MoreSurface">
+      <Setter Property="Opacity" Value="0.75" />
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#MoreSurface">
+      <Setter Property="BorderBrush" Value="#AC9EFF" />
+    </Style>
+  </ControlTheme>
+
+  <shell:NavigationLayout x:Key="LabeledButton" Menu="Bar" Theme="{StaticResource TabSurface}"
+                          MenuTemplate="{StaticResource OverflowBar}"
+                          OverflowButtonContentTemplate="{StaticResource OverflowCaption}"
+                          OverflowButtonTheme="{StaticResource MoreButton}" />
+</ResourceDictionary>

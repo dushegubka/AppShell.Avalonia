@@ -190,9 +190,11 @@ public sealed class AppShell.Avalonia.Controls.NavigationLayout
     public Avalonia.Controls.Templates.IDataTemplate? GroupTemplate { get; init; }
     public Avalonia.Controls.Templates.IDataTemplate? ItemTemplate { get; init; }
     public Avalonia.Controls.Templates.IDataTemplate? MenuTemplate { get; init; }
+    public Avalonia.Controls.Templates.IDataTemplate? OverflowButtonContentTemplate { get; init; }
     public Avalonia.CornerRadius? CornerRadius { get; init; }
     public Avalonia.Layout.HorizontalAlignment? HorizontalAlignment { get; init; }
     public Avalonia.Layout.VerticalAlignment? VerticalAlignment { get; init; }
+    public Avalonia.Styling.ControlTheme? OverflowButtonTheme { get; init; }
     public Avalonia.Styling.ControlTheme? Theme { get; init; }
     public Avalonia.Thickness? Margin { get; init; }
     public Avalonia.Thickness? Padding { get; init; }
@@ -204,6 +206,7 @@ public sealed class AppShell.Avalonia.Controls.NavigationLayout
     public double MinWidth { get; init; }
     public double Width { get; init; }
     public double? Spacing { get; init; }
+    public object? OverflowButtonContent { get; init; }
 public enum AppShell.Avalonia.Controls.NavigationMenu : int
     Accordion = 12
     Bar = 0

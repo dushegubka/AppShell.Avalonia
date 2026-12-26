@@ -6,17 +6,6 @@
              FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"
              Background="{DynamicResource Shell.Surface}" Foreground="{DynamicResource Shell.Text}">
   <UserControl.Styles>
-    <Style Selector="Button#PART_OverflowButton.shell-bar">
-      <Setter Property="ContentTemplate">
-        <DataTemplate>
-          <StackPanel Spacing="3" HorizontalAlignment="Center">
-            <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.8"
-                  Data="M2,11 A1.5,1.5 0 1 1 5,11 A1.5,1.5 0 1 1 2,11 M9.5,11 A1.5,1.5 0 1 1 12.5,11 A1.5,1.5 0 1 1 9.5,11 M17,11 A1.5,1.5 0 1 1 20,11 A1.5,1.5 0 1 1 17,11" />
-            <TextBlock Text="{DynamicResource AppShell.NavigationOverflowLabel}" HorizontalAlignment="Center" FontSize="13" />
-          </StackPanel>
-        </DataTemplate>
-      </Setter>
-    </Style>
     <Style Selector="Button.flat">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
@@ -60,7 +49,17 @@
     </Border>
     <s:AppShell x:Name="Shell" Grid.Row="1" SelectionChanged="SelectionChanged" Background="{DynamicResource Shell.Surface}">
       <s:AppShell.NavigationLayouts>
-        <s:NavigationLayout Menu="Bar" Placement="Bottom" Distribution="Equal" HorizontalAlignment="Stretch" />
+        <s:NavigationLayout Menu="Bar" Placement="Bottom" Distribution="Equal" HorizontalAlignment="Stretch">
+          <s:NavigationLayout.OverflowButtonContentTemplate>
+            <DataTemplate x:DataType="x:String">
+              <StackPanel Spacing="3" HorizontalAlignment="Center">
+                <Path Width="22" Height="22" Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.8"
+                      Data="M2,11 A1.5,1.5 0 1 1 5,11 A1.5,1.5 0 1 1 2,11 M9.5,11 A1.5,1.5 0 1 1 12.5,11 A1.5,1.5 0 1 1 9.5,11 M17,11 A1.5,1.5 0 1 1 20,11 A1.5,1.5 0 1 1 17,11" />
+                <TextBlock Text="{Binding}" HorizontalAlignment="Center" FontSize="13" />
+              </StackPanel>
+            </DataTemplate>
+          </s:NavigationLayout.OverflowButtonContentTemplate>
+        </s:NavigationLayout>
         <s:NavigationLayout MinWidth="650" Menu="Rail" Placement="Left" Width="68" Labels="Never" ShowExpandButton="True" ExpandedWidth="222" ExpansionMode="Overlay"/>
         <s:NavigationLayout MinWidth="1040" Menu="Sidebar" Placement="Left" Width="210" Padding="12,18" Spacing="6"/>
       </s:AppShell.NavigationLayouts>
