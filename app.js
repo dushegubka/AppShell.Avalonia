@@ -8,9 +8,9 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const href = (path = '',lang = ui.lang) => '#/'+lang+'/'+path;
 const go = (path, label, cls='') => `<a href="${href(path)}" class="${cls}">${label}</a>`;
-const titles = () => [T('Обзор','Overview'),T('Документация','Docs'), 'API', 'Handbook',T('Курс','Course')];
+const titles = () => [T('Обзор','Overview'),T('Документация','Docs'), 'API', 'Handbook',T('Курс','Course'),'Playground'];
 
-const pathsNav = ['','docs','api','handbook','course'];
+const pathsNav = ['','docs','api','handbook','course','playground'];
 const brand = () => go('',`<img src="assets/mark.svg" width="36" height="38" alt="">AppShell`,'brand');
 const nameOf = typ => typ.name.split('.').slice(typ.name.includes('>.')?-2:-1).join('.');
 const typeLink = typ => 'api/'+typ.id;
@@ -147,6 +147,18 @@ function filterFeatures(input){
         : T('Ничего не найдено. Попробуйте другое слово или очистите поиск.','No features found. Try another word or clear the search.');
 }
 
+function playground() {
+    const url='./sample/?lang='+ui.lang;
+    return `<section class="playground">
+      <div class="playground-tools">
+        <h1>Playground</h1>
+        ${go('handbook/expert','Expert · '+expertRecipes.length,'text-link')}
+        <a class="text-link" href="${url}" target="_blank" rel="noopener">${T('В новой вкладке','Open in new tab')} ↗</a>
+      </div>
+      <iframe src="${url}" title="AppShell SampleApp" allow="clipboard-write; fullscreen" allowfullscreen></iframe>
+    </section>`;
+}
+
 function home() {
     return `<section class="hero"><div class="wrap hero-grid">
         <div class="intro"><div class="eyebrow"><span>v1.0.0</span> Avalonia 12 <i></i> .NET 11</div>
@@ -160,6 +172,7 @@ function home() {
           <li>${icon('check',16)}Native AOT</li>
         </ul>
         <div class="actions">${go('docs/start',icon('book')+T('Начать работу','Get started'),'button primary')}${go('course',icon('code')+T('Открыть курс','Read the course'),'button secondary')}
+          <a class="button secondary" href="${href('playground')}"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 3 16 10 5 17Z"/></svg>Playground</a>
           <button id="show-features" aria-controls="features-title">${T('Все возможности','All features')}${icon('down',16)}</button>
         </div>
         <div class="install"><span aria-hidden="true">$</span><code>${pkg}</code>${codeButton()}</div>
@@ -230,11 +243,25 @@ function sidebar(isRecipes, current) {
 }
 const advancedTitle=()=>T('Сложные сценарии','Advanced workflows');
 function advancedLink(){
-    return go('handbook/advanced',advancedTitle()+' · '+(advancedRecipes.length+fieldCases.length)+' →','advanced-link');
+    return '<div class="also">'+go('handbook/expert','Expert · '+expertRecipes.length+' →','advanced-link')+
+        go('handbook/advanced',advancedTitle()+' · '+(advancedRecipes.length+fieldCases.length)+' →','advanced-link')+'</div>';
+}
+function expertHandbook(){
+    return `<section class="wrap library learn-hub">${go('handbook','← Handbook','text-link')}
+      <h1>Expert</h1>
+      <p class="lead">${T('В этих рецептах несколько механизмов AppShell работают вместе. Разберите ход перехода на схеме, проверьте разные исходы и запустите тот же сценарий в SampleApp.','These recipes combine several AppShell features. Follow the diagram, explore different outcomes, and run the same scenario in SampleApp.')}</p>
+      ${recipeGrid(expertRecipes)}</section>`;
+}
+function expertLink(id){
+    const r=expertRecipes.find(item=>item.id===id);
+    if(!r)return '';
+    if(r.desktopOnly)return `<aside class="verify"><b>Windows</b><p>${T('Сценарию нужны отдельные окна. В браузере доступны схема, разбор и код. Для запуска откройте этот рецепт в SampleApp на Windows.','This scenario needs separate windows. View the diagram, walkthrough and code here, or run this recipe in SampleApp on Windows.')}</p></aside>`;
+    return `<a class="button secondary" href="./sample/?recipe=${r.id}&amp;lang=${ui.lang}" target="_blank" rel="noopener">${T('Запустить в Playground','Run in Playground')} ↗</a>`;
 }
 function advancedHandbook(){
     return `<div class="wrap library learn-hub">${go('handbook','← Handbook','text-link')}
       <h1>${advancedTitle()}</h1>
+      <details><summary>Expert · ${expertRecipes.length}</summary>${recipeGrid(expertRecipes)}</details>
       <h2>${T('Новые задачи','New cases')} · ${fieldCases.length}</h2>
       ${recipeGrid(fieldCases)}
       <h2>${T('Как связать несколько механизмов','Combining features')}</h2>
@@ -258,7 +285,7 @@ function handbook() {
       <div id="recipes">${recipeGrid(recipes)}</div></section>`;
 }
 function matchingRecipes(query,track) {
-    return recipes.filter(r=>(!track||track.ids.includes(r.guide))&&matches([r.title,r.desc??r.behavior,r.scenario,r.steps,r.guide,r.troubleshooting].join(' '),query));
+    return recipes.filter(r=>(!track||track.ids.includes(r.guide))&&matches([r.expert?'Expert':'',r.title,r.desc??r.behavior,r.scenario,r.steps,r.guide,r.troubleshooting,r.hint].join(' '),query));
 }
 function filterRecipes() {
     const track=learningTracks[Number($('[data-group][aria-pressed=true]').dataset.group)];
@@ -275,13 +302,13 @@ function queryWarning(id) {
 function chapterLinks(r,rec){
     const track=trackFor(rec?r.guide:r.id);
     const flow=rec&&workflows.find(w=>w.ids.includes(r.id));
-    const list=r.states?fieldCases:flow?flow.ids.map(id=>recipes.find(x=>x.id===id)):rec?recipes.filter(x=>track.ids.includes(x.guide)):track.ids.map(id=>guides.find(g=>g.id===id));
+    const list=r.expert?expertRecipes:r.states?fieldCases:flow?flow.ids.map(id=>recipes.find(x=>x.id===id)):rec?recipes.filter(x=>track.ids.includes(x.guide)):track.ids.map(id=>guides.find(g=>g.id===id));
     const i=list.indexOf(r);
     const link=(item,label)=>item?go((rec?'handbook/':'docs/')+item.id,'<small>'+label+'</small>'+esc(t(item.title))):go(rec?'handbook':'docs','<small>'+T('К разделу','Browse')+'</small>'+(rec?'Handbook':T('Все руководства','All guides')));
     return '<nav class="chapter-nav">'+link(list[i-1],T('Назад','Previous'))+link(list[i+1],T('Далее','Next'))+'</nav>';
 }
 function recipeGrid(list) {
-    return `<div class="recipeGrid">${list.map(r=>go('handbook/'+r.id,`<div class="kicker">${icon(r.icon,17)}${esc(t(guides.find(g=>g.id===r.guide).title))}</div><h3>${t(r.title)}</h3><p>${rich(r.scenario)}</p>`,'recipe')).join('')}</div>`;
+    return `<div class="recipeGrid">${list.map(r=>go('handbook/'+r.id,`<div class="kicker">${icon(r.icon,17)}${r.expert?'Expert · ':''}${esc(t(guides.find(g=>g.id===r.guide).title))}${r.desktopOnly?' · Windows':''}</div><h3>${t(r.title)}</h3><p>${rich(r.scenario)}</p>`,'recipe')).join('')}</div>`;
 }
 
 function paragraphs(body) {
@@ -381,8 +408,9 @@ function article(rec,r) {
     return `<div class="wrap reading">${sidebar(rec,r.id)}
       <article><div class="crumb">${go(rec?'handbook':'docs',rec?'Handbook':titles()[1])}<span>/</span>${t(track.title)}${rec?'':' · '+(track.ids.indexOf(r.id)+1)+' / '+track.ids.length}</div>
       <h1>${esc(t(r.title))}</h1>
-      ${r.states?go('handbook/advanced','← '+advancedTitle(),'text-link'):flow?go('handbook/advanced/'+flow.ids[0],'← '+esc(t(flow.title)),'text-link'):''}
+      ${r.expert?go('handbook/expert','← Expert','text-link'):r.states?go('handbook/advanced','← '+advancedTitle(),'text-link'):flow?go('handbook/advanced/'+flow.ids[0],'← '+esc(t(flow.title)),'text-link'):''}
       ${rec?'<div class="situation">'+paragraphs(r.scenario)+'</div>':'<p class="lead">'+rich(r.desc)+'</p>'}
+      ${r.expert?expertLink(r.id):''}
       ${r.id==='toolkit'?go('docs/start','OrderDesk · '+T('Подготовить базовый проект','Set up the base project'),'text-link'):''}
       <details class="mobile-outline"><summary>${T('На этой странице','On this page')}</summary>${outline}</details>
       ${sections.map(([key,title,html])=>`<section id="${key}">
@@ -522,6 +550,7 @@ async function render() {
     const rec=ui.route==='handbook';
     let body, title;
     if(!ui.route) body=home();
+    else if(ui.route==='playground'){body=playground();title='Playground';}
     else if(ui.route==='course'){
         const chapter=course.chapters.find(x=>x.id===ui.page);
         if(!ui.page||ui.page==='overview'){ui.page='overview';body=courseHome();title=t(course.title);}
@@ -530,6 +559,7 @@ async function render() {
     else if(ui.route==='docs'&&!ui.page){body=docsHome();title=titles()[1];}
     else if(rec&&!ui.page){body=handbook();title='Handbook';}
     else if(rec&&ui.page==='advanced'){body=advancedHandbook();title=advancedTitle();}
+    else if(rec&&ui.page==='expert'){body=expertHandbook();title='Expert · Handbook';}
     else if(rec||ui.route==='docs'){
         const r=(rec?recipes:guides).find(x=>x.id===ui.page);
         if(r){body=article(rec,r);title=t(r.title);}
@@ -613,7 +643,9 @@ function doSearch(){
         const score=!q?base:key===q?100:key.startsWith(q)?80:key.includes(q)?60:base;
         results.push({path,title,subtitle,score});
     }
+    add('playground','Playground','SampleApp','Playground WebAssembly WASM SampleApp демо примеры конструктор',25);
     add('handbook/advanced',advancedTitle(),'Handbook','Сложные кейсы сценарии advanced cases workflows',24);
+    add('handbook/expert','Expert','Handbook','Экспертные рецепты Expert scenarios',25);
     add('course',t(course.title),titles()[4],['курс course',course.title,course.name,course.description].join(' '),22);
     if(q)for(const chapter of course.chapters){
         add('course/'+chapter.id,t(chapter.title),titles()[4]+' · '+course.name,

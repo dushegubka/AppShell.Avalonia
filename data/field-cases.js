@@ -217,7 +217,10 @@ const fieldCases = [
     }
 ];
 
-for (const item of fieldCases) {
+const expertRecipes = [...expert1, ...expert2, ...expert3, ...expert4, ...expert5];
+for (const item of expertRecipes) item.expert = true;
+
+for (const item of [...fieldCases, ...expertRecipes]) {
     recipes.push(item);
     scenario(item.id, 'Выберите действие. После сброса можно пройти другую ветку.|Choose an action. Reset to try a different path.',
         ()=>({index:0,trail:[0]}),

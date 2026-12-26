@@ -261,7 +261,91 @@ const diagramPlans={
     'edit-conflict':[dialogPicture,"Повтор с актуальной версией после подтверждения|Retry with the current version after confirmation",[["Редактор|Editor","Сервер|Server"],["out","SaveAsync · v4"],["in","Конфликт · v5|Conflict · v5"],["out","После согласия пользователя → SaveAsync · v5|After user confirmation → SaveAsync · v5"],["alt","Успех → сохранена v6|Success → v6 saved"],["alt","Новый конфликт → сравнить версии снова|Another conflict → compare versions again"]]],
     'resume-wizard':[processPicture,"Возврат к оплате после перезапуска|Resuming payment after restart",[["Address","Ввести и подтвердить адрес|Enter and confirm the address"],["CommitAsync","Сохранить Next = Payment|Persist Next = Payment"],["Перезапуск|Restart","ResumeAsync → LoadAsync"],["Payment","Пустая форма оплаты с сохранённым адресом|Blank payment form with the saved address"]]],
     'autosave-back':[lifetimePicture,"Один запрос сохранения без новых правок|One shared save when there are no new edits",[["Таймер|Timer","Back","Готово|Done"],["Запись v1|Write v1","Сохранение|Saving","Сохранение|Saving","Сохранено|Saved"],["Back","-","~Ожидание|Wait","Можно уйти|Leave allowed"]]],
-    'dependent-lists':[lifetimePicture,"Закрытие формы выбора пункта выдачи и поздний ответ для города A|Closing the pickup form before the reply for city A",[["Город A|City A","Город B|City B","Закрытие формы|Close form","Ответ A|Reply A"],["A","Загрузка|Load","!Отмена|Cancel","-","!Пропустить|Ignore"],["B","-","Загрузка|Load","!Отмена|Cancel","-"]]]
+    'dependent-lists':[lifetimePicture,"Закрытие формы выбора пункта выдачи и поздний ответ для города A|Closing the pickup form before the reply for city A",[["Город A|City A","Город B|City B","Закрытие формы|Close form","Ответ A|Reply A"],["A","Загрузка|Load","!Отмена|Cancel","-","!Пропустить|Ignore"],["B","-","Загрузка|Load","!Отмена|Cancel","-"]]],
+    'workspace-ide':[ownerPicture,"Что остаётся открытым при смене проекта|What stays open when you switch projects",[
+        'Проекты|Projects',
+        ['Магазин|Shop',['Файлы · index.html|Files · index.html','Редактор с правками|Editor with unsaved edits','Просмотр заголовка|Title preview'],['История|History','Коммит № 42|Commit #42']],
+        ['Блог|Blog',['Файлы · index.html|Files · index.html','Сохранённый заголовок блога|Saved blog title']]
+    ]],
+    'detach-document':[lifetimePicture,"Право на правку заказа № 42 при переносе между окнами|Edit access as order #42 moves between windows",[
+        ['До переноса|Before','Открытие B|B opens','Возврат отменён|Return cancelled','B закрыто|B closed'],
+        ['Окно A|Window A','Правка|Editing','~Чтение|Read only','~Чтение|Read only','Правка копии из B|Editing the copy from B'],
+        ['Окно B|Window B','!Закрыто|Closed','Текст и выделение из A|Text and selection from A','Правка|Editing','!Закрыто|Closed']
+    ]],
+    'login-redirect':[routePicture,"Заказ № 84 после ответа на запрос входа|Order #84 after the sign-in decision",[
+        '/orders/84?tab=payments',
+        ['Intercept','Передать match.Uri на страницу входа|Pass match.Uri to the sign-in page'],
+        ['Completed.Value = true','Allow → заказ № 84, вкладка «Платежи»|Allow → order #84, Payments tab'],
+        ['Отказ от входа|Sign-in declined','Reject → остаётся список ссылок|Reject → the link list stays visible']
+    ]],
+    'triple-pane':[processPicture,"Три нажатия «Назад» в режиме «Телефон»|Three Back presses in Phone mode",[
+        ['Просмотр|Preview','В стеке редактора открывается предпросмотр печати.|Print preview opens on the editor stack.'],
+        ['Назад · 1|Back · 1','Редактор снова показывает правки в документе «Билеты».|The editor shows the changes to Tickets again.'],
+        ['Назад · 2|Back · 2','Открывается список документов проекта «Поездка».|The Trip document list appears.'],
+        ['Назад · 3|Back · 3','Можно выбрать другой проект. Черновик билетов сохранён в памяти.|Choose another project. The Tickets draft remains in memory.']
+    ]],
+    'close-review':[decisionPicture,"Закрытие редактора с двумя отмеченными документами из десяти|Closing the editor with two of ten documents selected",[
+        ['Отмена|Cancel','Все десять правок остаются в редакторе.|All ten edits stay in the editor.'],
+        ['Ошибка записи|Write failure','Диалог остаётся открытым. Оба документа по-прежнему отмечены.|The dialog stays open with both documents still selected.'],
+        ['Повторить после ошибки|Retry after failure','Окно закрывается. Сохранены два документа, восемь правок отброшены.|The window closes. Two documents are saved and eight edits are discarded.']
+    ]],
+    'branch-wizard':[stackPicture,"Как «Изменить формат» и «Подтвердить» меняют стек записи|How Change format and Confirm reshape the booking stack",[
+        ['На автобусе|Shuttle','Имя|Name','Формат|Format','Дорога|Travel','Остановка|Pickup stop','Проверка записи|Review booking'],
+        ['Изменить формат|Change format','Имя|Name','Формат|Format'],
+        ['Онлайн|Online','Имя|Name','Формат|Format','Электронная почта|Email','Проверка записи|Review booking'],
+        ['Подтвердить|Confirm','Запись подтверждена|Booking confirmed']
+    ]],
+    'job-center':[lifetimePicture,"Подсчёт и повторная проверка 24 товаров|Counting and rechecking 24 products",[
+        ['Запуск|Start','Отмена проверки|Cancel check','Повтор проверки|Retry check','Отчёт|Report'],
+        ['units','Подсчёт|Counting','Подсчёт идёт|Still counting','Та же попытка|Same run','192 шт.|192 units'],
+        ['low-stock','Попытка 1|Attempt 1','!Отменена|Cancelled','Попытка 2|Attempt 2','7 товаров с остатком меньше 5|7 products below 5 units']
+    ]],
+    'partial-recovery':[decisionPicture,"Один снимок заказа № 408 в четырёх новых сессиях|One snapshot of order #408 in four fresh sessions",[
+        ['Нет области details|No details region','Заказ и заметка восстановлены. IsPartial = true, FailedRegion = details.|Order and note restored. IsPartial = true, FailedRegion = details.'],
+        ['Страница invoice удалена|The invoice page was removed','FailedKey = invoice, VersionMismatch = false. Стек не изменился.|FailedKey = invoice, VersionMismatch = false. The stack is unchanged.'],
+        ['В снимке invoice v1, в приложении v2|Invoice v1 in the snapshot, v2 in the app','VersionMismatch = true. Стек не изменился.|VersionMismatch = true. The stack is unchanged.'],
+        ['Доступны details и invoice v1|Both details and invoice v1 available','Заказ с заметкой восстановлен. В области details открыт счёт № 408.|Order and note restored. The details region shows invoice #408.']
+    ]],
+    'role-navigation':[processPicture,"Как закрывается доступ к выплате № 42|How access to payment #42 is revoked",[
+        ['Intercept','Для гостя ссылка /payroll/42 получает Reject.|Reject /payroll/42 for the guest.'],
+        ['SelectSectionAsync','Перейти из карточки выплаты в «Обзор».|Switch from the payment page to Overview.'],
+        ['ResetSectionAsync','Очистить историю разделов «Выплаты» и «Аудит».|Reset the Payroll and Audit stacks.'],
+        ['Items.Remove','Убрать оба раздела. «Назад» больше не откроет выплату.|Remove both sections. Back can no longer reach the payment.']
+    ]],
+    'form-cascade':[processPicture,"Как новое имя попадает в заказ № 204|How a new name reaches order #204",[
+        ['Применить имя|Apply name','Редактор возвращает имя в карточку получателя.|The editor returns the name to the recipient card.'],
+        ['Подтвердить получателя|Confirm recipient','Карточка передаёт имя в нижнюю панель доставки.|The card passes the name to the delivery sheet.'],
+        ['Подтвердить доставку|Confirm delivery','В черновике уже новое имя. На странице всё ещё Анна.|The draft has the new name. The page still shows Anna.'],
+        ['Оформить заказ|Place order','Страница заказа показывает новое имя.|The order page shows the new name.']
+    ]],
+    'account-isolation':[ownerPicture,"Анна отправила напоминание и переключилась на Бориса|Anna sent a reminder and switched to Boris",[
+        'Окно приложения|Application window',
+        ['Анна · скрыта|Anna · hidden',['AppShellSession','Входящие → черновик Анны|Inbox → Anna’s draft','Свой AppShellOverlayHost|Dedicated AppShellOverlayHost'],'AccountMailbox.Sent = 1'],
+        ['Борис · активен|Boris · active',['AppShellSession','Входящие без закрепления|Inbox with no pinned item','Свой AppShellOverlayHost|Dedicated AppShellOverlayHost'],'AccountMailbox.Sent = 0']
+    ]],
+    'concurrent-requests':[decisionPicture,"Второй переход, пока ссылка /tickets/42 ждёт решения|A second request while /tickets/42 is pending",[
+        ['Повторно выбрана заявка 42|Ticket 42 selected again','Ключ 42 уже занят. Второй вызов получает Ignored.|Key 42 is busy. The second call returns Ignored.'],
+        ['Заявка 73, затем «Продолжить»|Ticket 73, then Continue','Сначала открывается 42, затем 73. «Назад» вернёт к 42.|Ticket 42 opens first, then 73. Back returns to 42.'],
+        ['Заявка 73, затем «Отменить ссылку»|Ticket 73, then Cancel link','Открывается только 73. «Назад» вернёт к списку.|Only 73 opens. Back returns to the list.']
+    ]],
+    'resume-operation':[dialogPicture,"Первая заявка после истечения сеанса|First request after the session expires",[
+        ['Редактор заявки|Request editor','Повторный вход|Sign in again'],
+        ['out','Показать тему заявки для подтверждения|Show the request subject for confirmation'],
+        ['alt','Отмена → черновик можно изменить, отправлено 0|Cancel → editable draft, 0 sent'],
+        ['alt','Войти и отправить → отправлена 1 заявка, кнопка выключена|Sign in and send → 1 request sent, Send disabled']
+    ]],
+    'feature-modules':[lifetimePicture,"Сколько ламп останется при повторном подключении склада|Desk lamp count after reloading Stock",[
+        ['Открыть товар|Open item','Принять 5 шт.|Receive 5','Отключить|Unload','Подключить и открыть|Reload and open'],
+        ['Заказы|Orders','Заказ № 481|Order #481','Заказ № 481|Order #481','Заказ № 481|Order #481','Заказ № 481|Order #481'],
+        ['Склад|Stock','12 шт.|12 units','17 шт.|17 units','!Регион освобождён|Region disposed','12 шт.|12 units']
+    ]],
+    'unified-workspace':[dialogPicture,"Как диспетчерская проверяет ответ второго окна|How dispatch validates the second window’s response",[
+        ['A · Диспетчерская|A · Dispatch desk','B · Проверка маршрута|B · Route review'],
+        ['out','Номер отправки и адрес при открытии B|Dispatch number and destination when B opens'],
+        ['alt','Адрес совпадает, есть имя → записать проверяющего|Destination matches and a name is present → record the reviewer'],
+        ['alt','Адрес совпадает, проверка отменена → отмена в журнале|Destination matches, review cancelled → log the cancellation'],
+        ['alt','Адрес изменился → результат устарел, нужна новая проверка|Destination changed → discard the stale result and request another review']
+    ]],
 };
 
 // The API already contains navigation examples. Show only links derived from
