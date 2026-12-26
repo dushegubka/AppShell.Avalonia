@@ -151,7 +151,7 @@ function home() {
     return `<section class="hero"><div class="wrap hero-grid">
         <div class="intro"><div class="eyebrow"><span>v1.0.0</span> Avalonia 12 <i></i> .NET 11</div>
         <h1>AppShell<span>.Avalonia</span></h1>
-        <p>${T('Адаптивные меню, навигация и формы для Avalonia. Открывайте страницы из ViewModel и получайте типизированные результаты.','Adaptive menus, navigation and forms for Avalonia. Open pages from a ViewModel and receive typed results.')}</p>
+        <p>${T('Адаптивные меню, навигация и формы для Avalonia. Из ViewModel заказа можно открыть список способов доставки и получить выбранный вариант без подписки на события.','Adaptive menus, navigation and forms for Avalonia. The order ViewModel can open a list of shipping methods and get the selected method without subscribing to events.')}</p>
         <ul class="hero-benefits">
           <li>${icon('check',16)}${T('Без привязки к MVVM-библиотеке','Independent of MVVM frameworks')}</li>
           <li>${icon('check',16)}${go('docs/toolkit',T('Совместимость с CommunityToolkit.Mvvm','Compatible with CommunityToolkit.Mvvm'))}</li>
