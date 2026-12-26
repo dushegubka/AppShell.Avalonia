@@ -160,6 +160,7 @@ function home() {
           <li>${icon('check',16)}Native AOT</li>
         </ul>
         <div class="actions">${go('docs/start',icon('book')+T('Начать работу','Get started'),'button primary')}${go('course',icon('code')+T('Открыть курс','Read the course'),'button secondary')}
+          <a class="button secondary" href="./sample/" target="_blank" rel="noopener" aria-label="${T('Открыть Playground в новой вкладке','Open Playground in a new tab')}"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 3 16 10 5 17Z"/></svg>Playground</a>
           <button id="show-features" aria-controls="features-title">${T('Все возможности','All features')}${icon('down',16)}</button>
         </div>
         <div class="install"><span aria-hidden="true">$</span><code>${pkg}</code>${codeButton()}</div>
