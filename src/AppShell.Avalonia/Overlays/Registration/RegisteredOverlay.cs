@@ -12,7 +12,13 @@ using global::AppShell.Avalonia.Navigation.Registration;
 
 internal static class RegisteredOverlay
 {
-    private const string MissingOverlayScope = "Generated overlays require a scope factory on the AppShell session.";
+    private const string MissingOverlayScope =
+        "Cannot open '{0}' without PageScopeFactory. Resolve AppShellSession from a window scope after " +
+        "AddAppShell() or supply PageScopeFactory when creating the session.";
+
+    private const string MissingOverlayRegistration =
+        "Cannot resolve overlay '{0}'. Call AddAppShell() in the assembly containing the overlay " +
+        "and use the same container for PageScopeFactory.";
 
     private const string InvalidOverlayView =
         "The generated overlay target must resolve to an Avalonia control of type '{0}'.";
@@ -41,17 +47,22 @@ internal static class RegisteredOverlay
             return await show(context =>
             {
                 var factory = services.Owner.WindowSession.Configuration.PageScopeFactory ??
-                              throw new InvalidOperationException(MissingOverlayScope);
+                              throw new InvalidOperationException(string.Format(MissingOverlayScope, target.ViewType));
                 var created = factory.CreateAsyncScope();
                 scope = created;
                 var provider = created.ServiceProvider;
-                var data = provider.GetRequiredService<NavigationScopeContext>();
+                var data = provider.GetService<NavigationScopeContext>() ??
+                           throw new InvalidOperationException(string.Format(MissingOverlayRegistration,
+                               target.ViewType));
                 data.Owner = services.Owner;
                 data.Data = context;
                 context.RegisteredViewType = target.ViewType;
                 context.OnPresented = onPresented;
 
-                if (provider.GetRequiredService(target.ViewType) is not Control view ||
+                var resolved = provider.GetService(target.ViewType) ??
+                               throw new InvalidOperationException(string.Format(MissingOverlayRegistration,
+                                   target.ViewType));
+                if (resolved is not Control view ||
                     !target.ViewType.IsInstanceOfType(view))
                 {
                     throw new InvalidOperationException(string.Format(InvalidOverlayView, target.ViewType));

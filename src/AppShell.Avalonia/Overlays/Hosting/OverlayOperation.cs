@@ -63,6 +63,7 @@ internal static class OverlayOperation
                 return new OverlayResult<TResult>.Closed(OverlayDismissal.QueueFull);
             }
 
+            var hostVersion = session.HostVersion;
             var queue = kind == OverlayKind.Modal && nested is null ? host.Modals.Queue : null;
             if (queue is not null && await queue.EnterAsync(host.Modals.Current is not null,
                     host.MaxPendingModals, cancellationToken, services.PageLifetime) is { } refused)
@@ -72,7 +73,7 @@ internal static class OverlayOperation
 
             try
             {
-                if (!ReferenceEquals(host, session.Host))
+                if (hostVersion != session.HostVersion)
                 {
                     return new OverlayResult<TResult>.Closed(OverlayDismissal.HostClosed);
                 }
@@ -98,7 +99,7 @@ internal static class OverlayOperation
                     {
                         completion.Close(OverlayDismissal.OwnerClosed);
                     }
-                    else if (!ReferenceEquals(host, session.Host))
+                    else if (hostVersion != session.HostVersion)
                     {
                         completion.Close(OverlayDismissal.HostClosed);
                     }
@@ -108,7 +109,7 @@ internal static class OverlayOperation
                         return await completion.Task;
                     }
 
-                    var current = completion.CreatePresentation(content, kind);
+                    var current = completion.CreatePresentation(content, kind, hostVersion);
                     if (canGuardDismissal)
                     {
                         current.Modal.Services = services;

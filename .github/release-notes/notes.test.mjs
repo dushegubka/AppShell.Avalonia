@@ -13,6 +13,12 @@ const sample = {
     commits: [{ sha: 'a'.repeat(40), title: 'Добавил содержимое кнопки' }]
 };
 
+test('beta releases compare against the previous stable version', () => {
+    const tags = ['v1.0.2', 'v1.0.3-beta.1', 'v1.0.3'];
+    assert.equal(previousTag('v1.0.3-beta.2', tags, tags), 'v1.0.2');
+    assert.throws(() => previousTag('v1.0.3-beta.01', tags, tags));
+});
+
 test('uses the highest earlier published stable version in this history', () => {
     const reachable = ['v1.0.1', 'v1.1.2', 'v1.1.10', 'v1.1.11-rc.1', 'v1.1.15', 'v1.2.0', 'v2.0.0'];
     const published = [...reachable.filter(t => t !== 'v1.1.15'), 'v1.1.20'];

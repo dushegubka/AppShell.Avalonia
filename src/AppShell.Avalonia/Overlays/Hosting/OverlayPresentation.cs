@@ -23,8 +23,11 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
     private readonly ToastState? _toast;
     private readonly ModalState? _modal;
 
-    internal OverlayPresentation(object content, IOverlayCompletion completion, OverlayKind kind)
+    private readonly int _hostVersion;
+
+    internal OverlayPresentation(object content, IOverlayCompletion completion, OverlayKind kind, int hostVersion)
     {
+        _hostVersion = hostVersion;
         Content = content;
         _completion = completion;
         if (kind is OverlayKind.TextToast or OverlayKind.InteractiveToast)
@@ -179,7 +182,8 @@ public sealed class OverlayPresentation : INotifyPropertyChanged
             return false;
         }
 
-        if (services is null || !ReferenceEquals(services, host.Services) || !ReferenceEquals(services.Host, host))
+        if (services is null || services.HostVersion != _hostVersion ||
+            !ReferenceEquals(services, host.Services) || !ReferenceEquals(services.Host, host))
         {
             Dismiss(OverlayDismissal.HostClosed);
             return false;

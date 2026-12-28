@@ -217,7 +217,8 @@ internal sealed class PopupController
         foreach (var visual in _host.GetVisualDescendants())
         {
             if (visual is not Control { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } control ||
-                AppShellOverlayHost.GetPopupAnchor(control) != id)
+                AppShellOverlayHost.GetPopupAnchor(control) != id ||
+                !ReferenceEquals(control.FindAncestorOfType<AppShellOverlayHost>(), _host))
             {
                 continue;
             }

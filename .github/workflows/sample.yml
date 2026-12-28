@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'Expected vX.Y.Z' }
+          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-beta\.[1-9]\d*)?$') { throw 'Expected vX.Y.Z or vX.Y.Z-beta.N' }
           "ASSET=SampleApp-$env:TAG-win-x64-$env:RUNTIME" >> $env:GITHUB_ENV
           gh release view "$env:TAG" --json tagName
       - uses: actions/checkout@v4

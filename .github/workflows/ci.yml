@@ -26,21 +26,22 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'Expected vX.Y.Z' }
+          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-beta\.[1-9]\d*)?$') { throw 'Expected vX.Y.Z or vX.Y.Z-beta.N' }
           "Version=$($env:TAG.Substring(1))" >> $env:GITHUB_ENV
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
           persist-credentials: false
           fetch-depth: 0
-      - name: Require a tag from the default branch
+      - name: Verify the source branch for this release channel
         id: source
         if: inputs.tag
         env:
           BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          git merge-base --is-ancestor HEAD "origin/$env:BRANCH"
-          if ($LASTEXITCODE) { throw 'Tag is not on the default branch' }
+          $source = if ($env:Version -like '*-beta.*') { 'dev' } else { $env:BRANCH }
+          git merge-base --is-ancestor HEAD "origin/$source"
+          if ($LASTEXITCODE) { throw "Tag is not on $source" }
           "revision=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
       - name: Test release notes
         run: node --test .github/release-notes/notes.test.mjs

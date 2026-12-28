@@ -29,7 +29,7 @@ jobs:
       - name: Publish the existing release asset to GitHub Packages
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?$ ]]
           file="Dushegubka.AppShell.Avalonia.${TAG#v}.nupkg"
           gh release download "$TAG" --pattern "$file"
           dotnet nuget add source "https://nuget.pkg.github.com/$OWNER/index.json" --name github

@@ -88,11 +88,15 @@ public static class AppShellServiceCollectionExtensions
         }
 
         provider.GetRequiredService<AppShellSessionRegistration>().Validate();
-        var window = factory is null
-            ? new AppShellSession { PageScopeFactory = provider.GetRequiredService<IServiceScopeFactory>() }
-            : (AppShellSession)factory(provider);
+        var window = factory is null ? new AppShellSession() : (AppShellSession)factory(provider);
+        var configuration = window.Context.Configuration;
+        if (configuration.PageServices is null)
+        {
+            configuration.PageScopeFactory ??= provider.GetRequiredService<IServiceScopeFactory>();
+        }
+
         provider.GetService<WindowSessionOptions>()?.Apply(window);
-        window.Context.Configuration.RegistrationServices = provider;
+        configuration.RegistrationServices = provider;
         return window;
     }
 

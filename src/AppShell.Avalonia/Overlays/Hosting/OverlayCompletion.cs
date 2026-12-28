@@ -19,9 +19,9 @@ internal sealed class OverlayCompletion<TResult> : IOverlayCompletion
 
     internal Task<OverlayResult<TResult>> Task => _completion.Task;
 
-    internal OverlayPresentation CreatePresentation(object content, OverlayKind kind)
+    internal OverlayPresentation CreatePresentation(object content, OverlayKind kind, int hostVersion)
     {
-        _presentation = new OverlayPresentation(content, this, kind);
+        _presentation = new OverlayPresentation(content, this, kind, hostVersion);
         return _presentation;
     }
 

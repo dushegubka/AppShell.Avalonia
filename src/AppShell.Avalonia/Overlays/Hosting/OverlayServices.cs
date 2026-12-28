@@ -53,6 +53,9 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     IToastService IOverlayServices.Toasts => this;
 
     internal AppShellOverlayHost? Host => _host;
+
+    // The same host instance can be reattached before a queued request resumes.
+    internal int HostVersion { get; private set; }
     internal CancellationToken PageLifetime => _pageLifetime;
     internal TimeProvider Clock => _owner.WindowSession.Overlays._timeProvider;
 
@@ -130,6 +133,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
     {
         if (ReferenceEquals(_host, host))
         {
+            HostVersion++;
             _host = null;
             host.Modals.ClosePresentations();
             host.Stack.CloseToasts();

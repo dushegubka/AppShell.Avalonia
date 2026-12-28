@@ -2,9 +2,10 @@ const stable = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const byVersion = new Intl.Collator('en', { numeric: true });
 
 export function previousTag(tag, published, reachable) {
-    if (tag !== undefined && !stable.test(tag)) throw new Error('Expected a stable vX.Y.Z tag');
+    const target = tag?.replace(/-beta\.[1-9]\d*$/, '');
+    if (target !== undefined && !stable.test(target)) throw new Error('Expected vX.Y.Z or vX.Y.Z-beta.N');
     const history = new Set(reachable);
-    return published.filter(t => stable.test(t) && history.has(t) && (!tag || byVersion.compare(t, tag) < 0))
+    return published.filter(t => stable.test(t) && history.has(t) && (!target || byVersion.compare(t, target) < 0))
         .sort(byVersion.compare).at(-1);
 }
 
