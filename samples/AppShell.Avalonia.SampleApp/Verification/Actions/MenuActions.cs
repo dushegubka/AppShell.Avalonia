@@ -120,7 +120,7 @@ internal static class MenuActions
             "The default bar must show icons and labels, including More");
         var first = shell.ContainerFromIndex(0)!;
         ui.Expect(first.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>()
-            .Any(path => path.Stroke is not null && path.Bounds.Width > 0 && path.Bounds.Height > 0),
+                .Any(path => path.Stroke is not null && path.Bounds.Width > 0 && path.Bounds.Height > 0),
             "The visible section icon must have a stroke");
         SelectHidden("Profile", 9);
         var page = shell.SelectedSection!.CurrentPage;
@@ -143,7 +143,9 @@ internal static class MenuActions
         ui.Click("Text");
         SelectHidden("Archive", 8);
         SelectHidden("Profile", 9);
-        ui.Expect(Equals(More().Content, "More") && More().ContentTemplate is null && More().Theme is null &&
+        ui.Expect(Equals(More().Content, "More") && More().ContentTemplate is null &&
+                  shell.FindResource("AppShell.NavigationButton") is ControlTheme defaultTheme &&
+                  ReferenceEquals(More().Theme, defaultTheme) &&
                   shell.SelectedSection?.CurrentPage == page, "The text mode did not restore the default button");
 
         var example = ui.Window.GetVisualDescendants().OfType<ExampleView>().Single();
