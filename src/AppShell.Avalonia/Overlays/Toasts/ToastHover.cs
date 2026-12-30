@@ -9,7 +9,7 @@ using global::AppShell.Avalonia.Overlays.Hosting;
 
 internal static class ToastHover
 {
-    // Only inspect template controls when opting in or changing the template. The source may bind later.
+    // The source may bind after the host template has been applied.
     internal static void Update(AppShellOverlayHost host)
     {
         foreach (var child in host.GetTemplateDescendants())
@@ -21,11 +21,8 @@ internal static class ToastHover
 
             items.ContainerPrepared -= OnPrepared;
             items.ContainerClearing -= OnClearing;
-            if (host.PauseToastsOnHover)
-            {
-                items.ContainerPrepared += OnPrepared;
-                items.ContainerClearing += OnClearing;
-            }
+            items.ContainerPrepared += OnPrepared;
+            items.ContainerClearing += OnClearing;
 
             if (IsToastSource(items, host))
             {
@@ -46,7 +43,15 @@ internal static class ToastHover
     {
         if (sender is ItemsControl { TemplatedParent: AppShellOverlayHost host } items && IsToastSource(items, host))
         {
-            Track(args.Container, true);
+            if (host.PauseToastsOnHover)
+            {
+                Track(args.Container, true);
+            }
+
+            if (args.Container is ContentPresenter { Content: OverlayPresentation { IsToast: true } toast })
+            {
+                host.Motion.Enter(toast, args.Container, AppShellOverlayHost.ToastTransitionProperty);
+            }
         }
     }
 

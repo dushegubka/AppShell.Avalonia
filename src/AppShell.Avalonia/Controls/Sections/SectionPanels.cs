@@ -76,7 +76,12 @@ internal sealed class SectionPanels
 
         var label = _shell.FindResource("AppShell.NavigationSearchLabel") as string ?? SearchLabel;
         var search = Search = new TextBox
-            { PlaceholderText = label, MinHeight = 48, CornerRadius = new CornerRadius(24) };
+        {
+            Theme = _shell.FindResource("AppShell.NavigationSearch") as ControlTheme,
+            PlaceholderText = label,
+            MinHeight = 48,
+            CornerRadius = new CornerRadius(24)
+        };
         AutomationProperties.SetName(search, label);
         string? query = null;
 
@@ -111,6 +116,7 @@ internal sealed class SectionPanels
         };
         var close = new Button
         {
+            Theme = _shell.FindResource("AppShell.NavigationButton") as ControlTheme,
             Content = _shell.FindResource("AppShell.CloseMenuLabel") as string ?? CloseLabel,
             Margin = new Thickness(10, 0, 0, 0), MinHeight = 48
         };

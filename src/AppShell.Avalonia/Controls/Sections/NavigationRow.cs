@@ -36,10 +36,18 @@ internal sealed class NavigationRow
         _compact = !list && shell.PresentedMenu is NavigationMenu.Bar or NavigationMenu.Rail or
             NavigationMenu.Dock or NavigationMenu.Grid or NavigationMenu.Launcher or NavigationMenu.Radial or
             NavigationMenu.DualRail;
+        var roleTheme = !list && shell.PresentedMenu == NavigationMenu.MegaMenu
+            ? shell.FindResource("AppShell.NavigationCategory") as ControlTheme
+            : null;
+        if (roleTheme is null && node.Group is not null)
+        {
+            roleTheme = shell.FindResource("AppShell.NavigationGroup") as ControlTheme;
+        }
+
         _button = new Button
         {
             DataContext = node,
-            Theme = shell.FindResource("AppShell.NavigationRow") as ControlTheme,
+            Theme = roleTheme ?? shell.FindResource("AppShell.NavigationRow") as ControlTheme,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = list ? HorizontalAlignment.Stretch : HorizontalAlignment.Center
         };
@@ -156,7 +164,11 @@ internal sealed class NavigationRow
         }
 
         _badge = new ContentPresenter
-            { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+        {
+            Theme = _shell.FindResource("AppShell.NavigationBadge") as ControlTheme,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(6, 0, 0, 0)
+        };
         var line = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(_badge, Dock.Right);
         line.Children.Add(_badge);

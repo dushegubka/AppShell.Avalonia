@@ -106,6 +106,7 @@ internal sealed class SectionPopup
         {
             var center = new Button
             {
+                Theme = _shell.FindResource("AppShell.NavigationButton") as global::Avalonia.Styling.ControlTheme,
                 Name = "PART_RadialCenter", Content = _level is null ? SectionPanels.CloseLabel : BackLabel,
                 Padding = new global::Avalonia.Thickness(4)
             };
@@ -149,6 +150,7 @@ internal sealed class SectionPopup
 
         content.Children.Add(new ScrollViewer
         {
+            Theme = _shell.FindResource("AppShell.NavigationScroll") as global::Avalonia.Styling.ControlTheme,
             Content = list, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         });

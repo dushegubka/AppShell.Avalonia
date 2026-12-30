@@ -2,8 +2,8 @@
                     xmlns:embedding="using:Avalonia.Controls.Embedding"
                     xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ControlTheme x:Key="Shell.Root" TargetType="TopLevel">
-    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -27,7 +27,7 @@
                 BasedOn="{StaticResource Shell.Root}" />
 
   <ControlTheme x:Key="{x:Type OverlayPopupHost}" TargetType="OverlayPopupHost">
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
     <Setter Property="Template">
       <ControlTemplate>
         <VisualLayerManager Name="PART_VisualLayerManager" EnableOverlayLayer="True">
@@ -39,7 +39,7 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type PopupRoot}" TargetType="PopupRoot">
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
     <Setter Property="Template">
       <ControlTemplate>
         <VisualLayerManager Name="PART_VisualLayerManager" EnableOverlayLayer="True">
@@ -84,14 +84,14 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
-    <Setter Property="Background" Value="{DynamicResource Shell.Control}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Control, Shell.Control}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="MinWidth" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinWidth" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="HorizontalAlignment" Value="Left" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -107,13 +107,13 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Hover, Shell.Hover}" />
     </Style>
     <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" />
     </Style>
     <Style Selector="^:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.58" />
@@ -128,23 +128,25 @@
   <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type Button}}">
 
     <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
     <Setter Property="Padding" Value="2,6" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="Transparent" Padding="{TemplateBinding Padding}">
           <DockPanel>
             <Border Name="Mark" Width="20" Height="20" CornerRadius="5" VerticalAlignment="Center" BorderThickness="1"
-                    BorderBrush="{DynamicResource Shell.Edge}" Background="{DynamicResource Shell.Control}">
-              <Path Name="Tick" Data="M 0 5 L 4 9 L 12 0" Stroke="White" StrokeThickness="2" HorizontalAlignment="Center"
+                    BorderBrush="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}"
+                    Background="{themes:ThemeResource AppShell.Brush.Control, Shell.Control}">
+              <Path Name="Tick" Data="M 0 5 L 4 9 L 12 0" Stroke="White" StrokeThickness="2"
+                    HorizontalAlignment="Center"
                     VerticalAlignment="Center" IsVisible="False" />
             </Border>
             <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
@@ -156,14 +158,14 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^:checked /template/ Border#Mark">
-      <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
     <Style Selector="^:checked /template/ Path#Tick">
       <Setter Property="IsVisible" Value="True" />
     </Style>
     <Style Selector="^:focus-visible /template/ Border#Mark, ^:pointerover /template/ Border#Mark">
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
       <Setter Property="BorderThickness" Value="2" />
     </Style>
     <Style Selector="^:disabled">
@@ -172,12 +174,13 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ToggleSwitch}" TargetType="ToggleSwitch">
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
     <Setter Property="Template">
       <ControlTemplate>
         <StackPanel Orientation="Horizontal" Background="Transparent" Spacing="8">
-          <Border Name="Switch" Background="{DynamicResource Shell.Edge}" CornerRadius="12" Width="44" Height="24"
+          <Border Name="Switch" Background="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" CornerRadius="12"
+                  Width="44" Height="24"
                   VerticalAlignment="Center" Padding="3">
             <Panel Name="PART_MovingKnobs">
               <Panel Name="PART_SwitchKnob" Width="18" HorizontalAlignment="Left">
@@ -194,7 +197,7 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^:checked /template/ Border#Switch">
-      <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
     <Style Selector="^:checked /template/ Panel#PART_SwitchKnob">
       <Setter Property="HorizontalAlignment" Value="Right" />
@@ -208,7 +211,7 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type Separator}" TargetType="Separator">
-    <Setter Property="Background" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="Height" Value="1" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -219,22 +222,22 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type GridSplitter}" TargetType="GridSplitter">
-    <Setter Property="Background" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}" />
       </ControlTemplate>
     </Setter>
     <Style Selector="^:pointerover">
-      <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ProgressBar}" TargetType="ProgressBar">
     <Setter Property="Height" Value="5" />
     <Setter Property="CornerRadius" Value="3" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
-    <Setter Property="Background" Value="{DynamicResource Shell.Control}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Control, Shell.Control}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -252,8 +255,8 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ToolTip}" TargetType="ToolTip">
-    <Setter Property="Background" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Surface}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
     <Setter Property="Padding" Value="10,6" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Template">
@@ -270,51 +273,13 @@
 
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type FlyoutPresenter}" TargetType="FlyoutPresenter">
-    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="6" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Template">
-      <ControlTemplate>
-        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
-                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                          BorderThickness="{TemplateBinding BorderThickness}"
-                          CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}" />
-      </ControlTemplate>
-    </Setter>
-
-  </ControlTheme>
-
-  <ControlTheme x:Key="AppShell.NavigationRadialFlyout" TargetType="FlyoutPresenter"
-                BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="12" />
-  </ControlTheme>
-
-  <ControlTheme x:Key="AppShell.NavigationRadialButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="CornerRadius" Value="24" />
-    <Setter Property="Padding" Value="22,8" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-  </ControlTheme>
-
   <ControlTheme x:Key="{x:Type MenuFlyoutPresenter}" TargetType="MenuFlyoutPresenter">
-    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
     <Setter Property="Padding" Value="5" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -331,7 +296,7 @@
 
   <ControlTheme x:Key="{x:Type MenuItem}" TargetType="MenuItem">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
     <Setter Property="Padding" Value="10,8" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Template">
@@ -348,7 +313,7 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^:pointerover, ^:selected">
-      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" />
     </Style>
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.5" />

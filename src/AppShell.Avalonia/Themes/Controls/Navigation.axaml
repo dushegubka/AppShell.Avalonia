@@ -1,5 +1,149 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <ControlTheme x:Key="{x:Type TabControl}" TargetType="TabControl">
+<ResourceDictionary xmlns:themes="using:AppShell.Avalonia.Themes"
+                    xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTheme x:Key="AppShell.NavigationScroll" TargetType="ScrollViewer">
+    <Setter Property="Background" Value="Transparent" />
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto">
+          <themes:AxisScrollPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Padding="{TemplateBinding Padding}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Background="{TemplateBinding Background}"
+                                      ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}">
+            <themes:AxisScrollPresenter.GestureRecognizers>
+              <ScrollGestureRecognizer
+                CanHorizontallyScroll="{Binding CanHorizontallyScroll, ElementName=PART_ContentPresenter}"
+                CanVerticallyScroll="{Binding CanVerticallyScroll, ElementName=PART_ContentPresenter}"
+                IsScrollInertiaEnabled="{Binding (ScrollViewer.IsScrollInertiaEnabled), ElementName=PART_ContentPresenter}" />
+            </themes:AxisScrollPresenter.GestureRecognizers>
+          </themes:AxisScrollPresenter>
+          <ScrollBar Theme="{DynamicResource AppShell.NavigationScrollBar}" Grid.Row="0" Grid.Column="1"
+                     Name="PART_VerticalScrollBar" Orientation="Vertical"
+                     Visibility="{TemplateBinding VerticalScrollBarVisibility}" />
+          <ScrollBar Theme="{DynamicResource AppShell.NavigationScrollBar}" Grid.Row="1" Grid.Column="0"
+                     Name="PART_HorizontalScrollBar" Orientation="Horizontal"
+                     Visibility="{TemplateBinding HorizontalScrollBarVisibility}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationScrollBar" TargetType="ScrollBar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <Track Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}"
+                 Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+                 ViewportSize="{TemplateBinding ViewportSize}">
+            <Track.Thumb>
+              <Thumb Theme="{DynamicResource AppShell.NavigationThumb}" Background="{TemplateBinding Foreground}"
+                     Opacity="0.24" CornerRadius="3" Margin="2" />
+            </Track.Thumb>
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[Orientation=Vertical]">
+      <Setter Property="Width" Value="9" />
+    </Style>
+    <Style Selector="^[Orientation=Horizontal]">
+      <Setter Property="Height" Value="9" />
+    </Style>
+    <Style Selector="^[Orientation=Vertical] /template/ Thumb">
+      <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <Style Selector="^[Orientation=Horizontal] /template/ Thumb">
+      <Setter Property="MinWidth" Value="24" />
+    </Style>
+    <Style Selector="^[Orientation=Vertical] /template/ Track">
+      <Setter Property="IsDirectionReversed" Value="True" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Thumb">
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationThumb" TargetType="Thumb">
+
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationSearch" TargetType="TextBox">
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,7" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="PlaceholderForeground" Value="{themes:ThemeResource AppShell.Brush.Muted, Shell.Muted}" />
+    <Setter Property="CaretBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
+    <Setter Property="SelectionBrush" Value="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <DockPanel>
+            <ContentPresenter Content="{TemplateBinding InnerLeftContent}" />
+            <ContentPresenter DockPanel.Dock="Right" Content="{TemplateBinding InnerRightContent}" />
+            <Grid>
+              <TextBlock Name="Prompt" Text="{TemplateBinding PlaceholderText}"
+                         Foreground="{TemplateBinding PlaceholderForeground}"
+                         TextWrapping="{TemplateBinding TextWrapping}" TextAlignment="{TemplateBinding TextAlignment}"
+                         VerticalAlignment="{TemplateBinding VerticalContentAlignment}" IsVisible="False"
+                         IsHitTestVisible="False" />
+              <ScrollViewer Name="PART_ScrollViewer" Theme="{DynamicResource AppShell.NavigationScroll}"
+                            IsScrollChainingEnabled="{TemplateBinding ScrollViewer.IsScrollChainingEnabled}"
+                            IsScrollInertiaEnabled="{TemplateBinding ScrollViewer.IsScrollInertiaEnabled}"
+                            HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                            VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                <TextPresenter Name="PART_TextPresenter" Text="{TemplateBinding Text}"
+                               TextAlignment="{TemplateBinding TextAlignment}"
+                               TextWrapping="{TemplateBinding TextWrapping}" LineHeight="{TemplateBinding LineHeight}"
+                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                               PasswordChar="{TemplateBinding PasswordChar}"
+                               RevealPassword="{TemplateBinding RevealPassword}"
+                               SelectionBrush="{TemplateBinding SelectionBrush}"
+                               SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                               CaretBrush="{TemplateBinding CaretBrush}" />
+              </ScrollViewer>
+            </Grid>
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:focus-within /template/ Border#Field">
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
+      <Setter Property="BoxShadow" Value="0 0 0 1 #7785EC" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.56" />
+    </Style>
+    <Style Selector="^:empty /template/ TextBlock#Prompt">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^[TextWrapping=Wrap]">
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.NavigationTabs" TargetType="TabControl">
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="Template">
@@ -39,12 +183,12 @@
     </Style>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type TabItem}" TargetType="TabItem">
+  <ControlTheme x:Key="AppShell.NavigationTab" TargetType="TabItem">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="16,10" />
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -57,11 +201,11 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^:pointerover">
-      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Hover, Shell.Hover}" />
     </Style>
     <Style Selector="^:selected">
-      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
-      <Setter Property="Foreground" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" />
+      <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.5" />
@@ -88,28 +232,49 @@
 
   </ControlTheme>
 
+  <ControlTheme x:Key="AppShell.PageBackButton" TargetType="Button">
+    <Setter Property="MinWidth" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
   <ControlTheme x:Key="{x:Type NavigationPage}" TargetType="NavigationPage">
-    <Setter Property="BarHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="BarHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
     <Setter Property="Template">
       <ControlTemplate>
         <DockPanel Background="{TemplateBinding Background}">
-          <Border Name="PART_NavigationBar" DockPanel.Dock="Top" Height="{TemplateBinding EffectiveBarHeight}">
+          <!-- A Border in the retained navigation chrome can keep the detached composition tree alive. -->
+          <Decorator Name="PART_NavigationBar" DockPanel.Dock="Top" Height="{TemplateBinding EffectiveBarHeight}">
             <DockPanel>
-              <Button Name="PART_BackButton" AutomationProperties.Name="Back"
+              <Button Name="PART_BackButton" Theme="{DynamicResource AppShell.PageBackButton}"
+                      AutomationProperties.Name="Back"
                       IsVisible="{TemplateBinding IsBackButtonEffectivelyVisible}" Padding="10,6"
                       VerticalAlignment="Center">
                 <Grid>
                   <Path Name="PART_BackButtonDefaultIcon" Data="M8 0 L0 8 L8 16 M0 8 H18"
-                        Stroke="{DynamicResource Shell.Text}" StrokeThickness="1.6" />
+                        Stroke="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" StrokeThickness="1.6" />
                   <ContentPresenter Name="PART_BackButtonContentPresenter" IsVisible="False" />
                 </Grid>
               </Button>
-              <ContentPresenter Name="PART_TopCommandBar" DockPanel.Dock="Right" />
+              <ContentPresenter Name="PART_TopCommandBar" DockPanel.Dock="Right"
+                                Content="{Binding $parent[NavigationPage].CurrentPage.(NavigationPage.TopCommandBar)}" />
               <ContentPresenter Content="{Binding $parent[NavigationPage].CurrentPage.Header}"
                                 VerticalAlignment="Center" Margin="12,0" TextElement.FontWeight="SemiBold" />
             </DockPanel>
-          </Border>
-          <ContentPresenter Name="PART_BottomCommandBar" DockPanel.Dock="Bottom" />
+          </Decorator>
+          <ContentPresenter Name="PART_BottomCommandBar" DockPanel.Dock="Bottom"
+                            Content="{Binding $parent[NavigationPage].CurrentPage.(NavigationPage.BottomCommandBar)}" />
           <Grid Name="PART_ContentHost" ClipToBounds="True">
             <ContentPresenter Name="PART_PageBackPresenter" IsVisible="False" />
             <ContentPresenter Name="PART_PagePresenter" />

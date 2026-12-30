@@ -127,16 +127,16 @@ internal sealed class NavigationRail : IDisposable
 
         var layout = _shell.CurrentLayout;
         var outside = surface.Margin.Left + surface.Margin.Right;
-        var compact = Length(layout?.Width, "AppShell.RailWidth", 96);
-        var open = Length(layout?.ExpandedWidth, "AppShell.SidebarWidth", 232);
+        var compact = Length(layout?.Width, "AppShell.Size.RailWidth", "AppShell.RailWidth", 96);
+        var open = Length(layout?.ExpandedWidth, "AppShell.Size.SidebarWidth", "AppShell.SidebarWidth", 232);
         _split.CompactPaneLength = compact + outside;
         _split.OpenPaneLength = Math.Max(compact, open) + outside;
     }
 
-    private double Length(double? value, string key, double fallback) =>
+    private double Length(double? value, string key, string legacyKey, double fallback) =>
         value is { } specified && !double.IsNaN(specified)
             ? specified
-            : _shell.FindResource(key) as double? ?? fallback;
+            : _shell.FindResource(key) as double? ?? _shell.FindResource(legacyKey) as double? ?? fallback;
 
     private void Toggle(object? sender, RoutedEventArgs args) =>
         _shell.SetCurrentValue(AppShell.IsRailExpandedProperty,

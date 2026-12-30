@@ -135,6 +135,7 @@ internal sealed class OverlayServices : IOverlayServices, IDialogService, IToast
         {
             HostVersion++;
             _host = null;
+            host.Motion.StopAll();
             host.Modals.ClosePresentations();
             host.Stack.CloseToasts();
             NotifyChanged();

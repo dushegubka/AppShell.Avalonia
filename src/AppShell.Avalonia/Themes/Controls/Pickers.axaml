@@ -1,13 +1,13 @@
 <ResourceDictionary xmlns:themes="using:AppShell.Avalonia.Themes"
                     xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ControlTheme x:Key="{x:Type DatePicker}" TargetType="DatePicker">
-    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
 
     <Setter Property="Template">
       <ControlTemplate>
@@ -20,11 +20,11 @@
               <TextBlock Grid.Column="0" Name="PART_DayTextBlock" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
               <Rectangle Grid.Column="1" Name="PART_FirstSpacer" Width="1" Margin="4,0"
-                         Fill="{DynamicResource Shell.Edge}" />
+                         Fill="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
               <TextBlock Grid.Column="2" Name="PART_MonthTextBlock" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
               <Rectangle Grid.Column="3" Name="PART_SecondSpacer" Width="1" Margin="4,0"
-                         Fill="{DynamicResource Shell.Edge}" />
+                         Fill="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
               <TextBlock Grid.Column="4" Name="PART_YearTextBlock" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
             </Grid>
@@ -39,13 +39,13 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type DatePickerPresenter}" TargetType="DatePickerPresenter">
-    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
 
     <Setter Property="Width" Value="304" />
     <!-- Avalonia positions the selected row using the presenter's maximum height. -->
@@ -57,7 +57,7 @@
                 Padding="{TemplateBinding Padding}">
           <StackPanel Spacing="8">
             <Grid>
-              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="48"
+              <Border Background="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" VerticalAlignment="Center" Height="48"
                       CornerRadius="7" />
               <Grid Name="PART_PickerContainer" ColumnDefinitions="*,Auto,*,Auto,*">
                 <Grid Name="PART_DayHost" Grid.Column="0" RowDefinitions="Auto,*,Auto">
@@ -111,13 +111,13 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type TimePicker}" TargetType="TimePicker">
-    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
 
     <Setter Property="Template">
       <ControlTemplate>
@@ -131,17 +131,17 @@
                 <TextBlock Name="PART_HourTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <Rectangle Grid.Column="1" Name="PART_FirstColumnDivider" Width="1" Margin="4,0"
-                         Fill="{DynamicResource Shell.Edge}" />
+                         Fill="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
               <Border Name="PART_SecondPickerHost" Grid.Column="2">
                 <TextBlock Name="PART_MinuteTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <Rectangle Grid.Column="3" Name="PART_SecondColumnDivider" Width="1" Margin="4,0"
-                         Fill="{DynamicResource Shell.Edge}" />
+                         Fill="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
               <Border Name="PART_ThirdPickerHost" Grid.Column="4">
                 <TextBlock Name="PART_SecondTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <Rectangle Grid.Column="5" Name="PART_ThirdColumnDivider" Width="1" Margin="4,0"
-                         Fill="{DynamicResource Shell.Edge}" />
+                         Fill="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
               <Border Name="PART_FourthPickerHost" Grid.Column="6">
                 <TextBlock Name="PART_PeriodTextBlock" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
@@ -157,13 +157,13 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type TimePickerPresenter}" TargetType="TimePickerPresenter">
-    <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-    <Setter Property="Foreground" Value="{DynamicResource Shell.Text}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+    <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" />
+    <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
 
     <Setter Property="Width" Value="304" />
     <!-- Avalonia positions the selected row using the presenter's maximum height. -->
@@ -175,7 +175,7 @@
                 Padding="{TemplateBinding Padding}">
           <StackPanel Spacing="8">
             <Grid>
-              <Border Background="{DynamicResource Shell.Selected}" VerticalAlignment="Center" Height="48"
+              <Border Background="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" VerticalAlignment="Center" Height="48"
                       CornerRadius="7" />
               <Grid Name="PART_PickerContainer" ColumnDefinitions="*,Auto,*,Auto,*,Auto,*">
                 <Grid Name="PART_HourHost" Grid.Column="0" RowDefinitions="Auto,*,Auto">

@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Themes;
 
 using global::Avalonia;
 using global::Avalonia.Animation;
+using global::Avalonia.Controls;
 using global::Avalonia.Media;
 using global::Avalonia.Styling;
 using global::AppShell.Avalonia.Controls;
@@ -10,6 +11,23 @@ using global::AppShell.Avalonia.Controls.Transitions;
 /// <summary>Seeds the presenter's first frame before the animation clock ticks.</summary>
 internal static class DrawerMotion
 {
+    internal static TimeSpan Duration(Control target, string? legacyKey = null)
+    {
+        if (target.FindResource("AppShell.Motion.Enabled") is false)
+        {
+            return TimeSpan.Zero;
+        }
+
+        if (target.FindResource("AppShell.Motion.Duration") is TimeSpan duration)
+        {
+            return duration;
+        }
+
+        return legacyKey is not null && target.FindResource(legacyKey) is TimeSpan legacy
+            ? legacy
+            : TimeSpan.FromMilliseconds(180);
+    }
+
     internal static Task StartAsync(KeyFrameTransition frames, Visual surface, bool opening, bool reversing,
         CancellationToken token)
     {

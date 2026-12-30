@@ -213,14 +213,8 @@ internal sealed class SectionNavigation
             PageLeaveGuard.ObserveCancellation(_session.Pages, target.CurrentPage, cancellationToken, attachmentToken,
                 checkBeforePop: true);
         using var range = PageRemovalGuard.Observe(_session, target, null, cancellationToken);
-        if (_session.Pages.GetOptions(target.CurrentPage)?.Transitions is { } transitions)
-        {
-            await target.PopToRootAsync(transitions.Back);
-        }
-        else
-        {
-            await target.PopToRootAsync();
-        }
+        var transitions = _session.Pages.GetOptions(target.CurrentPage)?.Transitions;
+        await target.PopToRootAsync(PageMotion.Resolve(target, transitions, forward: false));
 
         if (target.ModalStack.Count == 0 && target.NavigationStack.Count <= 1)
         {

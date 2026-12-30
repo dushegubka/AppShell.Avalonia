@@ -1,6 +1,7 @@
 namespace AppShell.Avalonia.Navigation.Sections;
 
 using global::Avalonia;
+using System.Runtime.CompilerServices;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using global::AppShell.Avalonia.Controls;
@@ -18,6 +19,7 @@ internal sealed class SectionRoots
     private readonly Dictionary<ShellSection, RootCreation> _openingRoots = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<RootCreation> _rootCreations = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<ShellSection> _loadedRoots = new(ReferenceEqualityComparer.Instance);
+    private ConditionalWeakTable<ShellSection, RootSnapshot>? _snapshots;
 
     private readonly Dictionary<ShellSection, TaskCompletionSource<NavigationResult>> _rootResets =
         new(ReferenceEqualityComparer.Instance);
@@ -111,7 +113,20 @@ internal sealed class SectionRoots
     private async Task<NavigationResult> WaitForSectionResetAsync(ShellSection section, Task<NavigationResult> reset,
         bool isBack)
     {
+        var attachment = _session.Attachment;
         var result = await reset;
+        if (!ReferenceEquals(attachment, _session.Attachment))
+        {
+            return NavigationResult.HostUnavailable;
+        }
+
+        // A second tab change can happen while a native transition delays the reset.
+        if (section.Retention == SectionRetention.ReleaseOnLeave &&
+            !ReferenceEquals(_session.AttachedShell?.SelectedSection, section))
+        {
+            return NavigationResult.Rejected;
+        }
+
         return result == NavigationResult.Completed ? await EnsureSectionRootAsync(section, isBack) : result;
     }
 
@@ -172,10 +187,23 @@ internal sealed class SectionRoots
                 return;
             }
 
+            if (_snapshots?.TryGetValue(section, out var saved) == true &&
+                ReferenceEquals(saved.Request, opening.Request) &&
+                ReferenceEquals(saved.Capture, section.CaptureRootState))
+            {
+                saved.Restore(page);
+                result = CheckRootAvailability(host, section, opening);
+                if (result != NavigationResult.Completed || section.HasRoot)
+                {
+                    return;
+                }
+            }
+
             section.Content = page;
             result = CheckRootAvailability(host, section, opening);
             if (result == NavigationResult.Completed && section.NavigationStack.Contains(page))
             {
+                _snapshots?.Remove(section);
                 _loadedRoots.Add(section);
                 group?.MarkOpened();
                 retained = _session.Pages.Track(section, page, content, _session.WindowToken,
@@ -270,6 +298,41 @@ internal sealed class SectionRoots
                 _openingRoots.Remove(section);
                 CancelRoot(opening, result);
             }
+        }
+    }
+
+    internal void ReleaseOnLeave(ShellSection section)
+    {
+        if (section.RootPageRequest is not { IsDeferred: true } request)
+        {
+            return;
+        }
+
+        if (_openingRoots.Remove(section, out var opening))
+        {
+            CancelRoot(opening, NavigationResult.Rejected);
+        }
+
+        if (section.CaptureRootState is { } capture && _loadedRoots.Contains(section) &&
+            section.NavigationStack is [var root, ..])
+        {
+            try
+            {
+                var restore = capture(root);
+                (_snapshots ??= new()).AddOrUpdate(section, new RootSnapshot(request, capture, restore));
+            }
+            catch (Exception error)
+            {
+                // Keep the original root if discarding it would lose the user's data.
+                _session.AttachedShell?.ReportNavigationFailure(error);
+                return;
+            }
+        }
+
+        if (_loadedRoots.Remove(section))
+        {
+            _session.ClearForward(section);
+            ClearSectionStack(section);
         }
     }
 

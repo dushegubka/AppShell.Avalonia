@@ -1,10 +1,15 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui"
+<ResourceDictionary xmlns:themes="using:AppShell.Avalonia.Themes"
+                    xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Controls"
+                    xmlns:pages="using:AppShell.Avalonia.Navigation.Pages"
                     xmlns:converters="using:Avalonia.Data.Converters"
                     xmlns:sections="using:AppShell.Avalonia.Controls.Sections"
                     xmlns:overflow="using:AppShell.Avalonia.Controls.Overflow">
   <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Navigation.axaml" />
+    <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Drawers.axaml" />
+    <ResourceInclude Source="avares://AppShell.Avalonia/Themes/OverlayTheme.axaml" />
     <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/SectionGroups.axaml" />
   </ResourceDictionary.MergedDictionaries>
   <DataTemplate x:Key="AppShell.DefaultMenuHeader" x:DataType="sections:ShellNavigationItem">
@@ -19,7 +24,7 @@
           </Style>
         </ContentPresenter.Styles>
       </ContentPresenter>
-      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppShell.NavigationItemSpacing}"
+      <StackPanel Orientation="Horizontal" Spacing="{themes:ThemeResource AppShell.Size.NavigationItemSpacing, AppShell.NavigationItemSpacing}"
                   VerticalAlignment="Center">
         <ContentPresenter
           Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Header}"
@@ -27,10 +32,10 @@
           VerticalContentAlignment="Center"
           ContentTemplate="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.HeaderTemplate}"
           IsVisible="{Binding $parent[sections:AppShellTabItem].ShowLabel}" />
-        <ContentPresenter
-          Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge}"
-          VerticalContentAlignment="Center"
-          IsVisible="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
+        <ContentPresenter Theme="{DynamicResource AppShell.NavigationBadge}"
+                          Content="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge}"
+                          VerticalContentAlignment="Center"
+                          IsVisible="{Binding #MenuHeader.((sections:ShellNavigationItem)DataContext).Section.Badge, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
       </StackPanel>
     </StackPanel>
   </DataTemplate>
@@ -71,13 +76,13 @@
       <Setter Property="RenderTransform" Value="scaleX(-1)" />
     </Style>
     <Style Selector="^:pointerover">
-      <Setter Property="Background" Value="{DynamicResource Shell.Hover}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Hover, Shell.Hover}" />
     </Style>
     <Style Selector="^:pressed">
-      <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" />
     </Style>
     <Style Selector="^:focus-visible">
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
   </ControlTheme>
 
@@ -91,20 +96,20 @@
           <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Button#PART_OverflowButton.shell-bar.active-section">
-          <Setter Property="Background" Value="{DynamicResource Shell.Selected}" />
+          <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Selected, Shell.Selected}" />
         </Style>
         <Style Selector="Button#PART_OverflowButton.active-section">
-          <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundAccentBrush}" />
+          <Setter Property="Foreground" Value="{themes:ThemeResource AppShell.Brush.ForegroundAccent, SystemControlForegroundAccentBrush}" />
         </Style>
       </overflow:NavigationOverflowPanel.Styles>
     </overflow:NavigationOverflowPanel>
   </ItemsPanelTemplate>
 
   <ControlTheme x:Key="AppShell.NavigationTabTheme" TargetType="TabItem"
-                BasedOn="{StaticResource {x:Type TabItem}}">
+                BasedOn="{StaticResource AppShell.NavigationTab}">
 
-    <Setter Property="MinHeight" Value="{DynamicResource Shell.TouchTargetSize}" />
-    <Setter Property="MinWidth" Value="{DynamicResource Shell.TouchTargetSize}" />
+    <Setter Property="MinHeight" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
+    <Setter Property="MinWidth" Value="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" />
     <Setter Property="Padding" Value="12,9" />
     <Style Selector="^:bar, ^.shell-bar">
       <Setter Property="CornerRadius" Value="16" />
@@ -116,8 +121,8 @@
       <Setter Property="Padding" Value="12,6" />
     </Style>
     <Style Selector="^:segmented:selected">
-      <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
     </Style>
     <Style Selector="^:rail, ^.shell-rail">
       <Setter Property="CornerRadius" Value="18" />
@@ -139,13 +144,32 @@
     </Style>
     <Style Selector="^:tabs:selected, ^.shell-tabs:selected">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
     </Style>
     <Style Selector="^:focus-visible">
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Accent}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
   </ControlTheme>
+
+  <ControlTheme x:Key="AppShell.RailBackdrop" TargetType="Button">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTemplate x:Key="AppShell.SectionTemplate" TargetType="TransitioningContentControl">
+    <Panel>
+      <ContentPresenter Name="PART_ContentPresenter" HorizontalContentAlignment="Stretch"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        VerticalContentAlignment="Stretch" />
+      <ContentPresenter Name="PART_ContentPresenter2" HorizontalContentAlignment="Stretch"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        VerticalContentAlignment="Stretch" IsVisible="False" />
+    </Panel>
+  </ControlTemplate>
 
   <ControlTemplate x:Key="AppShell.NavigationTemplate" TargetType="TabControl">
     <DockPanel>
@@ -155,17 +179,19 @@
                         HorizontalContentAlignment="Stretch" />
       <Grid Name="PART_Drawers" Background="{TemplateBinding Background}">
         <DockPanel Name="PART_DrawerContent">
-          <Button Name="PART_NavigationToggle" DockPanel.Dock="Top" IsVisible="False"
+          <Button Name="PART_NavigationToggle" Theme="{DynamicResource AppShell.NavigationButton}" DockPanel.Dock="Top"
+                  IsVisible="False"
                   AutomationProperties.Name="{DynamicResource AppShell.NavigationMenuLabel}"
-                  MinWidth="{DynamicResource Shell.TouchTargetSize}" MinHeight="{DynamicResource Shell.TouchTargetSize}" Margin="6" Padding="12">
-            <Path Stretch="Uniform" Fill="{DynamicResource Shell.Text}" Width="19" Height="16"
+                  MinWidth="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}"
+                  MinHeight="{themes:ThemeResource AppShell.Size.TouchTargetSize, Shell.TouchTargetSize}" Margin="6" Padding="12">
+            <Path Stretch="Uniform" Fill="{themes:ThemeResource AppShell.Brush.Text, Shell.Text}" Width="19" Height="16"
                   Data="M0,0 H20 V2 H0 Z M0,7 H20 V9 H0 Z M0,14 H20 V16 H0 Z" />
           </Button>
           <Decorator Name="PART_NavigationDock" DockPanel.Dock="{TemplateBinding TabStripPlacement}">
             <Border Name="PART_NavigationSurface">
               <Border.Styles>
                 <Style Selector="Border#PART_NavigationSurface.default-surface">
-                  <Setter Property="Background" Value="{DynamicResource Shell.Control}" />
+                  <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Control, Shell.Control}" />
                   <Setter Property="Padding" Value="6" />
                 </Style>
                 <Style Selector="Border#PART_NavigationSurface.default-surface.segmented">
@@ -174,14 +200,14 @@
                   <Setter Property="Margin" Value="8" />
                 </Style>
                 <Style Selector="Border#PART_NavigationSurface.default-surface.sidebar">
-                  <Setter Property="Width" Value="{DynamicResource AppShell.SidebarWidth}" />
+                  <Setter Property="Width" Value="{themes:ThemeResource AppShell.Size.SidebarWidth, AppShell.SidebarWidth}" />
                 </Style>
                 <Style Selector="Border#PART_NavigationSurface.default-surface.rail">
-                  <Setter Property="Width" Value="{DynamicResource AppShell.RailWidth}" />
+                  <Setter Property="Width" Value="{themes:ThemeResource AppShell.Size.RailWidth, AppShell.RailWidth}" />
                 </Style>
                 <Style Selector="Border#PART_NavigationSurface.default-surface.floating">
-                  <Setter Property="Background" Value="{DynamicResource Shell.Surface}" />
-                  <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+                  <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Surface, Shell.Surface}" />
+                  <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
                   <Setter Property="BorderThickness" Value="1" />
                   <Setter Property="BoxShadow" Value="0 3 12 0 #20000000" />
                   <Setter Property="Margin" Value="12" />
@@ -191,51 +217,37 @@
               <DockPanel>
                 <Button Name="PART_RailToggle" DockPanel.Dock="Top" IsVisible="False"
                         Theme="{DynamicResource AppShell.RailToggleTheme}" />
-                <ScrollViewer Name="PART_NavigationScroll" HorizontalScrollBarVisibility="Disabled"
+                <ScrollViewer Name="PART_NavigationScroll" Theme="{DynamicResource AppShell.NavigationScroll}"
+                              HorizontalScrollBarVisibility="Disabled"
                               HorizontalContentAlignment="Stretch">
                   <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
                 </ScrollViewer>
               </DockPanel>
             </Border>
           </Decorator>
-          <SplitView Name="PART_NavigationRail" DisplayMode="Inline" IsPaneOpen="False"
+          <SplitView Name="PART_NavigationRail" Theme="{DynamicResource AppShell.SplitView}" DisplayMode="Inline"
+                     IsPaneOpen="False"
                      PaneBackground="Transparent">
             <Panel>
               <!-- TabControl clears SelectedContent during header recycling on each placement change.
                          Drive the native transition from the stable section instead. -->
               <TransitioningContentControl Name="PART_SectionContent" Margin="{TemplateBinding Padding}"
                                            ClipToBounds="True"
-                                           PageTransition="{TemplateBinding PageTransition}"
-                                           ContentTemplate="{TemplateBinding SelectedContentTemplate}">
-                <TransitioningContentControl.Template>
-                  <ControlTemplate>
-                    <Panel>
-                      <ContentPresenter Name="PART_ContentPresenter" HorizontalContentAlignment="Stretch"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        VerticalContentAlignment="Stretch" />
-                      <ContentPresenter Name="PART_ContentPresenter2" HorizontalContentAlignment="Stretch"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        VerticalContentAlignment="Stretch" IsVisible="False" />
-                    </Panel>
-                  </ControlTemplate>
-                </TransitioningContentControl.Template>
-              </TransitioningContentControl>
-              <Button Name="PART_RailBackdrop" IsVisible="False" Focusable="False"
+                                           PageTransition="{TemplateBinding PageTransition, Converter={x:Static pages:PageMotion.Converter}}"
+                                           ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+                                           Template="{StaticResource AppShell.SectionTemplate}" />
+              <Button Name="PART_RailBackdrop" Theme="{DynamicResource AppShell.RailBackdrop}" IsVisible="False"
+                      Focusable="False"
                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                      Background="{DynamicResource AppShell.NavigationScrimBrush}"
+                      Background="{themes:ThemeResource AppShell.Brush.NavigationScrim, AppShell.NavigationScrimBrush}"
                       AutomationProperties.Name="{DynamicResource AppShell.CollapseRailLabel}">
-                <Button.Template>
-                  <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" />
-                  </ControlTemplate>
-                </Button.Template>
               </Button>
             </Panel>
           </SplitView>
         </DockPanel>
         <DrawerPage Name="PART_NavigationDrawer" ZIndex="1" IsVisible="False" DrawerBehavior="Flyout"
                     DrawerLayoutBehavior="Overlay" DrawerBreakpointLength="0" DrawerBackground="Transparent"
-                    BackdropBrush="{DynamicResource AppShell.NavigationScrimBrush}"
+                    BackdropBrush="{themes:ThemeResource AppShell.Brush.NavigationScrim, AppShell.NavigationScrimBrush}"
                     KeyboardNavigation.TabNavigation="Cycle" />
       </Grid>
     </DockPanel>
@@ -249,7 +261,7 @@
                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                 Padding="{TemplateBinding Padding}">
           <StackPanel Name="MenuRow" Orientation="Horizontal"
-                      Spacing="{DynamicResource AppShell.NavigationItemSpacing}"
+                      Spacing="{themes:ThemeResource AppShell.Size.NavigationItemSpacing, AppShell.NavigationItemSpacing}"
                       HorizontalAlignment="Center" VerticalAlignment="Center">
             <ContentPresenter Name="Icon" Content="{TemplateBinding Icon}"
                               ContentTemplate="{TemplateBinding IconTemplate}"
@@ -274,7 +286,7 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type shell:ShellNavigationView}" TargetType="shell:ShellNavigationView"
-                BasedOn="{StaticResource {x:Type TabControl}}">
+                BasedOn="{StaticResource AppShell.NavigationTabs}">
     <Setter Property="ItemContainerTheme" Value="{StaticResource AppShell.SelectorTabTheme}" />
     <Setter Property="ItemsPanel" Value="{StaticResource AppShell.NavigationOverflowPanelTemplate}" />
     <Setter Property="Template" Value="{StaticResource AppShell.NavigationTemplate}" />
@@ -284,11 +296,32 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type shell:AppShell}" TargetType="shell:AppShell"
-                BasedOn="{StaticResource {x:Type TabControl}}">
+                BasedOn="{StaticResource AppShell.NavigationTabs}">
+    <Setter Property="ItemContainerTheme" Value="{StaticResource AppShell.NavigationTab}" />
+    <Setter Property="PageTransition" Value="{DynamicResource AppShell.Motion.PageTransition}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel>
+          <ContentPresenter Name="PART_ShellHeader" DockPanel.Dock="Top" HorizontalContentAlignment="Stretch" />
+          <ContentPresenter Name="PART_ShellFooter" DockPanel.Dock="Bottom" HorizontalContentAlignment="Stretch" />
+          <Grid Name="PART_Drawers">
+            <DockPanel Name="PART_DrawerContent" Background="{TemplateBinding Background}">
+              <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+                              ItemsPanel="{TemplateBinding ItemsPanel}" />
+              <TransitioningContentControl Name="PART_SectionContent" Margin="{TemplateBinding Padding}"
+                                           ClipToBounds="True"
+                                           PageTransition="{TemplateBinding PageTransition, Converter={x:Static pages:PageMotion.Converter}}"
+                                           ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+                                           Template="{StaticResource AppShell.SectionTemplate}" />
+            </DockPanel>
+          </Grid>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
     <Setter Property="NavigationItemTemplate">
       <DataTemplate x:DataType="sections:ShellNavigationItem">
         <StackPanel Name="NavigationHeader" Orientation="Horizontal"
-                    Spacing="{DynamicResource AppShell.NavigationItemSpacing}">
+                    Spacing="{themes:ThemeResource AppShell.Size.NavigationItemSpacing, AppShell.NavigationItemSpacing}">
           <StackPanel.Styles>
             <Style Selector="StackPanel#NavigationHeader > ContentPresenter:empty">
               <Setter Property="IsVisible" Value="False" />
@@ -298,9 +331,9 @@
             Content="{Binding #NavigationHeader.((sections:ShellNavigationItem)DataContext).Section.Header}"
             RecognizesAccessKey="True"
             VerticalAlignment="Center" />
-          <ContentPresenter
-            Content="{Binding #NavigationHeader.((sections:ShellNavigationItem)DataContext).Section.Badge}"
-            VerticalAlignment="Center" />
+          <ContentPresenter Theme="{DynamicResource AppShell.NavigationBadge}"
+                            Content="{Binding #NavigationHeader.((sections:ShellNavigationItem)DataContext).Section.Badge}"
+                            VerticalAlignment="Center" />
         </StackPanel>
       </DataTemplate>
     </Setter>
@@ -325,7 +358,8 @@
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <!-- Keep tab containers alive when a hidden strip changes sides. -->
-    <Style Selector="^[TabStripPlacement=Top], ^[TabStripPlacement=Bottom], ^[TabStripPlacement=Left], ^[TabStripPlacement=Right]">
+    <Style
+      Selector="^[TabStripPlacement=Top], ^[TabStripPlacement=Bottom], ^[TabStripPlacement=Left], ^[TabStripPlacement=Right]">
       <Setter Property="ItemsPanel" Value="{StaticResource AppShell.NavigationOverflowPanelTemplate}" />
     </Style>
     <Style Selector="^:navigation-menu">

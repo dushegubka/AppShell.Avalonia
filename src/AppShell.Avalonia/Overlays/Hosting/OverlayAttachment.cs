@@ -36,10 +36,7 @@ internal sealed class OverlayAttachment
 
     internal void ConnectTemplate(INameScope scope)
     {
-        if (_host.PauseToastsOnHover)
-        {
-            ToastHover.Update(_host);
-        }
+        ToastHover.Update(_host);
 
         var parent = scope.Find<ContentPresenter>(AppShellOverlayHost.ParentDialogPresenterPart);
         HasParentDialogPresenter = parent is not null;

@@ -15,6 +15,7 @@ internal sealed class ToastStack
     private readonly ObservableCollection<OverlayPresentation> _toasts = [];
     private readonly ObservableCollection<OverlayPresentation> _cornerToasts = [];
     private readonly ObservableCollection<OverlayPresentation> _positionedToasts = [];
+    private readonly HashSet<OverlayPresentation> _exiting = [];
     private readonly LinkedList<OverlayPresentation> _pending = new();
     internal KeyedToasts? Keyed { get; private set; }
     internal bool NotifyingToastCollection { get; private set; }
@@ -125,6 +126,8 @@ internal sealed class ToastStack
             return;
         }
 
+        FinishExits();
+        _host.Motion.Stop(previous);
         var index = _toasts.IndexOf(previous);
         if (index < 0)
         {
@@ -163,6 +166,7 @@ internal sealed class ToastStack
 
     internal void AddVisibleToast(OverlayPresentation presentation, TimeSpan? policyDefaultDuration = null)
     {
+        FinishExits();
         ChangeToasts(() =>
         {
             _toasts.Add(presentation);
@@ -185,15 +189,42 @@ internal sealed class ToastStack
     internal void HideVisibleToast(OverlayPresentation presentation)
     {
         presentation.Toast.Lifetime?.Hide();
-        ChangeToasts(() =>
+        ChangeToasts(() => _toasts.Remove(presentation));
+        // A preempted toast may immediately return. Keep only closed surfaces for decoration.
+        if (presentation.IsClosed)
         {
-            _toasts.Remove(presentation);
-            ToastViewFor(presentation).Remove(presentation);
-        });
+            _exiting.Add(presentation);
+            if (!_host.Motion.Exit(presentation, () => RemoveSurface(presentation)))
+            {
+                RemoveSurface(presentation);
+            }
+        }
+        else
+        {
+            _host.Motion.Stop(presentation);
+            RemoveSurface(presentation);
+        }
 
         if (presentation.Toast.IsInteractive)
         {
             _host.Services?.NotifyChanged();
+        }
+    }
+
+    private void RemoveSurface(OverlayPresentation presentation)
+    {
+        _exiting.Remove(presentation);
+        ChangeToasts(() => ToastViewFor(presentation).Remove(presentation));
+    }
+
+    private void FinishExits()
+    {
+        if (_exiting.Count > 0)
+        {
+            foreach (var toast in _exiting.ToArray())
+            {
+                _host.Motion.Stop(toast);
+            }
         }
     }
 

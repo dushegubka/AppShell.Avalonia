@@ -145,7 +145,8 @@ internal sealed class NavigationOverflowPanel : StackPanel
     {
         var presenter = shell.Host?.Presenter;
         var layout = shell.CurrentLayout;
-        var theme = presenter?.OverflowButtonTheme ?? layout?.OverflowButtonTheme;
+        var theme = presenter?.OverflowButtonTheme ?? layout?.OverflowButtonTheme ??
+            shell.Control.FindResource("AppShell.NavigationOverflow") as global::Avalonia.Styling.ControlTheme;
         _more.Classes.Set("shell-bar", theme is null &&
                                        shell.NavigationMenu is NavigationMenu.Bar or NavigationMenu.Dock
                                            or NavigationMenu.Segmented);
@@ -159,6 +160,7 @@ internal sealed class NavigationOverflowPanel : StackPanel
             mode = NavigationDistribution.Equal;
         }
 
+        theme ??= shell.Control.FindResource("AppShell.NavigationButton") as global::Avalonia.Styling.ControlTheme;
         if (theme is not null)
         {
             if (!ReferenceEquals(_more.Theme, theme))

@@ -60,7 +60,15 @@ internal sealed class ActiveStackObserver
             _session.EventTracker?.SelectionChanged(oldSection, section);
         }
 
-        if (sectionChanged && section is ShellSection { RootPageRequest: not null } selected && _session.Region is null)
+        if (sectionChanged && _session.Region is null && _session.AttachedShell is not null &&
+            oldSection is ShellSection { Retention: SectionRetention.ReleaseOnLeave } previous &&
+            !ReferenceEquals(Current, previous))
+        {
+            _session.Roots.ReleaseOnLeave(previous);
+        }
+
+        if (sectionChanged && ReferenceEquals(section, Current) &&
+            section is ShellSection { RootPageRequest: not null } selected && _session.Region is null)
         {
             _ = _session.Roots.EnsureSectionRootAsync(selected);
         }

@@ -3,7 +3,11 @@ namespace AppShell.Avalonia.Controls.Sections;
 using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives;
+using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Navigation.Pages;
+using global::AppShell.Avalonia.Navigation.State;
 
 /// <summary>A top-level destination with its own native navigation stack.</summary>
 public sealed class ShellSection : NavigationPage
@@ -71,6 +75,9 @@ public sealed class ShellSection : NavigationPage
                 return request;
             });
 
+    public static readonly StyledProperty<SectionRetention> RetentionProperty =
+        AvaloniaProperty.Register<ShellSection, SectionRetention>(nameof(Retention));
+
     public static readonly StyledProperty<bool> ResetOnReselectProperty =
         AvaloniaProperty.Register<ShellSection, bool>(nameof(ResetOnReselect));
 
@@ -94,6 +101,34 @@ public sealed class ShellSection : NavigationPage
 
     internal bool HasRoot => Content is not null || NavigationStack.Count > 0;
     internal bool NeedsRoot => RootPageRequest is not null && !HasRoot;
+
+    internal Func<Page, Action<Page>>? CaptureRootState { get; private set; }
+
+    /// <summary>Preserves the root's data when <see cref="SectionRetention.ReleaseOnLeave"/>
+    /// discards its stack. Pass null to stop restoring state.</summary>
+    /// <remarks>Supply a selector of the root ViewModel, e.g.
+    /// <c>section.KeepState&lt;Filters&gt;(static page =&gt; (SearchViewModel)page.DataContext!)</c>.
+    /// Capture must return detached data. The next root receives it before attachment.
+    /// Replacing the root request or selector discards the snapshot. Does not change Retention.</remarks>
+    public void KeepState<TState>(Func<Page, IRestorable<TState>>? select)
+    {
+        CaptureRootState = select is null
+            ? null
+            : page =>
+            {
+                var state = select(page).Capture();
+                return next => select(next).Restore(state);
+            };
+    }
+
+    /// <summary>Controls retention of the stack created by a RootPageRequest factory. Defaults to KeepAlive.</summary>
+    /// <remarks>ReleaseOnLeave requires a factory that produces fresh content and lifetimes on each visit.
+    /// Sections with manually assigned content or prepared requests retain their pages.</remarks>
+    public SectionRetention Retention
+    {
+        get => GetValue(RetentionProperty);
+        set => SetValue(RetentionProperty, value);
+    }
 
     /// <summary>Creates the root of an empty section on its first selection.</summary>
     public ShellPageRequest? RootPageRequest
@@ -125,4 +160,16 @@ public sealed class ShellSection : NavigationPage
     internal bool HasReselectAction => ResetOnReselect || ReselectCommand is not null;
 
     protected override Type StyleKeyOverride => typeof(NavigationPage);
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        // A section built by a DataTemplate can change theme when it is attached to its window.
+        // NavigationPage reuses the active page, but the retired presenter may still own it.
+        if (CurrentPage?.GetVisualParent() is ContentPresenter previous && !previous.IsAttachedToVisualTree())
+        {
+            previous.Content = null;
+        }
+
+        base.OnApplyTemplate(e);
+    }
 }

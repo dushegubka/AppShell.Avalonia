@@ -98,6 +98,10 @@ public sealed class MenuTemplateTests
         first.IsAttachedToVisualTree().Should().BeFalse();
         second.IsAttachedToVisualTree().Should().BeFalse();
         MenuContent(f).Should().BeSameAs(builtIn);
+        f.Shell.SelectedIndex = 1;
+        f.Resize(800);
+        f.Other.IsAttachedToVisualTree().Should().BeTrue();
+        f.Main.IsAttachedToVisualTree().Should().BeFalse();
     }
 
     [AvaloniaFact]

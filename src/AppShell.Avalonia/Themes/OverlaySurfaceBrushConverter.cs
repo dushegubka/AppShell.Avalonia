@@ -8,7 +8,7 @@ using global::Avalonia.Media.Immutable;
 internal sealed class OverlaySurfaceBrushConverter : IMultiValueConverter
 {
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
-        ToBrush(values[0]) ?? ToBrush(values[1]);
+        ToBrush(values[0]) ?? ToBrush(values[1]) ?? ToBrush(values[2]);
 
     private static IBrush? ToBrush(object? value) => value switch
     {

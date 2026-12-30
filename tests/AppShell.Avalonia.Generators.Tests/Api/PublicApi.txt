@@ -262,6 +262,9 @@ public sealed class AppShell.Avalonia.Controls.Sections.SectionGroup : Avalonia.
     public static readonly Avalonia.StyledProperty<object?> BadgeProperty
     public static readonly Avalonia.StyledProperty<object?> HeaderProperty
     public static readonly Avalonia.StyledProperty<object?> IconProperty
+public enum AppShell.Avalonia.Controls.Sections.SectionRetention : int
+    KeepAlive = 0
+    ReleaseOnLeave = 1
 public sealed record AppShell.Avalonia.Controls.Sections.ShellNavigationItem : System.IEquatable<AppShell.Avalonia.Controls.Sections.ShellNavigationItem>
     public AppShell.Avalonia.Controls.Sections.ShellSection Section { get; init; }
     public ShellNavigationItem(object Item, AppShell.Avalonia.Controls.Sections.ShellSection Section)
@@ -275,7 +278,9 @@ public sealed record AppShell.Avalonia.Controls.Sections.ShellNavigationItem : S
     public void Deconstruct(out object Item, out AppShell.Avalonia.Controls.Sections.ShellSection Section)
 public sealed class AppShell.Avalonia.Controls.Sections.ShellSection : Avalonia.Controls.NavigationPage
     protected override System.Type StyleKeyOverride { get; }
+    protected override void OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs e)
     public AppShell.Avalonia.Controls.Sections.SectionGroup? Group { get; set; }
+    public AppShell.Avalonia.Controls.Sections.SectionRetention Retention { get; set; }
     public AppShell.Avalonia.Controls.Sections.ShellSection? BackTarget { get; set; }
     public AppShell.Avalonia.Navigation.Pages.ShellPageRequest? RootPageRequest { get; set; }
     public ShellSection()
@@ -285,6 +290,7 @@ public sealed class AppShell.Avalonia.Controls.Sections.ShellSection : Avalonia.
     public object? Badge { get; set; }
     public object? ReselectCommandParameter { get; set; }
     public static readonly Avalonia.StyledProperty<AppShell.Avalonia.Controls.Sections.SectionGroup?> GroupProperty
+    public static readonly Avalonia.StyledProperty<AppShell.Avalonia.Controls.Sections.SectionRetention> RetentionProperty
     public static readonly Avalonia.StyledProperty<AppShell.Avalonia.Controls.Sections.ShellSection?> BackTargetProperty
     public static readonly Avalonia.StyledProperty<AppShell.Avalonia.Navigation.Pages.ShellPageRequest?> RootPageRequestProperty
     public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> ReselectCommandProperty
@@ -294,6 +300,7 @@ public sealed class AppShell.Avalonia.Controls.Sections.ShellSection : Avalonia.
     public static readonly Avalonia.StyledProperty<object?> ReselectCommandParameterProperty
     public static readonly Avalonia.StyledProperty<string?> IdProperty
     public string? Id { get; set; }
+    public void KeepState<TState>(System.Func<Avalonia.Controls.Page, AppShell.Avalonia.Navigation.State.IRestorable<TState>>? select)
 public sealed class AppShell.Avalonia.Lifecycle.LifecycleOperation : System.ComponentModel.INotifyPropertyChanged
     public AppShell.Avalonia.Lifecycle.LifecycleOperation Debounce(System.TimeSpan delay)
     public AppShell.Avalonia.Lifecycle.LifecycleOperation OnError(System.Action<System.Exception> handler)
@@ -1293,6 +1300,10 @@ public sealed class AppShell.Avalonia.Overlays.Hosting.AppShellOverlayHost : Ava
     public AppShell.Avalonia.Overlays.Toasts.ToastCorner ToastCorner { get; set; }
     public AppShell.Avalonia.Overlays.Toasts.ToastSwipeDirection ToastSwipeDirection { get; set; }
     public AppShellOverlayHost()
+    public Avalonia.Animation.IPageTransition? BottomSheetTransition { get; set; }
+    public Avalonia.Animation.IPageTransition? DialogTransition { get; set; }
+    public Avalonia.Animation.IPageTransition? PopupTransition { get; set; }
+    public Avalonia.Animation.IPageTransition? ToastTransition { get; set; }
     public Avalonia.Controls.Templates.IDataTemplate? BottomSheetTemplate { get; set; }
     public Avalonia.Controls.Templates.IDataTemplate? DialogTemplate { get; set; }
     public Avalonia.Controls.Templates.IDataTemplate? PopupTemplate { get; set; }
@@ -1312,6 +1323,7 @@ public sealed class AppShell.Avalonia.Overlays.Hosting.AppShellOverlayHost : Ava
     public bool PauseToastsOnHover { get; set; }
     public bool ShowBottomSheetHandle { get; set; }
     public const string BottomSheetDrawerPart = "PART_BottomSheetDrawer"
+    public const string DialogPresenterPart = "DialogPresenter"
     public const string ParentDialogPresenterPart = "PART_ParentDialogPresenter"
     public double MaxBottomSheetHeight { get; set; }
     public double MaxBottomSheetWidth { get; set; }
@@ -1346,6 +1358,10 @@ public sealed class AppShell.Avalonia.Overlays.Hosting.AppShellOverlayHost : Ava
     public static readonly Avalonia.StyledProperty<AppShell.Avalonia.Overlays.BottomSheets.BottomSheetSizing> BottomSheetSizingProperty
     public static readonly Avalonia.StyledProperty<AppShell.Avalonia.Overlays.Toasts.Stack.IToastStackPolicy> ToastStackPolicyProperty
     public static readonly Avalonia.StyledProperty<AppShell.Avalonia.Overlays.Toasts.ToastCorner> ToastCornerProperty
+    public static readonly Avalonia.StyledProperty<Avalonia.Animation.IPageTransition?> BottomSheetTransitionProperty
+    public static readonly Avalonia.StyledProperty<Avalonia.Animation.IPageTransition?> DialogTransitionProperty
+    public static readonly Avalonia.StyledProperty<Avalonia.Animation.IPageTransition?> PopupTransitionProperty
+    public static readonly Avalonia.StyledProperty<Avalonia.Animation.IPageTransition?> ToastTransitionProperty
     public static readonly Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?> BottomSheetTemplateProperty
     public static readonly Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?> DialogTemplateProperty
     public static readonly Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?> PopupTemplateProperty

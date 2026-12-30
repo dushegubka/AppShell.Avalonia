@@ -2,6 +2,7 @@ namespace AppShell.Avalonia.Themes;
 
 using global::Avalonia;
 using global::Avalonia.Animation;
+using global::Avalonia.Animation.Easings;
 using global::Avalonia.Controls;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
@@ -57,6 +58,7 @@ internal sealed class DrawerTransitionHost
         _drawer = drawer;
         surface.DetachedFromVisualTree += OnDetached;
         drawer.PropertyChanged += OnDrawerChanged;
+        pane.ResourcesChanged += OnResourcesChanged;
         UpdateHeightAnimation();
         if (drawer.IsOpen)
         {
@@ -71,7 +73,10 @@ internal sealed class DrawerTransitionHost
     {
         if (sender is Decorator
                 {
-                    TemplatedParent: SplitView { TemplatedParent: DrawerPage drawer } split
+                    TemplatedParent: SplitView
+                    {
+                        TemplatedParent: DrawerPage { Name: not "PART_BottomSheetDrawer" } drawer
+                    } split
                 }
                 surface && surface.GetVisualParent() is Panel pane)
         {
@@ -83,6 +88,7 @@ internal sealed class DrawerTransitionHost
     {
         _surface.DetachedFromVisualTree -= OnDetached;
         _drawer.PropertyChanged -= OnDrawerChanged;
+        _pane.ResourcesChanged -= OnResourcesChanged;
         Stop();
         _heightAnimation?.Dispose();
     }
@@ -105,9 +111,22 @@ internal sealed class DrawerTransitionHost
         }
     }
 
+    private IPageTransition? Transition => Drawer.GetTransition(_drawer) ??
+                                           _pane.FindResource("AppShell.Motion.DrawerTransition") as IPageTransition;
+
+    private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e)
+    {
+        if (DrawerMotion.Duration(_pane) <= TimeSpan.Zero)
+        {
+            Stop();
+        }
+
+        UpdateHeightAnimation();
+    }
+
     private void UpdateHeightAnimation()
     {
-        if (!IsCompact && Drawer.GetTransition(_drawer) is not null)
+        if (!IsCompact && Transition is not null)
         {
             _heightAnimation ??= _pane.SetValue(Animatable.TransitionsProperty, null, BindingPriority.Animation);
         }
@@ -126,8 +145,8 @@ internal sealed class DrawerTransitionHost
     private void ChangeDirection()
     {
         _surface.LayoutUpdated -= OnLaidOut;
-        if (!_drawer.IsVisible || IsCompact || (Drawer.GetTransition(_drawer) is null &&
-                                                _drawer.DrawerPlacement != DrawerPlacement.Top))
+        if (!_drawer.IsVisible || IsCompact || DrawerMotion.Duration(_pane) <= TimeSpan.Zero || (Transition is null &&
+                _drawer.DrawerPlacement != DrawerPlacement.Top))
         {
             Stop();
             return;
@@ -160,14 +179,15 @@ internal sealed class DrawerTransitionHost
 
     private void BeginTransition()
     {
-        if (!HasExtent())
+        var duration = DrawerMotion.Duration(_pane, DurationKey);
+        if (!HasExtent() || duration <= TimeSpan.Zero)
         {
             Stop();
             return;
         }
 
         // Resolve both the transition and its target after the initial adaptive layout has settled.
-        var transition = Drawer.GetTransition(_drawer);
+        var transition = Transition;
         // Once a custom effect is in flight, finish its reversal on the same decorator,
         // even if the width just crossed back to the default top slide.
         var usePane = transition is null && (_active is null || _defaultTransform is not null);
@@ -175,14 +195,19 @@ internal sealed class DrawerTransitionHost
         {
             if (_drawer.DrawerPlacement != DrawerPlacement.Top ||
                 (_pane.IsSet(Visual.RenderTransformProperty) &&
-                 (_position is null || !ReferenceEquals(_pane.RenderTransform, _position))) ||
-                _pane.FindResource(DurationKey) is not TimeSpan duration || duration <= TimeSpan.Zero)
+                 (_position is null || !ReferenceEquals(_pane.RenderTransform, _position))))
             {
                 Stop();
                 return;
             }
 
-            transition = new DrawerSlide { Duration = duration };
+            var slide = new DrawerSlide { Duration = duration };
+            if (_pane.FindResource("AppShell.Motion.Easing") is Easing easing)
+            {
+                slide.Easing = easing;
+            }
+
+            transition = slide;
         }
 
         if (!_drawer.IsOpen)

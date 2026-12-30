@@ -3,6 +3,7 @@ namespace AppShell.Avalonia.Overlays.Hosting;
 using global::AppShell.Avalonia.Navigation.Regions;
 using System.Collections.ObjectModel;
 using global::Avalonia;
+using global::Avalonia.Animation;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Controls.Platform;
@@ -31,13 +32,18 @@ using global::AppShell.Avalonia.Overlays.Toasts.Stack;
 /// presenter when no child dialog keeps its parent visible. Bind SafeAreaPadding, provide a focusable
 /// surface and mark the surface and backdrop with Modal.IsSurface and Modal.IsBackdrop.</remarks>
 [TemplatePart(BottomSheetDrawerPart, typeof(DrawerPage), IsRequired = false)]
+[TemplatePart(DialogPresenterPart, typeof(ContentPresenter), IsRequired = false)]
 [TemplatePart(ParentDialogPresenterPart, typeof(ContentPresenter), IsRequired = false)]
-public sealed class AppShellOverlayHost : ContentControl
+public sealed partial class AppShellOverlayHost : ContentControl
 {
     /// <summary>The optional DrawerPage that presents bottom sheets.</summary>
     /// <remarks>Place it directly inside an InputPaneAwareDecorator with Behavior set to Resize
     /// to resize the bottom sheet viewport for the on-screen keyboard.</remarks>
     public const string BottomSheetDrawerPart = "PART_BottomSheetDrawer";
+
+    /// <summary>The presenter that receives dialog transitions. Bind its content to Dialog.
+    /// Mark a dedicated parent with Modal.IsBackdrop so it stays visible during exit.</summary>
+    public const string DialogPresenterPart = "DialogPresenter";
 
     public const string ParentDialogPresenterPart = "PART_ParentDialogPresenter";
 
@@ -221,6 +227,7 @@ public sealed class AppShellOverlayHost : ContentControl
 
     public AppShellOverlayHost()
     {
+        Motion = new OverlayMotion(this);
         _attachment = new OverlayAttachment(this);
         Modals = new ModalStack(this);
         Popups = new PopupController(this);
@@ -485,9 +492,11 @@ public sealed class AppShellOverlayHost : ContentControl
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
+        Motion.StopAll();
         Drawer.DisconnectDrawer();
         base.OnApplyTemplate(e);
         _attachment.ConnectTemplate(e.NameScope);
+        Motion.ConnectDialog(e.NameScope.Find<ContentPresenter>(DialogPresenterPart));
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -506,6 +515,11 @@ public sealed class AppShellOverlayHost : ContentControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property is StyledProperty<IPageTransition?> transition)
+        {
+            Motion.Interrupt(transition);
+        }
+
         if ((change.Property == SessionProperty || change.Property == RegionProperty) && this.IsAttachedToVisualTree())
         {
             _attachment.UpdateOwner();
@@ -575,6 +589,7 @@ public sealed class AppShellOverlayHost : ContentControl
     {
         if (!ReferenceEquals(previousDialog, Dialog))
         {
+            Motion.ChangeDialog(previousDialog, Dialog);
             // Hide the dialog while its editor still belongs to the window. Avalonia
             // can then clear the focus scope's remembered element before detachment.
             var hadDialog = previousDialog is not null;

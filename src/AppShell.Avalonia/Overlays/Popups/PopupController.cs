@@ -15,6 +15,7 @@ internal sealed class PopupController
     internal OverlayPresentation? Current { get; private set; }
     private Flyout? _flyout;
     private Flyout? _openingFlyout;
+    private OverlayPresentation? _exiting;
     private Control? _anchor;
     private Visual[] _anchorTree = [];
     internal PopupAnchorId AnchorId { get; private set; }
@@ -50,8 +51,9 @@ internal sealed class PopupController
 
     private bool OpenPopup(PopupAnchorId id, Control anchor, OverlayPresentation presentation)
     {
-        var flyout = new Flyout();
-        flyout.Content = CreatePopupContent(presentation);
+        StopExit();
+        var content = CreatePopupContent(presentation);
+        var flyout = new Flyout { Content = content };
 
         if (presentation.IsClosed || Current is not null ||
             (presentation.Modal.Anchored is not null && !CanOpenAdaptivePopup(presentation)) ||
@@ -91,6 +93,7 @@ internal sealed class PopupController
                 return false;
             }
 
+            _host.Motion.Enter(presentation, content, AppShellOverlayHost.PopupTransitionProperty);
             presentation.NotifyPresented();
             _host.Services?.NotifyChanged();
             return true;
@@ -143,7 +146,8 @@ internal sealed class PopupController
             return;
         }
 
-        if (!_host.Input.EffectiveDismissal.HasFlag(ModalDismissal.Backdrop) || popup.Modal.Guard is not null)
+        if (_host.PopupTransition is not null ||
+            !_host.Input.EffectiveDismissal.HasFlag(ModalDismissal.Backdrop) || popup.Modal.Guard is not null)
         {
             args.Cancel = true;
             _host.Input.RequestUserDismissal(popup, ModalDismissal.Backdrop, ModalDismissTrigger.Backdrop);
@@ -168,8 +172,77 @@ internal sealed class PopupController
 
     internal void ClosePopup(bool notify = true)
     {
+        var popup = Current;
         Current = null;
         _host.Input.ObserveDismissal(_host.Modals.Current, _host.Modals.Surface);
+        if (_flyout is { } flyout && popup is not null)
+        {
+            _flyout = null;
+            flyout.Closing -= OnPopupClosing;
+            flyout.Closed -= OnPopupClosed;
+            // ShowAt can attach the form before it finishes subscribing to the anchor.
+            if (ReferenceEquals(flyout, _openingFlyout))
+            {
+                _host.Motion.Stop(popup);
+                ReleaseAnchor();
+            }
+            else
+            {
+                FinishPopup(popup, flyout);
+            }
+        }
+
+        if (notify)
+        {
+            _host.Services?.NotifyChanged();
+        }
+    }
+
+    private void FinishPopup(OverlayPresentation popup, Flyout flyout)
+    {
+        var anchor = _anchor;
+        if (popup.IsClosed && flyout.IsOpen && anchor is { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } &&
+            anchor.IsAttachedToVisualTree() && AppShellOverlayHost.GetPopupAnchor(anchor) == AnchorId)
+        {
+            _exiting = popup;
+            if (_host.Motion.Exit(popup, Cleanup))
+            {
+                if (ReferenceEquals(_exiting, popup))
+                {
+                    // The native light-dismiss layer outlives the logical popup during the exit.
+                    flyout.Popup.OverlayDismissEventPassThrough = true;
+                    flyout.Popup.Child?.SetCurrentValue(InputElement.IsHitTestVisibleProperty, false);
+                    anchor.Focus();
+                }
+
+                return;
+            }
+        }
+        else
+        {
+            _host.Motion.Stop(popup);
+        }
+
+        Cleanup();
+
+        void Cleanup()
+        {
+            _exiting = null;
+            ReleaseAnchor();
+            HidePopup(flyout);
+        }
+    }
+
+    private void StopExit()
+    {
+        if (_exiting is { } popup)
+        {
+            _host.Motion.Stop(popup);
+        }
+    }
+
+    private void ReleaseAnchor()
+    {
         foreach (var visual in _anchorTree)
         {
             visual.PropertyChanged -= OnAnchorPropertyChanged;
@@ -180,23 +253,6 @@ internal sealed class PopupController
         {
             anchor.DetachedFromVisualTree -= OnAnchorDetached;
             _anchor = null;
-        }
-
-        if (_flyout is { } flyout)
-        {
-            _flyout = null;
-            flyout.Closing -= OnPopupClosing;
-            flyout.Closed -= OnPopupClosed;
-            // ShowAt can attach the form before it finishes subscribing to the anchor.
-            if (!ReferenceEquals(flyout, _openingFlyout))
-            {
-                HidePopup(flyout);
-            }
-        }
-
-        if (notify)
-        {
-            _host.Services?.NotifyChanged();
         }
     }
 
@@ -300,6 +356,7 @@ internal sealed class PopupController
 
     private void HandlePopupAnchorLoss()
     {
+        StopExit();
         if (Current is { } popup)
         {
             MoveFromUnavailableAnchor(popup);

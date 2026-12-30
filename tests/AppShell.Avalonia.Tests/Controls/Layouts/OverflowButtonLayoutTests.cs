@@ -81,7 +81,7 @@ public sealed class OverflowButtonLayoutTests
 
         f.Resize(385);
         button.Content.Should().Be("Ещё");
-        button.Theme.Should().BeNull();
+        button.Theme.Should().BeSameAs(f.Shell.FindResource("AppShell.NavigationButton"));
         button.ContentTemplate.Should().BeNull();
         f.Shell.Resources["AppShell.NavigationOverflowLabel"] = "More items";
         f.Resize(385);

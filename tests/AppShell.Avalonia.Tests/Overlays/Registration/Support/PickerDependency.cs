@@ -9,7 +9,9 @@ internal sealed class PickerDependency : IAsyncDisposable
         _gate = gate;
     }
 
-    public bool IsDisposed { get; private set; }
+    private readonly TaskCompletionSource _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public Task Disposed => _disposed.Task;
+    public bool IsDisposed => Disposed.IsCompleted;
 
     public async ValueTask DisposeAsync()
     {
@@ -19,6 +21,6 @@ internal sealed class PickerDependency : IAsyncDisposable
             await gate.Release.Task;
         }
 
-        IsDisposed = true;
+        _disposed.SetResult();
     }
 }

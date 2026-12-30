@@ -79,14 +79,15 @@ internal static class RegisteredOverlay
         }
         finally
         {
-            try
+            // Return the logical result immediately. The session tracks cleanup through visual exit.
+            if (scope is { } lifetime)
             {
-                if (scope is { } lifetime)
+                await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    await ReleaseRegisteredScopeAsync(services, lifetime, displayedView).ConfigureAwait(false);
-                }
+                    _ = ReleaseRegisteredScopeAsync(root, lifetime, displayedView, release);
+                });
             }
-            finally
+            else
             {
                 root.EndRegisteredOverlay(release);
             }
@@ -94,23 +95,24 @@ internal static class RegisteredOverlay
     }
 
     private static async Task ReleaseRegisteredScopeAsync(OverlayServices services, AsyncServiceScope scope,
-        Control? view)
+        Control? view, TaskCompletionSource release)
     {
         try
         {
-            await Dispatcher.UIThread.InvokeAsync(async () =>
+            if (view is not null)
             {
-                if (view is not null)
-                {
-                    await WaitForViewDetachmentAsync(view);
-                }
+                await WaitForViewDetachmentAsync(view);
+            }
 
-                await scope.DisposeAsync();
-            }).ConfigureAwait(false);
+            await scope.DisposeAsync();
         }
         catch (Exception exception)
         {
             Logger.TryGet(LogEventLevel.Error, LogArea.Control)?.Log(services, OverlayCleanupFailed, exception);
+        }
+        finally
+        {
+            services.EndRegisteredOverlay(release);
         }
     }
 
@@ -121,7 +123,7 @@ internal static class RegisteredOverlay
             return Task.CompletedTask;
         }
 
-        // A closing DrawerPage retains the contents until its native pane animation ends.
+        // The host can keep the live view attached for its exit transition.
         var detached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         view.DetachedFromVisualTree += OnDetached;
         return detached.Task;

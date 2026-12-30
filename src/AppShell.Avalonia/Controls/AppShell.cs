@@ -514,6 +514,8 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
+        // Avalonia removes the visual-only backdrop with the old template.
+        _drawerBackdrop?.Update(null);
         Menu.Disconnect();
         ClearSectionContent();
         base.OnApplyTemplate(e);
@@ -593,7 +595,9 @@ public sealed class AppShell : TabControl, INavigationMenu
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        if (change.Property == TemplateProperty)
+        // An adaptive layout can switch back before the next measure. Leave its live
+        // presenters connected until a different template is actually applied.
+        if (change.Property == TemplateProperty && change.NewValue is null)
         {
             Menu.Disconnect();
             ClearSectionContent();

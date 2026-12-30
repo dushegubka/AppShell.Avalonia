@@ -1,8 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shell="using:AppShell.Avalonia.Controls"
                     xmlns:themes="using:AppShell.Avalonia.Themes"
-                    xmlns:sys="using:System"
-                    xmlns:sheets="using:AppShell.Avalonia.Overlays.BottomSheets">
+                    xmlns:sys="using:System">
   <sys:TimeSpan x:Key="AppShell.TopDrawerSlideDuration">0:0:0.24</sys:TimeSpan>
   <x:String x:Key="AppShell.DrawerResizeLabel">Resize panel</x:String>
   <Thickness x:Key="AppShell.DrawerFloatingMargin">12</Thickness>
@@ -12,7 +11,8 @@
 
     <Setter Property="Template">
       <ControlTemplate>
-        <SplitView Name="PART_SplitView" Classes="drawer-page" DisplayMode="{TemplateBinding DisplayMode}"
+        <SplitView Name="PART_SplitView" Theme="{DynamicResource AppShell.SplitView}"
+                   Classes="drawer-page" DisplayMode="{TemplateBinding DisplayMode}"
                    PaneBackground="{TemplateBinding DrawerBackground}" OpenPaneLength="{TemplateBinding DrawerLength}"
                    CompactPaneLength="{TemplateBinding CompactDrawerLength}"
                    IsPaneOpen="{TemplateBinding IsOpen, Mode=TwoWay}">
@@ -67,7 +67,7 @@
                        AutomationProperties.Name="{DynamicResource AppShell.DrawerResizeLabel}">
                   <Thumb.FocusAdorner>
                     <Template>
-                      <Border BorderBrush="{DynamicResource Shell.Accent}" BorderThickness="2"
+                      <Border BorderBrush="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" BorderThickness="2"
                               CornerRadius="4" IsHitTestVisible="False" />
                     </Template>
                   </Thumb.FocusAdorner>
@@ -75,7 +75,7 @@
                     <ControlTemplate>
                       <Border Background="Transparent">
                         <Border Name="Grip" Margin="{TemplateBinding Padding}" MaxWidth="36" MaxHeight="36"
-                                Background="{DynamicResource Shell.Edge}" CornerRadius="2" />
+                                Background="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" CornerRadius="2" />
                       </Border>
                     </ControlTemplate>
                   </Thumb.Template>
@@ -97,7 +97,7 @@
                     </Style>
                     <Style
                       Selector="Thumb:focus-visible /template/ Border#Grip, Thumb:pointerover /template/ Border#Grip, Thumb:pressed /template/ Border#Grip">
-                      <Setter Property="Background" Value="{DynamicResource Shell.Accent}" />
+                      <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.Accent, Shell.Accent}" />
                     </Style>
                   </Thumb.Styles>
                 </Thumb>
@@ -122,9 +122,9 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^.floating-drawer /template/ Border#PART_DrawerSurface">
-      <Setter Property="Margin" Value="{DynamicResource AppShell.DrawerFloatingMargin}" />
-      <Setter Property="CornerRadius" Value="{DynamicResource AppShell.DrawerFloatingRadius}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Shell.Edge}" />
+      <Setter Property="Margin" Value="{themes:ThemeResource AppShell.Size.DrawerFloatingMargin, AppShell.DrawerFloatingMargin}" />
+      <Setter Property="CornerRadius" Value="{themes:ThemeResource AppShell.Radius.DrawerFloating, AppShell.DrawerFloatingRadius}" />
+      <Setter Property="BorderBrush" Value="{themes:ThemeResource AppShell.Brush.Edge, Shell.Edge}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BoxShadow" Value="0 3 12 0 #20000000" />
     </Style>
@@ -136,30 +136,30 @@
     </Style>
     <Style Selector="^.resizable-drawer[DrawerPlacement=Left] /template/ Thumb#PART_DrawerResize">
       <Setter Property="DockPanel.Dock" Value="Right" />
-      <Setter Property="Width" Value="{DynamicResource AppShell.DrawerHandleSize}" />
+      <Setter Property="Width" Value="{themes:ThemeResource AppShell.Size.DrawerHandleSize, AppShell.DrawerHandleSize}" />
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="Cursor" Value="SizeWestEast" />
     </Style>
     <Style Selector="^.resizable-drawer[DrawerPlacement=Right] /template/ Thumb#PART_DrawerResize">
       <Setter Property="DockPanel.Dock" Value="Left" />
-      <Setter Property="Width" Value="{DynamicResource AppShell.DrawerHandleSize}" />
+      <Setter Property="Width" Value="{themes:ThemeResource AppShell.Size.DrawerHandleSize, AppShell.DrawerHandleSize}" />
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="Cursor" Value="SizeWestEast" />
     </Style>
     <Style Selector="^.resizable-drawer[DrawerPlacement=Top] /template/ Thumb#PART_DrawerResize">
       <Setter Property="DockPanel.Dock" Value="Bottom" />
-      <Setter Property="Height" Value="{DynamicResource AppShell.DrawerHandleSize}" />
+      <Setter Property="Height" Value="{themes:ThemeResource AppShell.Size.DrawerHandleSize, AppShell.DrawerHandleSize}" />
       <Setter Property="Padding" Value="0,4" />
       <Setter Property="Cursor" Value="SizeNorthSouth" />
     </Style>
     <Style Selector="^.resizable-drawer[DrawerPlacement=Bottom] /template/ Thumb#PART_DrawerResize">
       <Setter Property="DockPanel.Dock" Value="Top" />
-      <Setter Property="Height" Value="{DynamicResource AppShell.DrawerHandleSize}" />
+      <Setter Property="Height" Value="{themes:ThemeResource AppShell.Size.DrawerHandleSize, AppShell.DrawerHandleSize}" />
       <Setter Property="Padding" Value="0,4" />
       <Setter Property="Cursor" Value="SizeNorthSouth" />
     </Style>
     <Style Selector="^.shell-drawer">
-      <Setter Property="DrawerBackground" Value="{DynamicResource Shell.Control}" />
+      <Setter Property="DrawerBackground" Value="{themes:ThemeResource AppShell.Brush.Control, Shell.Control}" />
     </Style>
     <Style
       Selector="^.shell-drawer[DisplayMode=Overlay][IsOpen=False] /template/ SplitView,
@@ -189,7 +189,7 @@
   </ControlTheme>
 
   <sys:TimeSpan x:Key="AppShell.RailTransitionDuration">0:0:0.18</sys:TimeSpan>
-  <ControlTheme x:Key="{x:Type SplitView}" TargetType="SplitView">
+  <ControlTheme x:Key="AppShell.SplitView" TargetType="SplitView">
 
     <Setter Property="Template">
       <ControlTemplate>
@@ -199,18 +199,17 @@
             <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                               ContentTemplate="{TemplateBinding ContentTemplate}" />
           </DockPanel>
-          <Panel Name="PART_PaneRoot" sheets:SheetDrawer.AnimateClose="True"
+          <Panel Name="PART_PaneRoot"
                  Background="{TemplateBinding PaneBackground}" ClipToBounds="True">
             <Panel.Styles>
               <Style Selector="SplitView:not(.expandable-rail) /template/ Panel#PART_PaneRoot">
-                <Setter Property="Transitions">
-                  <Transitions>
-                    <DoubleTransition Property="Height" Duration="0:0:0.18" />
-                  </Transitions>
-                </Setter>
+                <Setter Property="themes:DrawerLayoutMotion.Axis" Value="Height" />
               </Style>
               <Style Selector="SplitView.drawer-page[PanePlacement=Top] /template/ Panel#PART_PaneRoot">
-                <Setter Property="Transitions" Value="{x:Null}" />
+                <Setter Property="themes:DrawerLayoutMotion.Axis" Value="None" />
+              </Style>
+              <Style Selector="DrawerPage#PART_BottomSheetDrawer /template/ SplitView /template/ Panel#PART_PaneRoot">
+                <Setter Property="themes:DrawerLayoutMotion.Axis" Value="None" />
               </Style>
             </Panel.Styles>
             <Decorator themes:DrawerTransitionHost.Track="True">
@@ -222,12 +221,7 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^.expandable-rail /template/ Panel#PART_PaneRoot, ^.expandable-rail /template/ Border#Reserve">
-      <Setter Property="Transitions">
-        <Transitions>
-          <DoubleTransition Property="Width" Duration="{StaticResource AppShell.RailTransitionDuration}"
-                            Easing="CubicEaseOut" />
-        </Transitions>
-      </Setter>
+      <Setter Property="themes:DrawerLayoutMotion.Axis" Value="Width" />
     </Style>
     <!-- Animate the viewport alone. Measuring the expanded labels at every intermediate
          width would wrap the text into columns and change the height of the whole rail. -->

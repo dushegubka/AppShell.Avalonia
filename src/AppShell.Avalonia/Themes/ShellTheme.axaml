@@ -33,11 +33,24 @@
       </ResourceDictionary.ThemeDictionaries>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Foundation.axaml" />
-        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Editors.axaml" />
         <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Navigation.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/SectionGroups.axaml" />
+        <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Editors.axaml" />
         <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Pickers.axaml" />
         <ResourceInclude Source="avares://AppShell.Avalonia/Themes/Controls/Drawers.axaml" />
       </ResourceDictionary.MergedDictionaries>
+      <ControlTheme x:Key="{x:Type FlyoutPresenter}" TargetType="FlyoutPresenter"
+                    BasedOn="{StaticResource AppShell.NavigationFlyout}" />
+      <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox" BasedOn="{StaticResource AppShell.NavigationSearch}" />
+      <ControlTheme x:Key="{x:Type ScrollViewer}" TargetType="ScrollViewer"
+                    BasedOn="{StaticResource AppShell.NavigationScroll}" />
+      <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar"
+                    BasedOn="{StaticResource AppShell.NavigationScrollBar}" />
+      <ControlTheme x:Key="{x:Type Thumb}" TargetType="Thumb" BasedOn="{StaticResource AppShell.NavigationThumb}" />
+      <ControlTheme x:Key="{x:Type TabControl}" TargetType="TabControl"
+                    BasedOn="{StaticResource AppShell.NavigationTabs}" />
+      <ControlTheme x:Key="{x:Type TabItem}" TargetType="TabItem" BasedOn="{StaticResource AppShell.NavigationTab}" />
+      <ControlTheme x:Key="{x:Type SplitView}" TargetType="SplitView" BasedOn="{StaticResource AppShell.SplitView}" />
     </ResourceDictionary>
   </Styles.Resources>
 </Styles>

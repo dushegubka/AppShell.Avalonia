@@ -51,12 +51,10 @@ internal static class PageStack
     internal static Task ApplyAsync(NavigationPage section, Page target, PageOperation operation,
         ShellPageTransitions? transitions)
     {
-        if (operation == PageOperation.Push)
-        {
-            return transitions is null ? section.PushAsync(target) : section.PushAsync(target, transitions.Forward);
-        }
-
-        return transitions is null ? section.ReplaceAsync(target) : section.ReplaceAsync(target, transitions.Forward);
+        var transition = PageMotion.Resolve(section, transitions, forward: true);
+        return operation == PageOperation.Push
+            ? section.PushAsync(target, transition)
+            : section.ReplaceAsync(target, transition);
     }
 
     internal static Page? FindReusable(NavigationPage section, PageLifetimes pages, ShellPageRequest request,

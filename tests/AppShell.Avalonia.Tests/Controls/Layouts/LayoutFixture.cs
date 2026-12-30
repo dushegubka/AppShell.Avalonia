@@ -15,9 +15,13 @@ internal sealed class LayoutFixture : IAsyncDisposable
     private readonly ShellTheme _theme = new();
     private readonly Border _viewport;
 
-    internal LayoutFixture()
+    internal LayoutFixture(bool addTheme = true)
     {
-        Application.Current!.Styles.Add(_theme);
+        if (addTheme)
+        {
+            Application.Current!.Styles.Add(_theme);
+        }
+
         Shell = new AppShell { Session = Session, PageTransition = null };
         Shell.Items.Add(Main);
         Shell.Items.Add(Other);

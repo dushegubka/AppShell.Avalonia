@@ -65,6 +65,15 @@ internal sealed class OverlayCompletion<TResult> : IOverlayCompletion
         {
             if (current is not null)
             {
+                if (failure is not null || result is OverlayResult<TResult>.Closed
+                    {
+                        Reason: OverlayDismissal.OwnerClosed or OverlayDismissal.OwnerInactive or
+                        OverlayDismissal.HostClosed
+                    })
+                {
+                    previousHost?.Motion.Stop(current);
+                }
+
                 Release(previousHost, current);
             }
 

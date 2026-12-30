@@ -13,11 +13,98 @@ using global::AppShell.Avalonia.Overlays.Modals;
 using global::AppShell.Avalonia.Overlays.Popups;
 using global::AppShell.Avalonia.Overlays.Results;
 using global::AppShell.Avalonia.Tests.Lifetimes;
+using global::AppShell.Avalonia.Tests.Controls.Drawers;
 using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
 
 public sealed class PopupReplacementTests
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CompletePopup_RestoresInputBeforeExit_StopsOnReplacementOrAnchorLoss(bool replace)
+    {
+        await using var services = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
+        await using var fixture = new GeneratedOverlayFixture(services);
+        var transition = new PendingDrawerTransition();
+        fixture.Host.PopupTransition = transition;
+        var anchor = Assert.IsType<Button>(fixture.Host.Content);
+        anchor.Focus();
+        var editor = new Button();
+        OverlayContext<int, bool>? owner = null;
+        var popup = fixture.Session.Popups.ShowAsync<int, bool>(fixture.Anchor, 7, context =>
+        {
+            owner = context;
+            return editor;
+        });
+        await fixture.LayoutAsync();
+        editor.Focus().Should().BeTrue();
+        transition.Calls.Should().ContainSingle();
+
+        owner!.Complete(true);
+        (await popup.WaitAsync(_timeout)).Should().Be(new OverlayResult<bool>.Completed(true));
+        transition.Calls[0].Token.IsCancellationRequested.Should().BeTrue();
+        var exit = transition.Calls[1];
+        exit.From.Should().BeSameAs(transition.Calls[0].To);
+        editor.IsAttachedToVisualTree().Should().BeTrue();
+        editor.IsEffectivelyEnabled.Should().BeFalse();
+        anchor.IsFocused.Should().BeTrue();
+        fixture.Session.Navigation.CanGoBack.Should().BeFalse();
+
+        if (replace)
+        {
+            using var cancel = new CancellationTokenSource();
+            var next = fixture.Session.Popups.ShowAsync<int, bool>(fixture.Anchor, 8, context => context.Input,
+                cancel.Token);
+            await fixture.LayoutAsync();
+            exit.Completion.SetResult();
+            await fixture.LayoutAsync();
+            next.IsCompleted.Should().BeFalse();
+            cancel.Cancel();
+            await next.WaitAsync(_timeout);
+        }
+        else
+        {
+            AppShellOverlayHost.SetPopupAnchor(anchor, null);
+            exit.Completion.SetResult();
+        }
+
+        exit.Token.IsCancellationRequested.Should().BeTrue();
+        editor.IsAttachedToVisualTree().Should().BeFalse();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancelPopup_DetachesEditorOnceOnExitOrWindowClose(bool closeWindow)
+    {
+        await using var services = new ServiceCollection().AddAppShell().BuildServiceProvider(true);
+        await using var fixture = new GeneratedOverlayFixture(services);
+        using var cancel = new CancellationTokenSource();
+        var transition = new PendingDrawerTransition();
+        fixture.Host.PopupTransition = transition;
+        var editor = new Button();
+        var detachments = 0;
+        editor.DetachedFromVisualTree += (_, _) => ++detachments;
+        var popup = fixture.Session.Popups.ShowAsync<int, bool>(fixture.Anchor, 7, _ => editor, cancel.Token);
+        await fixture.LayoutAsync();
+
+        cancel.Cancel();
+        (await popup.WaitAsync(_timeout)).Should().Be(new OverlayResult<bool>.Closed(OverlayDismissal.Cancelled));
+        detachments.Should().Be(0);
+        var exit = transition.Calls[1];
+        if (closeWindow)
+        {
+            fixture.Window.Close();
+            exit.Token.IsCancellationRequested.Should().BeTrue();
+        }
+
+        exit.Completion.SetResult();
+        await fixture.LayoutAsync();
+        detachments.Should().Be(1);
+        editor.IsAttachedToVisualTree().Should().BeFalse();
+    }
 
     [AvaloniaFact]
     public async Task ShowChild_ParentTemplateFailsOnRestore_FaultsOwnerAndPreservesChildCancellation()

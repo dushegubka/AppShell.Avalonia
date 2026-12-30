@@ -15,6 +15,67 @@ using global::AppShell.Avalonia.Tests.Overlays.Registration.Support;
 public sealed class GeneratedOverlayTests
 {
     [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegisteredDialog_ScopeStaysAliveUntilExitCompletesOrHostDetaches(bool detach)
+    {
+        await using var services = new ServiceCollection()
+            .AddSingleton<OverlayProbe>()
+            .AddScoped<PickerDependency>()
+            .AddAppShell()
+            .BuildServiceProvider(validateScopes: true);
+        await using var fixture = new GeneratedOverlayFixture(services);
+        var transition = new PausedExit();
+        fixture.Host.DialogTransition = transition;
+        var shown = fixture.Session.Dialogs.ShowAsync(AppShellOverlays.NumberPicker, 42);
+        var viewModel = await WaitForViewModelAsync(services.GetRequiredService<OverlayProbe>(), shown);
+        await fixture.LayoutAsync();
+        var view = Assert.IsType<NumberPickerView>(fixture.Host.Dialog!.Content);
+        try
+        {
+            viewModel.Accept();
+            await fixture.LayoutAsync();
+            Assert.True(transition.Started);
+            Assert.Equal("42", Assert.IsType<OverlayResult<string>.Completed>(
+                await shown.WaitAsync(TimeSpan.FromSeconds(2))).Value);
+            Assert.True(view.IsAttachedToVisualTree());
+            Assert.False(viewModel.Dependency.IsDisposed);
+            if (detach)
+            {
+                fixture.Window.Content = null;
+            }
+            else
+            {
+                transition.Release.TrySetResult();
+            }
+
+            await viewModel.Dependency.Disposed.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(view.IsAttachedToVisualTree());
+        }
+        finally
+        {
+            transition.Release.TrySetResult();
+        }
+    }
+
+    private sealed class PausedExit : IPageTransition
+    {
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool Started { get; private set; }
+
+        public Task Start(Visual? from, Visual? to, bool forward, CancellationToken cancellationToken)
+        {
+            if (to is not null)
+            {
+                return Task.CompletedTask;
+            }
+
+            Started = true;
+            return Release.Task.WaitAsync(cancellationToken);
+        }
+    }
+
+    [AvaloniaTheory]
     [InlineData(GeneratedOverlaySurface.Dialog)]
     [InlineData(GeneratedOverlaySurface.BottomSheet)]
     [InlineData(GeneratedOverlaySurface.Popup)]
@@ -117,7 +178,8 @@ public sealed class GeneratedOverlayTests
         Assert.Same(secondViewModel, Assert.IsType<NumberPickerView>(second.Host.Dialog!.Content).DataContext);
 
         Assert.NotSame(firstViewModel.Dependency, secondViewModel.Dependency);
-        Assert.Equal(NavigationResult.Completed, await firstViewModel.Navigation.PushViewModelAsync("First window page"));
+        Assert.Equal(NavigationResult.Completed,
+            await firstViewModel.Navigation.PushViewModelAsync("First window page"));
         Assert.Equal("First window page", first.Session.Navigation.Current.CurrentContent);
         Assert.NotEqual(first.Session.Navigation.Current.CurrentContent,
             second.Session.Navigation.Current.CurrentContent);
@@ -133,6 +195,41 @@ public sealed class GeneratedOverlayTests
         Assert.Equal(OverlayDismissal.Dismissed,
             Assert.IsType<OverlayResult<string>.Closed>(await two.WaitAsync(TimeSpan.FromSeconds(5))).Reason);
         Assert.True(secondViewModel.Dependency.IsDisposed);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AcceptedResult_ReturnsWhileSessionTracksPendingScopeCleanup(bool bottomSheet)
+    {
+        await using var services = new ServiceCollection()
+            .AddSingleton<OverlayProbe>()
+            .AddSingleton<PickerReleaseGate>()
+            .AddScoped<PickerDependency>()
+            .AddAppShell()
+            .BuildServiceProvider(validateScopes: true);
+        await using var fixture = new GeneratedOverlayFixture(services);
+        var gate = services.GetRequiredService<PickerReleaseGate>();
+        var shown = fixture.Session.Modals.ShowAsync(AppShellOverlays.NumberPicker, 42,
+            bottomSheet ? ModalPresentation.BottomSheet : ModalPresentation.Dialog);
+        var viewModel = await WaitForViewModelAsync(services.GetRequiredService<OverlayProbe>(), shown);
+        await fixture.LayoutAsync();
+
+        try
+        {
+            viewModel.Accept();
+            await gate.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal("42", Assert.IsType<OverlayResult<string>.Completed>(
+                await shown.WaitAsync(TimeSpan.FromSeconds(2))).Value);
+            Assert.False(viewModel.Dependency.IsDisposed);
+        }
+        finally
+        {
+            gate.Release.TrySetResult();
+        }
+
+        await fixture.Session.DisposeAsync();
+        Assert.True(viewModel.Dependency.IsDisposed);
     }
 
     [AvaloniaTheory]

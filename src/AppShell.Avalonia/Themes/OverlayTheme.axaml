@@ -45,7 +45,7 @@
     <Setter Property="CornerRadius" Value="2" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="Margin" Value="0,0,0,12" />
-    <Setter Property="Background" Value="{DynamicResource AppShell.Overlay.BottomSheetHandleBrush}" />
+    <Setter Property="Background" Value="{themes:ThemeResource AppShell.Brush.BottomSheetHandle, AppShell.Overlay.BottomSheetHandleBrush}" />
   </ControlTheme>
 
   <ControlTheme x:Key="AppShell.Overlay.BottomSheetGrip" TargetType="Thumb">
@@ -65,13 +65,14 @@
   <DataTemplate x:Key="AppShell.Overlay.BottomSheetSurfaceTemplate"
                 DataType="hosting:OverlayPresentation" x:DataType="hosting:OverlayPresentation">
     <Border dismissal:Modal.IsSurface="True"
-            CornerRadius="{DynamicResource AppShell.Overlay.BottomSheetCornerRadius}"
-            Padding="{DynamicResource AppShell.Overlay.Padding}"
+            CornerRadius="{themes:ThemeResource AppShell.Radius.BottomSheet, AppShell.Overlay.BottomSheetCornerRadius}"
+            Padding="{themes:ThemeResource AppShell.Size.Padding, AppShell.Overlay.Padding}"
             AutomationProperties.Name="{DynamicResource AppShell.Overlay.BottomSheetLabel}"
             AutomationProperties.IsControlElementOverride="True"
             AutomationProperties.ControlTypeOverride="Pane">
       <Border.Background>
         <MultiBinding Converter="{StaticResource OverlaySurfaceBrushConverter}">
+          <DynamicResource ResourceKey="AppShell.Brush.BottomSheetSurface" />
           <DynamicResource ResourceKey="AppShell.Overlay.BottomSheetSurfaceBrush" />
           <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
         </MultiBinding>
@@ -99,10 +100,11 @@
 
   <DataTemplate x:Key="AppShell.Overlay.SurfaceTemplate"
                 DataType="hosting:OverlayPresentation" x:DataType="hosting:OverlayPresentation">
-    <Border CornerRadius="{DynamicResource AppShell.Overlay.CornerRadius}"
-            Padding="{DynamicResource AppShell.Overlay.Padding}">
+    <Border CornerRadius="{themes:ThemeResource AppShell.Radius.Overlay, AppShell.Overlay.CornerRadius}"
+            Padding="{themes:ThemeResource AppShell.Size.Padding, AppShell.Overlay.Padding}">
       <Border.Background>
         <MultiBinding Converter="{StaticResource OverlaySurfaceBrushConverter}">
+          <DynamicResource ResourceKey="AppShell.Brush.OverlaySurface" />
           <DynamicResource ResourceKey="AppShell.Overlay.SurfaceBrush" />
           <DynamicResource ResourceKey="SystemControlBackgroundAltHighBrush" />
         </MultiBinding>
@@ -137,6 +139,10 @@
   </DataTemplate>
 
   <ControlTheme x:Key="{x:Type hosting:AppShellOverlayHost}" TargetType="hosting:AppShellOverlayHost">
+    <Setter Property="DialogTransition" Value="{DynamicResource AppShell.Motion.DialogTransition}" />
+    <Setter Property="PopupTransition" Value="{DynamicResource AppShell.Motion.PopupTransition}" />
+    <Setter Property="BottomSheetTransition" Value="{DynamicResource AppShell.Motion.BottomSheetTransition}" />
+    <Setter Property="ToastTransition" Value="{DynamicResource AppShell.Motion.ToastTransition}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="DialogTemplate" Value="{StaticResource AppShell.Overlay.SurfaceTemplate}" />
@@ -155,7 +161,6 @@
               <ItemsControl Name="ToastPresenter" ItemsSource="{TemplateBinding CornerToasts}"
                             ItemTemplate="{TemplateBinding ToastTemplate}"
                             AutomationProperties.LiveSetting="Polite"
-                            Margin="{DynamicResource AppShell.Overlay.ToastMargin}"
                             HorizontalAlignment="Right" VerticalAlignment="Bottom">
                 <ItemsControl.Template>
                   <ControlTemplate>
@@ -173,7 +178,7 @@
                 </ItemsControl.ItemContainerTheme>
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <StackPanel Spacing="{DynamicResource AppShell.Overlay.ToastSpacing}" />
+                    <StackPanel Spacing="{themes:ThemeResource AppShell.Size.ToastSpacing, AppShell.Overlay.ToastSpacing}" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
               </ItemsControl>
@@ -211,12 +216,12 @@
                                 IsVisible="{TemplateBinding ParentDialog, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
                                 ContentTemplate="{TemplateBinding DialogTemplate}"
                                 IsEnabled="False" IsHitTestVisible="False"
-                                Margin="{DynamicResource AppShell.Overlay.DialogMargin}"
-                                MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
+                                Margin="{themes:ThemeResource AppShell.Size.DialogMargin, AppShell.Overlay.DialogMargin}"
+                                MaxWidth="{themes:ThemeResource AppShell.Size.DialogMaxWidth, AppShell.Overlay.DialogMaxWidth}"
                                 RenderTransform="{DynamicResource AppShell.Overlay.ParentDialogOffset}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
               <Border IsVisible="{TemplateBinding HasDialog}" dismissal:Modal.IsBackdrop="True"
-                      Background="{DynamicResource AppShell.Overlay.ScrimBrush}">
+                      Background="{themes:ThemeResource AppShell.Brush.OverlayScrim, AppShell.Overlay.ScrimBrush}">
                 <ContentPresenter Name="DialogPresenter" Content="{TemplateBinding Dialog}"
                                   dismissal:Modal.IsSurface="True"
                                   ContentTemplate="{TemplateBinding DialogTemplate}"
@@ -224,8 +229,8 @@
                                   AutomationProperties.Name="{DynamicResource AppShell.Overlay.DialogLabel}"
                                   AutomationProperties.IsControlElementOverride="True"
                                   AutomationProperties.ControlTypeOverride="Pane"
-                                  Margin="{DynamicResource AppShell.Overlay.DialogMargin}"
-                                  MaxWidth="{DynamicResource AppShell.Overlay.DialogMaxWidth}"
+                                  Margin="{themes:ThemeResource AppShell.Size.DialogMargin, AppShell.Overlay.DialogMargin}"
+                                  MaxWidth="{themes:ThemeResource AppShell.Size.DialogMaxWidth, AppShell.Overlay.DialogMaxWidth}"
                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
             </Grid>
@@ -235,13 +240,14 @@
                         KeyboardNavigation.TabNavigation="Cycle" Focusable="True"
                         DrawerPlacement="Bottom" DrawerLayoutBehavior="Overlay" DrawerBehavior="Flyout"
                         Background="Transparent" DrawerBackground="Transparent"
-                        BackdropBrush="{DynamicResource AppShell.Overlay.ScrimBrush}"
+                        BackdropBrush="{themes:ThemeResource AppShell.Brush.OverlayScrim, AppShell.Overlay.ScrimBrush}"
                         IsVisible="False" IsHitTestVisible="False"
                         shell:Drawer.MaxWidth="{TemplateBinding MaxBottomSheetWidth}"
                         shell:Drawer.HorizontalAlignment="{TemplateBinding BottomSheetHorizontalAlignment}"
                         DrawerTemplate="{TemplateBinding BottomSheetTemplate}">
               <DrawerPage.DrawerLength>
                 <MultiBinding Converter="{StaticResource BottomSheetLengthConverter}">
+                  <DynamicResource ResourceKey="AppShell.Size.BottomSheetLength" />
                   <DynamicResource ResourceKey="AppShell.Overlay.BottomSheetLength" />
                   <Binding Path="Bounds.Height" RelativeSource="{RelativeSource Self}" />
                 </MultiBinding>
@@ -272,6 +278,9 @@
                      ^[ToastCorner=BottomLeft] /template/ ItemsControl#ToastPresenter">
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
+    <Style Selector="^:not(:positioned-toast-stack) /template/ ItemsControl#ToastPresenter">
+      <Setter Property="Margin" Value="{themes:ThemeResource AppShell.Size.ToastMargin, AppShell.Overlay.ToastMargin}" />
+    </Style>
     <Style Selector="^:positioned-toast-stack /template/ ItemsControl#ToastPresenter">
       <Setter Property="RenderTransform">
         <MultiBinding Converter="{StaticResource ToastViewportConverter}">
@@ -283,7 +292,6 @@
       </Setter>
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="Margin" Value="0" />
     </Style>
     <Style
       Selector="^[IsContentBlocked=True] /template/ ContentPresenter#PART_ContentPresenter,

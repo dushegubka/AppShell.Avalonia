@@ -146,14 +146,8 @@ internal sealed class ShellNavigation
         ExplicitPopSection = section;
         try
         {
-            if (_session.Pages.GetOptions(origin)?.Transitions is { } transitions)
-            {
-                await section.PopToPageAsync(page, transitions.Back);
-            }
-            else
-            {
-                await section.PopToPageAsync(page);
-            }
+            var transitions = _session.Pages.GetOptions(origin)?.Transitions;
+            await section.PopToPageAsync(page, PageMotion.Resolve(section, transitions, forward: false));
 
             if (ReferenceEquals(section.CurrentPage, page))
             {
@@ -285,9 +279,8 @@ internal sealed class ShellNavigation
     }
 
     internal Task<Page?> PopPageAsync(NavigationPage section) =>
-        _session.Pages.GetOptions(section.CurrentPage)?.Transitions is { } transitions
-            ? section.PopAsync(transitions.Back)
-            : section.PopAsync();
+        section.PopAsync(PageMotion.Resolve(section, _session.Pages.GetOptions(section.CurrentPage)?.Transitions,
+            forward: false));
 
     public Task<NavigationResult> ResetSectionAsync(ShellSectionId section,
         CancellationToken cancellationToken = default) =>
