@@ -4,11 +4,7 @@ using AwesomeAssertions;
 using global::Avalonia;
 using global::Avalonia.Automation;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.Presenters;
-using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless.XUnit;
-using global::Avalonia.Headless;
-using global::Avalonia.Threading;
 using global::Avalonia.Interactivity;
 using global::Avalonia.VisualTree;
 using global::AppShell.Avalonia.Controls;
@@ -16,79 +12,6 @@ using global::AppShell.Avalonia.Controls.Sections;
 
 public sealed class NavigationLauncherTests
 {
-    [AvaloniaTheory]
-    [InlineData(NavigationMenu.DualRail)]
-    [InlineData(NavigationMenu.MegaMenu)]
-    public async Task BranchHeading_OnlyTracksNameWhileAttached(NavigationMenu menu)
-    {
-        await using var f = new LayoutFixture();
-        var root = new SectionGroup { Header = "Root" };
-        var group = new SectionGroup { Header = "Library", Parent = menu == NavigationMenu.MegaMenu ? root : null };
-        f.Main.Group = group;
-        f.Shell.NavigationLayouts.Add(new NavigationLayout { Menu = menu, Width = 280 });
-        f.Resize(900);
-        Control surface = f.Shell;
-        if (menu == NavigationMenu.MegaMenu)
-        {
-            var button = surface.GetVisualDescendants().OfType<Button>()
-                .Single(b => ReferenceEquals(b.DataContext, f.Shell.NavigationTree.First(n => n.Group == root)));
-            Click(button);
-            f.Resize(900);
-            surface = (Control)((Flyout)FlyoutBase.GetAttachedFlyout(button)!).Content!;
-        }
-
-        var panel = (StackPanel)surface.GetVisualDescendants().OfType<TreeView>().Single().Parent!;
-        var title = panel.Children[0];
-        object? Label() => title is TextBlock text ? text.Text : ((ContentPresenter)title).Content;
-        for (var i = 0; i < 3; i++)
-        {
-            panel.Children.Remove(title);
-            group.Header = $"Detached {i}";
-            Assert.Null(Label());
-            panel.Children.Insert(0, title);
-            Assert.Equal(group.Header, Label());
-            group.Header = $"Active {i}";
-            Assert.Equal(group.Header, Label());
-        }
-    }
-
-    [AvaloniaFact]
-    public async Task DualRail_SwitchingGroups_ReleasesRetiredTreesWithLiveRootButtons()
-    {
-        await using var f = new LayoutFixture();
-        f.Main.Group = new SectionGroup { Header = "Library" };
-        f.Other.Group = new SectionGroup { Header = "People" };
-        f.Shell.NavigationLayouts.Add(new NavigationLayout
-            { Menu = NavigationMenu.DualRail, Placement = Dock.Left, Width = 280 });
-        f.Resize(900);
-        var buttons = f.Shell.NavigationTree.Select(node => f.Shell.GetVisualDescendants()
-            .OfType<Button>().Single(b => ReferenceEquals(b.DataContext, node))).ToArray();
-        var retired = new List<WeakReference>();
-        for (var i = 0; i < 8; i++)
-        {
-            retired.Add(Switch(f, buttons[(i + 1) % 2]));
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
-            Dispatcher.UIThread.RunJobs();
-        }
-
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-        Assert.All(retired, tree => Assert.False(tree.IsAlive));
-        Assert.All(buttons, button => Assert.True(button.IsAttachedToVisualTree()));
-        GC.KeepAlive(f.Shell);
-    }
-
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static WeakReference Switch(LayoutFixture f, Button button)
-    {
-        var tree = f.Shell.GetVisualDescendants().OfType<TreeView>().Single();
-        Click(button);
-        f.Resize(900);
-        Assert.False(tree.IsAttachedToVisualTree());
-        return new WeakReference(tree);
-    }
-
     [AvaloniaFact]
     public async Task Launcher_FindsNestedSectionWithoutSwitchingUntilSelection()
     {

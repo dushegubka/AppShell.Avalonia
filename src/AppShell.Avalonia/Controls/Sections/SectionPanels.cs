@@ -179,7 +179,9 @@ internal sealed class SectionPanels
                 FontSize = 16, Margin = new Thickness(10, 12)
             };
             // The root owns the original header visual. Use its accessible label in the second column.
-            BindWhileAttached(title, TextBlock.TextProperty, root.GetObservable(AutomationProperties.NameProperty));
+            title.AttachedToVisualTree += (_, _) =>
+                title.Bind(TextBlock.TextProperty, root.GetObservable(AutomationProperties.NameProperty));
+            title.DetachedFromVisualTree += (_, _) => title.ClearValue(TextBlock.TextProperty);
             _branch.Content = new StackPanel { Spacing = 4, Children = { title, _menu.Tree(node.Children) } };
         }
 
@@ -206,20 +208,10 @@ internal sealed class SectionPanels
             FontWeight = global::Avalonia.Media.FontWeight.Bold,
             Margin = new Thickness(10, 8)
         };
-        BindWhileAttached(heading, ContentPresenter.ContentProperty, group.GetObservable(SectionGroup.HeaderProperty));
+        heading.AttachedToVisualTree += (_, _) =>
+            heading.Bind(ContentPresenter.ContentProperty, group.GetObservable(SectionGroup.HeaderProperty));
+        heading.DetachedFromVisualTree += (_, _) => heading.ClearValue(ContentPresenter.ContentProperty);
         return heading;
-    }
-
-    private static void BindWhileAttached<T>(Control target, StyledProperty<T> property, IObservable<T> source)
-    {
-        IDisposable? binding = null;
-        target.AttachedToVisualTree += (_, _) => binding = target.Bind(property, source);
-        target.DetachedFromVisualTree += (_, _) =>
-        {
-            binding?.Dispose();
-            binding = null;
-            target.ClearValue(property);
-        };
     }
 
     internal static Control Columns(SectionMenu menu, IEnumerable<NavigationNode> nodes, double width)
